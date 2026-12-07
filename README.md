@@ -24,11 +24,13 @@ O sistema registra o que foi pago e recebido; ele não emite boleto nem moviment
 |---|---|
 | [docs/arquitetura.md](docs/arquitetura.md) | Como o sistema é hoje e para onde vai: WhatsApp para o morador, login sem código, Azure, ordem de construção |
 | [docs/custos.md](docs/custos.md) | Estimativa de custo mensal de Azure, WhatsApp e modelo de IA |
+| [docs/concorrentes.md](docs/concorrentes.md) | O que o painel da administradora oferece e o que isso muda para nós |
 | [docs/testes.md](docs/testes.md) | Como os testes estão organizados e como rodar |
 | [AGENTS.md](AGENTS.md) | Regras do projeto e vocabulário |
 
 Fora do repositório, em artefatos:
 
+- [Arquitetura, fluxos e funcionalidades feitas e faltando](https://claude.ai/artifact/UuWoZZwgNcdUPwWvGqyYAu)
 - [Protótipos de interface](https://claude.ai/artifact/8FqdVaqXFG2n2nAisRUW2b)
 - [Mapa de dados públicos, plano de negócios e custo de infraestrutura](https://claude.ai/artifact/FF2SS1aNbcSK7ESUop8Knj)
 - [Plano de negócios síndico de experiência](https://claude.ai/artifact/WVdudEcwxpyK36J2XM3Nuh)
