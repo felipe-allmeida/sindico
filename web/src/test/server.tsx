@@ -1,0 +1,58 @@
+import { render } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { vi } from 'vitest'
+import type { Me, Role } from '../api/types'
+import { AppRoutes } from '../app/App'
+import { session } from '../app/session'
+
+type Handler = (body: unknown) => { status?: number; body?: unknown }
+
+/** Fake API: "GET /units" → response. Records every request for the test to check. */
+export function fakeApi(routes: Record<string, Handler | object>) {
+  const calls: { method: string; path: string; body: unknown }[] = []
+  const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+    const url = new URL(String(input), 'http://localhost')
+    const method = init?.method ?? 'GET'
+    const path = url.pathname.replace(/^\/api/, '') + url.search
+    // An uploaded file is recorded by its name, since a form cannot be compared in a test.
+    const sent = init?.body
+    const body = sent instanceof FormData ? { file: (sent.get('file') as File).name } : sent ? JSON.parse(String(sent)) : undefined
+    calls.push({ method, path, body })
+    const exact = `${method} ${path}`
+    const key = exact in routes ? exact : Object.keys(routes).find((k) => k === `${method} ${url.pathname.replace(/^\/api/, '')}`)
+    if (!key) return new Response(JSON.stringify({ title: 'Não encontrado.', error_code: 'test.no_route' }), { status: 404 })
+    const route = routes[key]!
+    const result = typeof route === 'function' ? (route as Handler)(body) : { body: route }
+    const status = result.status ?? 200
+    return new Response(status === 204 || status === 202 ? null : JSON.stringify(result.body ?? {}), { status })
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  return calls
+}
+
+export function signIn() {
+  session.set({ token: 't', expiresAt: new Date(Date.now() + 3_600_000).toISOString(), condoId: 'c1', role: 'Manager' })
+}
+
+export function renderAt(path: string) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[path]}>
+        <AppRoutes />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+const permissions: Record<Role, string[]> = {
+  Resident: ['tickets:open', 'finance:read'],
+  Counselor: ['tickets:open', 'finance:read', 'units:read', 'members:read'],
+  Staff: ['tickets:open', 'finance:read', 'finance:write', 'tickets:handle', 'units:read', 'members:read', 'units:write', 'members:manage'],
+  Manager: ['tickets:open', 'finance:read', 'finance:write', 'tickets:handle', 'units:read', 'members:read', 'units:write', 'members:manage', 'audit:read'],
+}
+
+export function me(role: Role, name = 'Paula Souza'): Me {
+  return { userId: 'u1', name, condoId: 'c1', condoName: 'Residencial Jacarandá', role, permissions: permissions[role] }
+}

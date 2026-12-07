@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="FsCheck.Xunit" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Sindico.Common\Sindico.Common.csproj" />
+    <ProjectReference Include="..\..\src\Sindico.Persistence\Sindico.Persistence.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Sindico.Identity\Sindico.Identity.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Sindico.Audit\Sindico.Audit.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Sindico.Units\Sindico.Units.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Sindico.Tickets\Sindico.Tickets.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Sindico.Finance\Sindico.Finance.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
+  </ItemGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+</Project>

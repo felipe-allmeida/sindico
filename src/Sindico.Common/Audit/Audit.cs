@@ -1,0 +1,55 @@
+namespace Sindico.Common.Audit;
+
+/// <summary>
+///     Represents who performs the current operation and where it comes from.
+/// </summary>
+/// <remarks>
+///     Filled by the API from the session, or by the Worker with the job name.
+/// </remarks>
+public sealed class AuditContext
+{
+    /// <summary>
+    ///     Gets or sets the identifier of the user performing the operation, or <see langword="null" /> for the system.
+    /// </summary>
+    public Guid? ActorUserId { get; set; }
+
+    /// <summary>
+    ///     Gets or sets where the operation comes from, such as <c>api</c> or the name of a job.
+    /// </summary>
+    public string Source { get; set; } = "system";
+}
+
+/// <summary>
+///     Marks an entity whose changes are recorded field by field in the change log.
+/// </summary>
+public interface IChangeTracked;
+
+/// <summary>
+///     Marks a property whose value must never be written to the change log.
+/// </summary>
+/// <remarks>
+///     The change log records that the property changed, with a redacted placeholder instead of the old and new
+///     values. Reads of sensitive data are recorded through <see cref="IAccessLog" />.
+/// </remarks>
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class SensitiveAttribute : Attribute;
+
+/// <summary>
+///     Records who read which sensitive data.
+/// </summary>
+/// <remarks>
+///     Required by the LGPD. Endpoints that return sensitive fields call <see cref="RecordAsync" /> before
+///     responding.
+/// </remarks>
+public interface IAccessLog
+{
+    /// <summary>
+    ///     Records that the current user read the given fields of a resource.
+    /// </summary>
+    /// <param name="resource">The kind of resource, such as <c>patient</c>.</param>
+    /// <param name="resourceId">The identifier of the resource.</param>
+    /// <param name="fields">The sensitive fields that were read.</param>
+    /// <param name="ct">A <see cref="CancellationToken" /> to observe while waiting for the task to complete.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task RecordAsync(string resource, Guid resourceId, IReadOnlyCollection<string> fields, CancellationToken ct);
+}

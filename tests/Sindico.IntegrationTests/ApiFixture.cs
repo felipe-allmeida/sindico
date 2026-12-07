@@ -1,0 +1,126 @@
+using System.Collections.Concurrent;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.RegularExpressions;
+using Sindico.Common.Email;
+using Sindico.Common.Tenancy;
+using Sindico.Identity.Domain;
+using Sindico.Persistence;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Testcontainers.PostgreSql;
+
+namespace Sindico.IntegrationTests;
+
+/// <summary>
+///     Runs the real API against a PostgreSQL container.
+/// </summary>
+/// <remarks>
+///     Requires Docker to be running.
+/// </remarks>
+public sealed class ApiFixture : IAsyncLifetime
+{
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
+    private WebApplicationFactory<Program> _factory = null!;
+
+    private readonly string _files = Path.Combine(Path.GetTempPath(), "sindico-it-" + Guid.NewGuid().ToString("N"));
+
+    public CapturingEmailSender Emails { get; } = new();
+
+    public async Task InitializeAsync()
+    {
+        await _postgres.StartAsync();
+        _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(host =>
+        {
+            host.UseEnvironment("Development");
+            host.UseSetting("ConnectionStrings:Postgres", _postgres.GetConnectionString());
+            host.UseSetting("Onboarding:OpenRegistration", "true");
+            host.UseSetting("Files:Root", _files);
+            host.ConfigureServices(services =>
+            {
+                services.RemoveAll<IEmailSender>();
+                services.AddSingleton<IEmailSender>(Emails);
+            });
+        });
+
+        await using var scope = _factory.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _factory.DisposeAsync();
+        await _postgres.DisposeAsync();
+        if (Directory.Exists(_files)) Directory.Delete(_files, recursive: true);
+    }
+
+    public HttpClient Anonymous() => _factory.CreateClient();
+    public IServiceProvider Services => _factory.Services;
+
+    public async Task<(Guid CondoId, Guid ManagerId)> RegisterCondoAsync(string condo, string managerEmail)
+    {
+        var response = await Anonymous().PostAsJsonAsync("/condos", new { condoName = condo, managerName = "Dono", managerEmail });
+        response.EnsureSuccessStatusCode();
+        var body = await response.Content.ReadFromJsonAsync<Registered>();
+        return (body!.CondoId, body.ManagerUserId);
+    }
+
+    public async Task<HttpClient> LoginAsync(string email, Guid? condoId = null)
+    {
+        var client = Anonymous();
+        (await client.PostAsJsonAsync("/auth/request-code", new { email })).EnsureSuccessStatusCode();
+        var response = await client.PostAsJsonAsync("/auth/verify-code", new { email, code = Emails.LastCodeFor(email), condoId });
+        response.EnsureSuccessStatusCode();
+        var session = await response.Content.ReadFromJsonAsync<Session>();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", session!.Token);
+        return client;
+    }
+
+    /// <summary>
+    ///     Adds a new person to the team of a condo.
+    /// </summary>
+    /// <param name="condoId">The condo.</param>
+    /// <param name="email">The e-mail of the new person.</param>
+    /// <param name="role">The role in the condo.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task AddMemberAsync(Guid condoId, string email, Role role)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<TenantContext>().Set(condoId);
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var user = new User(email, role.ToString(), DateTimeOffset.UtcNow);
+        db.Add(user);
+        db.Add(new Membership(condoId, user.Id, role, DateTimeOffset.UtcNow));
+        await db.SaveChangesAsync();
+    }
+
+    private sealed record Registered(Guid CondoId, Guid ManagerUserId);
+    private sealed record Session(string Token);
+}
+
+public sealed partial class CapturingEmailSender : IEmailSender
+{
+    private readonly ConcurrentDictionary<string, string> _lastBody = new();
+
+    public Task SendAsync(string to, string subject, string body, CancellationToken ct)
+    {
+        _lastBody[to] = body;
+        return Task.CompletedTask;
+    }
+
+    public bool Received(string email) => _lastBody.ContainsKey(email);
+    public string LastCodeFor(string email) => SixDigits().Match(_lastBody[email]).Value;
+    public string LastBodyFor(string email) => _lastBody[email];
+
+    [GeneratedRegex(@"\d{6}")]
+    private static partial Regex SixDigits();
+}
+
+[CollectionDefinition(Name)]
+public sealed class ApiCollection : ICollectionFixture<ApiFixture>
+{
+    public const string Name = "api";
+}

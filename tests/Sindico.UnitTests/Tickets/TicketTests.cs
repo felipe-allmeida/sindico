@@ -1,0 +1,187 @@
+using Sindico.Tickets;
+using Sindico.Tickets.Domain;
+
+namespace Sindico.UnitTests.Tickets;
+
+public class TicketTests
+{
+    /// <summary>
+    ///     Monday, 7 December 2026, 10:00 in Brasília.
+    /// </summary>
+    private static readonly DateTimeOffset Monday10 = new(2026, 12, 7, 13, 0, 0, TimeSpan.Zero);
+
+    private static readonly Guid Resident = Guid.CreateVersion7();
+
+    private static Ticket Opened() => Ticket.Open(Resident, " Vazamento na garagem ", "Maintenance", Monday10).Value!;
+
+    [Fact]
+    public void A_new_request_waits_for_the_team_with_a_four_business_hour_deadline()
+    {
+        var ticket = Opened();
+
+        Assert.Equal((Resident, "Vazamento na garagem", TicketCategory.Maintenance, TicketStatus.Open),
+            (ticket.OpenedByUserId, ticket.Subject, ticket.Category, ticket.Status));
+        Assert.Equal((Monday10, Monday10.AddHours(4), Monday10), (ticket.OpenedAt, ticket.ResponseDueAt, ticket.LastActivityAt));
+        Assert.Null(ticket.FirstResponseAt);
+        Assert.Null(ticket.ResolvedAt);
+        Assert.NotEqual(Guid.Empty, ticket.Id);
+        Assert.Equal(TimeSpan.FromHours(4), Ticket.ResponseTarget);
+    }
+
+    [Fact]
+    public void A_request_opened_at_night_is_due_the_next_morning()
+    {
+        var ticket = Ticket.Open(Resident, "Barulho", "Neighbors", Monday10.AddHours(12)).Value!;
+
+        Assert.Equal(new DateTimeOffset(2026, 12, 8, 15, 0, 0, TimeSpan.Zero), ticket.ResponseDueAt);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("  ")]
+    public void Subject_is_required(string? subject)
+    {
+        Assert.Same(TicketErrors.SubjectRequired, Ticket.Open(Resident, subject, "Other", Monday10).Error);
+    }
+
+    [Fact]
+    public void Subject_has_a_maximum_length()
+    {
+        Assert.True(Ticket.Open(Resident, new string('a', Ticket.SubjectMaxLength), "Other", Monday10).IsSuccess);
+        Assert.Same(TicketErrors.SubjectTooLong, Ticket.Open(Resident, new string('a', Ticket.SubjectMaxLength + 1), "Other", Monday10).Error);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("maintenance")]
+    [InlineData("99")]
+    [InlineData("Party")]
+    public void Category_must_be_known(string? category)
+    {
+        Assert.Same(TicketErrors.InvalidCategory, Ticket.Open(Resident, "x", category, Monday10).Error);
+    }
+
+    [Fact]
+    public void The_first_team_message_stamps_the_response_and_later_ones_do_not_move_it()
+    {
+        var ticket = Opened();
+
+        ticket.RegisterMessage(fromTeam: true, Monday10.AddHours(1));
+        ticket.RegisterMessage(fromTeam: true, Monday10.AddHours(9));
+
+        Assert.Equal(Monday10.AddHours(1), ticket.FirstResponseAt);
+        Assert.Equal(TicketStatus.Answered, ticket.Status);
+        Assert.Equal(Monday10.AddHours(9), ticket.LastActivityAt);
+    }
+
+    [Fact]
+    public void A_message_from_the_person_does_not_count_as_a_response_and_puts_the_request_back_in_the_queue()
+    {
+        var ticket = Opened();
+        ticket.RegisterMessage(fromTeam: true, Monday10.AddHours(1));
+
+        ticket.RegisterMessage(fromTeam: false, Monday10.AddHours(2));
+
+        Assert.Equal(TicketStatus.Open, ticket.Status);
+        Assert.Equal(Monday10.AddHours(1), ticket.FirstResponseAt);
+
+        var silent = Opened();
+        silent.RegisterMessage(fromTeam: false, Monday10.AddHours(2));
+        Assert.Null(silent.FirstResponseAt);
+        Assert.Equal(Monday10.AddHours(2), silent.LastActivityAt);
+    }
+
+    [Fact]
+    public void Resolving_closes_the_request_once()
+    {
+        var ticket = Opened();
+
+        Assert.Null(ticket.Resolve(Monday10.AddHours(3)));
+
+        Assert.Equal((TicketStatus.Resolved, Monday10.AddHours(3), Monday10.AddHours(3)), (ticket.Status, ticket.ResolvedAt!.Value, ticket.LastActivityAt));
+        Assert.Same(TicketErrors.AlreadyResolved, ticket.Resolve(Monday10.AddHours(4)));
+        Assert.Equal(Monday10.AddHours(3), ticket.ResolvedAt);
+    }
+
+    [Fact]
+    public void A_team_message_keeps_a_resolved_request_resolved_and_a_message_from_the_person_reopens_it()
+    {
+        var ticket = Opened();
+        ticket.Resolve(Monday10.AddHours(1));
+
+        ticket.RegisterMessage(fromTeam: true, Monday10.AddHours(2));
+        Assert.Equal(TicketStatus.Resolved, ticket.Status);
+        Assert.NotNull(ticket.ResolvedAt);
+
+        ticket.RegisterMessage(fromTeam: false, Monday10.AddHours(3));
+        Assert.Equal(TicketStatus.Open, ticket.Status);
+        Assert.Null(ticket.ResolvedAt);
+    }
+
+    [Fact]
+    public void Response_state_follows_the_deadline_with_the_limit_included()
+    {
+        var due = Monday10.AddHours(4);
+        var waiting = Opened();
+        Assert.Equal(ResponseState.Running, waiting.ResponseStateAt(due));
+        Assert.Equal(ResponseState.Overdue, waiting.ResponseStateAt(due.AddTicks(1)));
+
+        var onTime = Opened();
+        onTime.RegisterMessage(fromTeam: true, due);
+        Assert.Equal(ResponseState.OnTime, onTime.ResponseStateAt(due.AddDays(30)));
+
+        var late = Opened();
+        late.RegisterMessage(fromTeam: true, due.AddTicks(1));
+        Assert.Equal(ResponseState.Late, late.ResponseStateAt(Monday10));
+    }
+
+    [Fact]
+    public void Message_keeps_who_wrote_it_and_trims_the_text()
+    {
+        var (ticket, author) = (Guid.CreateVersion7(), Guid.CreateVersion7());
+
+        var message = TicketMessage.Create(ticket, author, fromTeam: true, "  Vamos olhar hoje. ", Monday10).Value!;
+
+        Assert.Equal((ticket, author, true, "Vamos olhar hoje.", Monday10), (message.TicketId, message.AuthorUserId, message.FromTeam, message.Body, message.At));
+        Assert.NotEqual(Guid.Empty, message.Id);
+        Assert.False(TicketMessage.Create(ticket, author, fromTeam: false, "x", Monday10).Value!.FromTeam);
+    }
+
+    [Fact]
+    public void Message_needs_text_within_the_limit()
+    {
+        var id = Guid.CreateVersion7();
+
+        Assert.Same(TicketErrors.BodyRequired, TicketMessage.Create(id, id, false, null, Monday10).Error);
+        Assert.Same(TicketErrors.BodyRequired, TicketMessage.Create(id, id, false, " \n ", Monday10).Error);
+        Assert.True(TicketMessage.Create(id, id, false, new string('a', TicketMessage.BodyMaxLength), Monday10).IsSuccess);
+        Assert.Same(TicketErrors.BodyTooLong, TicketMessage.Create(id, id, false, new string('a', TicketMessage.BodyMaxLength + 1), Monday10).Error);
+    }
+
+    [Fact]
+    public void Summary_counts_each_state_and_judges_overdue_requests_before_they_are_answered()
+    {
+        var onTimeA = Opened(); onTimeA.RegisterMessage(true, Monday10.AddHours(1));
+        var onTimeB = Opened(); onTimeB.RegisterMessage(true, Monday10.AddHours(2));
+        var late = Opened(); late.RegisterMessage(true, Monday10.AddHours(5));
+        var waiting = Opened();
+        var fresh = Ticket.Open(Resident, "Novo", "Other", Monday10.AddHours(5)).Value!;
+
+        var summary = ResponseSummary.Of([onTimeA, onTimeB, late, waiting, fresh], Monday10.AddHours(6));
+
+        Assert.Equal(new ResponseSummary(Opened: 5, OnTime: 2, Late: 1, Running: 1, Overdue: 1), summary);
+        Assert.Equal(50, summary.OnTimePercent);
+    }
+
+    [Fact]
+    public void Percent_is_absent_until_a_request_is_judged_and_rounds_down()
+    {
+        Assert.Null(ResponseSummary.Of([], Monday10).OnTimePercent);
+        Assert.Null(ResponseSummary.Of([Opened()], Monday10).OnTimePercent);
+        Assert.Equal(100, new ResponseSummary(1, 1, 0, 0, 0).OnTimePercent);
+        Assert.Equal(0, new ResponseSummary(1, 0, 0, 0, 1).OnTimePercent);
+        Assert.Equal(66, new ResponseSummary(3, 2, 1, 0, 0).OnTimePercent);
+        Assert.Equal(99, new ResponseSummary(200, 199, 0, 0, 1).OnTimePercent);
+    }
+}

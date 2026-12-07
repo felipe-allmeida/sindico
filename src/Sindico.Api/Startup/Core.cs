@@ -1,0 +1,85 @@
+using Sindico.Audit.Infrastructure;
+using Sindico.Common.Audit;
+using Sindico.Common.Email;
+using Sindico.Common.Results;
+using Sindico.Common.Tenancy;
+using Sindico.Identity.Contracts;
+using Sindico.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
+
+namespace Sindico.Api.Startup;
+
+public static class Core
+{
+    public static IServiceCollection AddSindicoCore(this IServiceCollection services, IConfiguration config, IHostEnvironment env)
+    {
+        services.AddProblemDetails();
+        // A malformed body answers 400 in every environment; by default Development throws, which becomes a 500.
+        services.Configure<Microsoft.AspNetCore.Routing.RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
+        services.AddLocalization(options => options.ResourcesPath = "Resources");
+        services.AddSingleton(sp => new ErrorLocalizer(
+            sp.GetRequiredService<IStringLocalizerFactory>(), [typeof(Error).Assembly, .. Modules.Assemblies]));
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton(new ModelAssemblies(Modules.Assemblies));
+
+        services.AddScoped<TenantContext>();
+        services.AddScoped<ITenantContext>(sp => sp.GetRequiredService<TenantContext>());
+        services.AddScoped<AuditContext>();
+        services.AddScoped<ChangeLogInterceptor>();
+        services.AddScoped<IAccessLog, AccessLog>();
+        services.AddScoped<Sindico.Common.Security.IMemberDirectory, Sindico.Identity.Infrastructure.MemberDirectory>();
+
+        services.AddDbContext<AppDbContext>((sp, options) => options
+            .UseNpgsql(config.GetConnectionString("Postgres"), npgsql => npgsql.MigrationsAssembly("Sindico.Persistence"))
+            .UseSnakeCaseNamingConvention()
+            .AddInterceptors(sp.GetRequiredService<ChangeLogInterceptor>()));
+
+        // Uploaded receipts and quotes. Outside development the folder must be set to a disk that is backed up.
+        var filesRoot = config["Files:Root"];
+        if (string.IsNullOrWhiteSpace(filesRoot))
+        {
+            if (!env.IsDevelopment()) throw new InvalidOperationException("The Files:Root setting is missing.");
+            filesRoot = Path.Combine(env.ContentRootPath, "var", "files");
+        }
+
+        services.AddSingleton<Sindico.Common.Files.IFileStore>(new Sindico.Common.Files.DiskFileStore(filesRoot));
+
+        services.Configure<OnboardingOptions>(config.GetSection("Onboarding"));
+
+        if (env.IsDevelopment())
+            services.AddSingleton<IEmailSender, LogEmailSender>();
+        else
+            services.AddSingleton<IEmailSender, MissingEmailSender>();
+
+        return services;
+    }
+}
+
+/// <summary>
+///     An <see cref="IEmailSender" /> that writes the message to the log instead of sending it.
+/// </summary>
+/// <remarks>
+///     Registered only in the Development environment.
+/// </remarks>
+public sealed class LogEmailSender(ILogger<LogEmailSender> logger) : IEmailSender
+{
+    public Task SendAsync(string to, string subject, string body, CancellationToken ct)
+    {
+        logger.LogInformation("E-mail not sent (development environment) to {To}: {Subject} | {Body}", to, subject, body);
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>
+///     An <see cref="IEmailSender" /> that always throws because no e-mail provider is configured.
+/// </summary>
+/// <remarks>
+///     Registered outside Development until a real provider exists, so a missing configuration fails instead of
+///     silently dropping messages.
+/// </remarks>
+public sealed class MissingEmailSender : IEmailSender
+{
+    public Task SendAsync(string to, string subject, string body, CancellationToken ct) =>
+        throw new InvalidOperationException("No e-mail provider is configured.");
+}

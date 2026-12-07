@@ -1,0 +1,48 @@
+# Testes
+
+| Tipo | Onde | O que confere | Quando roda |
+|---|---|---|---|
+| Unidade | `tests/Sindico.UnitTests` | Uma regra com exemplos escolhidos | Todo envio |
+| Por propriedade (FsCheck) | `tests/Sindico.UnitTests/Properties` | Uma regra para qualquer entrada gerada ao acaso | Todo envio |
+| Arquitetura | `tests/Sindico.ArchitectureTests` | Condomínio em toda tabela, módulos isolados, relógio só pelo `TimeProvider`, texto do código em inglês, campo `[Sensitive]` fora de log e de mensagem de erro, resumo XML que descreve em vez de mandar | Todo envio |
+| Integração | `tests/Sindico.IntegrationTests` | API real com Postgres em contêiner | Todo envio (precisa de Docker) |
+| Site (Vitest) | `web/src/**/*.test.ts(x)` | Telas com API falsa, regras de formatação; propriedades com fast-check; texto do código em inglês | Todo envio que mexe em `web/` |
+| Pacotes com falha de segurança | `scripts/api-dependency-audit.sh`, `pnpm audit --audit-level high` | Nenhum pacote NuGet com falha conhecida; nenhum pacote do site com falha alta ou crítica | Todo envio |
+| Mutação na API (Stryker.NET) | `stryker-config.json` | Se os testes percebem trocas no código de regra | Envio: arquivos alterados. Semanal: completo |
+| Mutação no site (StrykerJS) | `web/stryker.config.mjs` | O mesmo, na lógica do site (`lib`, `api`, sessão) | Todo envio que mexe em `web/` |
+
+## Propriedades já afirmadas
+
+- Um papel nunca tem menos permissões que o papel abaixo.
+- Ninguém dá a outra pessoa um papel com mais permissões que o seu.
+- Um código de acesso diferente do emitido nunca é aceito; um vencido nunca é aceito.
+- Qualquer sequência de tentativas respeita: aceito no máximo uma vez, travado depois de 5 erros.
+- Para quaisquer dados de dois condomínios, um não lê nem grava linha do outro.
+- Normalizar o bloco ou o número de uma unidade duas vezes dá o mesmo que uma; o resultado não tem minúscula nem espaço sobrando.
+- Uma unidade criada sempre tem número e nunca passa do tamanho máximo.
+- A ordem dos números de unidade põe o menor antes e é coerente nos dois sentidos.
+- Somar horas úteis nunca dá um prazo antes do início nem fora do expediente; as horas úteis entre o início e o prazo são exatamente as somadas.
+- Começar mais tarde ou somar mais tempo nunca dá um prazo mais cedo.
+- As horas úteis entre instantes se somam por trechos e nunca passam do tempo de relógio.
+- O prazo de um chamado nunca muda depois da abertura, e a hora da primeira resposta é marcada no máximo uma vez.
+- No resumo do mês, todo chamado aberto cai em exatamente uma das quatro contagens e o percentual, quando existe, fica entre 0 e 100.
+- Os totais do mês são as somas dos lançamentos não cancelados, e o percentual de comprovantes, quando existe, fica entre 0 e 100.
+- Acrescentar lançamentos cancelados não muda nenhum total.
+- Uma decisão sem justificativa só é aceita com três orçamentos ou mais e para um orçamento que nenhum outro bate em preço.
+- Um nome de arquivo limpo nunca tem pasta nem caractere de controle e cabe no limite; uma chave aceita pela guarda de arquivos nunca sai da pasta raiz.
+- No site: para qualquer valor em centavos, ler o que é mostrado devolve o mesmo valor; para qualquer texto, o resultado é nulo ou um número inteiro de centavos não negativo.
+- No site: para qualquer mês, avançar e voltar o mesmo número de meses devolve o mês.
+- No site: para qualquer instante, o texto do prazo sempre diz a hora.
+- No site: para qualquer texto digitado, a lista de unidades sai sem vazios e sem repetidos; um intervalo dentro do limite gera todos os números do início ao fim.
+
+## Medições
+
+Em 07/12/2026, etapa 3: 247 testes de unidade e por propriedade, 10 de arquitetura, 27 de integração e 97 do site, todos passando.
+
+Cobertura e mutação ainda não foram medidas neste repositório. Os mínimos do CI (`scripts/api-coverage.sh`, `web/vite.config.ts`, nota de mutação 70) vieram do Elo e precisam ser conferidos na primeira medição: se algum não fechar, escreve-se o teste que falta em vez de baixar o mínimo.
+
+## Mutação
+
+Roda só nas regras (`Domain`, `Sindico.Common`, guarda do condomínio, registro de alterações), porque é lento. Nota mínima para aceitar: 70. Meta: 85. O relatório fica em `StrykerOutput/`.
+
+No site a mutação roda na lógica (`src/lib`, `src/api`, sessão). As telas ficam de fora: as trocas nelas são quase todas classes de CSS e textos, e elas já são cobertas pelos testes de tela.

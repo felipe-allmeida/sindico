@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="finance.file_required" xml:space="preserve">
+    <value>Escolha um arquivo.</value>
+  </data>
+  <data name="finance.file_too_large" xml:space="preserve">
+    <value>O arquivo tem mais de 10 MB.</value>
+  </data>
+  <data name="finance.file_type_not_allowed" xml:space="preserve">
+    <value>Envie um PDF ou uma imagem JPG, PNG ou WebP.</value>
+  </data>
+  <data name="finance.file_not_found" xml:space="preserve">
+    <value>Arquivo não encontrado.</value>
+  </data>
+  <data name="finance.entry_not_found" xml:space="preserve">
+    <value>Lançamento não encontrado.</value>
+  </data>
+  <data name="finance.description_required" xml:space="preserve">
+    <value>Informe a descrição.</value>
+  </data>
+  <data name="finance.description_too_long" xml:space="preserve">
+    <value>A descrição está longa demais.</value>
+  </data>
+  <data name="finance.invalid_category" xml:space="preserve">
+    <value>Categoria desconhecida.</value>
+  </data>
+  <data name="finance.invalid_amount" xml:space="preserve">
+    <value>Informe um valor maior que zero.</value>
+  </data>
+  <data name="finance.amount_too_large" xml:space="preserve">
+    <value>O valor é alto demais.</value>
+  </data>
+  <data name="finance.invalid_date" xml:space="preserve">
+    <value>Data inválida.</value>
+  </data>
+  <data name="finance.date_in_future" xml:space="preserve">
+    <value>A data não pode ser no futuro.</value>
+  </data>
+  <data name="finance.supplier_too_long" xml:space="preserve">
+    <value>O nome do fornecedor está longo demais.</value>
+  </data>
+  <data name="finance.invalid_month" xml:space="preserve">
+    <value>Mês inválido. Use AAAA-MM.</value>
+  </data>
+  <data name="finance.reason_required" xml:space="preserve">
+    <value>Informe o motivo.</value>
+  </data>
+  <data name="finance.reason_too_long" xml:space="preserve">
+    <value>O motivo está longo demais.</value>
+  </data>
+  <data name="finance.already_voided" xml:space="preserve">
+    <value>Este lançamento já foi cancelado.</value>
+  </data>
+  <data name="finance.receipt_already_attached" xml:space="preserve">
+    <value>Este lançamento já tem comprovante.</value>
+  </data>
+  <data name="finance.receipt_only_for_expenses" xml:space="preserve">
+    <value>Só despesa tem comprovante.</value>
+  </data>
+  <data name="finance.procurement_not_found" xml:space="preserve">
+    <value>Contratação não encontrada.</value>
+  </data>
+  <data name="finance.title_required" xml:space="preserve">
+    <value>Informe o título.</value>
+  </data>
+  <data name="finance.title_too_long" xml:space="preserve">
+    <value>O título está longo demais.</value>
+  </data>
+  <data name="finance.supplier_required" xml:space="preserve">
+    <value>Informe o fornecedor.</value>
+  </data>
+  <data name="finance.notes_too_long" xml:space="preserve">
+    <value>As observações estão longas demais.</value>
+  </data>
+  <data name="finance.too_many_quotes" xml:space="preserve">
+    <value>Esta contratação já tem o máximo de orçamentos.</value>
+  </data>
+  <data name="finance.already_decided" xml:space="preserve">
+    <value>Esta contratação já foi decidida.</value>
+  </data>
+  <data name="finance.quote_not_found" xml:space="preserve">
+    <value>Escolha um dos orçamentos desta contratação.</value>
+  </data>
+  <data name="finance.justification_required" xml:space="preserve">
+    <value>Explique a escolha: há menos de três orçamentos ou o escolhido não é o mais barato.</value>
+  </data>
+</root>

@@ -1,0 +1,19 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Sindico.Api/Sindico.Api.csproj" />
+    <Project Path="src/Sindico.Common/Sindico.Common.csproj" />
+    <Project Path="src/Sindico.Persistence/Sindico.Persistence.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/">
+    <Project Path="src/Modules/Sindico.Audit/Sindico.Audit.csproj" />
+    <Project Path="src/Modules/Sindico.Identity/Sindico.Identity.csproj" />
+    <Project Path="src/Modules/Sindico.Tickets/Sindico.Tickets.csproj" />
+    <Project Path="src/Modules/Sindico.Finance/Sindico.Finance.csproj" />
+    <Project Path="src/Modules/Sindico.Units/Sindico.Units.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Sindico.ArchitectureTests/Sindico.ArchitectureTests.csproj" />
+    <Project Path="tests/Sindico.IntegrationTests/Sindico.IntegrationTests.csproj" />
+    <Project Path="tests/Sindico.UnitTests/Sindico.UnitTests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Sindico.Common\Sindico.Common.csproj" />
+    <ProjectReference Include="..\Sindico.Persistence\Sindico.Persistence.csproj" />
+    <ProjectReference Include="..\Modules\Sindico.Identity\Sindico.Identity.csproj" />
+    <ProjectReference Include="..\Modules\Sindico.Audit\Sindico.Audit.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Modules\Sindico.Units\Sindico.Units.csproj" />
+    <ProjectReference Include="..\Modules\Sindico.Tickets\Sindico.Tickets.csproj" />
+    <ProjectReference Include="..\Modules\Sindico.Finance\Sindico.Finance.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" />
+  </ItemGroup>
+</Project>

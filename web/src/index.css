@@ -1,0 +1,48 @@
+@import 'tailwindcss';
+
+/* Colors and fonts, with dark mode. */
+:root {
+  --paper: #f4f5f7; --surface: #ffffff; --ink: #151c26; --muted: #5c6675; --line: #e2e6ec;
+  --accent: #1f4e8c; --accent-ink: #ffffff; --accent-soft: #e4edf8;
+  --rail: #16263d; --rail-ink: #dfe7f2; --rail-soft: #22395a;
+  --flag: #8a5200; --flag-soft: #fbf0d9; --idle: #b6c2bd; --danger: #a12d2d; --danger-soft: #fbe7e7;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0e1218; --surface: #161b23; --ink: #e6ebf2; --muted: #98a3b3; --line: #252d39;
+    --accent: #8db8f0; --accent-ink: #0c1522; --accent-soft: #1b2a40;
+    --rail: #0d1626; --rail-ink: #d5deea; --rail-soft: #17263c;
+    --flag: #f0c36a; --flag-soft: #372d14; --idle: #4a5a55; --danger: #f19a9a; --danger-soft: #3a1c1c;
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-rail: var(--rail);
+  --color-rail-ink: var(--rail-ink);
+  --color-rail-soft: var(--rail-soft);
+  --color-flag: var(--flag);
+  --color-flag-soft: var(--flag-soft);
+  --color-idle: var(--idle);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --font-display: 'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Source Sans 3', 'Segoe UI', system-ui, sans-serif;
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body { @apply bg-paper text-ink font-body antialiased; font-size: 16px; line-height: 1.45; }
+  h1, h2, h3 { @apply font-display; text-wrap: balance; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button:not(:disabled), [role='button'] { cursor: pointer; }
+}

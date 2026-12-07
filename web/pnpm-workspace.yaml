@@ -1,0 +1,2 @@
+# Only installs versions published at least 7 days ago (guards against a freshly published compromised package).
+minimumReleaseAge: 10080

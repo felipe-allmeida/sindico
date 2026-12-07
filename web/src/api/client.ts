@@ -1,0 +1,77 @@
+import { session } from '../app/session'
+import { t } from '../i18n'
+
+/** Error returned by the API as a problem response, with the stable code in `code`. */
+export class ApiError extends Error {
+  readonly status: number
+  readonly code: string | null
+
+  constructor(status: number, message: string, code: string | null) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.code = code
+  }
+}
+
+const fallbackMessage: Record<number, () => string> = {
+  401: () => t('Your session has ended. Sign in again.'),
+  403: () => t('You do not have permission to do this.'),
+  404: () => t('Not found.'),
+}
+
+const genericMessage = () => t('Something went wrong. Try again.')
+
+/** Sends a request with the session and turns a problem response into an `ApiError`. */
+async function send(path: string, init: { method?: string; body?: BodyInit; json?: boolean; accept?: string }): Promise<Response> {
+  const headers: Record<string, string> = { Accept: init.accept ?? 'application/json' }
+  const token = session.token()
+  if (token) headers.Authorization = `Bearer ${token}`
+  if (init.json) headers['Content-Type'] = 'application/json'
+
+  let response: Response
+  try {
+    response = await fetch(`/api${path}`, { method: init.method ?? 'GET', headers, body: init.body })
+  } catch {
+    throw new ApiError(0, t('No connection to the server. Try again in a moment.'), null)
+  }
+
+  if (response.status === 401 && token) session.clear()
+
+  if (!response.ok) {
+    const problem = (await response.json().catch(() => null)) as { title?: string; error_code?: string } | null
+    // Only errors with a code carry a translated message; framework responses (401, 404) do not.
+    const translated = problem?.error_code ? problem.title : undefined
+    const message = translated ?? fallbackMessage[response.status]?.() ?? genericMessage()
+    throw new ApiError(response.status, message, problem?.error_code ?? null)
+  }
+
+  return response
+}
+
+async function read<T>(response: Response): Promise<T> {
+  if (response.status === 202 || response.status === 204) return undefined as T
+  const text = await response.text()
+  return (text ? JSON.parse(text) : undefined) as T
+}
+
+export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  const json = init.body !== undefined
+  return read<T>(await send(path, { method: init.method, json, body: json ? JSON.stringify(init.body) : undefined }))
+}
+
+/** Sends a file as a form and returns what the API answers. */
+export async function upload<T>(path: string, file: File): Promise<T> {
+  const form = new FormData()
+  form.append('file', file, file.name)
+  return read<T>(await send(path, { method: 'POST', body: form }))
+}
+
+/** Downloads a file with the session, which a plain link cannot carry. */
+export async function download(path: string): Promise<Blob> {
+  return (await send(path, { accept: '*/*' })).blob()
+}
+
+export function errorMessage(error: unknown): string {
+  return error instanceof ApiError ? error.message : genericMessage()
+}

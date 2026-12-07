@@ -1,0 +1,18 @@
+{
+  "stryker-config": {
+    "solution": "Sindico.slnx",
+    "mutate": [
+      "**/Domain/**/*.cs",
+      "**/Sindico.Common/**/*.cs",
+      "**/Sindico.Persistence/TenantGuard.cs",
+      "**/Sindico.Audit/Infrastructure/ChangeLogInterceptor.cs",
+      "!**/Migrations/**",
+      "!**/Sindico.Common/Endpoints/IEndpoint.cs",
+      "!**/Sindico.Common/Security/PermissionFilter.cs"
+    ],
+    "test-case-filter": "Category!=Integration",
+    "ignore-mutations": ["string"],
+    "thresholds": { "high": 85, "low": 70, "break": 70 },
+    "reporters": ["progress", "html", "json"]
+  }
+}

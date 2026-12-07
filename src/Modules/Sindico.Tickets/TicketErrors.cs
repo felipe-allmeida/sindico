@@ -1,0 +1,16 @@
+using Sindico.Common.Results;
+
+namespace Sindico.Tickets;
+
+public static class TicketErrors
+{
+    public static readonly Error NotFound = new("tickets.not_found", "Request not found.", ErrorKind.NotFound);
+    public static readonly Error SubjectRequired = new("tickets.subject_required", "Enter the subject.");
+    public static readonly Error SubjectTooLong = new("tickets.subject_too_long", "The subject is too long.");
+    public static readonly Error BodyRequired = new("tickets.body_required", "Write the message.");
+    public static readonly Error BodyTooLong = new("tickets.body_too_long", "The message is too long.");
+    public static readonly Error InvalidCategory = new("tickets.invalid_category", "Unknown category.");
+    public static readonly Error InvalidStatus = new("tickets.invalid_status", "Unknown status.");
+    public static readonly Error InvalidMonth = new("tickets.invalid_month", "Invalid month. Use YYYY-MM.");
+    public static readonly Error AlreadyResolved = new("tickets.already_resolved", "This request is already resolved.", ErrorKind.Conflict);
+}

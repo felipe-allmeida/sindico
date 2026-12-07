@@ -1,0 +1,45 @@
+namespace Sindico.Common.Security;
+
+/// <summary>
+///     Provides the permission names used across the application.
+/// </summary>
+/// <remarks>
+///     Permissions follow the <c>resource:action</c> format. They are carried in the session token and checked by
+///     each endpoint.
+/// </remarks>
+public static class Permissions
+{
+    public const string ClaimType = "perm";
+
+    public const string UnitsRead = "units:read";
+    public const string UnitsWrite = "units:write";
+    /// <summary>
+    ///     Allows reading the name, e-mail and role of every person of the condo.
+    /// </summary>
+    /// <remarks>
+    ///     This is personal data of the neighbours. It is never granted to residents.
+    /// </remarks>
+    public const string MembersRead = "members:read";
+    public const string MembersManage = "members:manage";
+    public const string TicketsOpen = "tickets:open";
+    /// <summary>
+    ///     Allows reading and answering the requests of every person of the condo.
+    /// </summary>
+    public const string TicketsHandle = "tickets:handle";
+    /// <summary>
+    ///     Allows reading the accounts, the receipts and the hirings of the condo.
+    /// </summary>
+    /// <remarks>
+    ///     Granted to every role, because the accounts are open to the whole building.
+    /// </remarks>
+    public const string FinanceRead = "finance:read";
+    public const string FinanceWrite = "finance:write";
+    public const string AuditRead = "audit:read";
+
+    public static readonly IReadOnlySet<string> Sensitive = new HashSet<string> { MembersRead };
+
+    public static readonly IReadOnlySet<string> All = new HashSet<string>
+    {
+        UnitsRead, UnitsWrite, MembersRead, MembersManage, TicketsOpen, TicketsHandle, FinanceRead, FinanceWrite, AuditRead,
+    };
+}

@@ -1,0 +1,53 @@
+# Sindico (nome provisório)
+
+Sistema de gestão de condomínio para o síndico, o conselho e os moradores. É a ferramenta de um serviço de sindicatura: cada tela existe para cumprir e medir um compromisso do contrato (resposta no prazo, contas abertas, presença registrada).
+Estado: etapa 1 (base). Há condomínio, unidades, pessoas, papéis e login; ainda não há chamados, contas, calendário nem pesquisa.
+
+## Regras que não se quebram
+
+1. **Toda tabela pertence a um condomínio.** Entidade nova implementa `ITenantOwned`. Exceções ficam na lista `GlobalEntities` do teste de arquitetura, com justificativa.
+2. **O filtro do condomínio não se desliga.** `IgnoreQueryFilters()` só existe no login (`VerifyCode`).
+3. **O morador não vê dados pessoais dos vizinhos.** Nome e e-mail só saem por `/members`, que pede `members:read`. O corte é no servidor, pela permissão.
+4. **O sistema nunca movimenta dinheiro.** Ele mostra extrato, despesa e comprovante; pagamento e boleto ficam no banco e na administradora.
+5. **Prazo e medição não se editam à mão.** O que prova um compromisso (hora da resposta, data da publicação) é gravado pelo sistema, com o relógio do servidor.
+6. **Só o síndico dá os papéis de equipe e de síndico.** Regra em `RolePermissions.CanGrant`.
+7. **Nenhum segredo no repositório.** Chaves vêm de variável de ambiente ou cofre.
+
+## Como o código é organizado
+
+- `src/Sindico.Api`: liga tudo. Sobe como API, como Worker (`--worker`) ou só migra o banco (`--migrate`).
+- `src/Sindico.Common`: o que todo módulo usa (endpoint, erro, permissão, condomínio, auditoria).
+- `src/Sindico.Persistence`: `AppDbContext`, filtro e guarda do condomínio, migrações.
+- `web/`: site (React, Vite, Tailwind), feito para funcionar no celular do morador. Telas em `src/pages`, chamadas à API em `src/api`.
+- `src/Modules/Sindico.<Módulo>`: `Domain/` (regras), `Endpoints/<Grupo>/<CasoDeUso>/<CasoDeUso>.cs`, `Infrastructure/`.
+- Um caso de uso = uma classe `IEndpoint` = um arquivo. Sem mediador, sem repositório.
+- Um módulo não referencia outro. Liga-se pelo id; quando precisa perguntar algo a outro módulo, usa uma interface declarada em `Sindico.Common` (exemplo: `IMemberDirectory`).
+- Tudo no código é em inglês: comentários, nomes de testes, logs, mensagens de exceção e também as mensagens que chegam às pessoas. O português vem da localização: arquivos `Resources/<Classe>.pt-BR.resx` na API e `web/src/i18n/pt-BR.ts` no site, com o texto em inglês como chave. Testes falham se faltar ou sobrar tradução.
+- Vocabulário: `Condo` = condomínio, `Unit` = unidade, `Occupancy` = vínculo de uma pessoa com uma unidade, `Manager` = síndico, `Counselor` = conselheiro, `Staff` = equipe do síndico, `Resident` = morador, `Ticket` = chamado, `BusinessClock` = relógio de horas úteis, `LedgerEntry` = lançamento (entrada ou saída), `Procurement` = contratação, `Quote` = orçamento, `StoredFile` = arquivo enviado (comprovante ou orçamento).
+- Comentários de documentação (`/// <summary>`) dizem o que a coisa é ou faz, nunca o que alguém deve fazer. Regras e ressalvas vão em `<remarks>`.
+- Hora sempre por `TimeProvider`. Avisos do compilador são erros.
+
+## Comandos
+
+```
+dotnet build
+dotnet test --filter "Category!=Integration"     # sem Docker
+dotnet test                                      # com Docker ligado
+scripts/api-coverage.sh                          # testes com cobertura mínima (precisa de Docker)
+dotnet stryker                                   # testes de mutação (nota mínima 70)
+dotnet ef migrations add <Nome> -p src/Sindico.Persistence -s src/Sindico.Api
+docker compose up -d                             # Postgres local na porta 5434
+dotnet run --project src/Sindico.Api -- --migrate    # cria/atualiza o banco local
+dotnet run --project src/Sindico.Api --launch-profile http   # API em http://localhost:5081
+pnpm --dir web install && pnpm --dir web dev     # site em http://localhost:5174 (proxy /api → 5081)
+pnpm --dir web test                              # testes do site (Vitest)
+pnpm --dir web mutation                          # mutação no site (StrykerJS, nota mínima 70)
+```
+
+As portas são diferentes das do Elo (5433, 5080, 5173) para os dois rodarem juntos na mesma máquina.
+
+## Testes
+
+Ver `docs/testes.md`. Regra de domínio nova vem com teste de unidade e, quando vale para qualquer entrada, com teste por propriedade em `tests/Sindico.UnitTests/Properties`.
+
+Várias regras acima são conferidas por testes de arquitetura: se um deles falhar, corrige-se o código, não o teste. Não se baixa um mínimo de cobertura ou de mutação para passar.

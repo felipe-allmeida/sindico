@@ -1,0 +1,214 @@
+using System.Reflection;
+using System.Text.RegularExpressions;
+using Sindico.Api.Startup;
+using Sindico.Common.Tenancy;
+using Sindico.Identity.Domain;
+using Sindico.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
+
+namespace Sindico.ArchitectureTests;
+
+public class ArchitectureTests
+{
+    /// <summary>
+    ///     The entity types that deliberately do not belong to a condo.
+    /// </summary>
+    /// <remarks>
+    ///     Adding a type here requires a justification.
+    /// </remarks>
+    private static readonly HashSet<Type> GlobalEntities = [typeof(Condo), typeof(User), typeof(LoginCode)];
+
+    private static IModel Model()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>().UseNpgsql("Host=unused").UseSnakeCaseNamingConvention().Options;
+        using var db = new AppDbContext(options, new TenantContext(), new ModelAssemblies(Modules.Assemblies));
+        return db.Model;
+    }
+
+    [Fact]
+    public void Every_table_belongs_to_a_condo_unless_listed_as_global()
+    {
+        var withoutCondo = Model().GetEntityTypes()
+            .Select(e => e.ClrType)
+            .Where(t => !typeof(ITenantOwned).IsAssignableFrom(t) && !GlobalEntities.Contains(t))
+            .Select(t => t.Name);
+
+        Assert.Empty(withoutCondo);
+    }
+
+    [Fact]
+    public void Every_condo_table_has_the_condo_filter()
+    {
+        var unfiltered = Model().GetEntityTypes()
+            .Where(e => typeof(ITenantOwned).IsAssignableFrom(e.ClrType) && e.GetDeclaredQueryFilters().Count == 0)
+            .Select(e => e.ClrType.Name);
+
+        Assert.Empty(unfiltered);
+    }
+
+    [Fact]
+    public void Modules_do_not_reference_each_other()
+    {
+        foreach (var module in Modules.Assemblies)
+        {
+            var others = Modules.Assemblies.Where(a => a != module).Select(a => a.GetName().Name).ToHashSet();
+            var crossing = module.GetReferencedAssemblies().Select(a => a.Name).Where(others.Contains);
+            Assert.Empty(crossing);
+        }
+    }
+
+    [Fact]
+    public void Common_and_persistence_do_not_depend_on_modules()
+    {
+        string[] OwnRefs(Assembly a) => a.GetReferencedAssemblies().Select(r => r.Name!).Where(n => n.StartsWith("Sindico.")).ToArray();
+
+        Assert.Empty(OwnRefs(typeof(ITenantOwned).Assembly));
+        Assert.Equal(["Sindico.Common"], OwnRefs(typeof(AppDbContext).Assembly));
+    }
+
+    [Fact]
+    public void The_condo_filter_is_only_switched_off_at_login()
+    {
+        var root = RepoRoot();
+        var allowed = Path.Combine("Endpoints", "Auth", "VerifyCode", "VerifyCode.cs");
+
+        var offenders = Directory.EnumerateFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar))
+            .Where(f => File.ReadAllText(f).Contains("IgnoreQueryFilters"))
+            .Where(f => !f.EndsWith(allowed))
+            .Select(f => Path.GetRelativePath(root, f));
+
+        Assert.Empty(offenders);
+    }
+
+    [Fact]
+    public void Every_use_case_lives_in_its_own_folder()
+    {
+        var misplaced = Modules.Assemblies.SelectMany(a => a.GetTypes())
+            .Where(t => !t.IsAbstract && typeof(Sindico.Common.Endpoints.IEndpoint).IsAssignableFrom(t))
+            .Where(t => !t.Namespace!.EndsWith("." + t.Name) || !t.Namespace.Contains(".Endpoints."))
+            .Select(t => t.FullName);
+
+        Assert.Empty(misplaced);
+    }
+
+    /// <summary>
+    ///     Verifies that the code reads the time from <see cref="TimeProvider" /> and never from the machine clock.
+    /// </summary>
+    /// <remarks>
+    ///     A fixed clock is what makes rules about "today" and "in the past" testable.
+    /// </remarks>
+    [Fact]
+    public void Code_reads_the_time_from_the_time_provider()
+    {
+        var clock = new Regex(@"\bDateTime(Offset)?\s*\.\s*(Now|UtcNow|Today)\b");
+
+        var offenders = SourceFiles("src")
+            .Where(f => clock.IsMatch(WithoutComments(File.ReadAllText(f))))
+            .Select(Relative);
+
+        Assert.True(!offenders.Any(), $"Use TimeProvider instead of DateTime.Now/UtcNow in: {string.Join(", ", offenders)}");
+    }
+
+    /// <summary>
+    ///     Verifies that the code holds no Portuguese text, detected by its accented letters.
+    /// </summary>
+    /// <remarks>
+    ///     Texts are written in English and translated by the .resx files. Comments may name places and people,
+    ///     such as Brasília, so they are not checked.
+    /// </remarks>
+    [Fact]
+    public void Texts_in_the_code_are_written_in_english()
+    {
+        var accented = new Regex("[áàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÜÇ]");
+
+        var offenders = SourceFiles("src")
+            .SelectMany(f => WithoutComments(File.ReadAllText(f)).Split('\n')
+                .Select((line, i) => (line, at: $"{Relative(f)}:{i + 1}")))
+            .Where(x => accented.IsMatch(x.line))
+            .Select(x => x.at)
+            .ToList();
+
+        Assert.True(offenders.Count == 0, $"Write these texts in English and translate them in the .resx: {string.Join(", ", offenders)}");
+    }
+
+    /// <summary>
+    ///     Verifies that no property marked <see cref="Sindico.Common.Audit.SensitiveAttribute" /> is written to a log
+    ///     or to an exception message.
+    /// </summary>
+    /// <remarks>
+    ///     Logs and errors leave the database, so they would carry personal data without an access log entry.
+    /// </remarks>
+    [Fact]
+    public void Sensitive_fields_are_never_logged()
+    {
+        var sensitive = Modules.Assemblies.SelectMany(a => a.GetTypes())
+            .SelectMany(t => t.GetProperties(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+            .Where(p => p.IsDefined(typeof(Sindico.Common.Audit.SensitiveAttribute)))
+            .Select(p => p.Name)
+            .ToHashSet();
+
+        var call = new Regex(@"(\.Log(Trace|Debug|Information|Warning|Error|Critical)?|Exception)\s*\((?<args>[^;]*);", RegexOptions.Singleline);
+        var offenders = SourceFiles("src")
+            .SelectMany(f => call.Matches(WithoutComments(File.ReadAllText(f)))
+                .Where(m => sensitive.Any(name => Regex.IsMatch(m.Groups["args"].Value, $@"\b{name}\b")))
+                .Select(m => $"{Relative(f)}: {m.Value.Split('\n')[0].Trim()}"))
+            .ToList();
+
+        Assert.True(offenders.Count == 0, $"Sensitive fields written to a log or error: {string.Join(" | ", offenders)}");
+    }
+
+    /// <summary>
+    ///     Verifies that XML summaries describe what the member is or does, instead of telling the reader what to do.
+    /// </summary>
+    /// <remarks>
+    ///     Follows the style of the .NET and EF Core docs: "Gets the block of the unit.", not "Use this to get...".
+    /// </remarks>
+    [Fact]
+    public void Summaries_describe_instead_of_prescribe()
+    {
+        var summary = new Regex(@"///[ \t]*<summary>[ \t]*(?:\r?\n[ \t]*///[ \t]*)?(?<first>[^\r\n]*)");
+        var prescriptive = new Regex(@"^(Call|Use|Do not|Don't|Never|Always|Must|Should|Make sure|Ensure|Remember|Note|Avoid|Prefer)\b");
+
+        var offenders = SourceFiles("src").Concat(SourceFiles("tests"))
+            .SelectMany(f => summary.Matches(File.ReadAllText(f))
+                .Where(m => prescriptive.IsMatch(m.Groups["first"].Value.Trim()))
+                .Select(m => $"{Relative(f)}: {m.Groups["first"].Value.Trim()}"))
+            .ToList();
+
+        Assert.True(offenders.Count == 0, $"Rewrite these summaries to describe the member: {string.Join(" | ", offenders)}");
+    }
+
+    /// <summary>
+    ///     Lists the hand-written C# files under a folder of the repository, without build output and migrations.
+    /// </summary>
+    private static IEnumerable<string> SourceFiles(string folder)
+    {
+        var skipped = new[] { "obj", "bin", "Migrations" }.Select(d => Path.DirectorySeparatorChar + d + Path.DirectorySeparatorChar).ToArray();
+        return Directory.EnumerateFiles(Path.Combine(RepoRoot(), folder), "*.cs", SearchOption.AllDirectories)
+            .Where(f => !skipped.Any(f.Contains));
+    }
+
+    /// <summary>
+    ///     Removes line and block comments, keeping the line count so that line numbers still match the file.
+    /// </summary>
+    /// <remarks>
+    ///     A line comment starts at <c>//</c> preceded by a space or the line start, so URLs such as
+    ///     <c>http://</c> inside strings are kept.
+    /// </remarks>
+    private static string WithoutComments(string code)
+    {
+        var withoutBlocks = Regex.Replace(code, @"/\*.*?\*/", m => new string('\n', m.Value.Count(c => c == '\n')), RegexOptions.Singleline);
+        return Regex.Replace(withoutBlocks, @"(^|\s)//.*$", "$1", RegexOptions.Multiline);
+    }
+
+    private static string Relative(string path) => Path.GetRelativePath(RepoRoot(), path);
+
+    private static string RepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Sindico.slnx"))) dir = dir.Parent;
+        return dir?.FullName ?? throw new InvalidOperationException("Repository root not found.");
+    }
+}

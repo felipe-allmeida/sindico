@@ -1,0 +1,43 @@
+name: api-ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * 1" # full mutation run, Monday morning
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet tool restore
+      - run: dotnet build -warnaserror
+      - name: Tests with minimum coverage
+        run: scripts/api-coverage.sh --no-build
+      - name: Coverage summary
+        if: always()
+        run: cat TestResults/report/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Vulnerable NuGet packages
+        run: scripts/api-dependency-audit.sh
+
+  mutation:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet tool restore
+      - name: Mutation on changed files
+        if: github.event_name == 'pull_request'
+        run: dotnet stryker --since:origin/${{ github.base_ref }}
+      - name: Full mutation
+        if: github.event_name != 'pull_request'
+        run: dotnet stryker

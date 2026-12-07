@@ -1,0 +1,209 @@
+using Sindico.Common.Audit;
+using Sindico.Common.Results;
+using Sindico.Common.Tenancy;
+using Sindico.Common.Time;
+
+namespace Sindico.Tickets.Domain;
+
+public enum TicketStatus
+{
+    /// <summary>
+    ///     Waiting for the management team.
+    /// </summary>
+    Open = 1,
+    /// <summary>
+    ///     The team answered and waits for the person who opened it.
+    /// </summary>
+    Answered = 2,
+    Resolved = 3,
+}
+
+public enum TicketCategory { Maintenance = 1, Billing = 2, Neighbors = 3, CommonAreas = 4, Documents = 5, Other = 6 }
+
+/// <summary>
+///     Specifies where a request stands against the response deadline.
+/// </summary>
+public enum ResponseState
+{
+    /// <summary>
+    ///     Not answered yet and still inside the deadline.
+    /// </summary>
+    Running = 1,
+    /// <summary>
+    ///     Not answered yet and past the deadline.
+    /// </summary>
+    Overdue = 2,
+    /// <summary>
+    ///     Answered inside the deadline.
+    /// </summary>
+    OnTime = 3,
+    /// <summary>
+    ///     Answered after the deadline.
+    /// </summary>
+    Late = 4,
+}
+
+/// <summary>
+///     Represents a request opened by a person of the condo to the management team.
+/// </summary>
+/// <remarks>
+///     The response deadline is fixed when the request is opened, and the first response is stamped once, both from
+///     the server clock. Neither can be changed afterwards, because they are what proves the commitment.
+/// </remarks>
+public sealed class Ticket : ITenantOwned, IChangeTracked
+{
+    public const int SubjectMaxLength = 120;
+
+    /// <summary>
+    ///     The business time the team has to give the first response.
+    /// </summary>
+    public static readonly TimeSpan ResponseTarget = TimeSpan.FromHours(4);
+
+    private Ticket() { }
+
+    private Ticket(Guid openedBy, string subject, TicketCategory category, DateTimeOffset now)
+    {
+        Id = Guid.CreateVersion7();
+        OpenedByUserId = openedBy;
+        Subject = subject;
+        Category = category;
+        Status = TicketStatus.Open;
+        OpenedAt = now;
+        ResponseDueAt = BusinessClock.Add(now, ResponseTarget);
+        LastActivityAt = now;
+    }
+
+    public Guid Id { get; private set; }
+    public Guid CondoId { get; private set; }
+    public Guid OpenedByUserId { get; private set; }
+    public string Subject { get; private set; } = "";
+    public TicketCategory Category { get; private set; }
+    public TicketStatus Status { get; private set; }
+    public DateTimeOffset OpenedAt { get; private set; }
+    public DateTimeOffset ResponseDueAt { get; private set; }
+    public DateTimeOffset? FirstResponseAt { get; private set; }
+    public DateTimeOffset? ResolvedAt { get; private set; }
+    public DateTimeOffset LastActivityAt { get; private set; }
+
+    public static Result<Ticket> Open(Guid openedBy, string? subject, string? category, DateTimeOffset now)
+    {
+        var s = (subject ?? "").Trim();
+        if (s.Length == 0) return TicketErrors.SubjectRequired;
+        if (s.Length > SubjectMaxLength) return TicketErrors.SubjectTooLong;
+        if (!Enum.TryParse<TicketCategory>(category, ignoreCase: false, out var c) || !Enum.IsDefined(c))
+            return TicketErrors.InvalidCategory;
+        return new Ticket(openedBy, s, c, now);
+    }
+
+    /// <summary>
+    ///     Records that a message was added to the request.
+    /// </summary>
+    /// <remarks>
+    ///     The first message from the team stamps the first response. A message from the person reopens a resolved
+    ///     request and puts it back in the queue of the team.
+    /// </remarks>
+    public void RegisterMessage(bool fromTeam, DateTimeOffset now)
+    {
+        LastActivityAt = now;
+        if (fromTeam)
+        {
+            FirstResponseAt ??= now;
+            if (Status == TicketStatus.Open) Status = TicketStatus.Answered;
+        }
+        else
+        {
+            Status = TicketStatus.Open;
+            ResolvedAt = null;
+        }
+    }
+
+    public Error? Resolve(DateTimeOffset now)
+    {
+        if (Status == TicketStatus.Resolved) return TicketErrors.AlreadyResolved;
+        Status = TicketStatus.Resolved;
+        ResolvedAt = now;
+        LastActivityAt = now;
+        return null;
+    }
+
+    public ResponseState ResponseStateAt(DateTimeOffset now) => FirstResponseAt switch
+    {
+        { } answered => answered <= ResponseDueAt ? ResponseState.OnTime : ResponseState.Late,
+        null => now <= ResponseDueAt ? ResponseState.Running : ResponseState.Overdue,
+    };
+}
+
+/// <summary>
+///     Represents a message of a request, written by the person or by the team.
+/// </summary>
+/// <remarks>
+///     Messages are only added, never changed or removed.
+/// </remarks>
+public sealed class TicketMessage : ITenantOwned
+{
+    public const int BodyMaxLength = 4000;
+
+    private TicketMessage() { }
+
+    private TicketMessage(Guid ticketId, Guid author, bool fromTeam, string body, DateTimeOffset now)
+    {
+        Id = Guid.CreateVersion7();
+        TicketId = ticketId;
+        AuthorUserId = author;
+        FromTeam = fromTeam;
+        Body = body;
+        At = now;
+    }
+
+    public Guid Id { get; private set; }
+    public Guid CondoId { get; private set; }
+    public Guid TicketId { get; private set; }
+    public Guid AuthorUserId { get; private set; }
+    public bool FromTeam { get; private set; }
+    public string Body { get; private set; } = "";
+    public DateTimeOffset At { get; private set; }
+
+    public static Result<TicketMessage> Create(Guid ticketId, Guid author, bool fromTeam, string? body, DateTimeOffset now)
+    {
+        var b = (body ?? "").Trim();
+        if (b.Length == 0) return TicketErrors.BodyRequired;
+        if (b.Length > BodyMaxLength) return TicketErrors.BodyTooLong;
+        return new TicketMessage(ticketId, author, fromTeam, b, now);
+    }
+}
+
+/// <summary>
+///     Represents how the response commitment was kept over a set of requests.
+/// </summary>
+/// <param name="Opened">How many requests were opened.</param>
+/// <param name="OnTime">How many were answered inside the deadline.</param>
+/// <param name="Late">How many were answered after the deadline.</param>
+/// <param name="Running">How many wait for an answer and are still inside the deadline.</param>
+/// <param name="Overdue">How many wait for an answer and are past the deadline.</param>
+public sealed record ResponseSummary(int Opened, int OnTime, int Late, int Running, int Overdue)
+{
+    /// <summary>
+    ///     Gets the share of requests answered inside the deadline, from 0 to 100, or <see langword="null" /> when no
+    ///     request has reached a verdict yet.
+    /// </summary>
+    /// <remarks>
+    ///     Requests still inside the deadline are left out; overdue ones count against the commitment even before
+    ///     they are answered.
+    /// </remarks>
+    public int? OnTimePercent
+    {
+        get
+        {
+            var judged = OnTime + Late + Overdue;
+            return judged == 0 ? null : (int)Math.Floor(100.0 * OnTime / judged);
+        }
+    }
+
+    public static ResponseSummary Of(IEnumerable<Ticket> tickets, DateTimeOffset now)
+    {
+        var states = tickets.Select(t => t.ResponseStateAt(now)).ToList();
+        int Count(ResponseState s) => states.Count(x => x == s);
+        return new ResponseSummary(states.Count, Count(ResponseState.OnTime), Count(ResponseState.Late),
+            Count(ResponseState.Running), Count(ResponseState.Overdue));
+    }
+}

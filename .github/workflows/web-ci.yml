@@ -1,0 +1,57 @@
+name: web-ci
+on:
+  pull_request:
+    paths: ["web/**", ".github/workflows/web-ci.yml"]
+  push:
+    branches: [main]
+    paths: ["web/**", ".github/workflows/web-ci.yml"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Vulnerable packages (high and critical)
+        run: pnpm audit --audit-level high
+      - name: Tests with minimum coverage
+        run: pnpm coverage
+      - run: pnpm build
+
+  mutation:
+    runs-on: ubuntu-latest
+    needs: test
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      # The incremental file lets a run retest only the mutants touched by the change.
+      - uses: actions/cache@v4
+        with:
+          path: web/reports/stryker-incremental.json
+          key: stryker-web-${{ github.ref }}-${{ github.sha }}
+          restore-keys: |
+            stryker-web-${{ github.ref }}-
+            stryker-web-refs/heads/main-
+      - run: pnpm mutation

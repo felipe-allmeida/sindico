@@ -1,0 +1,95 @@
+import { z } from 'zod'
+import { t } from '../i18n'
+import { maxCents, parseMoney } from './money'
+import { parseUnitNumbers } from './units'
+
+// Messages are functions so they are translated when the form is validated.
+const email = z.string().trim()
+  .min(1, { error: () => t('Enter your e-mail.') })
+  .pipe(z.email({ error: () => t('Enter a valid e-mail.') }))
+
+export const emailSchema = z.object({ email })
+
+export const codeSchema = z.object({
+  code: z.string().trim().regex(/^\d{6}$/, { error: () => t('The code has 6 digits.') }),
+})
+
+export const newUnitsSchema = z.object({
+  block: z.string().trim().max(20, { error: () => t('The block is too long.') }),
+  numbers: z.string()
+    .refine((text) => parseUnitNumbers(text).length > 0, { error: () => t('Enter at least one unit number.') })
+    .refine((text) => parseUnitNumbers(text).every((n) => n.length <= 20), { error: () => t('A unit number is too long.') })
+    .refine((text) => parseUnitNumbers(text).length <= 500, { error: () => t('Create at most 500 units at a time.') }),
+})
+
+export const newPersonSchema = z.object({
+  name: z.string().trim()
+    .min(1, { error: () => t('Enter the name.') })
+    .max(120, { error: () => t('The name is too long.') }),
+  email: z.string().trim()
+    .min(1, { error: () => t('Enter the e-mail.') })
+    .pipe(z.email({ error: () => t('Enter a valid e-mail.') })),
+  role: z.string(),
+  unitId: z.string(),
+  kind: z.string(),
+})
+
+const message = z.string().trim()
+  .min(1, { error: () => t('Write the message.') })
+  .max(4000, { error: () => t('The message is too long.') })
+
+export const newTicketSchema = z.object({
+  subject: z.string().trim()
+    .min(1, { error: () => t('Enter the subject.') })
+    .max(120, { error: () => t('The subject is too long.') }),
+  category: z.enum(['Maintenance', 'Billing', 'Neighbors', 'CommonAreas', 'Documents', 'Other']),
+  body: message,
+})
+
+export const messageSchema = z.object({ body: message })
+
+const amount = z.string()
+  .refine((text) => (parseMoney(text) ?? 0) > 0, { error: () => t('Enter an amount greater than zero, such as 1.234,56.') })
+  .refine((text) => (parseMoney(text) ?? 0) <= maxCents, { error: () => t('The amount is too large.') })
+
+const supplier = z.string().trim().max(120, { error: () => t('The supplier name is too long.') })
+
+export const newEntrySchema = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: () => t('Enter the date.') }),
+  description: z.string().trim()
+    .min(1, { error: () => t('Enter the description.') })
+    .max(160, { error: () => t('The description is too long.') }),
+  category: z.string(),
+  amount,
+  supplier,
+})
+
+export const reasonSchema = z.object({
+  reason: z.string().trim()
+    .min(1, { error: () => t('Enter the reason.') })
+    .max(500, { error: () => t('The reason is too long.') }),
+})
+
+export const newProcurementSchema = z.object({
+  title: z.string().trim()
+    .min(1, { error: () => t('Enter the title.') })
+    .max(120, { error: () => t('The title is too long.') }),
+  description: z.string().trim().max(2000, { error: () => t('The description is too long.') }),
+})
+
+export const newQuoteSchema = z.object({
+  supplier: supplier.min(1, { error: () => t('Enter the supplier.') }),
+  amount,
+  notes: z.string().trim().max(500, { error: () => t('The notes are too long.') }),
+})
+
+export type NewEntryForm = z.infer<typeof newEntrySchema>
+export type ReasonForm = z.infer<typeof reasonSchema>
+export type NewProcurementForm = z.infer<typeof newProcurementSchema>
+export type NewQuoteForm = z.infer<typeof newQuoteSchema>
+export type EmailForm = z.infer<typeof emailSchema>
+export type CodeForm = z.infer<typeof codeSchema>
+export type NewUnitsForm = z.infer<typeof newUnitsSchema>
+export type NewPersonForm = z.infer<typeof newPersonSchema>
+export type NewTicketForm = z.infer<typeof newTicketSchema>
+export type MessageForm = z.infer<typeof messageSchema>

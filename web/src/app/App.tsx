@@ -1,0 +1,67 @@
+import { useSyncExternalStore, type ReactNode } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { ApiError } from '../api/client'
+import { AccountsPage } from '../pages/AccountsPage'
+import { HomePage } from '../pages/HomePage'
+import { LoginPage } from '../pages/LoginPage'
+import { PeoplePage } from '../pages/PeoplePage'
+import { ProcurementPage } from '../pages/ProcurementPage'
+import { ProcurementsPage } from '../pages/ProcurementsPage'
+import { TicketPage } from '../pages/TicketPage'
+import { TicketsPage } from '../pages/TicketsPage'
+import { UnitsPage } from '../pages/UnitsPage'
+import { Layout } from './Layout'
+import { session } from './session'
+
+export function createQueryClient() {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        // Session, permission or "not found" errors do not get better on retry.
+        retry: (count, error) => !(error instanceof ApiError && [401, 403, 404].includes(error.status)) && count < 2,
+        refetchOnWindowFocus: true,
+      },
+    },
+  })
+}
+
+function useSession() {
+  return useSyncExternalStore(session.subscribe, () => session.token())
+}
+
+function RequireSession({ children }: { children: ReactNode }) {
+  const token = useSession()
+  const location = useLocation()
+  if (!token) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
+  return children
+}
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route element={<RequireSession><Layout /></RequireSession>}>
+        <Route index element={<HomePage />} />
+        <Route path="tickets" element={<TicketsPage />} />
+        <Route path="tickets/:id" element={<TicketPage />} />
+        <Route path="accounts" element={<AccountsPage />} />
+        <Route path="procurements" element={<ProcurementsPage />} />
+        <Route path="procurements/:id" element={<ProcurementPage />} />
+        <Route path="units" element={<UnitsPage />} />
+        <Route path="people" element={<PeoplePage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
+  )
+}
+
+export function App({ client = createQueryClient() }: { client?: QueryClient }) {
+  return (
+    <QueryClientProvider client={client}>
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </QueryClientProvider>
+  )
+}

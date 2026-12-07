@@ -1,0 +1,47 @@
+using Sindico.Identity.Domain;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Sindico.Identity.Infrastructure;
+
+internal sealed class CondoConfiguration : IEntityTypeConfiguration<Condo>
+{
+    public void Configure(EntityTypeBuilder<Condo> b)
+    {
+        b.ToTable("condos");
+        b.Property(x => x.Name).HasMaxLength(200);
+    }
+}
+
+internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
+{
+    public void Configure(EntityTypeBuilder<User> b)
+    {
+        b.ToTable("users");
+        b.Property(x => x.Email).HasMaxLength(254);
+        b.Property(x => x.Name).HasMaxLength(200);
+        b.HasIndex(x => x.Email).IsUnique();
+    }
+}
+
+internal sealed class MembershipConfiguration : IEntityTypeConfiguration<Membership>
+{
+    public void Configure(EntityTypeBuilder<Membership> b)
+    {
+        b.ToTable("memberships");
+        b.Property(x => x.Role).HasConversion<string>().HasMaxLength(30);
+        b.HasIndex(x => new { x.CondoId, x.UserId }).IsUnique();
+        b.HasIndex(x => x.UserId);
+    }
+}
+
+internal sealed class LoginCodeConfiguration : IEntityTypeConfiguration<LoginCode>
+{
+    public void Configure(EntityTypeBuilder<LoginCode> b)
+    {
+        b.ToTable("login_codes");
+        b.Property(x => x.Email).HasMaxLength(254);
+        b.Property(x => x.CodeHash).HasMaxLength(64);
+        b.HasIndex(x => new { x.Email, x.CreatedAt });
+    }
+}
