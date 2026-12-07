@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, upload } from './client'
-import type { AdminCondo, Session, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Entry, EntryCategory, Procurement, Statement, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
+import type { AdminCondo, Contract, Session, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Entry, EntryCategory, Procurement, Statement, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
 
 // The panel reloads data every minute; there are no live updates.
 const everyMinute = 60_000
@@ -113,8 +113,9 @@ export function useTicket(id: string) {
 }
 
 /** How the response commitment was kept in a month; without a month, the current one. */
-export function useTicketSummary(month = '') {
+export function useTicketSummary(month = '', enabled = true) {
   return useQuery({
+    enabled,
     queryKey: [...keys.tickets, 'summary', month],
     queryFn: () => api<TicketSummary>(month ? `/tickets/summary?month=${month}` : '/tickets/summary'),
     refetchInterval: everyMinute,
@@ -155,8 +156,8 @@ export function useStatement(month: string, enabled = true) {
   })
 }
 
-export function useProcurements() {
-  return useQuery({ queryKey: [...keys.finance, 'procurements'], queryFn: () => api<Procurement[]>('/finance/procurements'), refetchInterval: everyMinute })
+export function useProcurements(enabled = true) {
+  return useQuery({ queryKey: [...keys.finance, 'procurements'], queryFn: () => api<Procurement[]>('/finance/procurements'), enabled, refetchInterval: everyMinute })
 }
 
 export function useProcurement(id: string) {
@@ -314,6 +315,34 @@ export function useUploadDocument() {
 export function useRemoveDocument() {
   const onSuccess = useRefreshBuilding()
   return useMutation({ mutationFn: (id: string) => api<void>(`/building/documents/${id}/remove`, { method: 'PUT' }), onSuccess })
+}
+
+/** The contract, with how each written commitment was marked in a month. */
+export function useContract(month?: string) {
+  return useQuery({
+    queryKey: [...keys.service, 'contract', month ?? 'now'],
+    queryFn: () => api<Contract>(month ? `/service/contract?month=${month}` : '/service/contract'),
+  })
+}
+
+export type ContractInput = Omit<Contract, 'custom' | 'updatedAt'> & { custom: { id?: string; text: string }[] }
+
+export function useMarkCommitment(month: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, kept }: { id: string; kept: boolean | null }) =>
+      api<Contract>(`/service/commitments/${id}/marks/${month}`, { method: 'PUT', body: { kept } }),
+    onSuccess: () => void client.invalidateQueries({ queryKey: [...keys.service, 'contract'] }),
+  })
+}
+
+/** New terms change the target of the requests and the quotes asked of each hiring, so everything is read again. */
+export function useChangeContract() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (body: ContractInput) => api<Contract>('/service/contract', { method: 'PUT', body }),
+    onSuccess: () => void client.invalidateQueries(),
+  })
 }
 
 export function useVisits(month: string, enabled = true) {

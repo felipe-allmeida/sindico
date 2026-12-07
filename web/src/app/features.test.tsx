@@ -1,0 +1,120 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Obligations, TicketSummary, Visits } from '../api/types'
+import { currentMonth } from '../lib/dates'
+import { contractTerms, fakeApi, me, renderAt, signIn } from '../test/server'
+import { features, shownContract } from './features'
+
+const month = currentMonth()
+const summary: TicketSummary = { month, targetHours: 4, opened: 0, onTime: 0, late: 0, running: 0, overdue: 0, onTimePercent: null }
+const visits: Visits = { month, weeks: [], kept: 0, missed: 0, keptPercent: null, required: 1, period: 'Week', monthVisits: 0, items: [] }
+const obligations: Obligations = { open: 0, overdue: 0, dueSoon: 0, items: [] }
+const routes = (role: 'Resident' | 'Manager') => ({
+  'GET /me': me(role), 'GET /my/units': [], 'GET /tickets': [], 'GET /tickets/summary': summary, 'GET /service/visits': visits,
+  'GET /building/obligations': obligations, 'GET /building/notices': [], 'GET /service/contract': contractTerms(),
+  'GET /units/dashboard': { units: 0, vacant: 0, residents: 0, pendingInvites: 0 },
+})
+const hidden = ['/finance/statement', '/finance/procurements', '/service/surveys', '/building/documents']
+const asked = (calls: { path: string }[]) => calls.map((c) => c.path).filter((p) => hidden.some((h) => p.startsWith(h)))
+
+describe('parts of the site turned off', () => {
+  beforeEach(() => {
+    features.accounts = false
+    features.procurements = false
+    features.documents = false
+    features.survey = false
+  })
+
+  it('leave the menu', async () => {
+    signIn()
+    fakeApi(routes('Manager'))
+    renderAt('/commitments')
+
+    await screen.findByRole('link', { name: 'Compromissos' })
+    const menu = screen.getAllByRole('link').map((a) => a.getAttribute('href'))
+    expect(menu).toEqual(expect.arrayContaining(['/', '/commitments', '/tickets', '/notices', '/obligations', '/visits', '/units', '/people']))
+    for (const gone of ['/accounts', '/procurements', '/documents', '/survey']) expect(menu).not.toContain(gone)
+  })
+
+  it.each(['/accounts', '/procurements', '/procurements/p1', '/documents', '/survey'])('send who opens %s back to the start', async (path) => {
+    signIn()
+    const calls = fakeApi(routes('Resident'))
+    renderAt(path)
+
+    expect(await screen.findByRole('heading', { level: 1, name: /^Olá, / })).toBeInTheDocument()
+    expect(asked(calls)).toEqual([])
+  })
+
+  it('take their commitments and cards out of the commitments screen, and nothing about them is asked', async () => {
+    signIn()
+    const calls = fakeApi(routes('Resident'))
+    renderAt('/commitments')
+
+    await screen.findByText('Responder todo chamado em até 4 horas úteis')
+    const promised = within(screen.getByText('O que foi prometido').closest('div')!.parentElement!).getAllByRole('listitem').map((li) => li.textContent)
+    expect(promised).toEqual(['Responder todo chamado em até 4 horas úteis', 'Visitar o prédio toda semana', 'Manter as obrigações do prédio em dia'])
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Resposta em 4 horas úteis', 'Visita toda semana', 'Como está hoje', 'Obrigações do prédio em dia'])
+    expect(asked(calls)).toEqual([])
+  })
+
+  it('take their rows out of the report', async () => {
+    signIn()
+    const calls = fakeApi(routes('Resident'))
+    renderAt('/report')
+
+    await screen.findByText('Ainda não houve o que medir neste mês.')
+    expect(screen.getAllByRole('row').slice(1).map((r) => r.children[0]?.textContent)).toEqual([
+      'Responder todo chamado em até 4 horas úteis', 'Visitar o prédio toda semana', 'Manter as obrigações do prédio em dia',
+    ])
+    expect(screen.queryByText('Satisfação dos moradores')).not.toBeInTheDocument()
+    expect(asked(calls)).toEqual([])
+  })
+
+  it('do not show in the editor, and saving keeps what the contract had for them', async () => {
+    signIn()
+    const calls = fakeApi({ ...routes('Manager'), 'PUT /service/contract': () => ({ body: contractTerms() }) })
+    const user = userEvent.setup()
+    renderAt('/commitments')
+
+    await user.click(await screen.findByRole('button', { name: 'Alterar o contrato' }))
+    expect(screen.queryByRole('checkbox', { name: 'Mostrar o comprovante de toda despesa' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: 'Levantar orçamentos em cada contratação' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('checkbox')).toHaveLength(3)
+    await user.click(screen.getByRole('button', { name: 'Salvar contrato' }))
+
+    expect((await screen.findByText('Responder todo chamado em até 4 horas úteis'))).toBeInTheDocument()
+    expect(calls.find((c) => c.method === 'PUT')?.body).toMatchObject({ receiptsEnabled: true, quotesEnabled: true, requiredQuotes: 3 })
+  })
+
+  it('leave the start screen without the accounts card and the survey invitation', async () => {
+    signIn()
+    const calls = fakeApi(routes('Resident'))
+    renderAt('/')
+
+    await screen.findByRole('heading', { level: 1, name: /^Olá, / })
+    expect(screen.queryByText('Pesquisa de satisfação aberta')).not.toBeInTheDocument()
+    expect(asked(calls)).toEqual([])
+  })
+})
+
+describe('contract as the site shows it', () => {
+  it('drops the commitments of the parts that are off and keeps the rest as stored', () => {
+    features.accounts = false
+    features.procurements = true
+    const stored = contractTerms({ custom: [{ id: 'c1', text: 'Reunião mensal', kept: null }] })
+
+    expect(shownContract(stored)).toEqual({ ...stored, receiptsEnabled: false })
+
+    features.accounts = true
+    features.procurements = false
+    expect(shownContract(stored)).toEqual({ ...stored, quotesEnabled: false })
+    expect(shownContract(contractTerms({ quotesEnabled: false, receiptsEnabled: false }))).toMatchObject({ quotesEnabled: false, receiptsEnabled: false })
+  })
+
+  it('accounts, hirings, documents and the survey are off for the pilot', async () => {
+    vi.resetModules()
+    const fresh = await import('./features')
+    expect(fresh.features).toEqual({ accounts: false, procurements: false, documents: false, survey: false })
+  })
+})

@@ -1,0 +1,30 @@
+import type { Contract } from '../api/types'
+
+/**
+ * The parts of the site that are shown. A part turned off loses its menu entry, its screens, its cards on the other
+ * screens and the commitments that are measured with it. The API keeps serving it, so turning it on here is all it
+ * takes to bring it back.
+ *
+ * Accounts, hirings, documents and the survey are off for the pilot: the administradora already shows accounts and
+ * documents, hirings are few, and the survey will be asked over WhatsApp.
+ */
+export const features = {
+  accounts: false,
+  procurements: false,
+  documents: false,
+  survey: false,
+}
+
+export type Feature = keyof typeof features
+
+/**
+ * The contract as the site shows it: a commitment measured with a part that is off is not in force.
+ * The editor works on the contract as stored, so saving does not lose what a hidden part had.
+ */
+export function shownContract(contract: Contract): Contract {
+  return {
+    ...contract,
+    receiptsEnabled: contract.receiptsEnabled && features.accounts,
+    quotesEnabled: contract.quotesEnabled && features.procurements,
+  }
+}

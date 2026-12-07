@@ -25,7 +25,6 @@ public class TicketTests
         Assert.Null(ticket.FirstResponseAt);
         Assert.Null(ticket.ResolvedAt);
         Assert.NotEqual(Guid.Empty, ticket.Id);
-        Assert.Equal(TimeSpan.FromHours(4), Ticket.ResponseTarget);
     }
 
     [Fact]

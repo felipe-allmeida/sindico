@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Sindico.Common.Endpoints;
 using Sindico.Common.Security;
+using Sindico.Common.Service;
 using Sindico.Persistence;
 using Sindico.Tickets.Domain;
 using Microsoft.AspNetCore.Builder;
@@ -26,9 +27,10 @@ public sealed class GetSummary : IEndpoint
     /// <remarks>
     ///     Open to every person of the condo, because the number is the commitment of the manager to the building.
     ///     It carries counts only, never the content of a request. The month follows the Brasília calendar and
-    ///     defaults to the current one.
+    ///     defaults to the current one. The target is the one in force now; each request is judged against the
+    ///     deadline stamped when it was opened.
     /// </remarks>
-    private static async Task<IResult> Handle(string? month, AppDbContext db, TimeProvider clock, HttpContext http, CancellationToken ct)
+    private static async Task<IResult> Handle(string? month, AppDbContext db, IServiceTerms contract, TimeProvider clock, HttpContext http, CancellationToken ct)
     {
         var now = clock.GetUtcNow();
         var today = CondoCalendar.DateOf(now);
@@ -44,7 +46,7 @@ public sealed class GetSummary : IEndpoint
         var s = ResponseSummary.Of(tickets, now);
 
         return Results.Ok(new SummaryResponse(
-            first.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture), (int)Ticket.ResponseTarget.TotalHours,
+            first.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture), (await contract.CurrentAsync(ct)).ResponseHours,
             s.Opened, s.OnTime, s.Late, s.Running, s.Overdue, s.OnTimePercent));
     }
 }

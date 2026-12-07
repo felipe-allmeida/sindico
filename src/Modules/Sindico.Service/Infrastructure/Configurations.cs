@@ -5,6 +5,37 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Sindico.Service.Infrastructure;
 
+internal sealed class ServiceContractConfiguration : IEntityTypeConfiguration<ServiceContract>
+{
+    public void Configure(EntityTypeBuilder<ServiceContract> b)
+    {
+        b.ToTable("service_contracts");
+        b.Ignore(x => x.Terms);
+        b.Ignore(x => x.Contract);
+        b.HasIndex(x => x.CondoId).IsUnique();
+    }
+}
+
+internal sealed class CustomCommitmentConfiguration : IEntityTypeConfiguration<CustomCommitment>
+{
+    public void Configure(EntityTypeBuilder<CustomCommitment> b)
+    {
+        b.ToTable("service_commitments");
+        b.Property(x => x.Text).HasMaxLength(CustomCommitment.TextMaxLength);
+        b.HasIndex(x => x.CondoId);
+    }
+}
+
+internal sealed class CommitmentMarkConfiguration : IEntityTypeConfiguration<CommitmentMark>
+{
+    public void Configure(EntityTypeBuilder<CommitmentMark> b)
+    {
+        b.ToTable("service_commitment_marks");
+        b.HasIndex(x => new { x.CommitmentId, x.Month }).IsUnique();
+        b.HasOne<CustomCommitment>().WithMany().HasForeignKey(x => x.CommitmentId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 internal sealed class VisitConfiguration : IEntityTypeConfiguration<Visit>
 {
     public void Configure(EntityTypeBuilder<Visit> b)

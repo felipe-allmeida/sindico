@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Sindico.Common.Endpoints;
 using Sindico.Common.Security;
+using Sindico.Common.Service;
 using Sindico.Finance.Domain;
 using Sindico.Persistence;
 using Microsoft.AspNetCore.Builder;
@@ -20,7 +21,7 @@ public sealed class CreateProcurement : IEndpoint
     ///     Opens a hiring, to which the quotes are added afterwards.
     /// </summary>
     private static async Task<IResult> Handle(
-        CreateProcurementRequest request, AppDbContext db, TimeProvider clock, ClaimsPrincipal session, HttpContext http,
+        CreateProcurementRequest request, AppDbContext db, IServiceTerms contract, TimeProvider clock, ClaimsPrincipal session, HttpContext http,
         CancellationToken ct)
     {
         var created = Procurement.Create(request.Title, request.Description, session.UserId(), clock.GetUtcNow());
@@ -28,6 +29,6 @@ public sealed class CreateProcurement : IEndpoint
 
         db.Add(created.Value!);
         await db.SaveChangesAsync(ct);
-        return Results.Created($"/finance/procurements/{created.Value!.Id}", ProcurementResponse.From(created.Value!, []));
+        return Results.Created($"/finance/procurements/{created.Value!.Id}", ProcurementResponse.From(created.Value!, [], (await contract.CurrentAsync(ct)).RequiredQuotes));
     }
 }

@@ -50,9 +50,17 @@ const permissions: Record<Role, string[]> = {
   Resident: ['tickets:open', 'finance:read', 'building:read', 'service:read'],
   Counselor: ['tickets:open', 'finance:read', 'building:read', 'service:read', 'units:read', 'members:read'],
   Staff: ['tickets:open', 'finance:read', 'building:read', 'service:read', 'finance:write', 'building:write', 'service:write', 'tickets:handle', 'units:read', 'members:read', 'units:write', 'members:manage'],
-  Manager: ['tickets:open', 'finance:read', 'building:read', 'service:read', 'finance:write', 'building:write', 'service:write', 'tickets:handle', 'units:read', 'members:read', 'units:write', 'members:manage', 'audit:read'],
+  Manager: ['tickets:open', 'finance:read', 'building:read', 'service:read', 'finance:write', 'building:write', 'service:write', 'tickets:handle', 'units:read', 'members:read', 'units:write', 'members:manage', 'audit:read', 'contract:write'],
 }
 
 export function me(role: Role, name = 'Paula Souza'): Me {
   return { userId: 'u1', name, condoId: 'c1', condoName: 'Residencial Jacarandá', role, permissions: permissions[role] }
+}
+
+/** The contract of a building as the API answers it, with every measured commitment in force unless said otherwise. */
+export function contractTerms(overrides: Partial<import('../api/types').Contract> = {}): import('../api/types').Contract {
+  return {
+    responseEnabled: true, responseHours: 4, visitsEnabled: true, visitsCount: 1, visitsPeriod: 'Week', receiptsEnabled: true,
+    quotesEnabled: true, requiredQuotes: 3, obligationsEnabled: true, custom: [], updatedAt: null, ...overrides,
+  }
 }

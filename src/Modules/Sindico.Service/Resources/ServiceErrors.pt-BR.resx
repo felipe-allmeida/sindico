@@ -78,4 +78,31 @@
   <data name="service.team_does_not_answer" xml:space="preserve">
     <value>A equipe do síndico não responde a própria pesquisa.</value>
   </data>
+  <data name="service.invalid_response_hours" xml:space="preserve">
+    <value>O prazo de resposta deve ficar entre 1 e 72 horas úteis.</value>
+  </data>
+  <data name="service.invalid_required_quotes" xml:space="preserve">
+    <value>O número de orçamentos deve ficar entre 1 e 5.</value>
+  </data>
+  <data name="service.invalid_visits_count" xml:space="preserve">
+    <value>O número de visitas deve ficar entre 1 e 7 por semana ou entre 1 e 31 por mês.</value>
+  </data>
+  <data name="service.invalid_visits_period" xml:space="preserve">
+    <value>Escolha visitas por semana ou por mês.</value>
+  </data>
+  <data name="service.commitment_text_required" xml:space="preserve">
+    <value>Escreva o compromisso.</value>
+  </data>
+  <data name="service.commitment_text_too_long" xml:space="preserve">
+    <value>O compromisso está longo demais.</value>
+  </data>
+  <data name="service.too_many_commitments" xml:space="preserve">
+    <value>Um contrato tem no máximo 10 compromissos escritos.</value>
+  </data>
+  <data name="service.commitment_not_found" xml:space="preserve">
+    <value>Compromisso não encontrado.</value>
+  </data>
+  <data name="service.month_in_future" xml:space="preserve">
+    <value>Este mês ainda não começou.</value>
+  </data>
 </root>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
+import { features } from './features'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useMe } from '../api/queries'
@@ -42,12 +43,12 @@ export function Layout() {
     { to: '/commitments', label: t('Commitments'), icon: CheckIcon, end: false, show: value.can(Permission.ServiceRead) },
     { to: '/tickets', label: value.can(Permission.TicketsHandle) ? t('Requests') : t('My requests'), icon: ChatIcon, end: false, show: value.can(Permission.TicketsOpen) },
     { to: '/notices', label: t('Notices'), icon: BellIcon, end: false, show: value.can(Permission.BuildingRead) },
-    { to: '/accounts', label: t('Accounts'), icon: WalletIcon, end: false, show: value.can(Permission.FinanceRead) },
-    { to: '/procurements', label: t('Hirings'), icon: QuotesIcon, end: false, show: value.can(Permission.FinanceRead) },
+    { to: '/accounts', label: t('Accounts'), icon: WalletIcon, end: false, show: features.accounts && value.can(Permission.FinanceRead) },
+    { to: '/procurements', label: t('Hirings'), icon: QuotesIcon, end: false, show: features.procurements && value.can(Permission.FinanceRead) },
     { to: '/obligations', label: t('Obligations'), icon: CalendarIcon, end: false, show: value.can(Permission.BuildingRead) },
     { to: '/visits', label: t('Visits'), icon: PinIcon, end: false, show: value.can(Permission.ServiceRead) },
-    { to: '/survey', label: t('Survey'), icon: StarIcon, end: false, show: value.can(Permission.ServiceRead) },
-    { to: '/documents', label: t('Documents'), icon: FolderIcon, end: false, show: value.can(Permission.BuildingRead) },
+    { to: '/survey', label: t('Survey'), icon: StarIcon, end: false, show: features.survey && value.can(Permission.ServiceRead) },
+    { to: '/documents', label: t('Documents'), icon: FolderIcon, end: false, show: features.documents && value.can(Permission.BuildingRead) },
     { to: '/units', label: t('Units'), icon: BuildingIcon, end: false, show: value.can(Permission.UnitsRead) },
     { to: '/people', label: t('People'), icon: PeopleIcon, end: false, show: value.can(Permission.MembersRead) },
   ].filter((link) => link.show)
@@ -72,8 +73,8 @@ export function Layout() {
 
   return (
     <MeContext.Provider value={value}>
-      <div className="min-h-full md:grid md:grid-cols-[108px_minmax(0,1fr)]">
-        <aside className="z-20 bg-rail text-rail-ink max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:border-t max-md:border-rail-soft md:sticky md:top-0 md:h-screen md:overflow-y-auto md:py-3">
+      <div className="min-h-full md:grid md:grid-cols-[108px_minmax(0,1fr)] print:block">
+        <aside className="z-20 print:hidden bg-rail text-rail-ink max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:border-t max-md:border-rail-soft md:sticky md:top-0 md:h-screen md:overflow-y-auto md:py-3">
           <nav aria-label={t('Screens')} className="relative flex gap-1 px-1.5 py-1 md:flex-col md:px-2 md:py-0">
             {shortcuts.map(link)}
             {others.length > 0 && (
@@ -92,14 +93,14 @@ export function Layout() {
 
         <div className="min-w-0">
           {session.cameFromAdmin() && (
-            <div role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 bg-rail px-4 py-2 text-[13.5px] text-rail-ink md:px-8">
+            <div role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 bg-rail px-4 py-2 print:hidden text-[13.5px] text-rail-ink md:px-8">
               <span>{t('You are in this building as administrator, with the powers of the manager.')}</span>
               <button type="button" onClick={backToBuildings} className="min-h-[36px] rounded-full border border-rail-soft px-3 font-semibold hover:bg-rail-soft">
                 {t('Back to buildings')}
               </button>
             </div>
           )}
-          <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line bg-surface px-4 py-3 md:px-8">
+          <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line bg-surface px-4 py-3 print:hidden md:px-8">
             <div className="min-w-0">
               <b className="block truncate font-display text-[18px] leading-tight">{value.condoName}</b>
               <span className="text-[13px] text-muted">{t('Condo panel')}</span>

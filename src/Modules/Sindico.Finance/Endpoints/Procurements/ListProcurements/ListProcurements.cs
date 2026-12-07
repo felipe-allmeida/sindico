@@ -1,5 +1,6 @@
 using Sindico.Common.Endpoints;
 using Sindico.Common.Security;
+using Sindico.Common.Service;
 using Sindico.Finance.Domain;
 using Sindico.Persistence;
 using Microsoft.AspNetCore.Builder;
@@ -19,7 +20,7 @@ public sealed class ListProcurements : IEndpoint
     /// <summary>
     ///     Returns the most recent hirings of the condo with their quotes, newest first.
     /// </summary>
-    private static async Task<IResult> Handle(AppDbContext db, CancellationToken ct)
+    private static async Task<IResult> Handle(AppDbContext db, IServiceTerms contract, CancellationToken ct)
     {
         var procurements = await db.Set<Procurement>().AsNoTracking()
             .OrderByDescending(p => p.CreatedAt).Take(MaxItems).ToListAsync(ct);
@@ -27,6 +28,7 @@ public sealed class ListProcurements : IEndpoint
         var quotes = (await db.Set<Quote>().AsNoTracking().Where(q => ids.Contains(q.ProcurementId)).ToListAsync(ct))
             .ToLookup(q => q.ProcurementId);
 
-        return Results.Ok(procurements.Select(p => ProcurementResponse.From(p, quotes[p.Id])));
+        var required = (await contract.CurrentAsync(ct)).RequiredQuotes;
+        return Results.Ok(procurements.Select(p => ProcurementResponse.From(p, quotes[p.Id], required)));
     }
 }

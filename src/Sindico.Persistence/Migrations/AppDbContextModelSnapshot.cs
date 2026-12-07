@@ -763,6 +763,153 @@ namespace Sindico.Persistence.Migrations
                     b.ToTable("users", (string)null);
                 });
 
+            modelBuilder.Entity("Sindico.Service.Domain.CommitmentMark", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CommitmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("commitment_id");
+
+                    b.Property<Guid>("CondoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("condo_id");
+
+                    b.Property<bool>("Kept")
+                        .HasColumnType("boolean")
+                        .HasColumnName("kept");
+
+                    b.Property<DateTimeOffset>("MarkedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("marked_at");
+
+                    b.Property<Guid>("MarkedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("marked_by_user_id");
+
+                    b.Property<DateOnly>("Month")
+                        .HasColumnType("date")
+                        .HasColumnName("month");
+
+                    b.HasKey("Id")
+                        .HasName("pk_service_commitment_marks");
+
+                    b.HasIndex("CondoId")
+                        .HasDatabaseName("ix_service_commitment_marks_condo_id");
+
+                    b.HasIndex("CommitmentId", "Month")
+                        .IsUnique()
+                        .HasDatabaseName("ix_service_commitment_marks_commitment_id_month");
+
+                    b.ToTable("service_commitment_marks", (string)null);
+                });
+
+            modelBuilder.Entity("Sindico.Service.Domain.CustomCommitment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CondoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("condo_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<DateTimeOffset?>("RemovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("removed_at");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("text");
+
+                    b.HasKey("Id")
+                        .HasName("pk_service_commitments");
+
+                    b.HasIndex("CondoId")
+                        .HasDatabaseName("ix_service_commitments_condo_id");
+
+                    b.ToTable("service_commitments", (string)null);
+                });
+
+            modelBuilder.Entity("Sindico.Service.Domain.ServiceContract", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CondoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("condo_id");
+
+                    b.Property<bool>("ObligationsEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("obligations_enabled");
+
+                    b.Property<bool>("QuotesEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("quotes_enabled");
+
+                    b.Property<bool>("ReceiptsEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("receipts_enabled");
+
+                    b.Property<int>("RequiredQuotes")
+                        .HasColumnType("integer")
+                        .HasColumnName("required_quotes");
+
+                    b.Property<bool>("ResponseEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("response_enabled");
+
+                    b.Property<int>("ResponseHours")
+                        .HasColumnType("integer")
+                        .HasColumnName("response_hours");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UpdatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.Property<int>("VisitsCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("visits_count");
+
+                    b.Property<bool>("VisitsEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("visits_enabled");
+
+                    b.Property<int>("VisitsPeriod")
+                        .HasColumnType("integer")
+                        .HasColumnName("visits_period");
+
+                    b.HasKey("Id")
+                        .HasName("pk_service_contracts");
+
+                    b.HasIndex("CondoId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_service_contracts_condo_id");
+
+                    b.ToTable("service_contracts", (string)null);
+                });
+
             modelBuilder.Entity("Sindico.Service.Domain.Survey", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1195,6 +1342,16 @@ namespace Sindico.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_quotes_procurements_procurement_id");
+                });
+
+            modelBuilder.Entity("Sindico.Service.Domain.CommitmentMark", b =>
+                {
+                    b.HasOne("Sindico.Service.Domain.CustomCommitment", null)
+                        .WithMany()
+                        .HasForeignKey("CommitmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_service_commitment_marks_custom_commitment_commitment_id");
                 });
 
             modelBuilder.Entity("Sindico.Service.Domain.SurveyAnswer", b =>

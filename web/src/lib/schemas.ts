@@ -154,6 +154,28 @@ export const answerSchema = z.object({
   comment: z.string().trim().max(1000, { error: () => t('The comment is too long.') }),
 })
 
+const whole = (max: number) => {
+  const error = () => t('Enter a number from 1 to {{max}}.', { max })
+  return z.number({ error }).int({ error }).min(1, { error }).max(max, { error })
+}
+
+export const contractSchema = z.object({
+  responseEnabled: z.boolean(),
+  responseHours: whole(72),
+  visitsEnabled: z.boolean(),
+  visitsCount: whole(31),
+  visitsPeriod: z.enum(['Week', 'Month']),
+  receiptsEnabled: z.boolean(),
+  quotesEnabled: z.boolean(),
+  requiredQuotes: whole(5),
+  obligationsEnabled: z.boolean(),
+  custom: z.array(z.object({
+    id: z.string().optional(),
+    text: z.string().trim().min(1, { error: () => t('Write the commitment.') }).max(200, { error: () => t('The commitment is too long.') }),
+  })).max(10),
+}).refine((c) => c.visitsPeriod === 'Month' || c.visitsCount <= 7, { path: ['visitsCount'], error: () => t('Enter a number from 1 to {{max}}.', { max: 7 }) })
+export type ContractForm = z.infer<typeof contractSchema>
+
 export type NewVisitForm = z.infer<typeof newVisitSchema>
 export type NewSurveyForm = z.infer<typeof newSurveySchema>
 export type AnswerForm = z.infer<typeof answerSchema>

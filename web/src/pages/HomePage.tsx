@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useDashboard, useMyUnits, useNotices, useObligations, useStatement, useSurveys, useTicketSummary, useTickets, useVisits } from '../api/queries'
 import { errorMessage } from '../api/client'
 import { Permission } from '../api/types'
+import { features } from '../app/features'
 import { useCurrentUser } from '../app/me'
 import { Card, ErrorNote, Loading, Ring, cx, toneClass } from '../components/ui'
 import { currentMonth, longToday, monthName, monthYear, whenLabel } from '../lib/dates'
@@ -11,6 +12,7 @@ import { ObligationsLine } from './ObligationsPage'
 import { VisitsLine } from './VisitsPage'
 import { ResponseBadge } from './TicketsPage'
 import { recentEvents, type BuildingEvent, type EventKind } from '../lib/timeline'
+import { visitsTitle } from '../lib/report'
 import { greetingName, kindLabel, unitLabel, weekLabel, weekStateLabel, weekTone } from '../lib/labels'
 
 const eventsShown = 6
@@ -25,13 +27,13 @@ export function HomePage() {
   const dashboard = useDashboard(manages)
   const mine = useMyUnits()
   const summary = useTicketSummary()
-  const statement = useStatement('', me.can(Permission.FinanceRead))
+  const statement = useStatement('', features.accounts && me.can(Permission.FinanceRead))
   const visits = useVisits('', me.can(Permission.ServiceRead))
   const tickets = useTickets('')
   const notices = useNotices(me.can(Permission.BuildingRead))
   const obligations = useObligations(me.can(Permission.BuildingRead))
   // The team is the one being evaluated, so only the others are invited to answer.
-  const surveys = useSurveys(me.can(Permission.ServiceRead) && !me.can(Permission.ServiceWrite))
+  const surveys = useSurveys(features.survey && me.can(Permission.ServiceRead) && !me.can(Permission.ServiceWrite))
   const toAnswer = surveys.data?.find((s) => s.closedAt === null && s.myScore === null)
   const events = recentEvents({ notices: notices.data, visits: visits.data?.items, tickets: tickets.data }, eventsShown)
   const eventText = (event: BuildingEvent) => {
@@ -127,11 +129,11 @@ export function HomePage() {
       )}
 
       {visits.data && (
-        <Card title={t('A visit every week')}
+        <Card title={visitsTitle(visits.data.required, visits.data.period)}
           action={<Link to="/visits" className="text-[14.5px] underline underline-offset-4">{t('See visits')}</Link>}>
           <div className="flex items-center gap-4">
             <Ring percent={visits.data.keptPercent} />
-            <div className="min-w-0 text-[14.5px]"><VisitsLine kept={visits.data.kept} missed={visits.data.missed} percent={visits.data.keptPercent} /></div>
+            <div className="min-w-0 text-[14.5px]"><VisitsLine visits={visits.data} /></div>
           </div>
           <ul aria-label={t('Weeks of the month')} className="mt-3 flex flex-wrap gap-1.5">
             {visits.data.weeks.map((week) => (

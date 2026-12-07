@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
 using Sindico.Common.Security;
+using Sindico.Common.Service;
 using Sindico.Service.Domain;
 
 namespace Sindico.Service.Endpoints;
@@ -15,6 +16,26 @@ public static class ServiceSession
     ///     surveys but does not answer them.
     /// </summary>
     public static bool IsTeam(this ClaimsPrincipal session) => session.Can(Permissions.ServiceWrite);
+}
+
+/// <param name="Kept">How the manager marked it in the month, or <see langword="null" /> when it was not marked.</param>
+public sealed record CustomCommitmentResponse(Guid Id, string Text, bool? Kept);
+
+/// <summary>
+///     Represents the service contract of a condo: the measured commitments, each in force or not, and the written ones.
+/// </summary>
+/// <param name="UpdatedAt">When the terms were last changed, or <see langword="null" /> when they are the default.</param>
+public sealed record ContractResponse(
+    bool ResponseEnabled, int ResponseHours, bool VisitsEnabled, int VisitsCount, string VisitsPeriod, bool ReceiptsEnabled,
+    bool QuotesEnabled, int RequiredQuotes, bool ObligationsEnabled, IReadOnlyList<CustomCommitmentResponse> Custom, DateTimeOffset? UpdatedAt)
+{
+    public static ContractResponse From(ServiceContract? c, IReadOnlyList<CustomCommitmentResponse> custom)
+    {
+        var t = c?.Contract ?? ContractTerms.Default;
+        return new(
+            t.ResponseEnabled, t.ResponseHours, t.VisitsEnabled, t.VisitsCount, t.VisitsPeriod.ToString(), t.ReceiptsEnabled, t.QuotesEnabled,
+            t.RequiredQuotes, t.ObligationsEnabled, custom, c?.UpdatedAt);
+    }
 }
 
 public sealed record PhotoResponse(Guid Id, string FileName, string ContentType, long Size)
@@ -33,8 +54,11 @@ public sealed record WeekResponse(DateOnly Start, DateOnly End, string State, in
     public static WeekResponse From(VisitWeek w) => new(w.Start, w.End, w.State.ToString(), w.Visits);
 }
 
+/// <param name="Required">The number of visits promised in each <paramref name="Period" />.</param>
+/// <param name="MonthVisits">The visits made in the calendar month.</param>
 public sealed record VisitsResponse(
-    string Month, IReadOnlyList<WeekResponse> Weeks, int Kept, int Missed, int? KeptPercent, IReadOnlyList<VisitResponse> Items)
+    string Month, IReadOnlyList<WeekResponse> Weeks, int Kept, int Missed, int? KeptPercent, int Required, string Period, int MonthVisits,
+    IReadOnlyList<VisitResponse> Items)
 {
     public static string MonthOf(DateOnly first) => first.ToString("yyyy-MM", CultureInfo.InvariantCulture);
 }

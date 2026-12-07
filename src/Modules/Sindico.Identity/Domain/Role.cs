@@ -41,7 +41,7 @@ public static class RolePermissions
 
     private static readonly IReadOnlySet<string> Manager = new HashSet<string>(Staff)
     {
-        Permissions.AuditRead,
+        Permissions.AuditRead, Permissions.ContractWrite,
     };
 
     public static IReadOnlySet<string> Of(Role role) => role switch

@@ -1,5 +1,6 @@
 using Sindico.Common.Audit;
 using Sindico.Common.Results;
+using Sindico.Common.Service;
 using Sindico.Common.Tenancy;
 
 namespace Sindico.Finance.Domain;
@@ -20,7 +21,8 @@ public enum ProcurementStatus
 ///     Represents a hiring of a service or a purchase, with the quotes gathered and the one chosen.
 /// </summary>
 /// <remarks>
-///     The commitment is three quotes for each hiring. A decision with fewer than three, or for a quote that is not
+///     The commitment is a number of quotes for each hiring, three unless the contract of the condo says otherwise. A
+///     decision with fewer than that, or for a quote that is not
 ///     the cheapest, needs a written justification that every resident can read. A decision is final.
 /// </remarks>
 public sealed class Procurement : ITenantOwned, IChangeTracked
@@ -28,7 +30,6 @@ public sealed class Procurement : ITenantOwned, IChangeTracked
     public const int TitleMaxLength = 120;
     public const int DescriptionMaxLength = 2000;
     public const int JustificationMaxLength = 1000;
-    public const int RequiredQuotes = 3;
     public const int MaxQuotes = 10;
 
     private Procurement() { }
@@ -85,20 +86,23 @@ public sealed class Procurement : ITenantOwned, IChangeTracked
     /// <summary>
     ///     Returns whether choosing a quote needs a written justification.
     /// </summary>
-    public static bool NeedsJustification(IReadOnlyCollection<Quote> quotes, Quote chosen) =>
-        quotes.Count < RequiredQuotes || quotes.Any(q => q.AmountCents < chosen.AmountCents);
+    /// <param name="requiredQuotes">The number of quotes the contract of the condo asks for each hiring.</param>
+    public static bool NeedsJustification(IReadOnlyCollection<Quote> quotes, Quote chosen, int requiredQuotes = ServiceTerms.DefaultRequiredQuotes) =>
+        quotes.Count < requiredQuotes || quotes.Any(q => q.AmountCents < chosen.AmountCents);
 
     /// <summary>
     ///     Chooses one of the quotes and closes the hiring.
     /// </summary>
-    public Error? Decide(IReadOnlyCollection<Quote> quotes, Guid quoteId, string? justification, Guid by, DateTimeOffset now)
+    public Error? Decide(
+        IReadOnlyCollection<Quote> quotes, Guid quoteId, string? justification, Guid by, DateTimeOffset now,
+        int requiredQuotes = ServiceTerms.DefaultRequiredQuotes)
     {
         if (Status == ProcurementStatus.Decided) return FinanceErrors.AlreadyDecided;
         var chosen = quotes.FirstOrDefault(q => q.Id == quoteId && q.ProcurementId == Id);
         if (chosen is null) return FinanceErrors.QuoteNotFound;
         var text = (justification ?? "").Trim();
         if (text.Length > JustificationMaxLength) return FinanceErrors.ReasonTooLong;
-        if (text.Length == 0 && NeedsJustification(quotes, chosen)) return FinanceErrors.JustificationRequired;
+        if (text.Length == 0 && NeedsJustification(quotes, chosen, requiredQuotes)) return FinanceErrors.JustificationRequired;
 
         Status = ProcurementStatus.Decided;
         ChosenQuoteId = chosen.Id;

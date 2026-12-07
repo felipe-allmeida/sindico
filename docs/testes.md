@@ -48,7 +48,7 @@
 
 ## Medições
 
-Em 07/12/2026, etapa 5: 371 testes de unidade e por propriedade, 10 de arquitetura, 44 de integração e 172 do site, todos passando.
+Em 07/12/2026, etapa 5: 416 testes de unidade e por propriedade, 10 de arquitetura, 59 de integração e 214 do site, todos passando.
 
 Cobertura e mutação ainda não foram medidas neste repositório. Os mínimos do CI (`scripts/api-coverage.sh`, `web/vite.config.ts`, nota de mutação 70) vieram do Elo e precisam ser conferidos na primeira medição: se algum não fechar, escreve-se o teste que falta em vez de baixar o mínimo.
 

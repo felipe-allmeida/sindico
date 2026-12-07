@@ -1,5 +1,6 @@
 using Sindico.Common.Endpoints;
 using Sindico.Common.Security;
+using Sindico.Common.Service;
 using Sindico.Finance.Domain;
 using Sindico.Persistence;
 using Microsoft.AspNetCore.Builder;
@@ -20,7 +21,7 @@ public sealed class AddQuote : IEndpoint
     ///     Adds the quote of a supplier to a hiring that is not decided yet.
     /// </summary>
     private static async Task<IResult> Handle(
-        Guid id, AddQuoteRequest request, AppDbContext db, TimeProvider clock, HttpContext http, CancellationToken ct)
+        Guid id, AddQuoteRequest request, AppDbContext db, IServiceTerms contract, TimeProvider clock, HttpContext http, CancellationToken ct)
     {
         var procurement = await db.Set<Procurement>().FirstOrDefaultAsync(p => p.Id == id, ct);
         if (procurement is null) return FinanceErrors.ProcurementNotFound.ToProblem(http);
@@ -32,6 +33,6 @@ public sealed class AddQuote : IEndpoint
 
         db.Add(added.Value!);
         await db.SaveChangesAsync(ct);
-        return Results.Created($"/finance/procurements/{id}", ProcurementResponse.From(procurement, [.. quotes, added.Value!]));
+        return Results.Created($"/finance/procurements/{id}", ProcurementResponse.From(procurement, [.. quotes, added.Value!], (await contract.CurrentAsync(ct)).RequiredQuotes));
     }
 }

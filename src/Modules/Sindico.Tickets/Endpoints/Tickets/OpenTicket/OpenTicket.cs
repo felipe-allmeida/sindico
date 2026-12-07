@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Sindico.Common.Endpoints;
 using Sindico.Common.Security;
+using Sindico.Common.Service;
 using Sindico.Persistence;
 using Sindico.Tickets.Domain;
 using Microsoft.AspNetCore.Builder;
@@ -22,11 +23,12 @@ public sealed class OpenTicket : IEndpoint
     ///     Opens a request with its first message and starts the response clock.
     /// </summary>
     private static async Task<IResult> Handle(
-        OpenTicketRequest request, AppDbContext db, TimeProvider clock, ClaimsPrincipal session, HttpContext http,
+        OpenTicketRequest request, AppDbContext db, IServiceTerms contract, TimeProvider clock, ClaimsPrincipal session, HttpContext http,
         CancellationToken ct)
     {
         var now = clock.GetUtcNow();
-        var opened = Ticket.Open(session.UserId(), request.Subject, request.Category, now);
+        var terms = await contract.CurrentAsync(ct);
+        var opened = Ticket.Open(session.UserId(), request.Subject, request.Category, now, terms.ResponseHours);
         if (!opened.IsSuccess) return opened.Error!.ToProblem(http);
         var ticket = opened.Value!;
 

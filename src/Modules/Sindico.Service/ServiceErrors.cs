@@ -20,6 +20,17 @@ public static class ServiceErrors
     public static readonly Error PhotoTypeNotAllowed = new("service.photo_type_not_allowed", "Send a JPG, PNG or WebP image.");
     public static readonly Error TooManyPhotos = new("service.too_many_photos", "A visit has at most 8 photos.", ErrorKind.Conflict);
 
+    public static readonly Error InvalidResponseHours = new("service.invalid_response_hours", "The response deadline must be between 1 and 72 business hours.");
+    public static readonly Error InvalidRequiredQuotes = new("service.invalid_required_quotes", "The number of quotes must be between 1 and 5.");
+
+    public static readonly Error InvalidVisitsCount = new("service.invalid_visits_count", "The number of visits must be between 1 and 7 a week or 1 and 31 a month.");
+    public static readonly Error InvalidVisitsPeriod = new("service.invalid_visits_period", "Choose visits by week or by month.");
+    public static readonly Error CommitmentTextRequired = new("service.commitment_text_required", "Write the commitment.");
+    public static readonly Error CommitmentTextTooLong = new("service.commitment_text_too_long", "The commitment is too long.");
+    public static readonly Error TooManyCommitments = new("service.too_many_commitments", "A contract has at most 10 written commitments.");
+    public static readonly Error CommitmentNotFound = new("service.commitment_not_found", "Commitment not found.", ErrorKind.NotFound);
+    public static readonly Error MonthInFuture = new("service.month_in_future", "This month has not started yet.");
+
     public static readonly Error SurveyNotFound = new("service.survey_not_found", "Survey not found.", ErrorKind.NotFound);
     public static readonly Error TitleRequired = new("service.title_required", "Enter the title.");
     public static readonly Error TitleTooLong = new("service.title_too_long", "The title is too long.");

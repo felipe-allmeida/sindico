@@ -1,3 +1,4 @@
+using Sindico.Common.Service;
 using Sindico.Finance;
 using Sindico.Finance.Domain;
 
@@ -25,7 +26,7 @@ public class ProcurementTests
         Assert.Equal(("Pintura da fachada", "Duas demãos.", ProcurementStatus.Collecting, Manager, Now),
             (p.Title, p.Description, p.Status, p.CreatedByUserId, p.CreatedAt));
         Assert.Null(p.ChosenQuoteId);
-        Assert.Equal((3, 10), (Procurement.RequiredQuotes, Procurement.MaxQuotes));
+        Assert.Equal((3, 10), (ServiceTerms.DefaultRequiredQuotes, Procurement.MaxQuotes));
     }
 
     [Fact]

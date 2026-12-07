@@ -32,6 +32,8 @@ public static class Core
         services.AddScoped<Sindico.Common.Security.IPartDirectory, Sindico.Units.Infrastructure.PartDirectory>();
         services.AddScoped<Sindico.Common.Security.IUnitCensus, Sindico.Units.Infrastructure.UnitCensus>();
 
+        services.AddScoped<Sindico.Common.Service.IServiceTerms, Sindico.Service.Infrastructure.ServiceTermsReader>();
+
         services.AddDbContext<AppDbContext>((sp, options) => options
             .UseNpgsql(config.GetConnectionString("Postgres"), npgsql => npgsql.MigrationsAssembly("Sindico.Persistence"))
             .UseSnakeCaseNamingConvention()

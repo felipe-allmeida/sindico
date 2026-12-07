@@ -221,3 +221,270 @@ public class ServiceTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.Created, (await other.PostAsJsonAsync("/service/surveys", new { title = "Pesquisa" })).StatusCode);
     }
 }
+
+[Collection(ApiCollection.Name)]
+[Trait("Category", "Integration")]
+public class ServiceContractTests(ApiFixture api)
+{
+    private static string Mail(string prefix) => $"{prefix}-{Guid.NewGuid():N}@exemplo.test";
+
+    private async Task<(HttpClient Manager, HttpClient Staff, HttpClient Resident)> NewCondoAsync()
+    {
+        var (manager, staff, resident) = (Mail("sindico"), Mail("equipe"), Mail("morador"));
+        var (condoId, _) = await api.RegisterCondoAsync("Edifício Contrato", manager);
+        await api.AddMemberAsync(condoId, staff, Role.Staff);
+        await api.AddMemberAsync(condoId, resident, Role.Resident);
+        return (await api.LoginAsync(manager), await api.LoginAsync(staff), await api.LoginAsync(resident));
+    }
+
+    private static async Task<(int Hours, int Quotes, bool Changed)> ContractOf(HttpClient client)
+    {
+        var json = await client.GetFromJsonAsync<JsonElement>("/service/contract");
+        return (json.GetProperty("responseHours").GetInt32(), json.GetProperty("requiredQuotes").GetInt32(),
+            json.GetProperty("updatedAt").ValueKind != JsonValueKind.Null);
+    }
+
+    [Fact]
+    public async Task A_condo_starts_with_the_default_terms_and_everyone_reads_them()
+    {
+        var (manager, _, resident) = await NewCondoAsync();
+
+        Assert.Equal((4, 3, false), await ContractOf(resident));
+        Assert.Equal((4, 3, false), await ContractOf(manager));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.Anonymous().GetAsync("/service/contract")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Only_the_manager_changes_the_contract()
+    {
+        var (manager, staff, resident) = await NewCondoAsync();
+        var terms = new { responseHours = 8, requiredQuotes = 2 };
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await resident.PutAsJsonAsync("/service/contract", terms)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await staff.PutAsJsonAsync("/service/contract", terms)).StatusCode);
+        Assert.Equal((4, 3, false), await ContractOf(resident));
+
+        Assert.Equal(HttpStatusCode.OK, (await manager.PutAsJsonAsync("/service/contract", terms)).StatusCode);
+        Assert.Equal((8, 2, true), await ContractOf(resident));
+
+        Assert.Equal(HttpStatusCode.OK, (await manager.PutAsJsonAsync("/service/contract", new { responseHours = 2, requiredQuotes = 5 })).StatusCode);
+        Assert.Equal((2, 5, true), await ContractOf(staff));
+    }
+
+    [Fact]
+    public async Task Terms_out_of_range_are_refused_and_change_nothing()
+    {
+        var (manager, _, _) = await NewCondoAsync();
+
+        var hours = await manager.PutAsJsonAsync("/service/contract", new { responseHours = 0, requiredQuotes = 3 });
+        var quotes = await manager.PutAsJsonAsync("/service/contract", new { responseHours = 4, requiredQuotes = 6 });
+
+        Assert.Equal(HttpStatusCode.BadRequest, hours.StatusCode);
+        Assert.Equal("service.invalid_response_hours", (await hours.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error_code").GetString());
+        Assert.Equal("service.invalid_required_quotes", (await quotes.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error_code").GetString());
+        Assert.Equal((4, 3, false), await ContractOf(manager));
+    }
+
+    [Fact]
+    public async Task The_contract_of_one_condo_does_not_reach_another()
+    {
+        var (first, _, _) = await NewCondoAsync();
+        var (_, _, otherResident) = await NewCondoAsync();
+
+        await first.PutAsJsonAsync("/service/contract", new { responseHours = 12, requiredQuotes = 1 });
+
+        Assert.Equal((4, 3, false), await ContractOf(otherResident));
+    }
+
+    [Fact]
+    public async Task Requests_and_hirings_follow_the_contract_from_the_change_on()
+    {
+        var (manager, _, resident) = await NewCondoAsync();
+        var ticket = new { subject = "Portão", category = "Maintenance", body = "Não fecha." };
+
+        var before = await (await resident.PostAsJsonAsync("/tickets", ticket)).Content.ReadFromJsonAsync<JsonElement>();
+        await manager.PutAsJsonAsync("/service/contract", new { responseHours = 72, requiredQuotes = 1 });
+        var after = await (await resident.PostAsJsonAsync("/tickets", ticket)).Content.ReadFromJsonAsync<JsonElement>();
+
+        var gap = after.GetProperty("responseDueAt").GetDateTimeOffset() - before.GetProperty("responseDueAt").GetDateTimeOffset();
+        Assert.True(gap > TimeSpan.FromDays(2), $"The later request should be due days after the earlier one, but the gap was {gap}.");
+
+        var summary = await resident.GetFromJsonAsync<JsonElement>("/tickets/summary");
+        Assert.Equal(72, summary.GetProperty("targetHours").GetInt32());
+
+        var created = await (await manager.PostAsJsonAsync("/finance/procurements", new { title = "Pintura", description = "" })).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(1, created.GetProperty("requiredQuotes").GetInt32());
+        var id = created.GetProperty("id").GetGuid();
+        var quoted = await (await manager.PostAsJsonAsync($"/finance/procurements/{id}/quotes", new { supplier = "A", amountCents = 100_00, notes = "" })).Content.ReadFromJsonAsync<JsonElement>();
+        var quote = quoted.GetProperty("quotes")[0].GetProperty("id").GetGuid();
+        var decided = await manager.PutAsJsonAsync($"/finance/procurements/{id}/decision", new { quoteId = quote, justification = (string?)null });
+        Assert.Equal(HttpStatusCode.OK, decided.StatusCode);
+    }
+
+    private static string Month(int shift = 0) => DateTime.UtcNow.AddHours(-3).AddMonths(shift).ToString("yyyy-MM");
+
+    private static async Task<JsonElement> PutContract(HttpClient client, object body) =>
+        await (await client.PutAsJsonAsync("/service/contract", body)).Content.ReadFromJsonAsync<JsonElement>();
+
+    private static (Guid Id, string Text, bool? Kept)[] Written(JsonElement contract) =>
+        [.. contract.GetProperty("custom").EnumerateArray().Select(c => (
+            c.GetProperty("id").GetGuid(), c.GetProperty("text").GetString()!,
+            c.GetProperty("kept").ValueKind == JsonValueKind.Null ? (bool?)null : c.GetProperty("kept").GetBoolean()))];
+
+    [Fact]
+    public async Task A_condo_starts_with_every_measured_commitment_in_force_and_none_written()
+    {
+        var (_, _, resident) = await NewCondoAsync();
+
+        var contract = await resident.GetFromJsonAsync<JsonElement>("/service/contract");
+
+        Assert.All(new[] { "responseEnabled", "visitsEnabled", "receiptsEnabled", "quotesEnabled", "obligationsEnabled" },
+            name => Assert.True(contract.GetProperty(name).GetBoolean(), name));
+        Assert.Equal((1, "Week", 0), (contract.GetProperty("visitsCount").GetInt32(), contract.GetProperty("visitsPeriod").GetString(), contract.GetProperty("custom").GetArrayLength()));
+    }
+
+    [Fact]
+    public async Task The_manager_leaves_commitments_out_and_a_field_not_sent_keeps_its_value()
+    {
+        var (manager, _, resident) = await NewCondoAsync();
+
+        await PutContract(manager, new { receiptsEnabled = false, obligationsEnabled = false, visitsCount = 2, visitsPeriod = "Month" });
+        await PutContract(manager, new { responseHours = 12 });
+
+        var contract = await resident.GetFromJsonAsync<JsonElement>("/service/contract");
+        Assert.Equal((false, false, true, true, true), (
+            contract.GetProperty("receiptsEnabled").GetBoolean(), contract.GetProperty("obligationsEnabled").GetBoolean(),
+            contract.GetProperty("responseEnabled").GetBoolean(), contract.GetProperty("visitsEnabled").GetBoolean(), contract.GetProperty("quotesEnabled").GetBoolean()));
+        Assert.Equal((2, "Month", 12, 3), (
+            contract.GetProperty("visitsCount").GetInt32(), contract.GetProperty("visitsPeriod").GetString(),
+            contract.GetProperty("responseHours").GetInt32(), contract.GetProperty("requiredQuotes").GetInt32()));
+    }
+
+    [Fact]
+    public async Task Visits_that_do_not_fit_the_period_are_refused()
+    {
+        var (manager, _, _) = await NewCondoAsync();
+
+        var count = await manager.PutAsJsonAsync("/service/contract", new { visitsCount = 8, visitsPeriod = "Week" });
+        var period = await manager.PutAsJsonAsync("/service/contract", new { visitsCount = 1, visitsPeriod = "Year" });
+
+        Assert.Equal("service.invalid_visits_count", (await count.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error_code").GetString());
+        Assert.Equal("service.invalid_visits_period", (await period.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error_code").GetString());
+        Assert.Equal((4, 3, false), await ContractOf(manager));
+    }
+
+    [Fact]
+    public async Task The_manager_writes_renames_and_takes_out_commitments()
+    {
+        var (manager, _, resident) = await NewCondoAsync();
+
+        var first = Written(await PutContract(manager, new { custom = new[] { new { text = " Reunião mensal com o conselho " }, new { text = "Relatório até o dia 10" } } }));
+        Assert.Equal(["Reunião mensal com o conselho", "Relatório até o dia 10"], first.Select(c => c.Text));
+
+        var second = Written(await PutContract(manager, new { custom = new object[] { new { id = first[1].Id, text = "Relatório até o dia 5" }, new { text = "Plantão no sábado" } } }));
+        Assert.Equal(["Relatório até o dia 5", "Plantão no sábado"], second.Select(c => c.Text));
+        Assert.Equal(first[1].Id, second[0].Id);
+
+        await PutContract(manager, new { responseHours = 6 });
+        Assert.Equal(second.Select(c => c.Id), Written(await resident.GetFromJsonAsync<JsonElement>("/service/contract")).Select(c => c.Id));
+    }
+
+    [Fact]
+    public async Task A_refused_written_commitment_saves_nothing_of_the_request()
+    {
+        var (manager, _, _) = await NewCondoAsync();
+        var kept = Written(await PutContract(manager, new { custom = new[] { new { text = "Reunião mensal" } } }));
+
+        var blank = await manager.PutAsJsonAsync("/service/contract", new { responseHours = 30, custom = new object[] { new { id = kept[0].Id, text = "Outro nome" }, new { text = "  " } } });
+        var many = await manager.PutAsJsonAsync("/service/contract", new { custom = Enumerable.Range(0, 11).Select(i => new { text = $"Compromisso {i}" }) });
+        var unknown = await manager.PutAsJsonAsync("/service/contract", new { custom = new[] { new { id = Guid.NewGuid(), text = "Fantasma" } } });
+
+        Assert.Equal("service.commitment_text_required", (await blank.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error_code").GetString());
+        Assert.Equal("service.too_many_commitments", (await many.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error_code").GetString());
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        var contract = await manager.GetFromJsonAsync<JsonElement>("/service/contract");
+        Assert.Equal(4, contract.GetProperty("responseHours").GetInt32());
+        Assert.Equal(["Reunião mensal"], Written(contract).Select(c => c.Text));
+    }
+
+    [Fact]
+    public async Task Only_the_manager_marks_a_written_commitment_and_everyone_reads_the_mark()
+    {
+        var (manager, staff, resident) = await NewCondoAsync();
+        var id = Written(await PutContract(manager, new { custom = new[] { new { text = "Reunião mensal" } } }))[0].Id;
+        var url = $"/service/commitments/{id}/marks/{Month()}";
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await resident.PutAsJsonAsync(url, new { kept = true })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await staff.PutAsJsonAsync(url, new { kept = true })).StatusCode);
+        Assert.Null(Written(await resident.GetFromJsonAsync<JsonElement>("/service/contract"))[0].Kept);
+
+        Assert.Equal(HttpStatusCode.OK, (await manager.PutAsJsonAsync(url, new { kept = true })).StatusCode);
+        Assert.True(Written(await resident.GetFromJsonAsync<JsonElement>("/service/contract"))[0].Kept);
+        Assert.Null(Written(await resident.GetFromJsonAsync<JsonElement>($"/service/contract?month={Month(-1)}"))[0].Kept);
+
+        await manager.PutAsJsonAsync(url, new { kept = false });
+        Assert.False(Written(await resident.GetFromJsonAsync<JsonElement>($"/service/contract?month={Month()}"))[0].Kept);
+
+        await manager.PutAsJsonAsync(url, new { kept = (bool?)null });
+        Assert.Null(Written(await resident.GetFromJsonAsync<JsonElement>("/service/contract"))[0].Kept);
+    }
+
+    [Fact]
+    public async Task A_mark_needs_a_month_that_started_and_a_commitment_of_the_same_condo()
+    {
+        var (manager, _, _) = await NewCondoAsync();
+        var (other, _, _) = await NewCondoAsync();
+        var id = Written(await PutContract(manager, new { custom = new[] { new { text = "Reunião mensal" } } }))[0].Id;
+
+        var future = await manager.PutAsJsonAsync($"/service/commitments/{id}/marks/{Month(1)}", new { kept = true });
+        var invalid = await manager.PutAsJsonAsync($"/service/commitments/{id}/marks/dezembro", new { kept = true });
+        var foreign = await other.PutAsJsonAsync($"/service/commitments/{id}/marks/{Month()}", new { kept = true });
+
+        Assert.Equal("service.month_in_future", (await future.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error_code").GetString());
+        Assert.Equal("service.invalid_month", (await invalid.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error_code").GetString());
+        Assert.Equal(HttpStatusCode.NotFound, foreign.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await manager.GetAsync("/service/contract?month=13")).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_commitment_taken_out_stays_in_the_months_it_was_marked_in()
+    {
+        var (manager, _, resident) = await NewCondoAsync();
+        var written = Written(await PutContract(manager, new { custom = new[] { new { text = "Reunião mensal" }, new { text = "Plantão no sábado" } } }));
+        await manager.PutAsJsonAsync($"/service/commitments/{written[0].Id}/marks/{Month(-1)}", new { kept = false });
+
+        await PutContract(manager, new { custom = Array.Empty<object>() });
+
+        Assert.Empty(Written(await resident.GetFromJsonAsync<JsonElement>("/service/contract")));
+        Assert.Equal([(written[0].Id, "Reunião mensal", (bool?)false)], Written(await resident.GetFromJsonAsync<JsonElement>($"/service/contract?month={Month(-1)}")));
+    }
+
+    [Fact]
+    public async Task Visits_are_judged_by_what_the_contract_promises()
+    {
+        var (manager, _, resident) = await NewCondoAsync();
+        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-3));
+        await manager.PostAsJsonAsync("/service/visits", new { date = today, notes = "Ronda." });
+
+        var weekly = await resident.GetFromJsonAsync<JsonElement>("/service/visits");
+        await PutContract(manager, new { visitsCount = 2, visitsPeriod = "Month" });
+        var monthly = await resident.GetFromJsonAsync<JsonElement>("/service/visits");
+
+        Assert.Equal((1, "Week", 1), (weekly.GetProperty("required").GetInt32(), weekly.GetProperty("period").GetString(), weekly.GetProperty("monthVisits").GetInt32()));
+        Assert.Equal((2, "Month", 1, 0, 0, 50), (
+            monthly.GetProperty("required").GetInt32(), monthly.GetProperty("period").GetString(), monthly.GetProperty("monthVisits").GetInt32(),
+            monthly.GetProperty("kept").GetInt32(), monthly.GetProperty("missed").GetInt32(), monthly.GetProperty("keptPercent").GetInt32()));
+    }
+
+    [Fact]
+    public async Task A_building_without_the_quotes_commitment_decides_a_hiring_with_one_quote()
+    {
+        var (manager, _, _) = await NewCondoAsync();
+        await PutContract(manager, new { quotesEnabled = false });
+
+        var created = await (await manager.PostAsJsonAsync("/finance/procurements", new { title = "Pintura", description = "" })).Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Equal(1, created.GetProperty("requiredQuotes").GetInt32());
+        Assert.Equal(3, (await manager.GetFromJsonAsync<JsonElement>("/service/contract")).GetProperty("requiredQuotes").GetInt32());
+    }
+}

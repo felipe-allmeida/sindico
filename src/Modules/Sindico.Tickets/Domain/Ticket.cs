@@ -1,5 +1,6 @@
 using Sindico.Common.Audit;
 using Sindico.Common.Results;
+using Sindico.Common.Service;
 using Sindico.Common.Tenancy;
 using Sindico.Common.Time;
 
@@ -54,14 +55,9 @@ public sealed class Ticket : ITenantOwned, IChangeTracked
 {
     public const int SubjectMaxLength = 120;
 
-    /// <summary>
-    ///     The business time the team has to give the first response.
-    /// </summary>
-    public static readonly TimeSpan ResponseTarget = TimeSpan.FromHours(4);
-
     private Ticket() { }
 
-    private Ticket(Guid openedBy, string subject, TicketCategory category, DateTimeOffset now)
+    private Ticket(Guid openedBy, string subject, TicketCategory category, DateTimeOffset now, int responseHours)
     {
         Id = Guid.CreateVersion7();
         OpenedByUserId = openedBy;
@@ -69,7 +65,7 @@ public sealed class Ticket : ITenantOwned, IChangeTracked
         Category = category;
         Status = TicketStatus.Open;
         OpenedAt = now;
-        ResponseDueAt = BusinessClock.Add(now, ResponseTarget);
+        ResponseDueAt = BusinessClock.Add(now, TimeSpan.FromHours(responseHours));
         LastActivityAt = now;
     }
 
@@ -85,14 +81,19 @@ public sealed class Ticket : ITenantOwned, IChangeTracked
     public DateTimeOffset? ResolvedAt { get; private set; }
     public DateTimeOffset LastActivityAt { get; private set; }
 
-    public static Result<Ticket> Open(Guid openedBy, string? subject, string? category, DateTimeOffset now)
+    /// <summary>
+    ///     Opens a request and stamps its response deadline.
+    /// </summary>
+    /// <param name="responseHours">The business hours the contract of the condo gives the team to answer.</param>
+    public static Result<Ticket> Open(
+        Guid openedBy, string? subject, string? category, DateTimeOffset now, int responseHours = ServiceTerms.DefaultResponseHours)
     {
         var s = (subject ?? "").Trim();
         if (s.Length == 0) return TicketErrors.SubjectRequired;
         if (s.Length > SubjectMaxLength) return TicketErrors.SubjectTooLong;
         if (!EnumName.TryParse<TicketCategory>(category, out var c))
             return TicketErrors.InvalidCategory;
-        return new Ticket(openedBy, s, c, now);
+        return new Ticket(openedBy, s, c, now, responseHours);
     }
 
     /// <summary>

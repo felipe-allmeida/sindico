@@ -1,12 +1,17 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
-import { afterEach, expect } from 'vitest'
+import { afterEach, beforeEach, expect } from 'vitest'
+import { features } from '../app/features'
 import i18n from '../i18n'
 
 // Any text shown without a pt-BR translation fails the test that rendered it.
 const missing: string[] = []
 i18n.options.saveMissing = true
 i18n.on('missingKey', (_languages, _namespace, key) => missing.push(key))
+
+// The tests cover every part of the site; the ones about parts turned off say so themselves.
+const allOn = () => { for (const key of Object.keys(features) as (keyof typeof features)[]) features[key] = true }
+beforeEach(allOn)
 
 afterEach(() => {
   cleanup()

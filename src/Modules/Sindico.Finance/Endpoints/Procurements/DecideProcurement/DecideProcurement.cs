@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Sindico.Common.Endpoints;
 using Sindico.Common.Security;
+using Sindico.Common.Service;
 using Sindico.Finance.Domain;
 using Sindico.Persistence;
 using Microsoft.AspNetCore.Builder;
@@ -24,17 +25,18 @@ public sealed class DecideProcurement : IEndpoint
     ///     With fewer than three quotes, or when the chosen quote is not the cheapest, the justification is required.
     /// </remarks>
     private static async Task<IResult> Handle(
-        Guid id, DecideProcurementRequest request, AppDbContext db, TimeProvider clock, ClaimsPrincipal session,
+        Guid id, DecideProcurementRequest request, AppDbContext db, IServiceTerms contract, TimeProvider clock, ClaimsPrincipal session,
         HttpContext http, CancellationToken ct)
     {
         var procurement = await db.Set<Procurement>().FirstOrDefaultAsync(p => p.Id == id, ct);
         if (procurement is null) return FinanceErrors.ProcurementNotFound.ToProblem(http);
 
         var quotes = await db.Set<Quote>().Where(q => q.ProcurementId == id).ToListAsync(ct);
-        if (procurement.Decide(quotes, request.QuoteId, request.Justification, session.UserId(), clock.GetUtcNow()) is { } error)
+        var required = (await contract.CurrentAsync(ct)).RequiredQuotes;
+        if (procurement.Decide(quotes, request.QuoteId, request.Justification, session.UserId(), clock.GetUtcNow(), required) is { } error)
             return error.ToProblem(http);
 
         await db.SaveChangesAsync(ct);
-        return Results.Ok(ProcurementResponse.From(procurement, quotes));
+        return Results.Ok(ProcurementResponse.From(procurement, quotes, required));
     }
 }

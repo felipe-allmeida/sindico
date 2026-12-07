@@ -139,6 +139,34 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 - Só a equipe lê os comentários, sem quem escreveu e ordenados por nota e texto, nunca por hora. A pessoa é guardada só para valer uma resposta por pessoa; nenhuma rota devolve quem respondeu, e o comentário fica fora do registro de alterações.
 - Limite conhecido: em prédio pequeno, com poucas respostas, a equipe pode deduzir quem escreveu um comentário.
 
+## Contrato do prédio e relatório do serviço
+
+O contrato é uma lista por prédio, com dois tipos de compromisso.
+
+- **Medidos pelo sistema** (`ServiceContract`, no módulo Service). São cinco, e cada prédio liga só os que o seu contrato promete:
+  - responder chamado em N horas úteis (1 a 72);
+  - N visitas por semana (1 a 7) ou por mês (1 a 31);
+  - comprovante em toda despesa;
+  - N orçamentos por contratação (1 a 5);
+  - obrigações do prédio em dia.
+- **Escritos pelo síndico** (`CustomCommitment`, até 10 por prédio). O sistema não mede; a cada mês o síndico marca cumprido ou não (`CommitmentMark`). Um compromisso retirado continua aparecendo nos meses em que foi marcado.
+- Sem contrato gravado, valem os cinco medidos ligados, com 4 horas, 1 visita por semana e 3 orçamentos.
+- Todos leem (`GET /service/contract?month=`). Só o síndico altera (`PUT /service/contract`) e marca (`PUT /service/commitments/{id}/marks/{mês}`), com a permissão `contract:write`. Tudo fica no registro de alterações.
+- Chamados e contratações leem os números pela interface `IServiceTerms`, declarada em `Sindico.Common`, sem referenciar o módulo Service. Prédio que desligou o compromisso de orçamentos pede um orçamento só.
+- A mudança não é retroativa para chamados: cada um guarda o prazo carimbado na abertura. Contratações e visitas usam o contrato em vigor na hora da consulta, então mudar o número de visitas muda também a leitura dos meses passados.
+- Visitas por mês: o mês é cumprido assim que tem as visitas, e não cumprido quando termina sem elas. Visitas por semana: a semana precisa ter o número prometido.
+- O painel (`/commitments`) e o relatório do mês (`/report`, feito para imprimir) mostram só o que o contrato do prédio promete. Nenhum dos dois tem rota própria na API.
+
+## Partes desligadas no piloto
+
+Contas, contratações, documentos e pesquisa de satisfação estão desligadas no site, por uma chave única em `web/src/app/features.ts`.
+
+- Uma parte desligada perde a entrada no menu, as telas (o endereço volta para o início), os cartões nas outras telas e os compromissos medidos com ela: comprovante em toda despesa depende de contas, e número de orçamentos depende de contratações.
+- O contrato gravado não muda. O editor esconde esses compromissos e, ao salvar, mantém o que o contrato tinha.
+- A API continua servindo tudo, com as mesmas permissões. Religar é trocar o valor na chave; nada foi apagado.
+- O comprovante de uma obrigação continua sendo guardado como documento, mesmo com a tela de documentos desligada.
+- Os testes do site ligam todas as partes antes de cada caso; `features.test.tsx` cobre o site com elas desligadas.
+
 ## Painel de compromissos
 
 - A tela `/commitments` do site junta, para o mês escolhido, o percentual de chamados respondidos no prazo, o de despesas com comprovante e o de semanas com visita; e, para hoje, as obrigações vencidas e o resultado da última pesquisa encerrada.

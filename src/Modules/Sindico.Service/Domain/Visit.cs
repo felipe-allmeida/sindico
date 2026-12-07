@@ -106,7 +106,7 @@ public sealed class VisitPhoto : ITenantOwned, IChangeTracked
 public enum WeekState
 {
     /// <summary>
-    ///     The week has at least one visit.
+    ///     The week has the visits that were promised, or any visit when the promise is by month.
     /// </summary>
     Kept = 1,
     /// <summary>
@@ -130,7 +130,7 @@ public enum WeekState
 public sealed record VisitWeek(DateOnly Start, DateOnly End, WeekState State, int Visits);
 
 /// <summary>
-///     Represents how the weekly visit commitment was kept in a month.
+///     Represents how the visit commitment was kept in a month.
 /// </summary>
 /// <param name="KeptPercent">
 ///     The share of judged weeks that had a visit, rounded down, or <see langword="null" /> when no week was judged.
@@ -139,6 +139,11 @@ public sealed record VisitWeek(DateOnly Start, DateOnly End, WeekState State, in
 ///     A week runs from Monday to Sunday and belongs to the month its Monday is in. A week is judged when it has a
 ///     visit or when it ended without one. Weeks that ended before the first visit ever recorded are not judged:
 ///     the commitment starts counting with the first visit.
+///     <para>
+///         When the promise is a number of visits by month, the month is the only thing judged: it is kept as soon
+///         as the calendar month has the visits, missed when it ends without them, and the percentage is how much
+///         of the promised number was made. The weeks are then only a calendar and none is missed.
+///     </para>
 /// </remarks>
 public sealed record VisitSummary(IReadOnlyList<VisitWeek> Weeks, int Kept, int Missed, int? KeptPercent)
 {
@@ -162,8 +167,13 @@ public sealed record VisitSummary(IReadOnlyList<VisitWeek> Weeks, int Kept, int 
     /// <param name="visitDates">The dates of the visits that were not cancelled.</param>
     /// <param name="firstVisitEver">The date of the oldest visit of the condo that was not cancelled.</param>
     /// <param name="today">The current date in the condo time zone.</param>
-    public static VisitSummary Of(DateOnly monthFirst, IEnumerable<DateOnly> visitDates, DateOnly? firstVisitEver, DateOnly today)
+    /// <param name="required">The number of visits promised in each period.</param>
+    /// <param name="monthVisits">The visits made in the calendar month, used when the promise is by month.</param>
+    public static VisitSummary Of(
+        DateOnly monthFirst, IEnumerable<DateOnly> visitDates, DateOnly? firstVisitEver, DateOnly today, int required = 1,
+        VisitPeriod period = VisitPeriod.Week, int monthVisits = 0)
     {
+        var byMonth = period == VisitPeriod.Month;
         var perWeek = visitDates.GroupBy(WeekStart).ToDictionary(g => g.Key, g => g.Count());
         var countingFrom = firstVisitEver is { } first ? WeekStart(first) : (DateOnly?)null;
         var weeks = new List<VisitWeek>();
@@ -171,12 +181,22 @@ public sealed record VisitSummary(IReadOnlyList<VisitWeek> Weeks, int Kept, int 
         {
             var end = start.AddDays(6);
             var visits = perWeek.GetValueOrDefault(start);
-            var state = visits > 0 ? WeekState.Kept
+            var state = visits >= (byMonth ? 1 : required) ? WeekState.Kept
                 : start > today ? WeekState.Upcoming
                 : end >= today ? WeekState.Running
-                : countingFrom is null || start < countingFrom ? WeekState.NotCounted
+                : byMonth || countingFrom is null || start < countingFrom ? WeekState.NotCounted
                 : WeekState.Missed;
             weeks.Add(new VisitWeek(start, end, state, visits));
+        }
+
+        if (byMonth)
+        {
+            var next = monthFirst.AddMonths(1);
+            var counted = monthFirst <= today && firstVisitEver is { } oldest && oldest < next;
+            var reached = monthVisits >= required;
+            return new VisitSummary(
+                weeks, reached ? 1 : 0, counted && !reached && today >= next ? 1 : 0,
+                counted ? Math.Min(100, monthVisits * 100 / required) : null);
         }
 
         var kept = weeks.Count(w => w.State == WeekState.Kept);

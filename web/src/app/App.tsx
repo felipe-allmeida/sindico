@@ -5,6 +5,7 @@ import { ApiError } from '../api/client'
 import { AdminPage } from '../pages/AdminPage'
 import { AccountsPage } from '../pages/AccountsPage'
 import { CommitmentsPage } from '../pages/CommitmentsPage'
+import { ReportPage } from '../pages/ReportPage'
 import { SurveyPage } from '../pages/SurveyPage'
 import { VisitsPage } from '../pages/VisitsPage'
 import { DocumentsPage } from '../pages/DocumentsPage'
@@ -18,6 +19,7 @@ import { ProcurementsPage } from '../pages/ProcurementsPage'
 import { TicketPage } from '../pages/TicketPage'
 import { TicketsPage } from '../pages/TicketsPage'
 import { UnitsPage } from '../pages/UnitsPage'
+import { features } from './features'
 import { Layout } from './Layout'
 import { session } from './session'
 
@@ -60,15 +62,16 @@ export function AppRoutes() {
         <Route index element={<HomePage />} />
         <Route path="tickets" element={<TicketsPage />} />
         <Route path="tickets/:id" element={<TicketPage />} />
-        <Route path="accounts" element={<AccountsPage />} />
-        <Route path="procurements" element={<ProcurementsPage />} />
-        <Route path="procurements/:id" element={<ProcurementPage />} />
+        {features.accounts && <Route path="accounts" element={<AccountsPage />} />}
+        {features.procurements && <Route path="procurements" element={<ProcurementsPage />} />}
+        {features.procurements && <Route path="procurements/:id" element={<ProcurementPage />} />}
         <Route path="notices" element={<NoticesPage />} />
         <Route path="obligations" element={<ObligationsPage />} />
-        <Route path="documents" element={<DocumentsPage />} />
+        {features.documents && <Route path="documents" element={<DocumentsPage />} />}
         <Route path="commitments" element={<CommitmentsPage />} />
+        <Route path="report" element={<ReportPage />} />
         <Route path="visits" element={<VisitsPage />} />
-        <Route path="survey" element={<SurveyPage />} />
+        {features.survey && <Route path="survey" element={<SurveyPage />} />}
         <Route path="units" element={<UnitsPage />} />
         <Route path="people" element={<PeoplePage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

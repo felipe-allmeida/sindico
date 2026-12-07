@@ -233,7 +233,35 @@ export const Permission = {
   UnitsWrite: 'units:write',
   MembersRead: 'members:read',
   MembersManage: 'members:manage',
+  ContractWrite: 'contract:write',
 } as const
+
+/** What the management service promised to the building. */
+export type VisitPeriod = 'Week' | 'Month'
+
+/** A commitment the system cannot measure, written by the manager. */
+export interface CustomCommitment {
+  id: string
+  text: string
+  /** How the manager marked it in the month asked for; null when it was not marked. */
+  kept: boolean | null
+}
+
+export interface Contract {
+  responseEnabled: boolean
+  responseHours: number
+  visitsEnabled: boolean
+  /** The visits promised in each period. */
+  visitsCount: number
+  visitsPeriod: VisitPeriod
+  receiptsEnabled: boolean
+  quotesEnabled: boolean
+  requiredQuotes: number
+  obligationsEnabled: boolean
+  custom: CustomCommitment[]
+  /** Null while the terms are the default ones. */
+  updatedAt: string | null
+}
 
 export type WeekState = 'Kept' | 'Missed' | 'Running' | 'Upcoming' | 'NotCounted'
 
@@ -266,6 +294,11 @@ export interface Visits {
   kept: number
   missed: number
   keptPercent: number | null
+  /** The visits promised in each period. */
+  required: number
+  period: VisitPeriod
+  /** The visits made in the calendar month. */
+  monthVisits: number
   items: Visit[]
 }
 

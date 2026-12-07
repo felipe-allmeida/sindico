@@ -29,7 +29,7 @@ export function VisitsPage() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[32px] leading-tight">{t('Visits')}</h1>
-          <p className="text-muted">{t('The manager comes to the building every week and records here what was seen. Everyone in the building sees this screen.')}</p>
+          <p className="text-muted">{t('The manager records here what was seen in each visit to the building. Everyone in the building sees this screen.')}</p>
         </div>
         {writes && !adding && <Button onClick={() => setAdding(true)}>{t('Record visit')}</Button>}
       </header>
@@ -46,7 +46,7 @@ export function VisitsPage() {
       {visits.isError && <ErrorNote>{errorMessage(visits.error)}</ErrorNote>}
       {visits.data && (
         <Card title={t('Weeks of the month')}>
-          <VisitsLine kept={visits.data.kept} missed={visits.data.missed} percent={visits.data.keptPercent} />
+          <VisitsLine visits={visits.data} />
           <Weeks weeks={visits.data.weeks} />
           <p className="mt-3 text-[13px] text-muted">{t('A week runs from Monday to Sunday and counts in the month of its Monday.')}</p>
         </Card>
@@ -57,14 +57,28 @@ export function VisitsPage() {
   )
 }
 
-/** How the weekly visit commitment stands, in words. */
-export function VisitsLine({ kept, missed, percent }: { kept: number; missed: number; percent: number | null }) {
+/** How the visit commitment of the contract stands, in words. */
+export function VisitsLine({ visits }: { visits: Pick<Visits, 'kept' | 'missed' | 'keptPercent' | 'required' | 'period' | 'monthVisits'> }) {
   const { t } = useTranslation()
+  const { kept, missed, keptPercent: percent, required, period, monthVisits } = visits
+  if (period === 'Month') {
+    if (percent === null) return <p className="text-muted">{t('The visits have not started counting yet.')}</p>
+    return (
+      <p>
+        <b className="font-semibold">{t('{{made}} of {{count}} visits made in the month.', { made: monthVisits, count: required })}</b>{' '}
+        {missed > 0 && <b className="font-semibold text-danger">{t('The month ended without the promised visits.')}</b>}
+      </p>
+    )
+  }
   if (percent === null) return <p className="text-muted">{t('No week has been judged yet.')}</p>
   return (
     <p>
-      <b className="font-semibold">{t('{{kept}} of {{count}} weeks with a visit ({{percent}}%).', { kept, count: kept + missed, percent })}</b>{' '}
-      {missed > 0 && <b className="font-semibold text-danger">{t('{{count}} weeks without a visit.', { count: missed })}</b>}
+      <b className="font-semibold">{required === 1
+        ? t('{{kept}} of {{count}} weeks with a visit ({{percent}}%).', { kept, count: kept + missed, percent })
+        : t('{{kept}} of {{count}} weeks with the promised visits ({{percent}}%).', { kept, count: kept + missed, percent })}</b>{' '}
+      {missed > 0 && <b className="font-semibold text-danger">{required === 1
+        ? t('{{count}} weeks without a visit.', { count: missed })
+        : t('{{count}} weeks without the promised visits.', { count: missed })}</b>}
     </p>
   )
 }

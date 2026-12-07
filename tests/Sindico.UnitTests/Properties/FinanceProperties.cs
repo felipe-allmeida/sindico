@@ -1,3 +1,4 @@
+using Sindico.Common.Service;
 using Sindico.Common.Files;
 using Sindico.Finance.Domain;
 using FsCheck.Xunit;
@@ -74,7 +75,7 @@ public class FinanceProperties
 
         var accepted = procurement.Decide(quotes, chosen.Id, null, Staff, Now) is null;
 
-        return accepted == (quotes.Count >= Procurement.RequiredQuotes && chosen.AmountCents == quotes.Min(q => q.AmountCents));
+        return accepted == (quotes.Count >= ServiceTerms.DefaultRequiredQuotes && chosen.AmountCents == quotes.Min(q => q.AmountCents));
     }
 
     /// <summary>

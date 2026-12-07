@@ -14,7 +14,7 @@ Sistema de gestão de condomínio. O site é para o síndico, a equipe, o consel
 | 4. Prédio | Obrigações do prédio com vencimento (alvará, laudo, seguro, manutenções), avisos e documentos, tudo visível a todos | Pronta |
 | 5. Compromissos | Visita semanal com fotos, pesquisa de satisfação e painel dos compromissos, tudo visível a todos | Pronta |
 
-Além das etapas, o prédio pode ter partes (residencial, comercial, estacionamento) com contas separadas, e existe a visão de administrador do serviço, acima de todos os prédios.
+Além das etapas, cada prédio tem um contrato montado pelo síndico (compromissos que o sistema mede, ligados ou não e com seus números, mais compromissos escritos que ele marca mês a mês) e um relatório do mês, para imprimir, com cada compromisso e se foi cumprido. No piloto, contas, contratações, documentos e pesquisa estão desligados no site (`web/src/app/features.ts`); o motivo e como religar estão em [docs/arquitetura.md](docs/arquitetura.md). O prédio pode ter partes (residencial, comercial, estacionamento) com contas separadas, e existe a visão de administrador do serviço, acima de todos os prédios.
 
 O sistema registra o que foi pago e recebido; ele não emite boleto nem movimenta dinheiro. As cinco etapas do primeiro corte estão prontas. O que cada uma mede ainda pode mudar depois da conversa com o primeiro prédio.
 

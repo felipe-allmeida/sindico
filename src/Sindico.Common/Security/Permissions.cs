@@ -50,12 +50,19 @@ public static class Permissions
     ///     Whoever has it is part of the team being evaluated and does not answer the surveys.
     /// </remarks>
     public const string ServiceWrite = "service:write";
+    /// <summary>
+    ///     Allows changing what the management service promised to the condo.
+    /// </summary>
+    /// <remarks>
+    ///     Granted to the manager only.
+    /// </remarks>
+    public const string ContractWrite = "contract:write";
     public const string AuditRead = "audit:read";
 
     public static readonly IReadOnlySet<string> Sensitive = new HashSet<string> { MembersRead };
 
     public static readonly IReadOnlySet<string> All = new HashSet<string>
     {
-        UnitsRead, UnitsWrite, MembersRead, MembersManage, TicketsOpen, TicketsHandle, FinanceRead, FinanceWrite, BuildingRead, BuildingWrite, ServiceRead, ServiceWrite, AuditRead,
+        UnitsRead, UnitsWrite, MembersRead, MembersManage, TicketsOpen, TicketsHandle, FinanceRead, FinanceWrite, BuildingRead, BuildingWrite, ServiceRead, ServiceWrite, ContractWrite, AuditRead,
     };
 }

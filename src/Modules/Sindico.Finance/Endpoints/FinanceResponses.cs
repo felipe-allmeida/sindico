@@ -68,7 +68,7 @@ public sealed record ProcurementResponse(
     Guid Id, string Title, string Description, string Status, DateTimeOffset CreatedAt, int RequiredQuotes,
     Guid? ChosenQuoteId, string? Justification, DateTimeOffset? DecidedAt, IReadOnlyList<QuoteResponse> Quotes)
 {
-    public static ProcurementResponse From(Procurement p, IEnumerable<Quote> quotes) => new(
-        p.Id, p.Title, p.Description, p.Status.ToString(), p.CreatedAt, Procurement.RequiredQuotes, p.ChosenQuoteId,
+    public static ProcurementResponse From(Procurement p, IEnumerable<Quote> quotes, int requiredQuotes) => new(
+        p.Id, p.Title, p.Description, p.Status.ToString(), p.CreatedAt, requiredQuotes, p.ChosenQuoteId,
         p.Justification, p.DecidedAt, [.. quotes.OrderBy(q => q.AmountCents).ThenBy(q => q.AddedAt).Select(QuoteResponse.From)]);
 }
