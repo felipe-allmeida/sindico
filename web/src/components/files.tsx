@@ -7,14 +7,14 @@ import { cx } from './ui'
 export const acceptedFiles = 'application/pdf,image/jpeg,image/png,image/webp'
 
 /** Opens a stored file in a new tab. The file is fetched with the session first, because a link cannot carry it. */
-export function FileLink({ fileId, children }: { fileId: string; children: string }) {
+export function FileLink({ path, children }: { path: string; children: string }) {
   const { t } = useTranslation()
   const [state, setState] = useState<'idle' | 'loading' | string>('idle')
 
   async function open() {
     setState('loading')
     try {
-      const url = URL.createObjectURL(await download(`/finance/files/${fileId}`))
+      const url = URL.createObjectURL(await download(path))
       window.open(url, '_blank', 'noopener')
       // The tab keeps the file once it has loaded; the address is released afterwards.
       setTimeout(() => URL.revokeObjectURL(url), 60_000)

@@ -102,7 +102,7 @@ public sealed class LedgerEntry : ITenantOwned, IChangeTracked
         var text = (description ?? "").Trim();
         if (text.Length == 0) return FinanceErrors.DescriptionRequired;
         if (text.Length > DescriptionMaxLength) return FinanceErrors.DescriptionTooLong;
-        if (!Enum.TryParse<EntryCategory>(category, ignoreCase: false, out var c) || !Enum.IsDefined(c))
+        if (!EnumName.TryParse<EntryCategory>(category, out var c))
             return FinanceErrors.InvalidCategory;
         if (Money.Check(amountCents) is { } amountError) return amountError;
         var who = string.IsNullOrWhiteSpace(supplier) ? null : supplier.Trim();

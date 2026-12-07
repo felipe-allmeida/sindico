@@ -1,7 +1,7 @@
 # Sindico (nome provisório)
 
 Sistema de gestão de condomínio para o síndico, o conselho e os moradores. É a ferramenta de um serviço de sindicatura: cada tela existe para cumprir e medir um compromisso do contrato (resposta no prazo, contas abertas, presença registrada).
-Estado: etapa 1 (base). Há condomínio, unidades, pessoas, papéis e login; ainda não há chamados, contas, calendário nem pesquisa.
+Estado: etapas 1 a 4 prontas (base, chamados, contas, prédio). Falta a etapa 5: visita semanal, pesquisa de satisfação e painel dos compromissos.
 
 ## Regras que não se quebram
 
@@ -23,7 +23,8 @@ Estado: etapa 1 (base). Há condomínio, unidades, pessoas, papéis e login; ain
 - Um caso de uso = uma classe `IEndpoint` = um arquivo. Sem mediador, sem repositório.
 - Um módulo não referencia outro. Liga-se pelo id; quando precisa perguntar algo a outro módulo, usa uma interface declarada em `Sindico.Common` (exemplo: `IMemberDirectory`).
 - Tudo no código é em inglês: comentários, nomes de testes, logs, mensagens de exceção e também as mensagens que chegam às pessoas. O português vem da localização: arquivos `Resources/<Classe>.pt-BR.resx` na API e `web/src/i18n/pt-BR.ts` no site, com o texto em inglês como chave. Testes falham se faltar ou sobrar tradução.
-- Vocabulário: `Condo` = condomínio, `Unit` = unidade, `Occupancy` = vínculo de uma pessoa com uma unidade, `Manager` = síndico, `Counselor` = conselheiro, `Staff` = equipe do síndico, `Resident` = morador, `Ticket` = chamado, `BusinessClock` = relógio de horas úteis, `LedgerEntry` = lançamento (entrada ou saída), `Procurement` = contratação, `Quote` = orçamento, `StoredFile` = arquivo enviado (comprovante ou orçamento).
+- Vocabulário: `Condo` = condomínio, `Unit` = unidade, `Occupancy` = vínculo de uma pessoa com uma unidade, `Manager` = síndico, `Counselor` = conselheiro, `Staff` = equipe do síndico, `Resident` = morador, `Ticket` = chamado, `BusinessClock` = relógio de horas úteis, `LedgerEntry` = lançamento (entrada ou saída), `Procurement` = contratação, `Quote` = orçamento, `StoredFile` = arquivo enviado (comprovante ou orçamento), `Obligation` = obrigação do prédio com vencimento, `ObligationCompletion` = registro de uma vez em que a obrigação foi feita, `Notice` = aviso, `Document` = documento do prédio.
+- Nome de categoria, papel ou situação vindo de fora é lido por `EnumName.TryParse`, que aceita só o nome exato. `Enum.TryParse` aceita número em texto ("3") e não é usado.
 - Comentários de documentação (`/// <summary>`) dizem o que a coisa é ou faz, nunca o que alguém deve fazer. Regras e ressalvas vão em `<remarks>`.
 - Hora sempre por `TimeProvider`. Avisos do compilador são erros.
 

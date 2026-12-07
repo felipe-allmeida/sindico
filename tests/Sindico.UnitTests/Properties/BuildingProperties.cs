@@ -1,0 +1,70 @@
+using Sindico.Building.Domain;
+using FsCheck.Xunit;
+
+namespace Sindico.UnitTests.Properties;
+
+public class BuildingProperties
+{
+    private static readonly DateOnly Origin = new(2026, 1, 1);
+    private static readonly DateTimeOffset Now = new(2026, 12, 7, 13, 0, 0, TimeSpan.Zero);
+    private static readonly Guid Staff = Guid.CreateVersion7();
+
+    private static DateOnly Day(ushort offset) => Origin.AddDays(offset % 3000);
+
+    private static Obligation New(ushort due, byte recurrence) =>
+        Obligation.Create("x", "Other", Day(due), Obligation.Recurrences[recurrence % Obligation.Recurrences.Count], null, Staff, Now).Value!;
+
+    /// <summary>
+    ///     Verifies that an open obligation is in exactly one state, decided only by the days to the due date.
+    /// </summary>
+    [Property]
+    public bool The_state_is_decided_by_the_days_to_the_due_date(ushort due, ushort today)
+    {
+        var o = New(due, 0);
+        var days = o.DueDate.DayNumber - Day(today).DayNumber;
+
+        var expected = days < 0 ? ObligationState.Overdue : days <= Obligation.DueSoonDays ? ObligationState.DueSoon : ObligationState.Ok;
+        return o.StateAt(Day(today)) == expected;
+    }
+
+    /// <summary>
+    ///     Verifies that doing a repeating obligation always moves the due date after the day it was done and keeps
+    ///     it open, while one that happens once is closed with its due date untouched.
+    /// </summary>
+    [Property]
+    public bool Doing_an_obligation_schedules_the_next_one_or_closes_it(ushort due, byte recurrence, ushort doneBefore)
+    {
+        var o = New(due, recurrence);
+        var before = o.DueDate;
+        var today = Day(ushort.MaxValue);
+        var doneOn = today.AddDays(-(doneBefore % 400));
+
+        var done = o.Complete(doneOn, null, null, Staff, today, Now).Value!;
+
+        return done.DueDate == before
+               && done.OnTime == (doneOn <= before)
+               && o.LastDoneOn == doneOn
+               && (o.RecurrenceMonths == 0
+                   ? o.IsClosed && o.DueDate == before
+                   : !o.IsClosed && o.DueDate == doneOn.AddMonths(o.RecurrenceMonths) && o.DueDate > doneOn);
+    }
+
+    /// <summary>
+    ///     Verifies that the summary never counts more overdue and due-soon obligations than there are open ones, and
+    ///     that closed obligations count nowhere.
+    /// </summary>
+    [Property]
+    public bool The_summary_counts_each_open_obligation_at_most_once(ushort[] dues, ushort today)
+    {
+        var obligations = (dues ?? []).Select((d, i) =>
+        {
+            var o = New(d, 0);
+            if (i % 3 == 0) o.Cancel("x", Now);
+            return o;
+        }).ToList();
+
+        var s = ObligationSummary.Of(obligations, Day(today));
+
+        return s.Open == obligations.Count(o => !o.IsClosed) && s.Overdue >= 0 && s.DueSoon >= 0 && s.Overdue + s.DueSoon <= s.Open;
+    }
+}

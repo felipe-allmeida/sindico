@@ -1,0 +1,55 @@
+using Sindico.Building.Domain;
+using Sindico.Common.Files;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Sindico.Building.Infrastructure;
+
+internal sealed class ObligationConfiguration : IEntityTypeConfiguration<Obligation>
+{
+    public void Configure(EntityTypeBuilder<Obligation> b)
+    {
+        b.ToTable("obligations");
+        b.Property(x => x.Title).HasMaxLength(Obligation.TitleMaxLength);
+        b.Property(x => x.Category).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Notes).HasMaxLength(Obligation.NotesMaxLength);
+        b.Property(x => x.CancelReason).HasMaxLength(Obligation.ReasonMaxLength);
+        b.HasIndex(x => new { x.CondoId, x.DueDate });
+    }
+}
+
+internal sealed class ObligationCompletionConfiguration : IEntityTypeConfiguration<ObligationCompletion>
+{
+    public void Configure(EntityTypeBuilder<ObligationCompletion> b)
+    {
+        b.ToTable("obligation_completions");
+        b.Property(x => x.Note).HasMaxLength(Obligation.ReasonMaxLength);
+        b.HasIndex(x => new { x.ObligationId, x.DoneOn });
+        b.HasOne<Obligation>().WithMany().HasForeignKey(x => x.ObligationId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<Document>().WithMany().HasForeignKey(x => x.DocumentId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class NoticeConfiguration : IEntityTypeConfiguration<Notice>
+{
+    public void Configure(EntityTypeBuilder<Notice> b)
+    {
+        b.ToTable("notices");
+        b.Property(x => x.Title).HasMaxLength(Notice.TitleMaxLength);
+        b.Property(x => x.Body).HasMaxLength(Notice.BodyMaxLength);
+        b.HasIndex(x => new { x.CondoId, x.PublishedAt });
+    }
+}
+
+internal sealed class DocumentConfiguration : IEntityTypeConfiguration<Document>
+{
+    public void Configure(EntityTypeBuilder<Document> b)
+    {
+        b.ToTable("documents");
+        b.Property(x => x.Title).HasMaxLength(Document.TitleMaxLength);
+        b.Property(x => x.Category).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.FileName).HasMaxLength(FileRules.NameMaxLength);
+        b.Property(x => x.ContentType).HasMaxLength(40);
+        b.HasIndex(x => new { x.CondoId, x.Category, x.UploadedAt });
+    }
+}

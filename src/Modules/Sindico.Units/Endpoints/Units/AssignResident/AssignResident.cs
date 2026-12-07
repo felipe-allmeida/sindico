@@ -1,3 +1,4 @@
+using Sindico.Common.Results;
 using Sindico.Common.Endpoints;
 using Sindico.Common.Security;
 using Sindico.Persistence;
@@ -21,7 +22,7 @@ public sealed class AssignResident : IEndpoint
         Guid unitId, Guid userId, AssignResidentRequest request, AppDbContext db, IMemberDirectory members,
         TimeProvider clock, HttpContext http, CancellationToken ct)
     {
-        if (!Enum.TryParse<ResidentKind>(request.Kind, ignoreCase: false, out var kind) || !Enum.IsDefined(kind))
+        if (!EnumName.TryParse<ResidentKind>(request.Kind, out var kind))
             return UnitErrors.InvalidKind.ToProblem(http);
         if (!await db.Set<Unit>().AnyAsync(u => u.Id == unitId, ct)) return UnitErrors.NotFound.ToProblem(http);
         if (!await members.IsMemberAsync(userId, ct)) return UnitErrors.PersonNotFound.ToProblem(http);

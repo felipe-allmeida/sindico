@@ -1,0 +1,207 @@
+using Sindico.Building;
+using Sindico.Building.Domain;
+
+namespace Sindico.UnitTests.Building;
+
+public class ObligationTests
+{
+    private static readonly DateOnly Today = new(2026, 12, 7);
+    private static readonly DateTimeOffset Now = new(2026, 12, 7, 13, 0, 0, TimeSpan.Zero);
+    private static readonly Guid Staff = Guid.CreateVersion7();
+
+    private static Obligation New(DateOnly due, int recurrence = 12) =>
+        Obligation.Create(" Laudo do elevador ", "Inspection", due, recurrence, " Empresa credenciada. ", Staff, Now).Value!;
+
+    [Fact]
+    public void A_new_obligation_keeps_what_is_due_and_how_often()
+    {
+        var o = New(Today.AddDays(40));
+
+        Assert.Equal(("Laudo do elevador", ObligationCategory.Inspection, Today.AddDays(40), 12, "Empresa credenciada."),
+            (o.Title, o.Category, o.DueDate, o.RecurrenceMonths, o.Notes));
+        Assert.Equal((Staff, Now, false), (o.CreatedByUserId, o.CreatedAt, o.IsClosed));
+        Assert.Null(o.LastDoneOn);
+        Assert.Equal([0, 1, 2, 3, 6, 12, 24, 36, 60], Obligation.Recurrences);
+    }
+
+    [Fact]
+    public void Invalid_obligations_are_refused_with_the_reason()
+    {
+        static Sindico.Common.Results.Error? Of(string? title, string? category, DateOnly? due, int recurrence = 0, string? notes = null) =>
+            Obligation.Create(title, category, due, recurrence, notes, Staff, Now).Error;
+
+        Assert.Equal(BuildingErrors.TitleRequired, Of(" ", "Other", Today));
+        Assert.Equal(BuildingErrors.TitleRequired, Of(null, "Other", Today));
+        Assert.Equal(BuildingErrors.TitleTooLong, Of(new string('x', 121), "Other", Today));
+        Assert.Null(Of(new string('x', 120), "Other", Today));
+        Assert.Equal(BuildingErrors.InvalidCategory, Of("x", "Party", Today));
+        Assert.Equal(BuildingErrors.InvalidCategory, Of("x", "other", Today));
+        Assert.Equal(BuildingErrors.InvalidCategory, Of("x", "3", Today));
+        Assert.Equal(BuildingErrors.InvalidCategory, Of("x", null, Today));
+        Assert.Equal(BuildingErrors.InvalidDate, Of("x", "Other", null));
+        Assert.Equal(BuildingErrors.InvalidDate, Of("x", "Other", new DateOnly(1999, 12, 31)));
+        Assert.Equal(BuildingErrors.InvalidDate, Of("x", "Other", new DateOnly(2101, 1, 1)));
+        Assert.Null(Of("x", "Other", Obligation.EarliestDate));
+        Assert.Null(Of("x", "Other", Obligation.LatestDate));
+        Assert.Equal(BuildingErrors.InvalidRecurrence, Of("x", "Other", Today, 5));
+        Assert.Equal(BuildingErrors.InvalidRecurrence, Of("x", "Other", Today, -1));
+        Assert.Equal(BuildingErrors.NotesTooLong, Of("x", "Other", Today, 0, new string('x', 1001)));
+        Assert.Null(Of("x", "Other", Today, 0, new string('x', 1000)));
+    }
+
+    [Theory]
+    [InlineData(-1, ObligationState.Overdue)]
+    [InlineData(0, ObligationState.DueSoon)]
+    [InlineData(30, ObligationState.DueSoon)]
+    [InlineData(31, ObligationState.Ok)]
+    public void The_state_follows_the_days_to_the_due_date(int daysAhead, ObligationState expected)
+    {
+        Assert.Equal(expected, New(Today.AddDays(daysAhead)).StateAt(Today));
+        Assert.Equal(30, Obligation.DueSoonDays);
+    }
+
+    [Fact]
+    public void Doing_a_repeating_obligation_sets_the_next_due_date_from_the_day_it_was_done()
+    {
+        var o = New(Today.AddDays(-10));
+        var document = Guid.CreateVersion7();
+        var doneOn = Today.AddDays(-2);
+
+        var done = o.Complete(doneOn, " Laudo sem ressalvas. ", document, Staff, Today, Now).Value!;
+
+        Assert.Equal((o.Id, doneOn, Today.AddDays(-10), "Laudo sem ressalvas.", (Guid?)document, Staff, Now),
+            (done.ObligationId, done.DoneOn, done.DueDate, done.Note, done.DocumentId, done.RecordedByUserId, done.RecordedAt));
+        Assert.False(done.OnTime);
+        Assert.Equal((doneOn.AddMonths(12), (DateOnly?)doneOn, false), (o.DueDate, o.LastDoneOn, o.IsClosed));
+        Assert.Equal(ObligationState.Ok, o.StateAt(Today));
+    }
+
+    [Fact]
+    public void Doing_it_on_the_due_date_or_before_is_on_time()
+    {
+        Assert.True(New(Today).Complete(Today, null, null, Staff, Today, Now).Value!.OnTime);
+        Assert.True(New(Today.AddDays(5)).Complete(Today, null, null, Staff, Today, Now).Value!.OnTime);
+        Assert.False(New(Today.AddDays(-1)).Complete(Today, null, null, Staff, Today, Now).Value!.OnTime);
+    }
+
+    [Fact]
+    public void Doing_an_obligation_that_happens_once_closes_it()
+    {
+        var o = New(Today.AddDays(3), recurrence: 0);
+
+        Assert.True(o.Complete(Today, null, null, Staff, Today, Now).IsSuccess);
+
+        Assert.Equal((true, (DateTimeOffset?)Now, Today.AddDays(3), ObligationState.Closed), (o.IsClosed, o.ClosedAt, o.DueDate, o.StateAt(Today)));
+        Assert.Null(o.CancelReason);
+        Assert.Equal(BuildingErrors.ObligationClosed, o.Complete(Today, null, null, Staff, Today, Now).Error);
+        Assert.Equal(BuildingErrors.ObligationClosed, o.Cancel("x", Now));
+    }
+
+    [Fact]
+    public void A_completion_needs_a_past_or_present_date_and_a_note_within_the_limit()
+    {
+        var o = New(Today);
+
+        Assert.Equal(BuildingErrors.InvalidDate, o.Complete(null, null, null, Staff, Today, Now).Error);
+        Assert.Equal(BuildingErrors.InvalidDate, o.Complete(new DateOnly(1999, 1, 1), null, null, Staff, Today, Now).Error);
+        Assert.Equal(BuildingErrors.DateInFuture, o.Complete(Today.AddDays(1), null, null, Staff, Today, Now).Error);
+        Assert.Equal(BuildingErrors.NotesTooLong, o.Complete(Today, new string('x', 501), null, Staff, Today, Now).Error);
+        Assert.Equal((Today, (DateOnly?)null), (o.DueDate, o.LastDoneOn));
+        Assert.True(o.Complete(Today, new string('x', 500), null, Staff, Today, Now).IsSuccess);
+    }
+
+    [Fact]
+    public void Cancelling_needs_a_reason_and_closes_the_obligation()
+    {
+        var o = New(Today.AddDays(-5));
+
+        Assert.Equal(BuildingErrors.ReasonRequired, o.Cancel(" ", Now));
+        Assert.Equal(BuildingErrors.ReasonRequired, o.Cancel(null, Now));
+        Assert.Equal(BuildingErrors.ReasonTooLong, o.Cancel(new string('x', 501), Now));
+        Assert.False(o.IsClosed);
+        Assert.Null(o.Cancel(" Elevador desativado. ", Now));
+        Assert.Equal((true, "Elevador desativado.", ObligationState.Closed), (o.IsClosed, o.CancelReason, o.StateAt(Today)));
+        Assert.Equal(BuildingErrors.ObligationClosed, o.Cancel("De novo", Now.AddDays(1)));
+        Assert.Equal(Now, o.ClosedAt);
+    }
+
+    [Fact]
+    public void The_summary_counts_what_is_open_overdue_and_due_soon()
+    {
+        var closed = New(Today.AddDays(-50));
+        closed.Cancel("x", Now);
+
+        var summary = ObligationSummary.Of([New(Today.AddDays(-1)), New(Today.AddDays(-90)), New(Today.AddDays(10)), New(Today.AddDays(200)), closed], Today);
+
+        Assert.Equal(new ObligationSummary(4, 2, 1), summary);
+        Assert.Equal(new ObligationSummary(0, 0, 0), ObligationSummary.Of([], Today));
+    }
+}
+
+public class NoticeAndDocumentTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 7, 13, 0, 0, TimeSpan.Zero);
+    private static readonly Guid Staff = Guid.CreateVersion7();
+    private static readonly byte[] Pdf = "%PDF-1.7\n1 0"u8.ToArray();
+
+    [Fact]
+    public void A_notice_is_published_with_title_and_body_and_withdrawn_once()
+    {
+        var n = Notice.Publish(" Falta de água ", " Quinta, das 9h às 12h. ", Staff, Now).Value!;
+
+        Assert.Equal(("Falta de água", "Quinta, das 9h às 12h.", Staff, Now), (n.Title, n.Body, n.PublishedByUserId, n.PublishedAt));
+        Assert.Null(n.WithdrawnAt);
+        Assert.Null(n.Withdraw(Now.AddDays(1)));
+        Assert.Equal(BuildingErrors.NoticeWithdrawn, n.Withdraw(Now.AddDays(2)));
+        Assert.Equal(Now.AddDays(1), n.WithdrawnAt);
+    }
+
+    [Fact]
+    public void An_invalid_notice_is_refused_with_the_reason()
+    {
+        Assert.Equal(BuildingErrors.TitleRequired, Notice.Publish(" ", "x", Staff, Now).Error);
+        Assert.Equal(BuildingErrors.TitleTooLong, Notice.Publish(new string('x', 121), "x", Staff, Now).Error);
+        Assert.Equal(BuildingErrors.BodyRequired, Notice.Publish("x", " \n ", Staff, Now).Error);
+        Assert.Equal(BuildingErrors.BodyRequired, Notice.Publish("x", null, Staff, Now).Error);
+        Assert.Equal(BuildingErrors.BodyTooLong, Notice.Publish("x", new string('x', 4001), Staff, Now).Error);
+        Assert.True(Notice.Publish(new string('x', 120), new string('x', 4000), Staff, Now).IsSuccess);
+    }
+
+    [Fact]
+    public void A_document_keeps_its_title_category_and_what_the_file_is()
+    {
+        var d = Document.Create(" Ata da assembleia de março ", "Minutes", @"C:\atas\ata.pdf", Pdf, 2048, Staff, Now).Value!;
+
+        Assert.Equal(("Ata da assembleia de março", DocumentCategory.Minutes, "ata.pdf", "application/pdf", 2048L),
+            (d.Title, d.Category, d.FileName, d.ContentType, d.Size));
+        Assert.Equal((Staff, Now, false), (d.UploadedByUserId, d.UploadedAt, d.IsRemoved));
+    }
+
+    [Fact]
+    public void An_invalid_document_is_refused_with_the_reason()
+    {
+        static Sindico.Common.Results.Error? Of(string? title, string? category, byte[] header, long size) =>
+            Document.Create(title, category, "a.pdf", header, size, Staff, Now).Error;
+
+        Assert.Equal(BuildingErrors.TitleRequired, Of(" ", "Minutes", Pdf, 10));
+        Assert.Equal(BuildingErrors.TitleTooLong, Of(new string('x', 121), "Minutes", Pdf, 10));
+        Assert.Null(Of(new string('x', 120), "Minutes", Pdf, 10));
+        Assert.Equal(BuildingErrors.InvalidCategory, Of("x", "Party", Pdf, 10));
+        Assert.Equal(BuildingErrors.InvalidCategory, Of("x", "minutes", Pdf, 10));
+        Assert.Equal(BuildingErrors.InvalidCategory, Of("x", "2", Pdf, 10));
+        Assert.Equal(BuildingErrors.FileRequired, Of("x", "Minutes", Pdf, 0));
+        Assert.Equal(BuildingErrors.FileTooLarge, Of("x", "Minutes", Pdf, 10 * 1024 * 1024 + 1));
+        Assert.Null(Of("x", "Minutes", Pdf, 10 * 1024 * 1024));
+        Assert.Equal(BuildingErrors.FileTypeNotAllowed, Of("x", "Minutes", "<html>"u8.ToArray(), 10));
+    }
+
+    [Fact]
+    public void A_document_is_removed_once()
+    {
+        var d = Document.Create("x", "Other", "a.pdf", Pdf, 10, Staff, Now).Value!;
+
+        Assert.Null(d.Remove(Now.AddDays(1)));
+        Assert.Equal(BuildingErrors.DocumentRemoved, d.Remove(Now.AddDays(2)));
+        Assert.Equal((true, (DateTimeOffset?)Now.AddDays(1)), (d.IsRemoved, d.RemovedAt));
+    }
+}

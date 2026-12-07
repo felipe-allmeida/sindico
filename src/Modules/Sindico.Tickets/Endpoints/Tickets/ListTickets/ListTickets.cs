@@ -1,3 +1,4 @@
+using Sindico.Common.Results;
 using System.Security.Claims;
 using Sindico.Common.Endpoints;
 using Sindico.Common.Security;
@@ -36,7 +37,7 @@ public sealed class ListTickets : IEndpoint
 
         if (!string.IsNullOrEmpty(status))
         {
-            if (!Enum.TryParse<TicketStatus>(status, ignoreCase: false, out var wanted) || !Enum.IsDefined(wanted))
+            if (!EnumName.TryParse<TicketStatus>(status, out var wanted))
                 return TicketErrors.InvalidStatus.ToProblem(http);
             query = query.Where(t => t.Status == wanted);
         }

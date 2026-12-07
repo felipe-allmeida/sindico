@@ -98,7 +98,7 @@ describe('home', () => {
     expect(screen.getByText('Inquilino')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Unidades' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Pessoas' })).not.toBeInTheDocument()
-    expect(calls.map((c) => c.path).sort()).toEqual(['/finance/statement', '/me', '/my/units', '/tickets/summary'])
+    expect(calls.map((c) => c.path).sort()).toEqual(['/building/notices', '/building/obligations', '/finance/statement', '/me', '/my/units', '/tickets/summary'])
   })
 })
 

@@ -1,12 +1,13 @@
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { useDashboard, useMyUnits, useStatement, useTicketSummary } from '../api/queries'
+import { useDashboard, useMyUnits, useNotices, useObligations, useStatement, useTicketSummary } from '../api/queries'
 import { errorMessage } from '../api/client'
 import { Permission } from '../api/types'
 import { useCurrentUser } from '../app/me'
 import { Card, ErrorNote, Loading } from '../components/ui'
-import { currentMonth, longToday, monthName, monthYear } from '../lib/dates'
+import { currentMonth, longToday, monthName, monthYear, whenLabel } from '../lib/dates'
 import { ReceiptLine } from './AccountsPage'
+import { ObligationsLine } from './ObligationsPage'
 import { greetingName, kindLabel, unitLabel } from '../lib/labels'
 
 export function HomePage() {
@@ -17,6 +18,8 @@ export function HomePage() {
   const mine = useMyUnits()
   const summary = useTicketSummary()
   const statement = useStatement('', me.can(Permission.FinanceRead))
+  const notices = useNotices(me.can(Permission.BuildingRead))
+  const obligations = useObligations(me.can(Permission.BuildingRead))
 
   return (
     <div className="flex flex-col gap-5">
@@ -24,6 +27,19 @@ export function HomePage() {
         <h1 className="text-[32px] leading-tight">{t('Hello, {{name}}', { name: greetingName(me.name) })}</h1>
         <p className="text-muted">{longToday()}</p>
       </header>
+
+      {notices.data && notices.data.length > 0 && (
+        <Card title={t('Notices')} action={<Link to="/notices" className="text-[14.5px] underline underline-offset-4">{t('See all notices')}</Link>}>
+          <ul className="flex flex-col divide-y divide-line">
+            {notices.data.slice(0, 3).map((notice) => (
+              <li key={notice.id} className="py-2.5 first:pt-0 last:pb-0">
+                <b className="font-semibold">{notice.title}</b> <span className="text-[13.5px] text-muted">{whenLabel(notice.publishedAt)}</span>
+                <p className="line-clamp-2 whitespace-pre-wrap text-muted">{notice.body}</p>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       {manages && dashboard.isPending && <Loading />}
       {dashboard.isError && <ErrorNote>{errorMessage(dashboard.error)}</ErrorNote>}
@@ -69,6 +85,13 @@ export function HomePage() {
         <Card title={t('Accounts of {{month}}', { month: monthName(currentMonth()) })}
           action={<Link to="/accounts" className="text-[14.5px] underline underline-offset-4">{t('See accounts')}</Link>}>
           <ReceiptLine expenses={statement.data.expenses} withReceipt={statement.data.withReceipt} percent={statement.data.receiptPercent} />
+        </Card>
+      )}
+
+      {obligations.data && (
+        <Card title={t('Obligations of the building')}
+          action={<Link to="/obligations" className="text-[14.5px] underline underline-offset-4">{t('See obligations')}</Link>}>
+          <ObligationsLine open={obligations.data.open} overdue={obligations.data.overdue} dueSoon={obligations.data.dueSoon} />
         </Card>
       )}
 

@@ -11,18 +11,18 @@ Sistema de gestão de condomínio para o síndico, o conselho e os moradores. O 
 | 1. Base | Condomínios separados, login por código no e-mail, papéis, unidades, pessoas e vínculo de cada pessoa com a unidade | Pronta |
 | 2. Chamados | Chamado do morador com relógio de resposta (4 horas úteis) e percentual cumprido no mês, visível a todos | Pronta |
 | 3. Contas | Entradas e saídas do mês, comprovante de cada despesa e os três orçamentos de cada contratação, tudo visível a todos | Pronta |
-| 4. Prédio | Calendário de obrigações (alvará, laudo, seguro, manutenções), avisos e documentos | A fazer |
+| 4. Prédio | Obrigações do prédio com vencimento (alvará, laudo, seguro, manutenções), avisos e documentos, tudo visível a todos | Pronta |
 | 5. Compromissos | Visita semanal com fotos, pesquisa de satisfação e painel dos compromissos | A fazer |
 
-O sistema registra o que foi pago e recebido; ele não emite boleto nem movimenta dinheiro. As etapas 4 e 5 ainda dependem da conversa com o primeiro prédio e podem mudar.
+O sistema registra o que foi pago e recebido; ele não emite boleto nem movimenta dinheiro. A etapa 5 ainda depende da conversa com o primeiro prédio e pode mudar.
 
 ## Papéis
 
 | Papel | O que faz |
 |---|---|
-| Morador | Vê a própria unidade, abre chamados e acompanha os seus, lê as contas, os comprovantes e as contratações. Não vê nome nem e-mail dos vizinhos nem os chamados deles |
+| Morador | Vê a própria unidade, abre chamados e acompanha os seus, lê as contas, os comprovantes e as contratações, os avisos, as obrigações do prédio e os documentos. Não vê nome nem e-mail dos vizinhos nem os chamados deles |
 | Conselheiro | Lê unidades e pessoas, sem alterar. Abre chamados como morador |
-| Equipe do síndico | Cadastra unidades, moradores e conselheiros. Vê e responde todos os chamados. Lança entradas e saídas, anexa comprovantes e registra orçamentos |
+| Equipe do síndico | Cadastra unidades, moradores e conselheiros. Vê e responde todos os chamados. Lança entradas e saídas, anexa comprovantes e registra orçamentos. Cadastra obrigações e marca como feitas, publica avisos e guarda documentos |
 | Síndico | Tudo, inclusive dar os papéis de equipe e de síndico e ler o registro de acessos |
 
 ## Como rodar na sua máquina
@@ -69,7 +69,7 @@ Depois entre no site com esse e-mail. Em desenvolvimento nenhum e-mail é enviad
 | `src/Sindico.Api` | O programa: API, Worker (`--worker`) e migração (`--migrate`) |
 | `src/Sindico.Common` | O que todo módulo usa: endpoint, erro, permissão, condomínio, auditoria, calendário |
 | `src/Sindico.Persistence` | Banco: `AppDbContext`, filtro do condomínio, migrações |
-| `src/Modules` | `Sindico.Identity` (condomínios, pessoas, login), `Sindico.Units` (unidades e vínculos), `Sindico.Tickets` (chamados e prazo de resposta), `Sindico.Finance` (contas, comprovantes e contratações), `Sindico.Audit` (registros) |
+| `src/Modules` | `Sindico.Identity` (condomínios, pessoas, login), `Sindico.Units` (unidades e vínculos), `Sindico.Tickets` (chamados e prazo de resposta), `Sindico.Finance` (contas, comprovantes e contratações), `Sindico.Building` (obrigações, avisos e documentos), `Sindico.Audit` (registros) |
 | `web` | Site em React |
 | `tests` | Testes de unidade, por propriedade, de arquitetura e de integração |
 | `docs` | Arquitetura e testes, em português |

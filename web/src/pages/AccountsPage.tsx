@@ -118,7 +118,7 @@ function EntryRow({ entry, writes }: { entry: Entry; writes: boolean }) {
 
       {!entry.voided && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pl-16 text-[14px]">
-          {entry.receiptFileId && <FileLink fileId={entry.receiptFileId}>{t('See receipt')}</FileLink>}
+          {entry.receiptFileId && <FileLink path={`/finance/files/${entry.receiptFileId}`}>{t('See receipt')}</FileLink>}
           {expense && !entry.receiptFileId && <span className="rounded-full bg-danger-soft px-2.5 py-0.5 text-[13.5px] font-semibold text-danger">{t('No receipt')}</span>}
           {writes && expense && !entry.receiptFileId && (
             <label htmlFor={inputId} className={cx('cursor-pointer font-semibold text-accent underline underline-offset-4', attach.isPending && 'opacity-60')}>

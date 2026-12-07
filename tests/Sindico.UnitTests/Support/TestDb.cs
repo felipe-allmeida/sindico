@@ -20,6 +20,7 @@ public sealed class TestDb
         typeof(Sindico.Units.UnitErrors).Assembly,
         typeof(Sindico.Tickets.TicketErrors).Assembly,
         typeof(Sindico.Finance.FinanceErrors).Assembly,
+        typeof(Sindico.Building.BuildingErrors).Assembly,
         typeof(TestDb).Assembly,
     ]);
 

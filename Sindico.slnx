@@ -9,6 +9,7 @@
     <Project Path="src/Modules/Sindico.Identity/Sindico.Identity.csproj" />
     <Project Path="src/Modules/Sindico.Tickets/Sindico.Tickets.csproj" />
     <Project Path="src/Modules/Sindico.Finance/Sindico.Finance.csproj" />
+    <Project Path="src/Modules/Sindico.Building/Sindico.Building.csproj" />
     <Project Path="src/Modules/Sindico.Units/Sindico.Units.csproj" />
   </Folder>
   <Folder Name="/tests/">

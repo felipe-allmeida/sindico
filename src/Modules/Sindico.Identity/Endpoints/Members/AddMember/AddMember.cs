@@ -1,3 +1,4 @@
+using Sindico.Common.Results;
 using System.Security.Claims;
 using Sindico.Common.Endpoints;
 using Sindico.Common.Security;
@@ -33,7 +34,7 @@ public sealed class AddMember : IEndpoint
     {
         if (string.IsNullOrWhiteSpace(request.Name)) return IdentityErrors.NameRequired.ToProblem(http);
         if (!EmailAddress.LooksValid(request.Email)) return IdentityErrors.InvalidEmail.ToProblem(http);
-        if (!Enum.TryParse<Role>(request.Role, ignoreCase: false, out var role) || !Enum.IsDefined(role))
+        if (!EnumName.TryParse<Role>(request.Role, out var role))
             return IdentityErrors.InvalidRole.ToProblem(http);
 
         var actorRole = Enum.Parse<Role>(session.FindFirstValue(IdentityClaims.Role)!);

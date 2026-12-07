@@ -27,7 +27,7 @@ public enum Role
 
 public static class RolePermissions
 {
-    private static readonly IReadOnlySet<string> Resident = new HashSet<string> { Permissions.TicketsOpen, Permissions.FinanceRead };
+    private static readonly IReadOnlySet<string> Resident = new HashSet<string> { Permissions.TicketsOpen, Permissions.FinanceRead, Permissions.BuildingRead };
 
     private static readonly IReadOnlySet<string> Counselor = new HashSet<string>(Resident)
     {
@@ -36,7 +36,7 @@ public static class RolePermissions
 
     private static readonly IReadOnlySet<string> Staff = new HashSet<string>(Counselor)
     {
-        Permissions.UnitsWrite, Permissions.MembersManage, Permissions.TicketsHandle, Permissions.FinanceWrite,
+        Permissions.UnitsWrite, Permissions.MembersManage, Permissions.TicketsHandle, Permissions.FinanceWrite, Permissions.BuildingWrite,
     };
 
     private static readonly IReadOnlySet<string> Manager = new HashSet<string>(Staff)

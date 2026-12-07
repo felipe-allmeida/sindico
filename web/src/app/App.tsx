@@ -3,8 +3,11 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ApiError } from '../api/client'
 import { AccountsPage } from '../pages/AccountsPage'
+import { DocumentsPage } from '../pages/DocumentsPage'
 import { HomePage } from '../pages/HomePage'
 import { LoginPage } from '../pages/LoginPage'
+import { NoticesPage } from '../pages/NoticesPage'
+import { ObligationsPage } from '../pages/ObligationsPage'
 import { PeoplePage } from '../pages/PeoplePage'
 import { ProcurementPage } from '../pages/ProcurementPage'
 import { ProcurementsPage } from '../pages/ProcurementsPage'
@@ -48,6 +51,9 @@ export function AppRoutes() {
         <Route path="accounts" element={<AccountsPage />} />
         <Route path="procurements" element={<ProcurementsPage />} />
         <Route path="procurements/:id" element={<ProcurementPage />} />
+        <Route path="notices" element={<NoticesPage />} />
+        <Route path="obligations" element={<ObligationsPage />} />
+        <Route path="documents" element={<DocumentsPage />} />
         <Route path="units" element={<UnitsPage />} />
         <Route path="people" element={<PeoplePage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

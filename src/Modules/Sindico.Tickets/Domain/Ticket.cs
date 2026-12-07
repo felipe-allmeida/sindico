@@ -90,7 +90,7 @@ public sealed class Ticket : ITenantOwned, IChangeTracked
         var s = (subject ?? "").Trim();
         if (s.Length == 0) return TicketErrors.SubjectRequired;
         if (s.Length > SubjectMaxLength) return TicketErrors.SubjectTooLong;
-        if (!Enum.TryParse<TicketCategory>(category, ignoreCase: false, out var c) || !Enum.IsDefined(c))
+        if (!EnumName.TryParse<TicketCategory>(category, out var c))
             return TicketErrors.InvalidCategory;
         return new Ticket(openedBy, s, c, now);
     }

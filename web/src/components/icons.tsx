@@ -20,6 +20,15 @@ export const WalletIcon = (p: SVGProps<SVGSVGElement>) => (
 export const QuotesIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base} {...p}><path d="M6 3h9l4 4v14H6Z" /><path d="M14 3v5h5" /><path d="M9 13h7M9 17h5" /></svg>
 )
+export const CalendarIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...p}><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
+)
+export const BellIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...p}><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4Z" /><path d="M10 21h4" /></svg>
+)
+export const FolderIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...p}><path d="M3 6a1 1 0 0 1 1-1h5l2 3h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z" /></svg>
+)
 export const SearchIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base} {...p}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
 )

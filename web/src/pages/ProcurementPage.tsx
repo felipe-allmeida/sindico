@@ -89,7 +89,7 @@ function QuoteRow({ quote, cheapest, chosen, onChoose, children }: {
       </div>
       {(quote.fileId || onChoose) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px]">
-          {quote.fileId && <FileLink fileId={quote.fileId}>{t('See quote document')}</FileLink>}
+          {quote.fileId && <FileLink path={`/finance/files/${quote.fileId}`}>{t('See quote document')}</FileLink>}
           {onChoose && <button type="button" onClick={onChoose} className="font-semibold text-accent underline underline-offset-4">{t('Choose this quote')}</button>}
         </div>
       )}

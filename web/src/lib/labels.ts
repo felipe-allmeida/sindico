@@ -1,6 +1,7 @@
-import type { ResidentKind, ResponseState, Role, Ticket, TicketCategory, TicketStatus, Unit, EntryCategory, ExpenseCategory, IncomeCategory, Procurement } from '../api/types'
+import type { ResidentKind, ResponseState, Role, Ticket, TicketCategory, TicketStatus, Unit, EntryCategory, ExpenseCategory, IncomeCategory, Procurement, DocumentCategory, Obligation, ObligationCategory } from '../api/types'
 import { t } from '../i18n'
-import { whenLabel } from './dates'
+import i18n from '../i18n'
+import { fullDate, relativeDay, shortDate, whenLabel } from './dates'
 
 const roleText: Record<Role, () => string> = {
   Resident: () => t('Resident'),
@@ -123,4 +124,62 @@ export function responseLabel(ticket: Pick<Ticket, 'responseState' | 'responseDu
 export function responseTone(state: ResponseState): 'good' | 'wait' | 'bad' {
   if (state === 'OnTime') return 'good'
   return state === 'Running' ? 'wait' : 'bad'
+}
+
+const obligationText: Record<ObligationCategory, () => string> = {
+  License: () => t('Permits and licenses'),
+  Inspection: () => t('Reports and inspections'),
+  Insurance: () => t('Insurance'),
+  Maintenance: () => t('Maintenance'),
+  Assembly: () => t('Assemblies'),
+  Other: () => t('Others'),
+}
+
+const documentText: Record<DocumentCategory, () => string> = {
+  Minutes: () => t('Minutes'),
+  Rules: () => t('Convention and house rules'),
+  Reports: () => t('Permits and reports'),
+  Insurance: () => t('Insurance'),
+  Contracts: () => t('Contracts'),
+  Accounts: () => t('Statements of accounts'),
+  Other: () => t('Others'),
+}
+
+export const obligationCategories = Object.keys(obligationText) as ObligationCategory[]
+export const documentCategories = Object.keys(documentText) as DocumentCategory[]
+export const obligationCategoryLabel = (category: ObligationCategory): string => obligationText[category]()
+export const documentCategoryLabel = (category: DocumentCategory): string => documentText[category]()
+
+/** The repetitions the API accepts, in months; zero is an obligation that happens once. */
+export const recurrences = [0, 1, 2, 3, 6, 12, 24, 36, 60]
+
+/** How often an obligation repeats, in words. */
+export function recurrenceLabel(months: number): string {
+  if (months === 0) return t('Once')
+  if (months === 1) return t('Every month')
+  if (months % 12 === 0) return months === 12 ? t('Every year') : t('Every {{count}} years', { count: months / 12 })
+  return t('Every {{count}} months', { count: months })
+}
+
+/** Where an obligation stands against its due date, in words. */
+export function obligationLabel(obligation: Pick<Obligation, 'state' | 'dueDate' | 'cancelReason'>, today?: string): string {
+  switch (obligation.state) {
+    case 'Overdue': return t('Overdue since {{date}}', { date: shortDate(obligation.dueDate) })
+    case 'DueSoon': return t('Due {{when}}', { when: relativeDay(obligation.dueDate, today) })
+    case 'Ok': return t('Due on {{date}}', { date: fullDate(obligation.dueDate) })
+    case 'Closed': return obligation.cancelReason ? t('Cancelled') : t('Done')
+  }
+}
+
+/** How an obligation state is shown: kept, coming up, missed, or no longer counting. */
+export function obligationTone(state: Obligation['state']): 'good' | 'wait' | 'bad' | 'off' {
+  if (state === 'Overdue') return 'bad'
+  if (state === 'DueSoon') return 'wait'
+  return state === 'Ok' ? 'good' : 'off'
+}
+
+/** The size of a file in words, such as "340 kB" or "1,2 MB" in pt-BR. */
+export function fileSize(bytes: number): string {
+  const format = (value: number, digits: number) => new Intl.NumberFormat(i18n.language, { maximumFractionDigits: digits }).format(value)
+  return bytes < 1_000_000 ? `${format(Math.max(1, Math.round(bytes / 1000)), 0)} kB` : `${format(bytes / 1_000_000, 1)} MB`
 }

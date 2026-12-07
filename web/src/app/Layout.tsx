@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useMe } from '../api/queries'
 import { errorMessage } from '../api/client'
-import { BuildingIcon, ChatIcon, HomeIcon, LogoutIcon, PeopleIcon, QuotesIcon, WalletIcon } from '../components/icons'
+import { BellIcon, BuildingIcon, CalendarIcon, ChatIcon, FolderIcon, HomeIcon, LogoutIcon, PeopleIcon, QuotesIcon, WalletIcon } from '../components/icons'
 import { ErrorNote, Loading, cx } from '../components/ui'
 import { Permission } from '../api/types'
 import { roleLabel } from '../lib/labels'
@@ -29,8 +29,11 @@ export function Layout() {
   const links = [
     { to: '/', label: t('Home'), icon: HomeIcon, end: true, show: true },
     { to: '/tickets', label: value.can(Permission.TicketsHandle) ? t('Requests') : t('My requests'), icon: ChatIcon, end: false, show: value.can(Permission.TicketsOpen) },
+    { to: '/notices', label: t('Notices'), icon: BellIcon, end: false, show: value.can(Permission.BuildingRead) },
     { to: '/accounts', label: t('Accounts'), icon: WalletIcon, end: false, show: value.can(Permission.FinanceRead) },
     { to: '/procurements', label: t('Hirings'), icon: QuotesIcon, end: false, show: value.can(Permission.FinanceRead) },
+    { to: '/obligations', label: t('Obligations'), icon: CalendarIcon, end: false, show: value.can(Permission.BuildingRead) },
+    { to: '/documents', label: t('Documents'), icon: FolderIcon, end: false, show: value.can(Permission.BuildingRead) },
     { to: '/units', label: t('Units'), icon: BuildingIcon, end: false, show: value.can(Permission.UnitsRead) },
     { to: '/people', label: t('People'), icon: PeopleIcon, end: false, show: value.can(Permission.MembersRead) },
   ].filter((link) => link.show)

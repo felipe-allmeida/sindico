@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, upload } from './client'
-import type { Dashboard, Entry, EntryCategory, Procurement, Statement, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
+import type { BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Entry, EntryCategory, Procurement, Statement, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
 
 // The panel reloads data every minute; there are no live updates.
 const everyMinute = 60_000
@@ -13,6 +13,7 @@ export const keys = {
   members: ['members'] as const,
   tickets: ['tickets'] as const,
   finance: ['finance'] as const,
+  building: ['building'] as const,
 }
 
 export function useMe(enabled = true) {
@@ -207,4 +208,84 @@ export function useDecideProcurement(id: string) {
       api<Procurement>(`/finance/procurements/${id}/decision`, { method: 'PUT', body }),
     onSuccess,
   })
+}
+
+export function useObligations(enabled = true) {
+  return useQuery({ queryKey: [...keys.building, 'obligations'], queryFn: () => api<Obligations>('/building/obligations'), enabled, refetchInterval: everyMinute })
+}
+
+export function useNotices(enabled = true) {
+  return useQuery({ queryKey: [...keys.building, 'notices'], queryFn: () => api<Notice[]>('/building/notices'), enabled, refetchInterval: everyMinute })
+}
+
+export function useDocuments() {
+  return useQuery({ queryKey: [...keys.building, 'documents'], queryFn: () => api<BuildingDocument[]>('/building/documents'), refetchInterval: everyMinute })
+}
+
+/** Every change to obligations, notices or documents invalidates the three lists. */
+function useRefreshBuilding() {
+  const client = useQueryClient()
+  return () => void client.invalidateQueries({ queryKey: keys.building })
+}
+
+export function useCreateObligation() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({
+    mutationFn: (body: { title: string; category: ObligationCategory; dueDate: string; recurrenceMonths: number; notes: string }) =>
+      api<Obligation>('/building/obligations', { method: 'POST', body }),
+    onSuccess,
+  })
+}
+
+export interface NewCompletion {
+  id: string
+  doneOn: string
+  note: string
+  /** The proof, stored as a document of the building under this title before the completion is recorded. */
+  proof: { file: File; title: string } | null
+}
+
+export function useCompleteObligation() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({
+    mutationFn: async ({ id, doneOn, note, proof }: NewCompletion) => {
+      const documentId = proof
+        ? (await upload<BuildingDocument>('/building/documents', proof.file, { title: proof.title, category: 'Reports' })).id
+        : null
+      return api<Obligation>(`/building/obligations/${id}/completion`, { method: 'PUT', body: { doneOn, note, documentId } })
+    },
+    onSuccess,
+  })
+}
+
+export function useCancelObligation() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) => api<Obligation>(`/building/obligations/${id}/cancel`, { method: 'PUT', body: { reason } }),
+    onSuccess,
+  })
+}
+
+export function usePublishNotice() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({ mutationFn: (body: { title: string; body: string }) => api<Notice>('/building/notices', { method: 'POST', body }), onSuccess })
+}
+
+export function useWithdrawNotice() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({ mutationFn: (id: string) => api<void>(`/building/notices/${id}/withdraw`, { method: 'PUT' }), onSuccess })
+}
+
+export function useUploadDocument() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({
+    mutationFn: ({ file, title, category }: { file: File; title: string; category: DocumentCategory }) =>
+      upload<BuildingDocument>('/building/documents', file, { title, category }),
+    onSuccess,
+  })
+}
+
+export function useRemoveDocument() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({ mutationFn: (id: string) => api<void>(`/building/documents/${id}/remove`, { method: 'PUT' }), onSuccess })
 }

@@ -1,0 +1,30 @@
+using Sindico.Common.Results;
+
+namespace Sindico.Building;
+
+public static class BuildingErrors
+{
+    public static readonly Error TitleRequired = new("building.title_required", "Enter the title.");
+    public static readonly Error TitleTooLong = new("building.title_too_long", "The title is too long.");
+    public static readonly Error InvalidCategory = new("building.invalid_category", "Unknown category.");
+    public static readonly Error InvalidDate = new("building.invalid_date", "Invalid date.");
+    public static readonly Error DateInFuture = new("building.date_in_future", "The date cannot be in the future.");
+    public static readonly Error NotesTooLong = new("building.notes_too_long", "The notes are too long.");
+    public static readonly Error ReasonRequired = new("building.reason_required", "Enter the reason.");
+    public static readonly Error ReasonTooLong = new("building.reason_too_long", "The reason is too long.");
+
+    public static readonly Error ObligationNotFound = new("building.obligation_not_found", "Obligation not found.", ErrorKind.NotFound);
+    public static readonly Error InvalidRecurrence = new("building.invalid_recurrence", "Choose one of the repetitions offered.");
+    public static readonly Error ObligationClosed = new("building.obligation_closed", "This obligation is already closed.", ErrorKind.Conflict);
+
+    public static readonly Error NoticeNotFound = new("building.notice_not_found", "Notice not found.", ErrorKind.NotFound);
+    public static readonly Error BodyRequired = new("building.body_required", "Write the notice.");
+    public static readonly Error BodyTooLong = new("building.body_too_long", "The notice is too long.");
+    public static readonly Error NoticeWithdrawn = new("building.notice_withdrawn", "This notice was already withdrawn.", ErrorKind.Conflict);
+
+    public static readonly Error DocumentNotFound = new("building.document_not_found", "Document not found.", ErrorKind.NotFound);
+    public static readonly Error FileRequired = new("building.file_required", "Choose a file.");
+    public static readonly Error FileTooLarge = new("building.file_too_large", "The file is larger than 10 MB.");
+    public static readonly Error FileTypeNotAllowed = new("building.file_type_not_allowed", "Send a PDF or a JPG, PNG or WebP image.");
+    public static readonly Error DocumentRemoved = new("building.document_removed", "This document was already removed.", ErrorKind.Conflict);
+}

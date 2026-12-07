@@ -1,0 +1,16 @@
+# Sindico.Building
+
+**Propósito.** O que o prédio precisa manter em dia e o que todos precisam saber: as obrigações com vencimento (alvará, laudo, seguro, manutenção, assembleia), os avisos da equipe e os documentos do condomínio.
+
+**Limites.**
+- A situação de uma obrigação (em dia, a vencer, vencida, encerrada) nunca é gravada: `Obligation.StateAt(today)` calcula na leitura, com o dia vindo de `CondoCalendar`.
+- Marcar como feita (`Complete`) agenda o próximo vencimento para o dia em que foi feita mais a repetição; a que acontece uma vez só é encerrada. O dia não pode ser futuro.
+- Obrigação não se apaga: a que deixa de valer é encerrada com motivo (`Cancel`).
+- Aviso não se edita depois de publicado, só se retira (`Withdraw`). A hora da publicação vem do servidor.
+- Documento removido e aviso retirado somem das listas e continuam no banco.
+- O comprovante de uma obrigação é um `Document` deste condomínio; `CompleteObligation` confere que ele existe antes de vincular.
+- O tipo do arquivo vem dos primeiros bytes (`FileRules.DetectType`), nunca do cabeçalho enviado. Os bytes ficam em `IFileStore`.
+- Toda leitura pede `building:read`, que todos os papéis têm. Toda alteração pede `building:write` (equipe e síndico).
+- O módulo não envia e-mail nem mensagem.
+
+**Arquivos-chave.** `Domain/Obligation.cs`, `Domain/Notice.cs`, `Domain/Document.cs`, `Endpoints/BuildingResponses.cs`, `Endpoints/{Obligations,Notices,Documents}/*`, `Sindico.Common/Files/FileRules.cs`.

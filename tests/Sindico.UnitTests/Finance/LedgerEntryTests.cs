@@ -65,6 +65,8 @@ public class LedgerEntryTests
         Assert.Equal(FinanceErrors.InvalidCategory, Of(Today, "x", "Party", 1));
         Assert.Equal(FinanceErrors.InvalidCategory, Of(Today, "x", "staff", 1));
         Assert.Equal(FinanceErrors.InvalidCategory, Of(Today, "x", "5", 1));
+        Assert.Equal(FinanceErrors.InvalidCategory, Of(Today, "x", "10", 1));
+        Assert.Equal(FinanceErrors.InvalidCategory, Of(Today, "x", "Fees,Staff", 1));
         Assert.Equal(FinanceErrors.InvalidCategory, Of(Today, "x", null, 1));
         Assert.Equal(FinanceErrors.InvalidAmount, Of(Today, "x", "Staff", 0));
         Assert.Equal(FinanceErrors.InvalidAmount, Of(Today, "x", "Staff", -5));

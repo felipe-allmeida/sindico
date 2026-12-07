@@ -30,6 +30,11 @@
 - Acrescentar lançamentos cancelados não muda nenhum total.
 - Uma decisão sem justificativa só é aceita com três orçamentos ou mais e para um orçamento que nenhum outro bate em preço.
 - Um nome de arquivo limpo nunca tem pasta nem caractere de controle e cabe no limite; uma chave aceita pela guarda de arquivos nunca sai da pasta raiz.
+- A situação de uma obrigação depende só dos dias até o vencimento: vencida antes de hoje, a vencer até 30 dias, em dia depois disso.
+- Marcar uma obrigação como feita agenda a próxima para o dia em que foi feita mais a repetição, ou a encerra se acontece uma vez só.
+- No resumo, cada obrigação aberta é contada no máximo uma vez entre vencidas e a vencer.
+- Só o nome exato de um valor é aceito como categoria, papel ou situação; número em texto nunca.
+- No site: para qualquer tamanho de arquivo, o texto é um número seguido de kB ou MB.
 - No site: para qualquer valor em centavos, ler o que é mostrado devolve o mesmo valor; para qualquer texto, o resultado é nulo ou um número inteiro de centavos não negativo.
 - No site: para qualquer mês, avançar e voltar o mesmo número de meses devolve o mês.
 - No site: para qualquer instante, o texto do prazo sempre diz a hora.
@@ -37,7 +42,7 @@
 
 ## Medições
 
-Em 07/12/2026, etapa 3: 247 testes de unidade e por propriedade, 10 de arquitetura, 27 de integração e 97 do site, todos passando.
+Em 07/12/2026, etapa 4: 299 testes de unidade e por propriedade, 10 de arquitetura, 32 de integração e 119 do site, todos passando.
 
 Cobertura e mutação ainda não foram medidas neste repositório. Os mínimos do CI (`scripts/api-coverage.sh`, `web/vite.config.ts`, nota de mutação 70) vieram do Elo e precisam ser conferidos na primeira medição: se algum não fechar, escreve-se o teste que falta em vez de baixar o mínimo.
 

@@ -83,6 +83,38 @@ export const newQuoteSchema = z.object({
   notes: z.string().trim().max(500, { error: () => t('The notes are too long.') }),
 })
 
+const title = z.string().trim()
+  .min(1, { error: () => t('Enter the title.') })
+  .max(120, { error: () => t('The title is too long.') })
+
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: () => t('Enter the date.') })
+
+export const newObligationSchema = z.object({
+  title,
+  category: z.string(),
+  dueDate: date,
+  recurrenceMonths: z.string(),
+  notes: z.string().trim().max(1000, { error: () => t('The notes are too long.') }),
+})
+
+export const completionSchema = z.object({
+  doneOn: date,
+  note: z.string().trim().max(500, { error: () => t('The notes are too long.') }),
+})
+
+export const newNoticeSchema = z.object({
+  title,
+  body: z.string().trim()
+    .min(1, { error: () => t('Write the notice.') })
+    .max(4000, { error: () => t('The notice is too long.') }),
+})
+
+export const newDocumentSchema = z.object({ title, category: z.string() })
+
+export type NewObligationForm = z.infer<typeof newObligationSchema>
+export type CompletionForm = z.infer<typeof completionSchema>
+export type NewNoticeForm = z.infer<typeof newNoticeSchema>
+export type NewDocumentForm = z.infer<typeof newDocumentSchema>
 export type NewEntryForm = z.infer<typeof newEntrySchema>
 export type ReasonForm = z.infer<typeof reasonSchema>
 export type NewProcurementForm = z.infer<typeof newProcurementSchema>

@@ -151,7 +151,60 @@ export interface StoredFile {
   size: number
 }
 
+export type ObligationCategory = 'License' | 'Inspection' | 'Insurance' | 'Maintenance' | 'Assembly' | 'Other'
+export type ObligationState = 'Ok' | 'DueSoon' | 'Overdue' | 'Closed'
+
+export interface Completion {
+  id: string
+  doneOn: string
+  dueDate: string
+  onTime: boolean
+  note: string
+  documentId: string | null
+}
+
+export interface Obligation {
+  id: string
+  title: string
+  category: ObligationCategory
+  dueDate: string
+  recurrenceMonths: number
+  notes: string
+  state: ObligationState
+  lastDoneOn: string | null
+  cancelReason: string | null
+  completions: Completion[]
+}
+
+export interface Obligations {
+  open: number
+  overdue: number
+  dueSoon: number
+  items: Obligation[]
+}
+
+export interface Notice {
+  id: string
+  title: string
+  body: string
+  publishedAt: string
+}
+
+export type DocumentCategory = 'Minutes' | 'Rules' | 'Reports' | 'Insurance' | 'Contracts' | 'Accounts' | 'Other'
+
+export interface BuildingDocument {
+  id: string
+  title: string
+  category: DocumentCategory
+  fileName: string
+  contentType: string
+  size: number
+  uploadedAt: string
+}
+
 export const Permission = {
+  BuildingRead: 'building:read',
+  BuildingWrite: 'building:write',
   FinanceRead: 'finance:read',
   FinanceWrite: 'finance:write',
   TicketsOpen: 'tickets:open',

@@ -60,9 +60,10 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   return read<T>(await send(path, { method: init.method, json, body: json ? JSON.stringify(init.body) : undefined }))
 }
 
-/** Sends a file as a form and returns what the API answers. */
-export async function upload<T>(path: string, file: File): Promise<T> {
+/** Sends a file as a form, with any other fields of the form, and returns what the API answers. */
+export async function upload<T>(path: string, file: File, fields: Record<string, string> = {}): Promise<T> {
   const form = new FormData()
+  for (const [name, value] of Object.entries(fields)) form.append(name, value)
   form.append('file', file, file.name)
   return read<T>(await send(path, { method: 'POST', body: form }))
 }

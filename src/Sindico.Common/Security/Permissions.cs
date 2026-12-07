@@ -34,12 +34,17 @@ public static class Permissions
     /// </remarks>
     public const string FinanceRead = "finance:read";
     public const string FinanceWrite = "finance:write";
+    /// <summary>
+    ///     Allows reading the obligations, the notices and the documents of the building.
+    /// </summary>
+    public const string BuildingRead = "building:read";
+    public const string BuildingWrite = "building:write";
     public const string AuditRead = "audit:read";
 
     public static readonly IReadOnlySet<string> Sensitive = new HashSet<string> { MembersRead };
 
     public static readonly IReadOnlySet<string> All = new HashSet<string>
     {
-        UnitsRead, UnitsWrite, MembersRead, MembersManage, TicketsOpen, TicketsHandle, FinanceRead, FinanceWrite, AuditRead,
+        UnitsRead, UnitsWrite, MembersRead, MembersManage, TicketsOpen, TicketsHandle, FinanceRead, FinanceWrite, BuildingRead, BuildingWrite, AuditRead,
     };
 }

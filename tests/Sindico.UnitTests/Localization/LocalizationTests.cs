@@ -15,7 +15,8 @@ public sealed class LocalizationTests
 {
     private static readonly Assembly[] Assemblies =
         [typeof(Error).Assembly, typeof(IdentityErrors).Assembly, typeof(UnitErrors).Assembly,
-         typeof(Sindico.Tickets.TicketErrors).Assembly, typeof(Sindico.Finance.FinanceErrors).Assembly];
+         typeof(Sindico.Tickets.TicketErrors).Assembly, typeof(Sindico.Finance.FinanceErrors).Assembly,
+         typeof(Sindico.Building.BuildingErrors).Assembly];
 
     private static readonly IStringLocalizerFactory Factory = new ResourceManagerStringLocalizerFactory(
         Options.Create(new LocalizationOptions { ResourcesPath = "Resources" }), NullLoggerFactory.Instance);

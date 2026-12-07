@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="building.title_required" xml:space="preserve">
+    <value>Informe o título.</value>
+  </data>
+  <data name="building.title_too_long" xml:space="preserve">
+    <value>O título está longo demais.</value>
+  </data>
+  <data name="building.invalid_category" xml:space="preserve">
+    <value>Categoria desconhecida.</value>
+  </data>
+  <data name="building.invalid_date" xml:space="preserve">
+    <value>Data inválida.</value>
+  </data>
+  <data name="building.date_in_future" xml:space="preserve">
+    <value>A data não pode ser no futuro.</value>
+  </data>
+  <data name="building.notes_too_long" xml:space="preserve">
+    <value>As observações estão longas demais.</value>
+  </data>
+  <data name="building.reason_required" xml:space="preserve">
+    <value>Informe o motivo.</value>
+  </data>
+  <data name="building.reason_too_long" xml:space="preserve">
+    <value>O motivo está longo demais.</value>
+  </data>
+  <data name="building.obligation_not_found" xml:space="preserve">
+    <value>Obrigação não encontrada.</value>
+  </data>
+  <data name="building.invalid_recurrence" xml:space="preserve">
+    <value>Escolha uma das repetições oferecidas.</value>
+  </data>
+  <data name="building.obligation_closed" xml:space="preserve">
+    <value>Esta obrigação já está encerrada.</value>
+  </data>
+  <data name="building.notice_not_found" xml:space="preserve">
+    <value>Aviso não encontrado.</value>
+  </data>
+  <data name="building.body_required" xml:space="preserve">
+    <value>Escreva o aviso.</value>
+  </data>
+  <data name="building.body_too_long" xml:space="preserve">
+    <value>O aviso está longo demais.</value>
+  </data>
+  <data name="building.notice_withdrawn" xml:space="preserve">
+    <value>Este aviso já foi retirado.</value>
+  </data>
+  <data name="building.document_not_found" xml:space="preserve">
+    <value>Documento não encontrado.</value>
+  </data>
+  <data name="building.file_required" xml:space="preserve">
+    <value>Escolha um arquivo.</value>
+  </data>
+  <data name="building.file_too_large" xml:space="preserve">
+    <value>O arquivo tem mais de 10 MB.</value>
+  </data>
+  <data name="building.file_type_not_allowed" xml:space="preserve">
+    <value>Envie um PDF ou uma imagem JPG, PNG ou WebP.</value>
+  </data>
+  <data name="building.document_removed" xml:space="preserve">
+    <value>Este documento já foi removido.</value>
+  </data>
+</root>
