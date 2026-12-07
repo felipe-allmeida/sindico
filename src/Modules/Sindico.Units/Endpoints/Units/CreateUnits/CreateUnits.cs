@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Sindico.Units.Endpoints.Units.CreateUnits;
 
-public sealed record CreateUnitsRequest(string? Block, IReadOnlyList<string?>? Numbers);
+public sealed record CreateUnitsRequest(string? Block, IReadOnlyList<string?>? Numbers, string? Part = null);
 public sealed record CreateUnitsResponse(int Created, int AlreadyExisting);
 
 public sealed class CreateUnits : IEndpoint
@@ -20,7 +20,7 @@ public sealed class CreateUnits : IEndpoint
         app.MapPost("/units", Handle).RequirePermission(Permissions.UnitsWrite).WithTags("Units");
 
     /// <summary>
-    ///     Creates the units of a block from a list of numbers.
+    ///     Creates the units of a block of a part from a list of numbers.
     /// </summary>
     /// <remarks>
     ///     Numbers that already exist in the block, or that repeat in the list, are skipped and counted, so that the
@@ -37,13 +37,13 @@ public sealed class CreateUnits : IEndpoint
         var units = new List<Unit>();
         foreach (var number in numbers)
         {
-            var created = Unit.Create(request.Block, number, now);
+            var created = Unit.Create(request.Block, number, now, request.Part);
             if (!created.IsSuccess) return created.Error!.ToProblem(http);
             units.Add(created.Value!);
         }
 
-        var block = units[0].Block;
-        var existing = (await db.Set<Unit>().Where(u => u.Block == block).Select(u => u.Number).ToListAsync(ct)).ToHashSet();
+        var (part, block) = (units[0].Part, units[0].Block);
+        var existing = (await db.Set<Unit>().Where(u => u.Part == part && u.Block == block).Select(u => u.Number).ToListAsync(ct)).ToHashSet();
         var fresh = units.Where(u => existing.Add(u.Number)).ToList();
 
         db.AddRange(fresh);

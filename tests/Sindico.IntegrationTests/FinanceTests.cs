@@ -211,4 +211,48 @@ public class FinanceTests(ApiFixture api)
         Assert.Equal(fileId, seen.GetProperty("quotes")[0].GetProperty("fileId").GetGuid());
         Assert.Equal(3, Assert.Single(list.EnumerateArray()).GetProperty("quotes").GetArrayLength());
     }
+
+    [Fact]
+    public async Task In_a_building_with_parts_each_person_reads_the_general_account_and_the_account_of_the_own_part()
+    {
+        var (managerEmail, homeEmail, shopEmail) = (Mail("sindico"), Mail("morador"), Mail("lojista"));
+        var (condoId, _) = await api.RegisterCondoAsync("Edifício Partes", managerEmail);
+        await api.AddMemberAsync(condoId, homeEmail, Role.Resident);
+        await api.AddMemberAsync(condoId, shopEmail, Role.Resident);
+        var (manager, home, shop) = (await api.LoginAsync(managerEmail), await api.LoginAsync(homeEmail), await api.LoginAsync(shopEmail));
+        await manager.PostAsJsonAsync("/units", new { part = "Residencial", numbers = new[] { "101" } });
+        await manager.PostAsJsonAsync("/units", new { part = "comercial", numbers = new[] { "101" } });
+        var units = (await manager.GetFromJsonAsync<JsonElement>("/units")).EnumerateArray().ToList();
+        Guid UnitOf(string part) => units.Single(u => u.GetProperty("part").GetString() == part).GetProperty("id").GetGuid();
+        async Task<Guid> Me(HttpClient client) => Guid.Parse((await client.GetFromJsonAsync<JsonElement>("/me")).GetProperty("userId").GetString()!);
+        await manager.PutAsJsonAsync($"/units/{UnitOf("RESIDENCIAL")}/residents/{await Me(home)}", new { kind = "Owner" });
+        await manager.PutAsJsonAsync($"/units/{UnitOf("COMERCIAL")}/residents/{await Me(shop)}", new { kind = "Owner" });
+
+        var shopReceipt = await IdOf(await UploadAsync(manager, Pdf));
+        await manager.PostAsJsonAsync("/finance/entries", new { date = Today, description = "Portaria", category = "Security", amountCents = 1000 });
+        await manager.PostAsJsonAsync("/finance/entries", new { date = Today, description = "Jardim", category = "Maintenance", amountCents = 200, account = "residencial" });
+        await manager.PostAsJsonAsync("/finance/entries", new { date = Today, description = "Vitrine", category = "Maintenance", amountCents = 30, account = "Comercial", receiptFileId = shopReceipt });
+        var unknown = await manager.PostAsJsonAsync("/finance/entries", new { date = Today, description = "Rampa", category = "Works", amountCents = 5, account = "Garagem" });
+
+        var forManager = await manager.GetFromJsonAsync<JsonElement>("/finance/statement");
+        var forHome = await home.GetFromJsonAsync<JsonElement>("/finance/statement");
+        var forShop = await shop.GetFromJsonAsync<JsonElement>("/finance/statement");
+        static string[] Names(JsonElement s) => [.. s.GetProperty("entries").EnumerateArray().Select(e => e.GetProperty("description").GetString()!).Order()];
+        static string[] Accounts(JsonElement s) => [.. s.GetProperty("accounts").EnumerateArray().Select(a => a.GetString()!)];
+
+        Assert.Equal("finance.unknown_account", await CodeOf(unknown));
+        Assert.Equal(["Jardim", "Portaria", "Vitrine"], Names(forManager));
+        Assert.Equal(["COMERCIAL", "RESIDENCIAL"], Accounts(forManager));
+        Assert.Equal(1230, forManager.GetProperty("expenseCents").GetInt64());
+        Assert.Equal(["Jardim", "Portaria"], Names(forHome));
+        Assert.Equal(["RESIDENCIAL"], Accounts(forHome));
+        Assert.Equal(1200, forHome.GetProperty("expenseCents").GetInt64());
+        Assert.Equal(["Portaria", "Vitrine"], Names(forShop));
+        Assert.Equal(1030, forShop.GetProperty("expenseCents").GetInt64());
+        // The receipt commitment is of the whole building for everyone: 1 of 3 expenses.
+        Assert.Equal((3, 1, 33), (forHome.GetProperty("expenses").GetInt32(), forHome.GetProperty("withReceipt").GetInt32(), forHome.GetProperty("receiptPercent").GetInt32()));
+        Assert.Equal(HttpStatusCode.OK, (await shop.GetAsync($"/finance/files/{shopReceipt}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await home.GetAsync($"/finance/files/{shopReceipt}")).StatusCode);
+        Assert.Equal("RESIDENCIAL", (await home.GetFromJsonAsync<JsonElement>("/my/units")).EnumerateArray().Single().GetProperty("part").GetString());
+    }
 }

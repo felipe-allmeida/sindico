@@ -1,0 +1,49 @@
+using System.Security.Claims;
+using Sindico.Identity.Contracts;
+using Sindico.Identity.Infrastructure;
+
+namespace Sindico.UnitTests.Identity;
+
+public class AdminTests
+{
+    private static readonly AdminOptions Admins = new() { Emails = ["Dona@Exemplo.test "] };
+
+    private static ClaimsPrincipal Session(params (string Type, string Value)[] claims) =>
+        new(new ClaimsIdentity(claims.Select(c => new Claim(c.Type, c.Value)), "test"));
+
+    [Theory]
+    [InlineData("dona@exemplo.test", true)]
+    [InlineData("  DONA@exemplo.TEST", true)]
+    [InlineData("outra@exemplo.test", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void The_list_matches_e_mails_without_minding_case_or_spaces(string? email, bool expected) =>
+        Assert.Equal(expected, Admins.Includes(email));
+
+    [Fact]
+    public void Nobody_is_an_administrator_while_the_list_is_empty() =>
+        Assert.False(new AdminOptions().Includes("dona@exemplo.test"));
+
+    [Fact]
+    public void An_administrator_session_needs_the_mark_and_an_e_mail_still_in_the_list()
+    {
+        var session = Session((IdentityClaims.Admin, "true"), (IdentityClaims.Email, "dona@exemplo.test"));
+
+        Assert.True(AdminFilter.IsAdmin(session, Admins));
+        Assert.False(AdminFilter.IsAdmin(session, new AdminOptions()));
+    }
+
+    [Fact]
+    public void A_session_without_the_mark_is_not_an_administrator_even_with_the_e_mail() =>
+        Assert.False(AdminFilter.IsAdmin(Session((IdentityClaims.Email, "dona@exemplo.test")), Admins));
+
+    [Fact]
+    public void A_session_inside_a_condo_is_never_an_administrator_session()
+    {
+        var session = Session(
+            (IdentityClaims.Admin, "true"), (IdentityClaims.Email, "dona@exemplo.test"),
+            (IdentityClaims.CondoId, Guid.NewGuid().ToString()));
+
+        Assert.False(AdminFilter.IsAdmin(session, Admins));
+    }
+}

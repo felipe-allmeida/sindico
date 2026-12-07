@@ -1,4 +1,4 @@
-import type { ResidentKind, ResponseState, Role, Ticket, TicketCategory, TicketStatus, Unit, EntryCategory, ExpenseCategory, IncomeCategory, Procurement, DocumentCategory, Obligation, ObligationCategory } from '../api/types'
+import type { ResidentKind, ResponseState, Role, Ticket, TicketCategory, TicketStatus, Unit, EntryCategory, ExpenseCategory, IncomeCategory, Procurement, DocumentCategory, Obligation, ObligationCategory, SurveyResult, VisitWeek, WeekState } from '../api/types'
 import { t } from '../i18n'
 import i18n from '../i18n'
 import { fullDate, relativeDay, shortDate, whenLabel } from './dates'
@@ -31,9 +31,16 @@ export function grantableRoles(actor: string): Role[] {
   return []
 }
 
-/** How a unit is called in a sentence: "A 301" with a block, "301" without. */
-export const unitLabel = (unit: Pick<Unit, 'block' | 'number'>): string =>
-  unit.block ? `${unit.block} ${unit.number}` : unit.number
+/** A part of the building as people write it: "RESIDENCIAL" becomes "Residencial". */
+export const partLabel = (part: string): string =>
+  part.toLocaleLowerCase('pt-BR').replace(/(^|\s)\p{L}/gu, (first) => first.toLocaleUpperCase('pt-BR'))
+
+/** The name of an account: the part of the building, or the general account shared by all. */
+export const accountLabel = (account: string): string => (account ? partLabel(account) : t('General'))
+
+/** How a unit is called in a sentence: "Residencial A 301" with part and block, "301" with neither. */
+export const unitLabel = (unit: Pick<Unit, 'block' | 'number'> & { part?: string }): string =>
+  [unit.part ? partLabel(unit.part) : '', unit.block, unit.number].filter(Boolean).join(' ')
 
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean)
@@ -182,4 +189,50 @@ export function obligationTone(state: Obligation['state']): 'good' | 'wait' | 'b
 export function fileSize(bytes: number): string {
   const format = (value: number, digits: number) => new Intl.NumberFormat(i18n.language, { maximumFractionDigits: digits }).format(value)
   return bytes < 1_000_000 ? `${format(Math.max(1, Math.round(bytes / 1000)), 0)} kB` : `${format(bytes / 1_000_000, 1)} MB`
+}
+
+/** The days of a week, such as "07/12 a 13/12" in pt-BR. */
+export const weekLabel = (week: Pick<VisitWeek, 'start' | 'end'>): string =>
+  t('{{start}} to {{end}}', { start: shortDate(week.start), end: shortDate(week.end) })
+
+const weekStateText: Record<WeekState, () => string> = {
+  Kept: () => t('Visited'),
+  Missed: () => t('No visit'),
+  Running: () => t('This week, no visit yet'),
+  Upcoming: () => t('Not started'),
+  NotCounted: () => t('Before the first visit'),
+}
+
+export const weekStateLabel = (state: WeekState): string => weekStateText[state]()
+
+/** How a week is shown: kept, still open, missed, or not judged. */
+/** The colour of a kept share: green from 90%, yellow from 70%, red below; nothing when there is no number. */
+export function percentTone(percent: number | null): 'good' | 'wait' | 'bad' | 'off' {
+  if (percent === null) return 'off'
+  return percent >= 90 ? 'good' : percent >= 70 ? 'wait' : 'bad'
+}
+
+export function weekTone(state: WeekState): 'good' | 'wait' | 'bad' | 'off' {
+  if (state === 'Kept') return 'good'
+  if (state === 'Missed') return 'bad'
+  return state === 'Running' ? 'wait' : 'off'
+}
+
+/** The scores of a survey, from the lowest to the highest. */
+export const scores = [1, 2, 3, 4, 5]
+
+const scoreText: Record<number, () => string> = {
+  1: () => t('Very dissatisfied'),
+  2: () => t('Dissatisfied'),
+  3: () => t('Neutral'),
+  4: () => t('Satisfied'),
+  5: () => t('Very satisfied'),
+}
+
+export const scoreLabel = (score: number): string => scoreText[score]?.() ?? String(score)
+
+/** The average score of a survey with one decimal, such as "4,3" in pt-BR, or a dash without answers. */
+export function averageLabel(result: Pick<SurveyResult, 'averageTenths'>): string {
+  if (result.averageTenths === null) return '—'
+  return new Intl.NumberFormat(i18n.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(result.averageTenths / 10)
 }

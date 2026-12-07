@@ -19,6 +19,7 @@ internal sealed class LedgerEntryConfiguration : IEntityTypeConfiguration<Ledger
     public void Configure(EntityTypeBuilder<LedgerEntry> b)
     {
         b.ToTable("ledger_entries");
+        b.Property(x => x.Account).HasMaxLength(Sindico.Common.Security.PartLabel.MaxLength).HasDefaultValue("");
         b.Property(x => x.Description).HasMaxLength(LedgerEntry.DescriptionMaxLength);
         b.Property(x => x.Category).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.Supplier).HasMaxLength(LedgerEntry.SupplierMaxLength);

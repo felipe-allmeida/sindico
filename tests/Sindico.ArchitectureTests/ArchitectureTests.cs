@@ -68,15 +68,20 @@ public class ArchitectureTests
     }
 
     [Fact]
-    public void The_condo_filter_is_only_switched_off_at_login()
+    public void The_condo_filter_is_only_switched_off_at_login_and_for_the_administrator()
     {
         var root = RepoRoot();
-        var allowed = Path.Combine("Endpoints", "Auth", "VerifyCode", "VerifyCode.cs");
+        string[] allowed =
+        [
+            Path.Combine("Endpoints", "Auth", "VerifyCode", "VerifyCode.cs"),
+            Path.Combine("Endpoints", "Admin", "ListCondos", "ListCondos.cs"),
+            Path.Combine("Sindico.Units", "Infrastructure", "UnitCensus.cs"),
+        ];
 
         var offenders = Directory.EnumerateFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar))
             .Where(f => File.ReadAllText(f).Contains("IgnoreQueryFilters"))
-            .Where(f => !f.EndsWith(allowed))
+            .Where(f => !allowed.Any(f.EndsWith))
             .Select(f => Path.GetRelativePath(root, f));
 
         Assert.Empty(offenders);

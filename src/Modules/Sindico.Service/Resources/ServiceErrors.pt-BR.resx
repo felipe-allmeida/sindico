@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="service.invalid_month" xml:space="preserve">
+    <value>Mês inválido.</value>
+  </data>
+  <data name="service.invalid_date" xml:space="preserve">
+    <value>Data inválida.</value>
+  </data>
+  <data name="service.date_in_future" xml:space="preserve">
+    <value>A data não pode ser no futuro.</value>
+  </data>
+  <data name="service.notes_required" xml:space="preserve">
+    <value>Escreva o que foi visto na visita.</value>
+  </data>
+  <data name="service.notes_too_long" xml:space="preserve">
+    <value>O texto está longo demais.</value>
+  </data>
+  <data name="service.reason_required" xml:space="preserve">
+    <value>Informe o motivo.</value>
+  </data>
+  <data name="service.reason_too_long" xml:space="preserve">
+    <value>O motivo está longo demais.</value>
+  </data>
+  <data name="service.visit_not_found" xml:space="preserve">
+    <value>Visita não encontrada.</value>
+  </data>
+  <data name="service.visit_voided" xml:space="preserve">
+    <value>Esta visita foi cancelada.</value>
+  </data>
+  <data name="service.photo_not_found" xml:space="preserve">
+    <value>Foto não encontrada.</value>
+  </data>
+  <data name="service.photo_required" xml:space="preserve">
+    <value>Escolha uma foto.</value>
+  </data>
+  <data name="service.photo_too_large" xml:space="preserve">
+    <value>A foto tem mais de 10 MB.</value>
+  </data>
+  <data name="service.photo_type_not_allowed" xml:space="preserve">
+    <value>Envie uma imagem JPG, PNG ou WebP.</value>
+  </data>
+  <data name="service.too_many_photos" xml:space="preserve">
+    <value>Uma visita tem no máximo 8 fotos.</value>
+  </data>
+  <data name="service.survey_not_found" xml:space="preserve">
+    <value>Pesquisa não encontrada.</value>
+  </data>
+  <data name="service.title_required" xml:space="preserve">
+    <value>Informe o título.</value>
+  </data>
+  <data name="service.title_too_long" xml:space="preserve">
+    <value>O título está longo demais.</value>
+  </data>
+  <data name="service.survey_already_open" xml:space="preserve">
+    <value>Já existe uma pesquisa aberta. Encerre-a antes de abrir outra.</value>
+  </data>
+  <data name="service.survey_closed" xml:space="preserve">
+    <value>Esta pesquisa está encerrada.</value>
+  </data>
+  <data name="service.invalid_score" xml:space="preserve">
+    <value>Escolha uma nota de 1 a 5.</value>
+  </data>
+  <data name="service.comment_too_long" xml:space="preserve">
+    <value>O comentário está longo demais.</value>
+  </data>
+  <data name="service.team_does_not_answer" xml:space="preserve">
+    <value>A equipe do síndico não responde a própria pesquisa.</value>
+  </data>
+</root>

@@ -12,6 +12,7 @@
     <ProjectReference Include="..\Modules\Sindico.Tickets\Sindico.Tickets.csproj" />
     <ProjectReference Include="..\Modules\Sindico.Finance\Sindico.Finance.csproj" />
     <ProjectReference Include="..\Modules\Sindico.Building\Sindico.Building.csproj" />
+    <ProjectReference Include="..\Modules\Sindico.Service\Sindico.Service.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

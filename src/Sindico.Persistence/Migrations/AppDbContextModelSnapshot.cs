@@ -381,6 +381,14 @@ namespace Sindico.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("Account")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("")
+                        .HasColumnName("account");
+
                     b.Property<long>("AmountCents")
                         .HasColumnType("bigint")
                         .HasColumnName("amount_cents");
@@ -755,6 +763,190 @@ namespace Sindico.Persistence.Migrations
                     b.ToTable("users", (string)null);
                 });
 
+            modelBuilder.Entity("Sindico.Service.Domain.Survey", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at");
+
+                    b.Property<Guid>("CondoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("condo_id");
+
+                    b.Property<DateTimeOffset>("OpenedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("opened_at");
+
+                    b.Property<Guid>("OpenedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("opened_by_user_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("title");
+
+                    b.HasKey("Id")
+                        .HasName("pk_surveys");
+
+                    b.HasIndex("CondoId")
+                        .HasDatabaseName("ix_surveys_condo_id");
+
+                    b.HasIndex("CondoId", "OpenedAt")
+                        .HasDatabaseName("ix_surveys_condo_id_opened_at");
+
+                    b.ToTable("surveys", (string)null);
+                });
+
+            modelBuilder.Entity("Sindico.Service.Domain.SurveyAnswer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("AnsweredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("answered_at");
+
+                    b.Property<string>("Comment")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("comment");
+
+                    b.Property<Guid>("CondoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("condo_id");
+
+                    b.Property<int>("Score")
+                        .HasColumnType("integer")
+                        .HasColumnName("score");
+
+                    b.Property<Guid>("SurveyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("survey_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_survey_answers");
+
+                    b.HasIndex("CondoId")
+                        .HasDatabaseName("ix_survey_answers_condo_id");
+
+                    b.HasIndex("SurveyId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_survey_answers_survey_id_user_id");
+
+                    b.ToTable("survey_answers", (string)null);
+                });
+
+            modelBuilder.Entity("Sindico.Service.Domain.Visit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CondoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("condo_id");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("date");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("notes");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at");
+
+                    b.Property<Guid>("RecordedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recorded_by_user_id");
+
+                    b.Property<string>("VoidReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("void_reason");
+
+                    b.Property<DateTimeOffset?>("VoidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("voided_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_visits");
+
+                    b.HasIndex("CondoId")
+                        .HasDatabaseName("ix_visits_condo_id");
+
+                    b.HasIndex("CondoId", "Date")
+                        .HasDatabaseName("ix_visits_condo_id_date");
+
+                    b.ToTable("visits", (string)null);
+                });
+
+            modelBuilder.Entity("Sindico.Service.Domain.VisitPhoto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("AddedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("added_at");
+
+                    b.Property<Guid>("CondoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("condo_id");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("content_type");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("file_name");
+
+                    b.Property<long>("Size")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size");
+
+                    b.Property<Guid>("VisitId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("visit_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_visit_photos");
+
+                    b.HasIndex("CondoId")
+                        .HasDatabaseName("ix_visit_photos_condo_id");
+
+                    b.HasIndex("VisitId")
+                        .HasDatabaseName("ix_visit_photos_visit_id");
+
+                    b.ToTable("visit_photos", (string)null);
+                });
+
             modelBuilder.Entity("Sindico.Tickets.Domain.Ticket", b =>
                 {
                     b.Property<Guid>("Id")
@@ -943,15 +1135,23 @@ namespace Sindico.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("number");
 
+                    b.Property<string>("Part")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("")
+                        .HasColumnName("part");
+
                     b.HasKey("Id")
                         .HasName("pk_units");
 
                     b.HasIndex("CondoId")
                         .HasDatabaseName("ix_units_condo_id");
 
-                    b.HasIndex("CondoId", "Block", "Number")
+                    b.HasIndex("CondoId", "Part", "Block", "Number")
                         .IsUnique()
-                        .HasDatabaseName("ix_units_condo_id_block_number");
+                        .HasDatabaseName("ix_units_condo_id_part_block_number");
 
                     b.ToTable("units", (string)null);
                 });
@@ -995,6 +1195,26 @@ namespace Sindico.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_quotes_procurements_procurement_id");
+                });
+
+            modelBuilder.Entity("Sindico.Service.Domain.SurveyAnswer", b =>
+                {
+                    b.HasOne("Sindico.Service.Domain.Survey", null)
+                        .WithMany()
+                        .HasForeignKey("SurveyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_survey_answers_survey_survey_id");
+                });
+
+            modelBuilder.Entity("Sindico.Service.Domain.VisitPhoto", b =>
+                {
+                    b.HasOne("Sindico.Service.Domain.Visit", null)
+                        .WithMany()
+                        .HasForeignKey("VisitId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_visit_photos_visits_visit_id");
                 });
 
             modelBuilder.Entity("Sindico.Tickets.Domain.TicketMessage", b =>

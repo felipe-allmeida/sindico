@@ -2,17 +2,51 @@ using Sindico.Identity.Domain;
 
 namespace Sindico.Identity.Contracts;
 
+/// <summary>
+///     Issues the session tokens of the API.
+/// </summary>
 public interface ITokenIssuer
 {
+    /// <summary>
+    ///     Issues the token of a person inside one condo.
+    /// </summary>
+    /// <param name="userId">The identifier of the user.</param>
+    /// <param name="condoId">The identifier of the condo of the session.</param>
+    /// <param name="role">The role of the user in that condo.</param>
+    /// <returns>The token and the moment it expires.</returns>
     (string Token, DateTimeOffset ExpiresAt) Issue(Guid userId, Guid condoId, Role role);
+
+    /// <summary>
+    ///     Issues the token of an administrator, which belongs to no condo and carries no condo permission.
+    /// </summary>
+    /// <param name="userId">The identifier of the user.</param>
+    /// <param name="email">The e-mail of the administrator, checked against the configured list on every request.</param>
+    /// <returns>The token and the moment it expires.</returns>
+    (string Token, DateTimeOffset ExpiresAt) IssueAdmin(Guid userId, string email);
 }
 
+/// <summary>
+///     Names of the claims carried by the session token.
+/// </summary>
 public static class IdentityClaims
 {
     public const string CondoId = "condo_id";
     public const string Role = "role";
+
+    /// <summary>
+    ///     Present, with the value <c>true</c>, only in the token of an administrator.
+    /// </summary>
+    public const string Admin = "admin";
+
+    /// <summary>
+    ///     The e-mail of the administrator; absent from the tokens of condo sessions.
+    /// </summary>
+    public const string Email = "email";
 }
 
+/// <summary>
+///     Options that control how condos come into the system.
+/// </summary>
 public sealed class OnboardingOptions
 {
     /// <summary>
@@ -22,4 +56,33 @@ public sealed class OnboardingOptions
     ///     Enabled only in development; in production, condos are onboarded with assistance.
     /// </remarks>
     public bool OpenRegistration { get; set; }
+}
+
+/// <summary>
+///     The people who run the service above every condo.
+/// </summary>
+/// <remarks>
+///     Administrators are named in the server configuration, never in the database, so nobody becomes one through
+///     the application itself.
+/// </remarks>
+public sealed class AdminOptions
+{
+    /// <summary>
+    ///     The value of the role reported by the session of an administrator.
+    /// </summary>
+    public const string RoleName = "Admin";
+
+    /// <summary>
+    ///     Gets or sets the e-mails of the administrators.
+    /// </summary>
+    public string[] Emails { get; set; } = [];
+
+    /// <summary>
+    ///     Tells whether the given e-mail belongs to an administrator.
+    /// </summary>
+    /// <param name="email">The e-mail to check; case and surrounding spaces are ignored.</param>
+    /// <returns><see langword="true" /> if the e-mail is in the list; otherwise, <see langword="false" />.</returns>
+    public bool Includes(string? email) =>
+        !string.IsNullOrWhiteSpace(email)
+        && Emails.Any(e => string.Equals(e?.Trim(), email.Trim(), StringComparison.OrdinalIgnoreCase));
 }

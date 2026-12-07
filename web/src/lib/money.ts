@@ -35,3 +35,15 @@ export function parseMoney(text: string): number | null {
   if (!/^\d{1,10}$/.test(whole) || !/^\d{0,2}$/.test(cents)) return null
   return Number(whole) * 100 + Number(cents.padEnd(2, '0'))
 }
+
+/** The money totals of a list of entries, leaving the cancelled ones out; the same sums the server makes for a month. */
+export function totalsOf(entries: { kind: 'Income' | 'Expense'; amountCents: number; voided: boolean }[]) {
+  let incomeCents = 0
+  let expenseCents = 0
+  for (const entry of entries) {
+    if (entry.voided) continue
+    if (entry.kind === 'Income') incomeCents += entry.amountCents
+    else expenseCents += entry.amountCents
+  }
+  return { incomeCents, expenseCents, resultCents: incomeCents - expenseCents }
+}

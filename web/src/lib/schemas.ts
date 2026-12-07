@@ -15,6 +15,7 @@ export const codeSchema = z.object({
 })
 
 export const newUnitsSchema = z.object({
+  part: z.string().trim().max(20, { error: () => t('The part is too long.') }),
   block: z.string().trim().max(20, { error: () => t('The block is too long.') }),
   numbers: z.string()
     .refine((text) => parseUnitNumbers(text).length > 0, { error: () => t('Enter at least one unit number.') })
@@ -33,6 +34,19 @@ export const newPersonSchema = z.object({
   unitId: z.string(),
   kind: z.string(),
 })
+
+export const newCondoSchema = z.object({
+  condoName: z.string().trim()
+    .min(1, { error: () => t('Enter the name of the building.') })
+    .max(120, { error: () => t('The name is too long.') }),
+  managerName: z.string().trim()
+    .min(1, { error: () => t('Enter the name.') })
+    .max(120, { error: () => t('The name is too long.') }),
+  managerEmail: z.string().trim()
+    .min(1, { error: () => t('Enter the e-mail.') })
+    .pipe(z.email({ error: () => t('Enter a valid e-mail.') })),
+})
+export type NewCondoForm = z.infer<typeof newCondoSchema>
 
 const message = z.string().trim()
   .min(1, { error: () => t('Write the message.') })
@@ -55,6 +69,7 @@ const amount = z.string()
 const supplier = z.string().trim().max(120, { error: () => t('The supplier name is too long.') })
 
 export const newEntrySchema = z.object({
+  account: z.string(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: () => t('Enter the date.') }),
   description: z.string().trim()
     .min(1, { error: () => t('Enter the description.') })
@@ -125,3 +140,20 @@ export type NewUnitsForm = z.infer<typeof newUnitsSchema>
 export type NewPersonForm = z.infer<typeof newPersonSchema>
 export type NewTicketForm = z.infer<typeof newTicketSchema>
 export type MessageForm = z.infer<typeof messageSchema>
+
+export const newVisitSchema = z.object({
+  date,
+  notes: z.string().trim()
+    .min(1, { error: () => t('Write what was seen in the visit.') })
+    .max(2000, { error: () => t('The text is too long.') }),
+})
+
+export const newSurveySchema = z.object({ title })
+
+export const answerSchema = z.object({
+  comment: z.string().trim().max(1000, { error: () => t('The comment is too long.') }),
+})
+
+export type NewVisitForm = z.infer<typeof newVisitSchema>
+export type NewSurveyForm = z.infer<typeof newSurveySchema>
+export type AnswerForm = z.infer<typeof answerSchema>

@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Sindico.Units.Endpoints.My.ListMyUnits;
 
-public sealed record MyUnitResponse(Guid Id, string Block, string Number, string Kind);
+public sealed record MyUnitResponse(Guid Id, string Part, string Block, string Number, string Kind);
 
 public sealed class ListMyUnits : IEndpoint
 {
@@ -30,9 +30,9 @@ public sealed class ListMyUnits : IEndpoint
             from o in db.Set<Occupancy>()
             join u in db.Set<Unit>() on o.UnitId equals u.Id
             where o.UserId == userId
-            orderby u.Block, u.Number
-            select new { u.Id, u.Block, u.Number, o.Kind }).ToListAsync(ct);
+            orderby u.Part, u.Block, u.Number
+            select new { u.Id, u.Part, u.Block, u.Number, o.Kind }).ToListAsync(ct);
 
-        return Results.Ok(mine.Select(m => new MyUnitResponse(m.Id, m.Block, m.Number, m.Kind.ToString())));
+        return Results.Ok(mine.Select(m => new MyUnitResponse(m.Id, m.Part, m.Block, m.Number, m.Kind.ToString())));
     }
 }

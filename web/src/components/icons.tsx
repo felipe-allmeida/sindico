@@ -38,3 +38,15 @@ export const ChevronIcon = (p: SVGProps<SVGSVGElement>) => (
 export const LogoutIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base} {...p}><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" /><path d="M10 17l-5-5 5-5" /><path d="M5 12h11" /></svg>
 )
+export const CheckIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...p}><circle cx="12" cy="12" r="9" /><path d="m8 12.5 3 3 5-6" /></svg>
+)
+export const PinIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...p}><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.800-7 11-7 11Z" /><circle cx="12" cy="10" r="2.5" /></svg>
+)
+export const StarIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...p}><path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.100L12 16.900l-5.400 2.900 1.100-6.100L3.200 9.400l6.100-.8Z" /></svg>
+)
+export const MenuIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...p}><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+)

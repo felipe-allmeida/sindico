@@ -10,13 +10,13 @@ const day = `${month}-01`
 
 function entry(overrides: Partial<Entry> = {}): Entry {
   return {
-    id: 'e1', date: day, description: 'Conserto do portão', kind: 'Expense', category: 'Maintenance', amountCents: 45000,
+    id: 'e1', date: day, account: '', description: 'Conserto do portão', kind: 'Expense', category: 'Maintenance', amountCents: 45000,
     supplier: 'Serralheria Sul', receiptFileId: 'f1', recordedAt: `${day}T12:00:00Z`, voided: false, voidReason: null, ...overrides,
   }
 }
 
 function statement(entries: Entry[], overrides: Partial<Statement> = {}): Statement {
-  return { month, incomeCents: 1200000, expenseCents: 75000, resultCents: 1125000, expenses: 2, withReceipt: 1, receiptPercent: 50, entries, ...overrides }
+  return { month, incomeCents: 1200000, expenseCents: 75000, resultCents: 1125000, expenses: 2, withReceipt: 1, receiptPercent: 50, accounts: [], entries, ...overrides }
 }
 
 const quote = (id: string, supplier: string, amountCents: number, extra: Partial<Quote> = {}): Quote =>
@@ -123,7 +123,7 @@ describe('accounts', () => {
     expect(posts.map((c) => c.path)).toEqual(['/finance/files', '/finance/entries'])
     expect(posts[0]!.body).toEqual({ file: 'nota.pdf' })
     expect(posts[1]!.body).toEqual({
-      date: `${new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())}`, description: 'Conserto do portão',
+      account: '', date: `${new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())}`, description: 'Conserto do portão',
       category: 'Maintenance', amountCents: 145090, supplier: 'Serralheria Sul', receiptFileId: 'f9',
     })
   })
@@ -364,5 +364,60 @@ describe('hirings', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Contratação não encontrada.')
     expect(screen.getByRole('link', { name: 'Voltar às contratações' })).toHaveAttribute('href', '/procurements')
+  })
+})
+
+describe('accounts of a building with parts', () => {
+  const entries = [
+    entry({ id: 'e1', description: 'Portaria', account: '', amountCents: 100000, receiptFileId: null }),
+    entry({ id: 'e2', description: 'Jardim', account: 'RESIDENCIAL', amountCents: 20000, receiptFileId: null }),
+  ]
+
+  it('the resident is told what is shown and filters by account, with the totals of the chosen one', async () => {
+    signIn()
+    fakeApi({ 'GET /me': me('Resident'), 'GET /finance/statement': statement(entries, { accounts: ['RESIDENCIAL'], incomeCents: 0, expenseCents: 120000, resultCents: -120000 }) })
+    const user = userEvent.setup()
+    renderAt('/accounts')
+
+    expect(await screen.findByText(/Você vê a conta geral e a conta da sua parte do prédio\./)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Todas as contas' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('Portaria')).toBeInTheDocument()
+    expect(screen.getByText('Jardim')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Residencial' }))
+    expect(screen.queryByText('Portaria')).not.toBeInTheDocument()
+    expect(screen.getByText('Jardim')).toBeInTheDocument()
+    expect(screen.getAllByText(/200,00/).length).toBeGreaterThan(0)
+
+    await user.click(screen.getByRole('button', { name: 'Geral' }))
+    expect(screen.getByText('Portaria')).toBeInTheDocument()
+    expect(screen.queryByText('Jardim')).not.toBeInTheDocument()
+  })
+
+  it('the team chooses the account of a new entry', async () => {
+    signIn()
+    const calls = fakeApi({
+      'GET /me': me('Staff'), 'GET /finance/statement': statement([], { accounts: ['COMERCIAL', 'RESIDENCIAL'] }),
+      'POST /finance/entries': () => ({ status: 201, body: entry() }),
+    })
+    const user = userEvent.setup()
+    renderAt('/accounts')
+
+    await user.click(await screen.findByRole('button', { name: 'Adicionar lançamento' }))
+    await user.selectOptions(screen.getByLabelText('Conta'), 'Comercial')
+    await user.type(screen.getByLabelText('Descrição'), 'Vitrine')
+    await user.type(screen.getByLabelText('Valor (R$)'), '30,00')
+    await user.click(screen.getByRole('button', { name: 'Registrar lançamento' }))
+
+    await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ account: 'COMERCIAL', description: 'Vitrine', amountCents: 3000 }))
+  })
+
+  it('a building that is a single condo shows no account filter', async () => {
+    signIn()
+    fakeApi({ 'GET /me': me('Resident'), 'GET /finance/statement': statement([entry()]) })
+    renderAt('/accounts')
+
+    expect(await screen.findByText('Conserto do portão')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Todas as contas' })).not.toBeInTheDocument()
   })
 })

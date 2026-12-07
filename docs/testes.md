@@ -34,6 +34,12 @@
 - Marcar uma obrigação como feita agenda a próxima para o dia em que foi feita mais a repetição, ou a encerra se acontece uma vez só.
 - No resumo, cada obrigação aberta é contada no máximo uma vez entre vencidas e a vencer.
 - Só o nome exato de um valor é aceito como categoria, papel ou situação; número em texto nunca.
+- As semanas de um mês são inteiras, de segunda a domingo, seguidas, e o mês seguinte começa onde este acaba.
+- Uma semana é visitada exatamente quando tem visita; semana que ainda não acabou nunca conta como sem visita; o percentual, quando existe, fica entre 0 e 100.
+- Registrar mais uma visita nunca piora o mês.
+- O resultado de uma pesquisa conta cada resposta uma vez, a média fica entre a menor e a maior nota e o percentual de satisfeitos entre 0 e 100.
+- No site: para qualquer foto, o tamanho reduzido cabe no limite, nunca cresce e mantém a proporção.
+- No site: para qualquer média, o texto é um dígito de 1 a 5, vírgula e uma casa.
 - No site: para qualquer tamanho de arquivo, o texto é um número seguido de kB ou MB.
 - No site: para qualquer valor em centavos, ler o que é mostrado devolve o mesmo valor; para qualquer texto, o resultado é nulo ou um número inteiro de centavos não negativo.
 - No site: para qualquer mês, avançar e voltar o mesmo número de meses devolve o mês.
@@ -42,7 +48,7 @@
 
 ## Medições
 
-Em 07/12/2026, etapa 4: 299 testes de unidade e por propriedade, 10 de arquitetura, 32 de integração e 119 do site, todos passando.
+Em 07/12/2026, etapa 5: 371 testes de unidade e por propriedade, 10 de arquitetura, 44 de integração e 172 do site, todos passando.
 
 Cobertura e mutação ainda não foram medidas neste repositório. Os mínimos do CI (`scripts/api-coverage.sh`, `web/vite.config.ts`, nota de mutação 70) vieram do Elo e precisam ser conferidos na primeira medição: se algum não fechar, escreve-se o teste que falta em vez de baixar o mínimo.
 

@@ -24,6 +24,9 @@
   <data name="finance.file_not_found" xml:space="preserve">
     <value>Arquivo não encontrado.</value>
   </data>
+  <data name="finance.unknown_account" xml:space="preserve">
+    <value>Escolha a conta geral ou uma parte do prédio.</value>
+  </data>
   <data name="finance.entry_not_found" xml:space="preserve">
     <value>Lançamento não encontrado.</value>
   </data>

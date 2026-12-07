@@ -65,7 +65,7 @@ function ProcurementRow({ procurement }: { procurement: Procurement }) {
 /** How many quotes a hiring has against the three it should have, always in words and never by color alone. */
 export function QuotesBadge({ procurement }: { procurement: Procurement }) {
   const enough = procurement.quotes.length >= procurement.requiredQuotes
-  const tone = enough ? 'bg-accent-soft text-accent' : procurement.status === 'Decided' ? 'bg-danger-soft text-danger' : 'bg-flag-soft text-flag'
+  const tone = enough ? 'bg-good-soft text-good' : procurement.status === 'Decided' ? 'bg-danger-soft text-danger' : 'bg-flag-soft text-flag'
   return <span className={cx('whitespace-nowrap rounded-full px-2.5 py-0.5 text-[13.5px] font-semibold', tone)}>{quotesLabel(procurement)}</span>
 }
 

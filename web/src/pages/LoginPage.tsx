@@ -68,7 +68,7 @@ function CodeStep({ email, onBack }: { email: string; onBack: () => void }) {
       const result = await api<Session>('/auth/verify-code', { method: 'POST', body: { email, code } })
       session.set(result)
       const from = (location.state as { from?: string } | null)?.from
-      navigate(from && from !== '/login' ? from : '/', { replace: true })
+      navigate(result.role === 'Admin' ? '/admin' : from && from !== '/login' && from !== '/admin' ? from : '/', { replace: true })
     } catch (e) {
       setFailure(errorMessage(e))
     }

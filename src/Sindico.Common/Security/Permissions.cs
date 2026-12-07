@@ -39,12 +39,23 @@ public static class Permissions
     /// </summary>
     public const string BuildingRead = "building:read";
     public const string BuildingWrite = "building:write";
+    /// <summary>
+    ///     Allows reading the visits of the manager and the satisfaction surveys, and answering an open survey.
+    /// </summary>
+    public const string ServiceRead = "service:read";
+    /// <summary>
+    ///     Allows recording visits and opening and closing surveys.
+    /// </summary>
+    /// <remarks>
+    ///     Whoever has it is part of the team being evaluated and does not answer the surveys.
+    /// </remarks>
+    public const string ServiceWrite = "service:write";
     public const string AuditRead = "audit:read";
 
     public static readonly IReadOnlySet<string> Sensitive = new HashSet<string> { MembersRead };
 
     public static readonly IReadOnlySet<string> All = new HashSet<string>
     {
-        UnitsRead, UnitsWrite, MembersRead, MembersManage, TicketsOpen, TicketsHandle, FinanceRead, FinanceWrite, BuildingRead, BuildingWrite, AuditRead,
+        UnitsRead, UnitsWrite, MembersRead, MembersManage, TicketsOpen, TicketsHandle, FinanceRead, FinanceWrite, BuildingRead, BuildingWrite, ServiceRead, ServiceWrite, AuditRead,
     };
 }

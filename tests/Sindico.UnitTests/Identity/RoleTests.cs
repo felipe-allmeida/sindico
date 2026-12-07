@@ -8,7 +8,7 @@ public class RoleTests
     [Fact]
     public void Resident_only_opens_requests()
     {
-        Assert.True(RolePermissions.Of(Role.Resident).SetEquals([Permissions.TicketsOpen, Permissions.FinanceRead, Permissions.BuildingRead]));
+        Assert.True(RolePermissions.Of(Role.Resident).SetEquals([Permissions.TicketsOpen, Permissions.FinanceRead, Permissions.BuildingRead, Permissions.ServiceRead]));
     }
 
     [Fact]
@@ -16,7 +16,7 @@ public class RoleTests
     {
         var counselor = RolePermissions.Of(Role.Counselor);
 
-        Assert.True(counselor.SetEquals([Permissions.UnitsRead, Permissions.MembersRead, Permissions.TicketsOpen, Permissions.FinanceRead, Permissions.BuildingRead]));
+        Assert.True(counselor.SetEquals([Permissions.UnitsRead, Permissions.MembersRead, Permissions.TicketsOpen, Permissions.FinanceRead, Permissions.BuildingRead, Permissions.ServiceRead]));
         Assert.DoesNotContain(Permissions.TicketsHandle, counselor);
     }
 
@@ -30,6 +30,8 @@ public class RoleTests
         Assert.Contains(Permissions.TicketsHandle, staff);
         Assert.Contains(Permissions.FinanceWrite, staff);
         Assert.Contains(Permissions.BuildingWrite, staff);
+        Assert.Contains(Permissions.ServiceWrite, staff);
+        Assert.DoesNotContain(Permissions.ServiceWrite, RolePermissions.Of(Role.Counselor));
         Assert.DoesNotContain(Permissions.BuildingWrite, RolePermissions.Of(Role.Counselor));
         Assert.DoesNotContain(Permissions.FinanceWrite, RolePermissions.Of(Role.Counselor));
         Assert.DoesNotContain(Permissions.AuditRead, staff);

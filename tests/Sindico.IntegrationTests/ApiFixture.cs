@@ -28,6 +28,11 @@ public sealed class ApiFixture : IAsyncLifetime
 
     private readonly string _files = Path.Combine(Path.GetTempPath(), "sindico-it-" + Guid.NewGuid().ToString("N"));
 
+    /// <summary>
+    ///     The e-mail named as administrator in the configuration of the test server.
+    /// </summary>
+    public const string AdminEmail = "admin-da-casa@exemplo.test";
+
     public CapturingEmailSender Emails { get; } = new();
 
     public async Task InitializeAsync()
@@ -39,6 +44,7 @@ public sealed class ApiFixture : IAsyncLifetime
             host.UseSetting("ConnectionStrings:Postgres", _postgres.GetConnectionString());
             host.UseSetting("Onboarding:OpenRegistration", "true");
             host.UseSetting("Files:Root", _files);
+            host.UseSetting("Admin:Emails:0", AdminEmail);
             host.ConfigureServices(services =>
             {
                 services.RemoveAll<IEmailSender>();

@@ -1,11 +1,13 @@
 using Sindico.Common.Email;
 using Sindico.Common.Endpoints;
+using Sindico.Identity.Contracts;
 using Sindico.Identity.Domain;
 using Sindico.Persistence;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Localization;
 
 namespace Sindico.Identity.Endpoints.Auth.RequestCode;
@@ -39,13 +41,21 @@ public sealed class RequestCode : IEndpoint
     /// </remarks>
     private static async Task<IResult> Handle(
         RequestCodeRequest request, AppDbContext db, IEmailSender email, TimeProvider clock,
-        IStringLocalizer<RequestCode> text, HttpContext http, CancellationToken ct)
+        IStringLocalizer<RequestCode> text, IOptions<AdminOptions> admins, HttpContext http, CancellationToken ct)
     {
         if (!EmailAddress.LooksValid(request.Email))
             return IdentityErrors.InvalidEmail.ToProblem(http);
 
         var address = EmailAddress.Normalize(request.Email!);
-        if (await db.Set<User>().AnyAsync(u => u.Email == address, ct))
+        var known = await db.Set<User>().AnyAsync(u => u.Email == address, ct);
+        if (!known && admins.Value.Includes(address))
+        {
+            // An administrator is named in the configuration, so the first sign-in creates the user.
+            db.Add(new User(address, address[..address.IndexOf('@')], clock.GetUtcNow()));
+            known = true;
+        }
+
+        if (known)
         {
             var code = LoginCode.NewCode();
             db.Add(LoginCode.Issue(address, code, clock.GetUtcNow()));

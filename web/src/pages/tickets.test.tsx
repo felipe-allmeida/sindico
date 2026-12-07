@@ -16,7 +16,7 @@ function ticket(overrides: Partial<Ticket> = {}): Ticket {
 
 const summary = { month: '2026-12', targetHours: 4, opened: 5, onTime: 2, late: 1, running: 1, overdue: 1, onTimePercent: 50 }
 const members = [{ userId: 'u2', name: 'Marina Dias', email: 'marina@predio.com', role: 'Resident' }]
-const units = [{ id: 'un1', block: '', number: '101', residents: [{ userId: 'u2', kind: 'Tenant' }] }]
+const units = [{ id: 'un1', part: '', block: '', number: '101', residents: [{ userId: 'u2', kind: 'Tenant' }] }]
 const firstMessage = { id: 'm1', fromTeam: false, mine: false, body: 'Tem água pingando na vaga 12.', at: iso(-hour) }
 
 describe('response commitment on the home screen', () => {

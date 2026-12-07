@@ -29,6 +29,8 @@ public static class Core
         services.AddScoped<ChangeLogInterceptor>();
         services.AddScoped<IAccessLog, AccessLog>();
         services.AddScoped<Sindico.Common.Security.IMemberDirectory, Sindico.Identity.Infrastructure.MemberDirectory>();
+        services.AddScoped<Sindico.Common.Security.IPartDirectory, Sindico.Units.Infrastructure.PartDirectory>();
+        services.AddScoped<Sindico.Common.Security.IUnitCensus, Sindico.Units.Infrastructure.UnitCensus>();
 
         services.AddDbContext<AppDbContext>((sp, options) => options
             .UseNpgsql(config.GetConnectionString("Postgres"), npgsql => npgsql.MigrationsAssembly("Sindico.Persistence"))
@@ -46,6 +48,7 @@ public static class Core
         services.AddSingleton<Sindico.Common.Files.IFileStore>(new Sindico.Common.Files.DiskFileStore(filesRoot));
 
         services.Configure<OnboardingOptions>(config.GetSection("Onboarding"));
+        services.Configure<AdminOptions>(config.GetSection("Admin"));
 
         if (env.IsDevelopment())
             services.AddSingleton<IEmailSender, LogEmailSender>();

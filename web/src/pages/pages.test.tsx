@@ -6,8 +6,8 @@ import { fakeApi, me, renderAt, signIn } from '../test/server'
 
 const dashboard = { units: 4, unitsWithoutResident: 3, residents: 1 }
 const units = [
-  { id: 'un1', block: '', number: '101', residents: [{ userId: 'u2', kind: 'Tenant' }] },
-  { id: 'un2', block: '', number: '102', residents: [] },
+  { id: 'un1', part: '', block: '', number: '101', residents: [{ userId: 'u2', kind: 'Tenant' }] },
+  { id: 'un2', part: '', block: '', number: '102', residents: [] },
 ]
 const members = [
   { userId: 'u1', name: 'Paula Souza', email: 'paula@predio.com', role: 'Manager' },
@@ -91,14 +91,14 @@ describe('home', () => {
 
   it('the resident sees only the own unit and never asks for the lists', async () => {
     signIn()
-    const calls = fakeApi({ 'GET /me': me('Resident', 'Marina Dias'), 'GET /my/units': [{ id: 'un1', block: '', number: '101', kind: 'Tenant' }] })
+    const calls = fakeApi({ 'GET /me': me('Resident', 'Marina Dias'), 'GET /my/units': [{ id: 'un1', part: '', block: '', number: '101', kind: 'Tenant' }] })
     renderAt('/')
 
     expect(await screen.findByText('101')).toBeInTheDocument()
     expect(screen.getByText('Inquilino')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Unidades' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Pessoas' })).not.toBeInTheDocument()
-    expect(calls.map((c) => c.path).sort()).toEqual(['/building/notices', '/building/obligations', '/finance/statement', '/me', '/my/units', '/tickets/summary'])
+    expect(calls.map((c) => c.path).sort()).toEqual(['/building/notices', '/building/obligations', '/finance/statement', '/me', '/my/units', '/service/surveys', '/service/visits', '/tickets', '/tickets/summary'])
   })
 })
 
@@ -136,7 +136,7 @@ describe('units', () => {
     await user.click(screen.getByRole('button', { name: 'Criar unidades' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent('3 unidades criadas. 1 já existia.')
-    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ block: 'a', numbers: ['101', '102', '103', 'LOJA 1'] })
+    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ part: '', block: 'a', numbers: ['101', '102', '103', 'LOJA 1'] })
     expect(screen.queryByLabelText('Números das unidades')).not.toBeInTheDocument()
   })
 

@@ -1,3 +1,4 @@
+import { partLabel } from '../lib/labels'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -6,7 +7,7 @@ import { useAssignResident, useCreateUnits, useMembers, useRemoveResident, useUn
 import { errorMessage } from '../api/client'
 import { Permission, type Member, type ResidentKind, type Unit } from '../api/types'
 import { useCurrentUser } from '../app/me'
-import { Button, Card, Done, ErrorNote, Field, Loading, inputClass } from '../components/ui'
+import { Button, Card, Done, ErrorNote, cx, Field, Loading, inputClass } from '../components/ui'
 import { kindLabel, kinds, unitLabel } from '../lib/labels'
 import { newUnitsSchema, type NewUnitsForm } from '../lib/schemas'
 import { parseUnitNumbers } from '../lib/units'
@@ -21,7 +22,10 @@ export function UnitsPage() {
   const [notice, setNotice] = useState<string | null>(null)
 
   const blocks = new Map<string, Unit[]>()
-  for (const unit of units.data ?? []) blocks.set(unit.block, [...(blocks.get(unit.block) ?? []), unit])
+  for (const unit of units.data ?? []) {
+    const title = [unit.part ? partLabel(unit.part) : '', unit.block ? t('Block {{block}}', { block: unit.block }) : ''].filter(Boolean).join(' · ')
+    blocks.set(title, [...(blocks.get(title) ?? []), unit])
+  }
   const names = new Map((members.data ?? []).map((m) => [m.userId, m.name]))
 
   return (
@@ -42,7 +46,7 @@ export function UnitsPage() {
       {units.data?.length === 0 && !adding && <p className="text-muted">{t('No units registered yet.')}</p>}
 
       {[...blocks.entries()].map(([block, list]) => (
-        <Card key={block} title={block ? t('Block {{block}}', { block }) : undefined}>
+        <Card key={block} title={block || undefined}>
           <ul className="flex flex-col divide-y divide-line">
             {list.map((unit) => (
               <UnitRow key={unit.id} unit={unit} names={names} members={members.data ?? []} canWrite={canWrite} />
@@ -57,11 +61,11 @@ export function UnitsPage() {
 function NewUnits({ onClose, onDone }: { onClose: () => void; onDone: (notice: string) => void }) {
   const { t } = useTranslation()
   const create = useCreateUnits()
-  const form = useForm<NewUnitsForm>({ resolver: zodResolver(newUnitsSchema), defaultValues: { block: '', numbers: '' } })
+  const form = useForm<NewUnitsForm>({ resolver: zodResolver(newUnitsSchema), defaultValues: { part: '', block: '', numbers: '' } })
   const errors = form.formState.errors
 
-  const submit = form.handleSubmit(async ({ block, numbers }) => {
-    const result = await create.mutateAsync({ block, numbers: parseUnitNumbers(numbers) }).catch(() => null)
+  const submit = form.handleSubmit(async ({ part, block, numbers }) => {
+    const result = await create.mutateAsync({ part, block, numbers: parseUnitNumbers(numbers) }).catch(() => null)
     if (!result) return
     const created = t('{{count}} units created.', { count: result.created })
     const skipped = result.alreadyExisting > 0 ? ' ' + t('{{count}} already existed.', { count: result.alreadyExisting }) : ''
@@ -71,6 +75,10 @@ function NewUnits({ onClose, onDone }: { onClose: () => void; onDone: (notice: s
   return (
     <Card title={t('Add units')}>
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+        <Field label={t('Part of the building (optional)')} htmlFor="part" error={errors.part?.message}
+          hint={t('For a building with more than one condo: Residencial, Comercial, Estacionamento. Leave empty in a single condo.')}>
+          <input id="part" className={cx(inputClass, 'sm:max-w-[280px]')} aria-invalid={!!errors.part} {...form.register('part')} />
+        </Field>
         <div className="grid gap-4 sm:grid-cols-[180px_minmax(0,1fr)]">
           <Field label={t('Block (optional)')} htmlFor="block" error={errors.block?.message} hint={t('Leave empty in a single building.')}>
             <input id="block" className={inputClass} aria-invalid={!!errors.block} {...form.register('block')} />

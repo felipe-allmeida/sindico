@@ -1,0 +1,63 @@
+using System.Globalization;
+using System.Security.Claims;
+using Sindico.Common.Security;
+using Sindico.Service.Domain;
+
+namespace Sindico.Service.Endpoints;
+
+public static class ServiceSession
+{
+    public static Guid UserId(this ClaimsPrincipal session) =>
+        Guid.TryParse(session.FindFirstValue("sub"), out var id) ? id : Guid.Empty;
+
+    /// <summary>
+    ///     Returns whether the user of the session is part of the management team, which records visits and opens
+    ///     surveys but does not answer them.
+    /// </summary>
+    public static bool IsTeam(this ClaimsPrincipal session) => session.Can(Permissions.ServiceWrite);
+}
+
+public sealed record PhotoResponse(Guid Id, string FileName, string ContentType, long Size)
+{
+    public static PhotoResponse From(VisitPhoto p) => new(p.Id, p.FileName, p.ContentType, p.Size);
+}
+
+public sealed record VisitResponse(Guid Id, DateOnly Date, string Notes, DateTimeOffset RecordedAt, string? VoidReason, IReadOnlyList<PhotoResponse> Photos)
+{
+    public static VisitResponse From(Visit v, IEnumerable<VisitPhoto> photos) =>
+        new(v.Id, v.Date, v.Notes, v.RecordedAt, v.VoidReason, [.. photos.OrderBy(p => p.AddedAt).Select(PhotoResponse.From)]);
+}
+
+public sealed record WeekResponse(DateOnly Start, DateOnly End, string State, int Visits)
+{
+    public static WeekResponse From(VisitWeek w) => new(w.Start, w.End, w.State.ToString(), w.Visits);
+}
+
+public sealed record VisitsResponse(
+    string Month, IReadOnlyList<WeekResponse> Weeks, int Kept, int Missed, int? KeptPercent, IReadOnlyList<VisitResponse> Items)
+{
+    public static string MonthOf(DateOnly first) => first.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+}
+
+public sealed record ResultResponse(int? AverageTenths, int? SatisfiedPercent, IReadOnlyList<int> Counts)
+{
+    public static ResultResponse From(SurveyResult r) => new(r.AverageTenths, r.SatisfiedPercent, r.Counts);
+}
+
+/// <param name="Result">The result, or <see langword="null" /> while it is hidden from the reader.</param>
+public sealed record SurveyResponse(
+    Guid Id, string Title, DateTimeOffset OpenedAt, DateTimeOffset? ClosedAt, int Answers, int? MyScore, string? MyComment,
+    ResultResponse? Result)
+{
+    /// <remarks>
+    ///     While a survey is open only the team sees the partial result, so that one answer does not pull the next.
+    /// </remarks>
+    public static SurveyResponse From(Survey s, IReadOnlyCollection<SurveyAnswer> answers, Guid reader, bool readerIsTeam)
+    {
+        var mine = answers.FirstOrDefault(a => a.UserId == reader);
+        var result = s.IsOpen && !readerIsTeam ? null : ResultResponse.From(SurveyResult.Of(answers.Select(a => a.Score)));
+        return new SurveyResponse(s.Id, s.Title, s.OpenedAt, s.ClosedAt, answers.Count, mine?.Score, mine?.Comment, result);
+    }
+}
+
+public sealed record CommentResponse(int Score, string Comment);

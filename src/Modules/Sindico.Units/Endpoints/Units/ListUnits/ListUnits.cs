@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Sindico.Units.Endpoints.Units.ListUnits;
 
 public sealed record UnitResidentResponse(Guid UserId, string Kind);
-public sealed record UnitResponse(Guid Id, string Block, string Number, IReadOnlyList<UnitResidentResponse> Residents);
+public sealed record UnitResponse(Guid Id, string Part, string Block, string Number, IReadOnlyList<UnitResidentResponse> Residents);
 
 public sealed class ListUnits : IEndpoint
 {
@@ -30,8 +30,8 @@ public sealed class ListUnits : IEndpoint
             .ToLookup(o => o.UnitId);
 
         return Results.Ok(units
-            .OrderBy(u => u.Block, StringComparer.Ordinal).ThenBy(u => u.Number, UnitNumberComparer.Instance)
-            .Select(u => new UnitResponse(u.Id, u.Block, u.Number,
+            .OrderBy(u => u.Part, StringComparer.Ordinal).ThenBy(u => u.Block, StringComparer.Ordinal).ThenBy(u => u.Number, UnitNumberComparer.Instance)
+            .Select(u => new UnitResponse(u.Id, u.Part, u.Block, u.Number,
                 residents[u.Id].Select(o => new UnitResidentResponse(o.UserId, o.Kind.ToString())).ToList())));
     }
 }

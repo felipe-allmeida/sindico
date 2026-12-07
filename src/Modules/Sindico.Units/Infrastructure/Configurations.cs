@@ -9,9 +9,10 @@ internal sealed class UnitConfiguration : IEntityTypeConfiguration<Unit>
     public void Configure(EntityTypeBuilder<Unit> b)
     {
         b.ToTable("units");
+        b.Property(x => x.Part).HasMaxLength(Sindico.Common.Security.PartLabel.MaxLength).HasDefaultValue("");
         b.Property(x => x.Block).HasMaxLength(Unit.LabelMaxLength);
         b.Property(x => x.Number).HasMaxLength(Unit.LabelMaxLength);
-        b.HasIndex(x => new { x.CondoId, x.Block, x.Number }).IsUnique();
+        b.HasIndex(x => new { x.CondoId, x.Part, x.Block, x.Number }).IsUnique();
     }
 }
 

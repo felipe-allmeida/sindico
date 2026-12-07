@@ -1,0 +1,50 @@
+using Sindico.Common.Files;
+using Sindico.Service.Domain;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Sindico.Service.Infrastructure;
+
+internal sealed class VisitConfiguration : IEntityTypeConfiguration<Visit>
+{
+    public void Configure(EntityTypeBuilder<Visit> b)
+    {
+        b.ToTable("visits");
+        b.Property(x => x.Notes).HasMaxLength(Visit.NotesMaxLength);
+        b.Property(x => x.VoidReason).HasMaxLength(Visit.ReasonMaxLength);
+        b.HasIndex(x => new { x.CondoId, x.Date });
+    }
+}
+
+internal sealed class VisitPhotoConfiguration : IEntityTypeConfiguration<VisitPhoto>
+{
+    public void Configure(EntityTypeBuilder<VisitPhoto> b)
+    {
+        b.ToTable("visit_photos");
+        b.Property(x => x.FileName).HasMaxLength(FileRules.NameMaxLength);
+        b.Property(x => x.ContentType).HasMaxLength(40);
+        b.HasIndex(x => x.VisitId);
+        b.HasOne<Visit>().WithMany().HasForeignKey(x => x.VisitId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class SurveyConfiguration : IEntityTypeConfiguration<Survey>
+{
+    public void Configure(EntityTypeBuilder<Survey> b)
+    {
+        b.ToTable("surveys");
+        b.Property(x => x.Title).HasMaxLength(Survey.TitleMaxLength);
+        b.HasIndex(x => new { x.CondoId, x.OpenedAt });
+    }
+}
+
+internal sealed class SurveyAnswerConfiguration : IEntityTypeConfiguration<SurveyAnswer>
+{
+    public void Configure(EntityTypeBuilder<SurveyAnswer> b)
+    {
+        b.ToTable("survey_answers");
+        b.Property(x => x.Comment).HasMaxLength(Survey.CommentMaxLength);
+        b.HasIndex(x => new { x.SurveyId, x.UserId }).IsUnique();
+        b.HasOne<Survey>().WithMany().HasForeignKey(x => x.SurveyId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

@@ -83,7 +83,7 @@ function TicketRow({ ticket, opener }: { ticket: Ticket; opener: string }) {
 }
 
 const tone = {
-  good: 'bg-accent-soft text-accent',
+  good: 'bg-good-soft text-good',
   wait: 'bg-flag-soft text-flag',
   bad: 'bg-danger-soft text-danger',
 }

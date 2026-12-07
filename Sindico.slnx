@@ -7,6 +7,7 @@
   <Folder Name="/src/Modules/">
     <Project Path="src/Modules/Sindico.Audit/Sindico.Audit.csproj" />
     <Project Path="src/Modules/Sindico.Identity/Sindico.Identity.csproj" />
+    <Project Path="src/Modules/Sindico.Service/Sindico.Service.csproj" />
     <Project Path="src/Modules/Sindico.Tickets/Sindico.Tickets.csproj" />
     <Project Path="src/Modules/Sindico.Finance/Sindico.Finance.csproj" />
     <Project Path="src/Modules/Sindico.Building/Sindico.Building.csproj" />

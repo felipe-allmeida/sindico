@@ -18,6 +18,7 @@ public static class FinanceErrors
     public static readonly Error InvalidDate = new("finance.invalid_date", "Invalid date.");
     public static readonly Error DateInFuture = new("finance.date_in_future", "The date cannot be in the future.");
     public static readonly Error SupplierTooLong = new("finance.supplier_too_long", "The supplier name is too long.");
+    public static readonly Error UnknownAccount = new("finance.unknown_account", "Choose the general account or a part of the building.");
     public static readonly Error InvalidMonth = new("finance.invalid_month", "Invalid month. Use YYYY-MM.");
     public static readonly Error ReasonRequired = new("finance.reason_required", "Enter the reason.");
     public static readonly Error ReasonTooLong = new("finance.reason_too_long", "The reason is too long.");

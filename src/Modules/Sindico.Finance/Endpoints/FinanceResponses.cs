@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
+using Sindico.Common.Security;
 using Sindico.Finance.Domain;
 using Sindico.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -10,6 +11,23 @@ public static class FinanceSession
 {
     public static Guid UserId(this ClaimsPrincipal session) =>
         Guid.TryParse(session.FindFirstValue("sub"), out var id) ? id : Guid.Empty;
+
+    /// <summary>
+    ///     Returns the accounts of parts the person of the session may read, or <see langword="null" /> when the
+    ///     person reads every account.
+    /// </summary>
+    /// <remarks>
+    ///     Who records the accounts reads all of them. Everyone else reads the general account and the accounts of
+    ///     the parts where they have a unit, so this list may be empty.
+    /// </remarks>
+    public static async Task<IReadOnlyList<string>?> ReadablePartsAsync(this ClaimsPrincipal session, IPartDirectory parts, CancellationToken ct) =>
+        session.Can(Permissions.FinanceWrite) ? null : await parts.OfUserAsync(session.UserId(), ct);
+
+    /// <summary>
+    ///     Returns whether an account is the general one or one of the readable parts.
+    /// </summary>
+    public static bool Reads(this IReadOnlyList<string>? readable, string account) =>
+        readable is null || account.Length == 0 || readable.Contains(account);
 
     /// <summary>
     ///     Returns whether a file exists in the condo of the session; <see langword="null" /> counts as existing.
@@ -33,11 +51,11 @@ public static class FinanceSession
 }
 
 public sealed record EntryResponse(
-    Guid Id, DateOnly Date, string Description, string Kind, string Category, long AmountCents, string? Supplier,
+    Guid Id, DateOnly Date, string Account, string Description, string Kind, string Category, long AmountCents, string? Supplier,
     Guid? ReceiptFileId, DateTimeOffset RecordedAt, bool Voided, string? VoidReason)
 {
     public static EntryResponse From(LedgerEntry e) => new(
-        e.Id, e.Date, e.Description, e.Kind.ToString(), e.Category.ToString(), e.AmountCents, e.Supplier,
+        e.Id, e.Date, e.Account, e.Description, e.Kind.ToString(), e.Category.ToString(), e.AmountCents, e.Supplier,
         e.ReceiptFileId, e.RecordedAt, e.IsVoided, e.VoidReason);
 }
 

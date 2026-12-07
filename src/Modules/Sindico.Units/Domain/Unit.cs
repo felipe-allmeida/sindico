@@ -1,5 +1,6 @@
 using Sindico.Common.Audit;
 using Sindico.Common.Results;
+using Sindico.Common.Security;
 using Sindico.Common.Tenancy;
 
 namespace Sindico.Units.Domain;
@@ -8,8 +9,9 @@ namespace Sindico.Units.Domain;
 ///     Represents an apartment, house or shop of the condo.
 /// </summary>
 /// <remarks>
-///     A unit is identified inside the condo by its block and number. The block is empty in a condo with a single
-///     building.
+///     A unit is identified inside the condo by its part, block and number. The part is one of the condos that share
+///     the building (residential, commercial, parking) and is empty in a building that is a single condo. The block
+///     is empty when the part has a single building.
 /// </remarks>
 public sealed class Unit : ITenantOwned, IChangeTracked
 {
@@ -17,9 +19,10 @@ public sealed class Unit : ITenantOwned, IChangeTracked
 
     private Unit() { }
 
-    private Unit(string block, string number, DateTimeOffset now)
+    private Unit(string part, string block, string number, DateTimeOffset now)
     {
         Id = Guid.CreateVersion7();
+        Part = part;
         Block = block;
         Number = number;
         CreatedAt = now;
@@ -27,17 +30,19 @@ public sealed class Unit : ITenantOwned, IChangeTracked
 
     public Guid Id { get; private set; }
     public Guid CondoId { get; private set; }
+    public string Part { get; private set; } = "";
     public string Block { get; private set; } = "";
     public string Number { get; private set; } = "";
     public DateTimeOffset CreatedAt { get; private set; }
 
-    public static Result<Unit> Create(string? block, string? number, DateTimeOffset now)
+    public static Result<Unit> Create(string? block, string? number, DateTimeOffset now, string? part = null)
     {
+        var p = PartLabel.Normalize(part);
         var b = UnitLabel.Normalize(block);
         var n = UnitLabel.Normalize(number);
         if (n.Length == 0) return UnitErrors.NumberRequired;
-        if (b.Length > LabelMaxLength || n.Length > LabelMaxLength) return UnitErrors.LabelTooLong;
-        return new Unit(b, n, now);
+        if (b.Length > LabelMaxLength || n.Length > LabelMaxLength || p.Length > PartLabel.MaxLength) return UnitErrors.LabelTooLong;
+        return new Unit(p, b, n, now);
     }
 }
 

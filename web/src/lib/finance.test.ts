@@ -2,7 +2,7 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { currentMonth, monthName, shiftMonth } from './dates'
 import { entryCategoryLabel, expenseCategories, incomeCategories, isExpense, needsJustification, quotesLabel } from './labels'
-import { formatCents, maxCents, parseMoney } from './money'
+import { formatCents, maxCents, parseMoney, totalsOf } from './money'
 import { newEntrySchema, newProcurementSchema, newQuoteSchema, reasonSchema } from './schemas'
 
 describe('money', () => {
@@ -105,7 +105,7 @@ describe('accounts labels', () => {
 
 describe('accounts forms', () => {
   const first = (result: { error?: { issues: { message: string }[] } }) => result.error?.issues[0]?.message
-  const entry = { date: '2026-12-07', description: 'Luz', category: 'Utilities', amount: '45,00', supplier: '' }
+  const entry = { account: '', date: '2026-12-07', description: 'Luz', category: 'Utilities', amount: '45,00', supplier: '' }
 
   it('validates an entry', () => {
     expect(newEntrySchema.safeParse({ ...entry, description: ' Luz ', supplier: ' CEEE ' }).data).toEqual({ ...entry, supplier: 'CEEE' })
@@ -133,5 +133,24 @@ describe('accounts forms', () => {
     expect(first(newQuoteSchema.safeParse({ supplier: 'x', amount: '', notes: '' }))).toBe('Informe um valor maior que zero, como 1.234,56.')
     expect(first(newQuoteSchema.safeParse({ supplier: 'x', amount: '1', notes: 'x'.repeat(501) }))).toBe('As observações estão longas demais.')
     expect(newQuoteSchema.safeParse({ supplier: ' Tintas Sul ', amount: '1.500,00', notes: ' ' }).data).toEqual({ supplier: 'Tintas Sul', amount: '1.500,00', notes: '' })
+  })
+})
+
+describe('totals of a list of entries', () => {
+  const line = fc.record({ kind: fc.constantFrom('Income' as const, 'Expense' as const), amountCents: fc.integer({ min: 1, max: 1_000_000 }), voided: fc.boolean() })
+
+  it('sums income and expenses apart and leaves the cancelled ones out', () => {
+    expect(totalsOf([
+      { kind: 'Income', amountCents: 1000, voided: false }, { kind: 'Expense', amountCents: 300, voided: false },
+      { kind: 'Expense', amountCents: 999, voided: true },
+    ])).toEqual({ incomeCents: 1000, expenseCents: 300, resultCents: 700 })
+  })
+
+  it('the totals of two lists add up to the totals of both together', () => {
+    fc.assert(fc.property(fc.array(line), fc.array(line), (a, b) => {
+      const [ta, tb, all] = [totalsOf(a), totalsOf(b), totalsOf([...a, ...b])]
+      return all.incomeCents === ta.incomeCents + tb.incomeCents && all.expenseCents === ta.expenseCents + tb.expenseCents
+        && all.resultCents === all.incomeCents - all.expenseCents
+    }))
   })
 })

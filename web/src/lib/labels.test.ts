@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { grantableRoles, greetingName, initials, kindLabel, roleLabel, roles, unitLabel } from './labels'
+import { grantableRoles, greetingName, initials, kindLabel, roleLabel, roles, unitLabel, accountLabel, partLabel } from './labels'
 
 describe('labels', () => {
   it('names roles and relations in Portuguese and keeps an unknown role as it is', () => {
@@ -18,6 +18,11 @@ describe('labels', () => {
   it('calls a unit by block and number', () => {
     expect(unitLabel({ block: 'A', number: '301' })).toBe('A 301')
     expect(unitLabel({ block: '', number: '301' })).toBe('301')
+    expect(unitLabel({ part: 'RESIDENCIAL', block: 'A', number: '301' })).toBe('Residencial A 301')
+    expect(unitLabel({ part: 'COMERCIAL', block: '', number: 'LOJA 1' })).toBe('Comercial LOJA 1')
+    expect(partLabel('ESTACIONAMENTO COBERTO')).toBe('Estacionamento Coberto')
+    expect(accountLabel('')).toBe('Geral')
+    expect(accountLabel('RESIDENCIAL')).toBe('Residencial')
   })
 
   it('takes the first letter of the first and last names', () => {

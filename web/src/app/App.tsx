@@ -2,7 +2,11 @@ import { useSyncExternalStore, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ApiError } from '../api/client'
+import { AdminPage } from '../pages/AdminPage'
 import { AccountsPage } from '../pages/AccountsPage'
+import { CommitmentsPage } from '../pages/CommitmentsPage'
+import { SurveyPage } from '../pages/SurveyPage'
+import { VisitsPage } from '../pages/VisitsPage'
 import { DocumentsPage } from '../pages/DocumentsPage'
 import { HomePage } from '../pages/HomePage'
 import { LoginPage } from '../pages/LoginPage'
@@ -33,6 +37,13 @@ function useSession() {
   return useSyncExternalStore(session.subscribe, () => session.token())
 }
 
+/** The administrator session belongs to no building, so each side of the site takes only its own kind. */
+function RequireKind({ admin, children }: { admin: boolean; children: ReactNode }) {
+  useSession()
+  if (session.isAdmin() !== admin) return <Navigate to={admin ? '/' : '/admin'} replace />
+  return children
+}
+
 function RequireSession({ children }: { children: ReactNode }) {
   const token = useSession()
   const location = useLocation()
@@ -44,7 +55,8 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
-      <Route element={<RequireSession><Layout /></RequireSession>}>
+      <Route path="/admin" element={<RequireSession><RequireKind admin><AdminPage /></RequireKind></RequireSession>} />
+      <Route element={<RequireSession><RequireKind admin={false}><Layout /></RequireKind></RequireSession>}>
         <Route index element={<HomePage />} />
         <Route path="tickets" element={<TicketsPage />} />
         <Route path="tickets/:id" element={<TicketPage />} />
@@ -54,6 +66,9 @@ export function AppRoutes() {
         <Route path="notices" element={<NoticesPage />} />
         <Route path="obligations" element={<ObligationsPage />} />
         <Route path="documents" element={<DocumentsPage />} />
+        <Route path="commitments" element={<CommitmentsPage />} />
+        <Route path="visits" element={<VisitsPage />} />
+        <Route path="survey" element={<SurveyPage />} />
         <Route path="units" element={<UnitsPage />} />
         <Route path="people" element={<PeoplePage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

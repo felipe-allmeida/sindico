@@ -1,6 +1,6 @@
 # Arquitetura
 
-Estado em 07/12/2026: etapas 1 a 4 prontas (base, chamados, contas, prédio).
+Estado em 07/12/2026: as cinco etapas do primeiro corte estão prontas (base, chamados, contas, prédio, compromissos).
 
 ## Como as partes se ligam
 
@@ -36,12 +36,13 @@ flowchart TB
     tickets["Sindico.Tickets<br/>chamados e prazo de resposta<br/>/tickets /tickets/summary"]
     finance["Sindico.Finance<br/>contas, comprovantes, contratações<br/>/finance/statement /finance/entries<br/>/finance/procurements /finance/files"]
     building["Sindico.Building<br/>obrigações, avisos, documentos<br/>/building/obligations /building/notices<br/>/building/documents"]
+    service["Sindico.Service<br/>visitas e pesquisa de satisfação<br/>/service/visits /service/surveys"]
     audit["Sindico.Audit<br/>registro de alterações e de leitura<br/>/audit/access-log"]
     common["Sindico.Common<br/>endpoint, erro, permissões, condomínio"]
     persistence["Sindico.Persistence<br/>AppDbContext, filtro e guarda, migrações"]
 
-    api --> identity & units & tickets & finance & building & audit
-    identity & units & tickets & finance & building & audit --> common & persistence
+    api --> identity & units & tickets & finance & building & service & audit
+    identity & units & tickets & finance & building & service & audit --> common & persistence
     persistence --> common
 ```
 
@@ -60,7 +61,7 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 - A sessão é um token JWT com o condomínio, o papel e as permissões (`recurso:ação`).
 - Papéis: morador, conselheiro, equipe do síndico e síndico. A tabela de quem pode o quê está em `Sindico.Identity/Domain/Role.cs`.
 
-## Dados das etapas 1 a 4
+## Dados
 
 | Tabela | O que guarda |
 |---|---|
@@ -80,6 +81,10 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 | `obligation_completions` | Cada vez em que uma obrigação foi feita: o dia, o vencimento que ela cumpriu, observação e documento de comprovação |
 | `notices` | Aviso: título, texto, quem publicou, quando e, se retirado, quando |
 | `documents` | Documento do prédio: título, categoria, nome, tipo e tamanho do arquivo e, se removido, quando |
+| `visits` | Visita: o dia, o que foi visto, quem registrou e quando e, se cancelada, o motivo |
+| `visit_photos` | Nome, tipo e tamanho de cada foto de uma visita |
+| `surveys` | Pesquisa: título, quando abriu e quando encerrou |
+| `survey_answers` | Resposta de uma pessoa: nota de 1 a 5 e comentário. Uma por pessoa em cada pesquisa |
 | `change_log`, `access_log` | Quem alterou o quê e quem leu dado sensível |
 
 ## Prazo de resposta dos chamados
@@ -113,22 +118,67 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 - Todo papel lê obrigações, avisos e documentos (`building:read`). Só equipe e síndico alteram (`building:write`).
 - Não há envio de e-mail nem de mensagem: o aviso e o vencimento aparecem no site, na tela inicial.
 
+## Visita semanal
+
+- O compromisso é uma visita por semana. A semana vai de segunda a domingo e conta no mês da sua segunda-feira.
+- Cada semana fica em um estado: visitada, sem visita (acabou sem nenhuma), atual ainda sem visita, ainda não começou, ou anterior à primeira visita.
+- O percentual do mês é semanas visitadas dividido por semanas julgadas (visitadas e sem visita), arredondado para baixo. A semana atual sem visita só é julgada depois do domingo.
+- As semanas anteriores à primeira visita do condomínio não são julgadas: a contagem começa com a primeira visita registrada.
+- O dia da visita não pode ser futuro. A hora do registro é a do servidor. Visita não é editada: a errada é cancelada com motivo, continua na lista e deixa de contar.
+- Cada visita tem até 8 fotos (JPEG, PNG ou WebP). O site reduz a foto para 1600 pixels no lado maior antes de enviar; se o navegador não conseguir, a foto vai como está.
+- Todo papel lê as visitas e as fotos (`service:read`). Só equipe e síndico registram (`service:write`).
+
+## Pesquisa de satisfação
+
+- A equipe abre uma pesquisa por vez. A pergunta é fixa: quanto a pessoa está satisfeita com a gestão, de 1 a 5, com comentário opcional.
+- Cada pessoa responde uma vez e pode trocar a resposta enquanto a pesquisa está aberta. Quem tem `service:write` é quem está sendo avaliado e não responde.
+- O resultado tem a média com uma casa, o percentual de satisfeitos (nota 4 ou 5, arredondado para baixo) e quantas respostas cada nota teve.
+- Enquanto a pesquisa está aberta, só a equipe vê o resultado parcial. Depois de encerrada, todos veem.
+- Só a equipe lê os comentários, sem quem escreveu e ordenados por nota e texto, nunca por hora. A pessoa é guardada só para valer uma resposta por pessoa; nenhuma rota devolve quem respondeu, e o comentário fica fora do registro de alterações.
+- Limite conhecido: em prédio pequeno, com poucas respostas, a equipe pode deduzir quem escreveu um comentário.
+
+## Painel de compromissos
+
+- A tela `/commitments` do site junta, para o mês escolhido, o percentual de chamados respondidos no prazo, o de despesas com comprovante e o de semanas com visita; e, para hoje, as obrigações vencidas e o resultado da última pesquisa encerrada.
+- Não existe rota própria: a tela chama as rotas de cada módulo. Assim um módulo continua sem conhecer o outro.
+
+## Partes do prédio
+
+- Um prédio pode ter mais de um condomínio com o mesmo síndico e a mesma assembleia (residencial, comercial, estacionamento). Cada um é uma parte. Prédio que é um condomínio só não tem parte e nada muda para ele.
+- A parte é um rótulo da unidade (`Unit.Part`), escrito do mesmo jeito que o bloco: maiúsculas, sem espaços sobrando. As partes do prédio são as que têm pelo menos uma unidade; não existe cadastro separado.
+- Cada lançamento das contas pertence a uma conta (`LedgerEntry.Account`): a de uma parte ou a geral (vazio), que é o que todas dividem.
+- Quem registra as contas (`finance:write`) lê todas. Os outros leem a geral e as das partes em que têm unidade: no extrato, nos totais em dinheiro e no comprovante. Comprovante de conta que a pessoa não lê responde como não encontrado.
+- O percentual de despesas com comprovante é sempre do prédio inteiro, porque é um compromisso mostrado a todos e não revela valor.
+- O módulo de contas pergunta as partes por `IPartDirectory`, declarado em `Sindico.Common` e implementado pelo módulo de unidades, sem um referenciar o outro.
+- Chamados, avisos, obrigações, visitas, pesquisa, documentos e contratações continuam do prédio inteiro.
+
+## Administrador do serviço
+
+O administrador é quem opera o serviço, acima de todos os prédios. Não é um papel dentro de um prédio.
+
+- Quem é administrador está na configuração do servidor (`Admin:Emails`), nunca no banco. Ninguém vira administrador pelo sistema. Tirar o e-mail da lista corta o acesso na hora, porque a lista é lida a cada pedido.
+- O login é o mesmo, por código no e-mail. A sessão do administrador não pertence a nenhum prédio e não tem nenhuma permissão de prédio: só abre `/admin/condos`.
+- Ele lista os prédios (síndico, pessoas, unidades), cria um prédio com o síndico dele e entra em um prédio.
+- Entrar em um prédio troca a sessão por uma de síndico daquele prédio. O administrador não vira membro: a lista de pessoas do prédio fica como estava. Cada entrada grava uma linha no registro de acessos do prédio (`condo` / `admin_entry`), que o síndico lê em `/audit/access-log`. Ainda não há tela para esse registro.
+- O filtro por condomínio só é desligado em três lugares, conferidos por teste de arquitetura: no login, na lista de prédios do administrador e na contagem de unidades por prédio.
+- No site, a tela fica em `/admin`. Dentro de um prédio aparece uma faixa com "Voltar aos prédios".
+- Em desenvolvimento o administrador é `admin@exemplo.test`.
+
 ## Guarda de arquivos
 
-- `IFileStore` (em `Sindico.Common`) guarda os bytes; as tabelas `finance_files` e `documents` guardam o que cada arquivo é. A chave é `<condomínio>/<arquivo>`. As regras comuns (tipos aceitos, tamanho, nome limpo, chave) ficam em `FileRules`, em `Sindico.Common`.
+- `IFileStore` (em `Sindico.Common`) guarda os bytes; as tabelas `finance_files`, `documents` e `visit_photos` guardam o que cada arquivo é. A chave é `<condomínio>/<arquivo>`. As regras comuns (tipos aceitos, tamanho, nome limpo, chave) ficam em `FileRules`, em `Sindico.Common`.
 - Hoje a guarda é uma pasta do disco (`DiskFileStore`), configurada em `Files:Root`. Em desenvolvimento, sem configuração, usa `src/Sindico.Api/var/files`, fora do git. Fora de desenvolvimento a API não sobe sem `Files:Root`. Para produção, a pasta precisa de cópia de segurança, ou troca-se a implementação por um serviço de armazenamento.
 - Só PDF, JPEG, PNG e WebP, até 10 MB. O tipo é reconhecido pelos primeiros bytes do arquivo, não pelo que o navegador declara, e o download manda `X-Content-Type-Options: nosniff`.
-- O download exige login e a permissão de leitura do módulo (`finance:read` ou `building:read`), e a linha do arquivo passa pelo filtro do condomínio: um prédio não lê arquivo de outro, nem vincula arquivo de outro a um lançamento.
+- O download exige login e a permissão de leitura do módulo (`finance:read`, `building:read` ou `service:read`), e a linha do arquivo passa pelo filtro do condomínio: um prédio não lê arquivo de outro, nem vincula arquivo de outro a um lançamento.
 
-## Próxima etapa
+## Fora do primeiro corte
 
-5. Visita semanal, pesquisa de satisfação e painel dos compromissos.
-
-Fora do primeiro corte: boletos e cobrança, reserva de áreas, portaria, WhatsApp integrado e IA.
+Ficaram de fora: boletos e cobrança, reserva de áreas, portaria, WhatsApp integrado e IA.
 
 ## Decisões em aberto
 
 - Serviço de e-mail de produção (hoje o código só aparece no log, em desenvolvimento).
 - Onde hospedar.
 - Como o morador abre chamado sem e-mail cadastrado (link do prédio, WhatsApp).
-- Se aviso novo e obrigação perto de vencer devem gerar e-mail (depende do serviço de e-mail).
+- Se aviso novo, obrigação perto de vencer e pesquisa aberta devem gerar e-mail (depende do serviço de e-mail).
+- Se a meta de visita é mesmo semanal e se a pesquisa deve ter mais perguntas (depende da conversa com o primeiro prédio).

@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { initials } from '../lib/labels'
+import { initials, percentTone } from '../lib/labels'
 
 export function cx(...names: (string | false | null | undefined)[]) {
   return names.filter(Boolean).join(' ')
@@ -66,6 +66,14 @@ export function Avatar({ name, large }: { name: string; large?: boolean }) {
   )
 }
 
+/** The colours of a state, always next to words and never alone: right, attention, failure and not judged. */
+export const toneClass = {
+  good: 'bg-good-soft text-good',
+  wait: 'bg-flag-soft text-flag',
+  bad: 'bg-danger-soft text-danger',
+  off: 'border border-line text-muted',
+}
+
 export function Tag({ children }: { children: ReactNode }) {
   return <span className="inline-block whitespace-nowrap rounded-md border border-line px-1.5 text-[12.5px] text-muted">{children}</span>
 }
@@ -75,10 +83,29 @@ export function ErrorNote({ children }: { children: ReactNode }) {
 }
 
 export function Done({ children }: { children: ReactNode }) {
-  return <p role="status" className="text-[14px] font-semibold text-accent">{children}</p>
+  return <p role="status" className="text-[14px] font-semibold text-good">{children}</p>
 }
 
 export function Loading({ label }: { label?: string }) {
   const { t } = useTranslation()
   return <p role="status" className="py-6 text-muted">{label ?? t('Loading…')}</p>
+}
+
+const ringStroke = { good: 'stroke-good', wait: 'stroke-warn', bad: 'stroke-danger', off: '' }
+const ringLength = 2 * Math.PI * 42
+
+/** A share from 0 to 100 drawn as a ring, with the number in the middle. The colour follows percentTone. */
+export function Ring({ percent, size = 88 }: { percent: number | null; size?: number }) {
+  return (
+    <span className="relative inline-grid flex-none place-items-center" style={{ width: size, height: size }}>
+      <svg viewBox="0 0 100 100" aria-hidden className="absolute inset-0 -rotate-90">
+        <circle cx="50" cy="50" r="42" fill="none" strokeWidth="10" className="stroke-line" />
+        {percent !== null && percent > 0 && (
+          <circle cx="50" cy="50" r="42" fill="none" strokeWidth="10" strokeLinecap="round"
+            strokeDasharray={`${(ringLength * Math.min(percent, 100)) / 100} ${ringLength}`} className={ringStroke[percentTone(percent)]} />
+        )}
+      </svg>
+      <b className="relative font-display text-[21px] font-bold tabular-nums leading-none">{percent === null ? '—' : `${percent}%`}</b>
+    </span>
+  )
 }

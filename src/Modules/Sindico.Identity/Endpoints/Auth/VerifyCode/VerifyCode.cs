@@ -6,11 +6,12 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Sindico.Identity.Endpoints.Auth.VerifyCode;
 
 public sealed record VerifyCodeRequest(string? Email, string? Code, Guid? CondoId);
-public sealed record VerifyCodeResponse(string Token, DateTimeOffset ExpiresAt, Guid CondoId, string Role);
+public sealed record VerifyCodeResponse(string Token, DateTimeOffset ExpiresAt, Guid? CondoId, string Role);
 
 public sealed class VerifyCode : IEndpoint
 {
@@ -18,7 +19,7 @@ public sealed class VerifyCode : IEndpoint
         app.MapPost("/auth/verify-code", Handle).AllowAnonymous().WithTags("Auth");
 
     private static async Task<IResult> Handle(
-        VerifyCodeRequest request, AppDbContext db, ITokenIssuer tokens, TimeProvider clock,
+        VerifyCodeRequest request, AppDbContext db, ITokenIssuer tokens, IOptions<AdminOptions> admins, TimeProvider clock,
         HttpContext http, CancellationToken ct)
     {
         if (!EmailAddress.LooksValid(request.Email))
@@ -41,7 +42,14 @@ public sealed class VerifyCode : IEndpoint
 
         var user = await db.Set<User>().FirstAsync(u => u.Email == address, ct);
 
-        // The only place where the condo filter is switched off: there is no session yet,
+        // An administrator who did not ask for a condo gets the session that belongs to none.
+        if (request.CondoId is null && admins.Value.Includes(address))
+        {
+            var admin = tokens.IssueAdmin(user.Id, address);
+            return Results.Ok(new VerifyCodeResponse(admin.Token, admin.ExpiresAt, null, AdminOptions.RoleName));
+        }
+
+        // The condo filter is switched off here because there is no session yet,
         // and this is where we find out which condo the person belongs to.
         var memberships = await db.Set<Membership>().IgnoreQueryFilters()
             .Where(m => m.UserId == user.Id)

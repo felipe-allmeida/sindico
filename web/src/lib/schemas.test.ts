@@ -17,13 +17,14 @@ describe('forms', () => {
   })
 
   it('validates new units', () => {
-    expect(newUnitsSchema.safeParse({ block: ' a ', numbers: '101-104' }).data).toEqual({ block: 'a', numbers: '101-104' })
-    expect(first(newUnitsSchema.safeParse({ block: '', numbers: ' , ' }))).toBe('Informe pelo menos um número de unidade.')
-    expect(first(newUnitsSchema.safeParse({ block: 'x'.repeat(21), numbers: '1' }))).toBe('O bloco está longo demais.')
-    expect(newUnitsSchema.safeParse({ block: 'x'.repeat(20), numbers: '1'.repeat(20) }).success).toBe(true)
-    expect(first(newUnitsSchema.safeParse({ block: '', numbers: 'x'.repeat(21) }))).toBe('Um dos números de unidade está longo demais.')
-    expect(newUnitsSchema.safeParse({ block: '', numbers: '1-200,201-400,401-500' }).success).toBe(true)
-    expect(first(newUnitsSchema.safeParse({ block: '', numbers: '1-200,201-400,401-501' }))).toBe('Crie no máximo 500 unidades por vez.')
+    expect(newUnitsSchema.safeParse({ part: ' Residencial ', block: ' a ', numbers: '101-104' }).data).toEqual({ part: 'Residencial', block: 'a', numbers: '101-104' })
+    expect(first(newUnitsSchema.safeParse({ part: 'x'.repeat(21), block: '', numbers: '1' }))).toBe('A parte está longa demais.')
+    expect(first(newUnitsSchema.safeParse({ part: '', block: '', numbers: ' , ' }))).toBe('Informe pelo menos um número de unidade.')
+    expect(first(newUnitsSchema.safeParse({ part: '', block: 'x'.repeat(21), numbers: '1' }))).toBe('O bloco está longo demais.')
+    expect(newUnitsSchema.safeParse({ part: '', block: 'x'.repeat(20), numbers: '1'.repeat(20) }).success).toBe(true)
+    expect(first(newUnitsSchema.safeParse({ part: '', block: '', numbers: 'x'.repeat(21) }))).toBe('Um dos números de unidade está longo demais.')
+    expect(newUnitsSchema.safeParse({ part: '', block: '', numbers: '1-200,201-400,401-500' }).success).toBe(true)
+    expect(first(newUnitsSchema.safeParse({ part: '', block: '', numbers: '1-200,201-400,401-501' }))).toBe('Crie no máximo 500 unidades por vez.')
   })
 
   it('validates a new person', () => {

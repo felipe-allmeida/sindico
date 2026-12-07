@@ -1,14 +1,22 @@
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { useDashboard, useMyUnits, useNotices, useObligations, useStatement, useTicketSummary } from '../api/queries'
+import { useDashboard, useMyUnits, useNotices, useObligations, useStatement, useSurveys, useTicketSummary, useTickets, useVisits } from '../api/queries'
 import { errorMessage } from '../api/client'
 import { Permission } from '../api/types'
 import { useCurrentUser } from '../app/me'
-import { Card, ErrorNote, Loading } from '../components/ui'
+import { Card, ErrorNote, Loading, Ring, cx, toneClass } from '../components/ui'
 import { currentMonth, longToday, monthName, monthYear, whenLabel } from '../lib/dates'
 import { ReceiptLine } from './AccountsPage'
 import { ObligationsLine } from './ObligationsPage'
-import { greetingName, kindLabel, unitLabel } from '../lib/labels'
+import { VisitsLine } from './VisitsPage'
+import { ResponseBadge } from './TicketsPage'
+import { recentEvents, type BuildingEvent, type EventKind } from '../lib/timeline'
+import { greetingName, kindLabel, unitLabel, weekLabel, weekStateLabel, weekTone } from '../lib/labels'
+
+const eventsShown = 6
+const requestsShown = 4
+/** Good news in green; what is only information in the colour of the site. */
+const eventDot: Record<EventKind, string> = { notice: 'bg-accent', visit: 'bg-good', opened: 'bg-accent', answered: 'bg-good', resolved: 'bg-good' }
 
 export function HomePage() {
   const { t } = useTranslation()
@@ -18,8 +26,23 @@ export function HomePage() {
   const mine = useMyUnits()
   const summary = useTicketSummary()
   const statement = useStatement('', me.can(Permission.FinanceRead))
+  const visits = useVisits('', me.can(Permission.ServiceRead))
+  const tickets = useTickets('')
   const notices = useNotices(me.can(Permission.BuildingRead))
   const obligations = useObligations(me.can(Permission.BuildingRead))
+  // The team is the one being evaluated, so only the others are invited to answer.
+  const surveys = useSurveys(me.can(Permission.ServiceRead) && !me.can(Permission.ServiceWrite))
+  const toAnswer = surveys.data?.find((s) => s.closedAt === null && s.myScore === null)
+  const events = recentEvents({ notices: notices.data, visits: visits.data?.items, tickets: tickets.data }, eventsShown)
+  const eventText = (event: BuildingEvent) => {
+    switch (event.kind) {
+      case 'notice': return t('Notice: {{title}}', { title: event.subject })
+      case 'visit': return t('Visit recorded: {{notes}}', { notes: event.subject })
+      case 'opened': return t('Request opened: {{subject}}', { subject: event.subject })
+      case 'answered': return t('Request answered: {{subject}}', { subject: event.subject })
+      case 'resolved': return t('Request resolved: {{subject}}', { subject: event.subject })
+    }
+  }
 
   return (
     <div className="flex flex-col gap-5">
@@ -27,6 +50,13 @@ export function HomePage() {
         <h1 className="text-[32px] leading-tight">{t('Hello, {{name}}', { name: greetingName(me.name) })}</h1>
         <p className="text-muted">{longToday()}</p>
       </header>
+
+      {toAnswer && (
+        <Card title={t('Satisfaction survey open')} className="border-accent">
+          <p className="text-muted">{t('"{{title}}" is waiting for your answer. It takes one minute.', { title: toAnswer.title })}</p>
+          <Link to="/survey" className="mt-3 inline-block font-semibold text-accent underline underline-offset-4">{t('Answer the survey')}</Link>
+        </Card>
+      )}
 
       {notices.data && notices.data.length > 0 && (
         <Card title={t('Notices')} action={<Link to="/notices" className="text-[14.5px] underline underline-offset-4">{t('See all notices')}</Link>}>
@@ -58,14 +88,17 @@ export function HomePage() {
         </Card>
       )}
 
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">
       {summary.data && (() => {
         const { onTime, late, overdue, running, onTimePercent, targetHours } = summary.data
         const judged = onTime + late + overdue
         return (
           <Card title={t('Answers to requests in {{month}}', { month: monthYear(new Date().toISOString()) })}
             action={<Link to="/tickets" className="text-[14.5px] underline underline-offset-4">{t('See requests')}</Link>}>
-            <p className="font-display text-[40px] font-bold leading-none">{onTimePercent === null ? '—' : `${onTimePercent}%`}</p>
-            <p className="mt-2 text-muted">
+            <div className="flex items-center gap-4">
+            <Ring percent={onTimePercent} />
+            <div className="min-w-0 text-[14.5px]">
+            <p className="text-muted">
               {judged === 0
                 ? t('No request has reached the deadline this month yet.')
                 : t('{{onTime}} of {{count}} requests answered within {{hours}} business hours.', { onTime, count: judged, hours: targetHours })}
@@ -77,6 +110,8 @@ export function HomePage() {
               </p>
             )}
             <p className="mt-2 text-[13px] text-muted">{t('Everyone in the building sees this number.')}</p>
+            </div>
+            </div>
           </Card>
         )
       })()}
@@ -84,9 +119,65 @@ export function HomePage() {
       {statement.data && (
         <Card title={t('Accounts of {{month}}', { month: monthName(currentMonth()) })}
           action={<Link to="/accounts" className="text-[14.5px] underline underline-offset-4">{t('See accounts')}</Link>}>
-          <ReceiptLine expenses={statement.data.expenses} withReceipt={statement.data.withReceipt} percent={statement.data.receiptPercent} />
+          <div className="flex items-center gap-4">
+            <Ring percent={statement.data.receiptPercent} />
+            <div className="min-w-0 text-[14.5px]"><ReceiptLine expenses={statement.data.expenses} withReceipt={statement.data.withReceipt} percent={statement.data.receiptPercent} /></div>
+          </div>
         </Card>
       )}
+
+      {visits.data && (
+        <Card title={t('A visit every week')}
+          action={<Link to="/visits" className="text-[14.5px] underline underline-offset-4">{t('See visits')}</Link>}>
+          <div className="flex items-center gap-4">
+            <Ring percent={visits.data.keptPercent} />
+            <div className="min-w-0 text-[14.5px]"><VisitsLine kept={visits.data.kept} missed={visits.data.missed} percent={visits.data.keptPercent} /></div>
+          </div>
+          <ul aria-label={t('Weeks of the month')} className="mt-3 flex flex-wrap gap-1.5">
+            {visits.data.weeks.map((week) => (
+              <li key={week.start} className={cx('rounded-lg px-2.5 py-1 text-[13px]', toneClass[weekTone(week.state)])}>
+                <span className="tabular-nums">{weekLabel(week)}</span> · <b className="font-semibold">{weekStateLabel(week.state)}</b>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        {tickets.data && (
+          <Card title={me.can(Permission.TicketsHandle) ? t('Requests') : t('My requests')}
+            action={<Link to="/tickets" className="text-[14.5px] underline underline-offset-4">{t('See requests')}</Link>}>
+            {tickets.data.length === 0 ? <p className="text-muted">{t('No requests yet.')}</p> : (
+              <ul className="flex flex-col divide-y divide-line">
+                {tickets.data.slice(0, requestsShown).map((ticket) => (
+                  <li key={ticket.id}>
+                    <Link to={`/tickets/${ticket.id}`} className="-mx-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg px-2 py-2.5 hover:bg-accent-soft">
+                      <span className="min-w-0 truncate font-semibold">{ticket.subject}</span>
+                      <ResponseBadge ticket={ticket} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        )}
+        {events.length > 0 && (
+          <Card title={t('Latest events')}>
+            <ol className="flex flex-col gap-3">
+              {events.map((event) => (
+                <li key={event.key} className="flex gap-3">
+                  <span aria-hidden className={cx('mt-1.5 h-2.5 w-2.5 flex-none rounded-full', eventDot[event.kind])} />
+                  <Link to={event.to} className="min-w-0 hover:underline">
+                    <span className="line-clamp-2">{eventText(event)}</span>
+                    <span className="block text-[13px] text-muted">{whenLabel(event.at)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </Card>
+        )}
+      </div>
 
       {obligations.data && (
         <Card title={t('Obligations of the building')}

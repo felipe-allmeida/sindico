@@ -27,6 +27,9 @@
   <data name="auth.condo_required" xml:space="preserve">
     <value>Este e-mail está em mais de um condomínio. Escolha um.</value>
   </data>
+  <data name="admin.condo_not_found" xml:space="preserve">
+    <value>Prédio não encontrado.</value>
+  </data>
   <data name="onboarding.closed" xml:space="preserve">
     <value>Não encontrado.</value>
   </data>

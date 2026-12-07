@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { download, errorMessage } from '../api/client'
 import { cx } from './ui'
@@ -39,5 +40,29 @@ export function FileField({ id, onChange, className }: { id: string; onChange: (
   return (
     <input id={id} type="file" accept={acceptedFiles} onChange={(e) => onChange(e.target.files?.[0] ?? null)}
       className={cx('block w-full text-[14.5px] text-muted file:mr-3 file:rounded-full file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:font-semibold file:text-ink', className)} />
+  )
+}
+
+/** The image types the API accepts as a photo of a visit. */
+export const acceptedPhotos = 'image/jpeg,image/png,image/webp'
+
+/** A stored photo as a thumbnail that opens the photo in a new tab. It is fetched with the session, like any file. */
+export function Photo({ path, label }: { path: string; label: string }) {
+  const { t } = useTranslation()
+  const photo = useQuery({
+    queryKey: ['photo', path],
+    queryFn: async () => URL.createObjectURL(await download(path)),
+    staleTime: Infinity,
+    gcTime: Infinity,
+    retry: false,
+  })
+  const frame = 'grid h-24 w-24 flex-none place-items-center overflow-hidden rounded-lg border border-line bg-paper text-center text-[12.5px] text-muted'
+
+  if (photo.isPending) return <span className={cx(frame, 'animate-pulse')} aria-label={t('Loading…')} />
+  if (photo.isError) return <span className={frame}>{t('Photo unavailable')}</span>
+  return (
+    <a href={photo.data} target="_blank" rel="noopener" className={cx(frame, 'hover:border-accent')}>
+      <img src={photo.data} alt={label} className="h-full w-full object-cover" />
+    </a>
   )
 }

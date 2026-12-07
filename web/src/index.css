@@ -2,18 +2,21 @@
 
 /* Colors and fonts, with dark mode. */
 :root {
-  --paper: #f4f5f7; --surface: #ffffff; --ink: #151c26; --muted: #5c6675; --line: #e2e6ec;
-  --accent: #1f4e8c; --accent-ink: #ffffff; --accent-soft: #e4edf8;
-  --rail: #16263d; --rail-ink: #dfe7f2; --rail-soft: #22395a;
-  --flag: #8a5200; --flag-soft: #fbf0d9; --idle: #b6c2bd; --danger: #a12d2d; --danger-soft: #fbe7e7;
+  --paper: #e9eef0; --surface: #ffffff; --ink: #0b1a20; --muted: #41535b; --line: #c3ced3;
+  --accent: #0a5166; --accent-ink: #ffffff; --accent-soft: #cfe6ed;
+  --rail: #0a3542; --rail-ink: #dbe9ee; --rail-soft: #124a5b;
+  /* Status colors keep the meaning people expect: green is right, yellow is attention, red is failure. The accent is never a status. */
+  --good: #1e7a46; --good-soft: #d9f0e2; --warn: #b88600;
+  --flag: #6b4e00; --flag-soft: #fff1c2; --idle: #b3c0c5; --danger: #b3261e; --danger-soft: #fde0dd;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #0e1218; --surface: #161b23; --ink: #e6ebf2; --muted: #98a3b3; --line: #252d39;
-    --accent: #8db8f0; --accent-ink: #0c1522; --accent-soft: #1b2a40;
-    --rail: #0d1626; --rail-ink: #d5deea; --rail-soft: #17263c;
-    --flag: #f0c36a; --flag-soft: #372d14; --idle: #4a5a55; --danger: #f19a9a; --danger-soft: #3a1c1c;
+    --paper: #071a20; --surface: #0e262e; --ink: #e9f2f4; --muted: #9db5bd; --line: #1f3f4a;
+    --accent: #5cc4dc; --accent-ink: #04222b; --accent-soft: #123a47;
+    --rail: #051317; --rail-ink: #c4d3d8; --rail-soft: #153038;
+    --good: #4ade80; --good-soft: #12351f; --warn: #facc15;
+    --flag: #fde68a; --flag-soft: #3b3209; --idle: #3d5761; --danger: #fca5a5; --danger-soft: #451a1a;
     color-scheme: dark;
   }
 }
@@ -30,18 +33,21 @@
   --color-rail: var(--rail);
   --color-rail-ink: var(--rail-ink);
   --color-rail-soft: var(--rail-soft);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
   --color-flag: var(--flag);
   --color-flag-soft: var(--flag-soft);
   --color-idle: var(--idle);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
-  --font-display: 'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif;
-  --font-body: 'Source Sans 3', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Space Grotesk Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
 }
 
 @layer base {
   html, body, #root { height: 100%; }
-  body { @apply bg-paper text-ink font-body antialiased; font-size: 16px; line-height: 1.45; }
+  body { @apply bg-paper text-ink font-body antialiased; font-size: 15.5px; line-height: 1.45; }
   h1, h2, h3 { @apply font-display; text-wrap: balance; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   button:not(:disabled), [role='button'] { cursor: pointer; }

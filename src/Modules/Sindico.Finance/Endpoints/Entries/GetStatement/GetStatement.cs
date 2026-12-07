@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Claims;
 using Sindico.Common.Endpoints;
 using Sindico.Common.Security;
 using Sindico.Common.Time;
@@ -13,7 +14,7 @@ namespace Sindico.Finance.Endpoints.Entries.GetStatement;
 
 public sealed record StatementResponse(
     string Month, long IncomeCents, long ExpenseCents, long ResultCents, int Expenses, int WithReceipt,
-    int? ReceiptPercent, IReadOnlyList<EntryResponse> Entries);
+    int? ReceiptPercent, IReadOnlyList<string> Accounts, IReadOnlyList<EntryResponse> Entries);
 
 public sealed class GetStatement : IEndpoint
 {
@@ -25,9 +26,13 @@ public sealed class GetStatement : IEndpoint
     /// </summary>
     /// <remarks>
     ///     The month defaults to the current one in the Brasília calendar. Cancelled entries are listed and left out
-    ///     of the totals.
+    ///     of the totals. A person who does not record the accounts gets only the general account and the accounts of
+    ///     their own parts, in the entries and in the money totals. The count of expenses with a receipt is always of
+    ///     the whole building, because it is a commitment shown to everyone and reveals no amount.
     /// </remarks>
-    private static async Task<IResult> Handle(string? month, AppDbContext db, TimeProvider clock, HttpContext http, CancellationToken ct)
+    private static async Task<IResult> Handle(
+        string? month, AppDbContext db, IPartDirectory parts, TimeProvider clock, ClaimsPrincipal session, HttpContext http,
+        CancellationToken ct)
     {
         if (FinanceSession.ParseMonth(month, CondoCalendar.Today(clock)) is not { } first)
             return FinanceErrors.InvalidMonth.ToProblem(http);
@@ -37,10 +42,14 @@ public sealed class GetStatement : IEndpoint
             .Where(e => e.Date >= first && e.Date < next)
             .OrderByDescending(e => e.Date).ThenByDescending(e => e.RecordedAt)
             .ToListAsync(ct);
-        var totals = MonthTotals.Of(entries);
+        var readable = await session.ReadablePartsAsync(parts, ct);
+        var building = MonthTotals.Of(entries);
+        var shown = entries.Where(e => readable.Reads(e.Account)).ToList();
+        var totals = MonthTotals.Of(shown);
 
         return Results.Ok(new StatementResponse(
             first.ToString("yyyy-MM", CultureInfo.InvariantCulture), totals.IncomeCents, totals.ExpenseCents,
-            totals.ResultCents, totals.Expenses, totals.WithReceipt, totals.ReceiptPercent, [.. entries.Select(EntryResponse.From)]));
+            totals.ResultCents, building.Expenses, building.WithReceipt, building.ReceiptPercent, readable ?? await parts.AllAsync(ct),
+            [.. shown.Select(EntryResponse.From)]));
     }
 }

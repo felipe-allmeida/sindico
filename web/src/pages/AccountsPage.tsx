@@ -9,8 +9,8 @@ import { useCurrentUser } from '../app/me'
 import { FileField, FileLink, acceptedFiles } from '../components/files'
 import { Button, Card, ErrorNote, Field, Loading, Tag, cx, inputClass } from '../components/ui'
 import { currentMonth, monthName, shiftMonth, shortDate, todayISO } from '../lib/dates'
-import { entryCategoryLabel, expenseCategories, incomeCategories, isExpense } from '../lib/labels'
-import { formatCents, parseMoney } from '../lib/money'
+import { accountLabel, entryCategoryLabel, expenseCategories, incomeCategories, isExpense } from '../lib/labels'
+import { formatCents, parseMoney, totalsOf } from '../lib/money'
 import { newEntrySchema, reasonSchema, type NewEntryForm, type ReasonForm } from '../lib/schemas'
 
 export function AccountsPage() {
@@ -20,18 +20,26 @@ export function AccountsPage() {
   const [month, setMonth] = useState(currentMonth())
   const [adding, setAdding] = useState(false)
   const statement = useStatement(month)
+  // null shows every account this person reads; '' is the general account.
+  const [account, setAccount] = useState<string | null>(null)
+  const accounts = statement.data?.accounts ?? []
+  const chosen = account !== null && (account === '' || accounts.includes(account)) ? account : null
+  const entries = (statement.data?.entries ?? []).filter((entry) => chosen === null || entry.account === chosen)
 
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[32px] leading-tight">{t('Accounts')}</h1>
-          <p className="text-muted">{t('What came in and what went out, with the receipt of each expense. Everyone in the building sees this screen.')}</p>
+          <p className="text-muted">
+            {t('What came in and what went out, with the receipt of each expense. Everyone in the building sees this screen.')}
+            {accounts.length > 0 && !writes && ' ' + t('You see the general account and the account of your part of the building.')}
+          </p>
         </div>
         {writes && !adding && <Button onClick={() => setAdding(true)}>{t('Add entry')}</Button>}
       </header>
 
-      {adding && <NewEntry onClose={() => setAdding(false)} />}
+      {adding && <NewEntry accounts={accounts} onClose={() => setAdding(false)} />}
 
       <nav aria-label={t('Month')} className="flex items-center gap-3">
         <Button variant="ghost" aria-label={t('Previous month')} onClick={() => setMonth(shiftMonth(month, -1))}>‹</Button>
@@ -41,12 +49,22 @@ export function AccountsPage() {
 
       {statement.isPending && <Loading />}
       {statement.isError && <ErrorNote>{errorMessage(statement.error)}</ErrorNote>}
-      {statement.data && <Totals statement={statement.data} />}
-      {statement.data?.entries.length === 0 && <p className="text-muted">{t('No entries in this month.')}</p>}
-      {statement.data && statement.data.entries.length > 0 && (
+      {accounts.length > 0 && (
+        <div role="group" aria-label={t('Accounts')} className="flex flex-wrap gap-2">
+          {[null, '', ...accounts].map((option) => (
+            <button key={option ?? 'all'} type="button" aria-pressed={chosen === option} onClick={() => setAccount(option)}
+              className={cx('min-h-[40px] rounded-full border px-4 text-[14.5px] font-semibold', chosen === option ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-surface hover:bg-accent-soft')}>
+              {option === null ? t('All accounts') : accountLabel(option)}
+            </button>
+          ))}
+        </div>
+      )}
+      {statement.data && <Totals statement={chosen === null ? statement.data : { ...statement.data, ...totalsOf(entries) }} />}
+      {statement.data && entries.length === 0 && <p className="text-muted">{t('No entries in this month.')}</p>}
+      {statement.data && entries.length > 0 && (
         <Card>
           <ul className="flex flex-col divide-y divide-line">
-            {statement.data.entries.map((entry) => <EntryRow key={entry.id} entry={entry} writes={writes} />)}
+            {entries.map((entry) => <EntryRow key={entry.id} entry={entry} writes={writes} parts={accounts.length > 0} />)}
           </ul>
         </Card>
       )}
@@ -91,7 +109,7 @@ export function ReceiptLine({ expenses, withReceipt, percent }: { expenses: numb
   )
 }
 
-function EntryRow({ entry, writes }: { entry: Entry; writes: boolean }) {
+function EntryRow({ entry, writes, parts }: { entry: Entry; writes: boolean; parts: boolean }) {
   const { t } = useTranslation()
   const [voiding, setVoiding] = useState(false)
   const attach = useAttachReceipt()
@@ -105,6 +123,7 @@ function EntryRow({ entry, writes }: { entry: Entry; writes: boolean }) {
         <span className="min-w-0 flex-1 basis-56">
           <b className={cx('block font-semibold', entry.voided && 'line-through opacity-60')}>{entry.description}</b>
           <span className="flex flex-wrap items-center gap-2 text-[13.5px] text-muted">
+            {parts && <Tag>{accountLabel(entry.account)}</Tag>}
             <Tag>{entryCategoryLabel(entry.category)}</Tag>
             {entry.supplier && <span>{entry.supplier}</span>}
           </span>
@@ -165,20 +184,20 @@ function VoidForm({ entry, onClose }: { entry: Entry; onClose: () => void }) {
   )
 }
 
-function NewEntry({ onClose }: { onClose: () => void }) {
+function NewEntry({ accounts, onClose }: { accounts: string[]; onClose: () => void }) {
   const { t } = useTranslation()
   const record = useRecordEntry()
   const [receipt, setReceipt] = useState<File | null>(null)
   const form = useForm<NewEntryForm>({
     resolver: zodResolver(newEntrySchema),
-    defaultValues: { date: todayISO(), description: '', category: 'Maintenance', amount: '', supplier: '' },
+    defaultValues: { account: '', date: todayISO(), description: '', category: 'Maintenance', amount: '', supplier: '' },
   })
   const errors = form.formState.errors
   const expense = isExpense(form.watch('category'))
 
   const submit = form.handleSubmit(async (values) => {
     const ok = await record.mutateAsync({
-      date: values.date, description: values.description, category: values.category as EntryCategory,
+      account: values.account, date: values.date, description: values.description, category: values.category as EntryCategory,
       amountCents: parseMoney(values.amount)!, supplier: expense ? values.supplier : '', receipt: expense ? receipt : null,
     }).then(() => true, () => false)
     if (ok) onClose()
@@ -187,6 +206,13 @@ function NewEntry({ onClose }: { onClose: () => void }) {
   return (
     <Card title={t('Add entry')}>
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+        {accounts.length > 0 && (
+          <Field label={t('Account')} htmlFor="entry-account" hint={t('General is what every part of the building shares.')}>
+            <select id="entry-account" className={cx(inputClass, 'sm:max-w-[280px]')} {...form.register('account')}>
+              {['', ...accounts].map((option) => <option key={option} value={option}>{accountLabel(option)}</option>)}
+            </select>
+          </Field>
+        )}
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_170px_170px]">
           <Field label={t('Type')} htmlFor="entry-category">
             <select id="entry-category" className={inputClass} {...form.register('category')}>

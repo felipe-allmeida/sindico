@@ -15,8 +15,19 @@ export interface Me {
 export interface Session {
   token: string
   expiresAt: string
-  condoId: string
+  /** Absent in the session of an administrator, which belongs to no building. */
+  condoId: string | null
   role: string
+}
+
+/** One building in the list of the administrator. */
+export interface AdminCondo {
+  id: string
+  name: string
+  createdAt: string
+  managers: string[]
+  people: number
+  units: number
 }
 
 export interface Dashboard {
@@ -39,6 +50,8 @@ export interface UnitResident {
 
 export interface Unit {
   id: string
+  /** The condo of the building the unit is in (residential, commercial, parking); empty in a single condo. */
+  part: string
   block: string
   number: string
   residents: UnitResident[]
@@ -46,6 +59,7 @@ export interface Unit {
 
 export interface MyUnit {
   id: string
+  part: string
   block: string
   number: string
   kind: ResidentKind
@@ -100,6 +114,8 @@ export type EntryCategory = IncomeCategory | ExpenseCategory
 export interface Entry {
   id: string
   date: string
+  /** The part of the building the entry belongs to; empty for the general account. */
+  account: string
   description: string
   kind: 'Income' | 'Expense'
   category: EntryCategory
@@ -119,6 +135,8 @@ export interface Statement {
   expenses: number
   withReceipt: number
   receiptPercent: number | null
+  /** The parts whose accounts this person reads, besides the general one. */
+  accounts: string[]
   entries: Entry[]
 }
 
@@ -205,6 +223,8 @@ export interface BuildingDocument {
 export const Permission = {
   BuildingRead: 'building:read',
   BuildingWrite: 'building:write',
+  ServiceRead: 'service:read',
+  ServiceWrite: 'service:write',
   FinanceRead: 'finance:read',
   FinanceWrite: 'finance:write',
   TicketsOpen: 'tickets:open',
@@ -214,3 +234,62 @@ export const Permission = {
   MembersRead: 'members:read',
   MembersManage: 'members:manage',
 } as const
+
+export type WeekState = 'Kept' | 'Missed' | 'Running' | 'Upcoming' | 'NotCounted'
+
+export interface VisitPhoto {
+  id: string
+  fileName: string
+  contentType: string
+  size: number
+}
+
+export interface Visit {
+  id: string
+  date: string
+  notes: string
+  recordedAt: string
+  voidReason: string | null
+  photos: VisitPhoto[]
+}
+
+export interface VisitWeek {
+  start: string
+  end: string
+  state: WeekState
+  visits: number
+}
+
+export interface Visits {
+  month: string
+  weeks: VisitWeek[]
+  kept: number
+  missed: number
+  keptPercent: number | null
+  items: Visit[]
+}
+
+export interface SurveyResult {
+  /** The average score times ten: 43 is 4,3. */
+  averageTenths: number | null
+  satisfiedPercent: number | null
+  /** How many answers each score got, from 1 to 5. */
+  counts: number[]
+}
+
+export interface Survey {
+  id: string
+  title: string
+  openedAt: string
+  closedAt: string | null
+  answers: number
+  myScore: number | null
+  myComment: string | null
+  /** Null while the survey is open and the reader is not part of the team. */
+  result: SurveyResult | null
+}
+
+export interface SurveyComment {
+  score: number
+  comment: string
+}

@@ -71,7 +71,7 @@ export function ObligationsLine({ open, overdue, dueSoon }: { open: number; over
 }
 
 const tone = {
-  good: 'bg-accent-soft text-accent',
+  good: 'bg-good-soft text-good',
   wait: 'bg-flag-soft text-flag',
   bad: 'bg-danger-soft text-danger',
   off: 'border border-line text-muted',

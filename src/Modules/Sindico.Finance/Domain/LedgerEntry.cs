@@ -1,5 +1,6 @@
 using Sindico.Common.Audit;
 using Sindico.Common.Results;
+using Sindico.Common.Security;
 using Sindico.Common.Tenancy;
 
 namespace Sindico.Finance.Domain;
@@ -64,6 +65,12 @@ public sealed class LedgerEntry : ITenantOwned, IChangeTracked
     public Guid Id { get; private set; }
     public Guid CondoId { get; private set; }
     public DateOnly Date { get; private set; }
+
+    /// <summary>
+    ///     Gets the account the entry belongs to: the label of a part of the building, or empty for the general account
+    ///     that every part shares.
+    /// </summary>
+    public string Account { get; private set; } = "";
     public string Description { get; private set; } = "";
     public EntryCategory Category { get; private set; }
     public long AmountCents { get; private set; }
@@ -92,11 +99,14 @@ public sealed class LedgerEntry : ITenantOwned, IChangeTracked
     /// <param name="recordedBy">The person recording the entry.</param>
     /// <param name="today">The current date in the condo time zone.</param>
     /// <param name="now">The current instant.</param>
+    /// <param name="account">The part of the building the entry belongs to, or nothing for the general account.</param>
     /// <returns>The entry, or the error that prevents creating it.</returns>
     public static Result<LedgerEntry> Create(
         DateOnly? date, string? description, string? category, long amountCents, string? supplier, Guid? receiptFileId,
-        Guid recordedBy, DateOnly today, DateTimeOffset now)
+        Guid recordedBy, DateOnly today, DateTimeOffset now, string? account = null)
     {
+        var part = PartLabel.Normalize(account);
+        if (part.Length > PartLabel.MaxLength) return FinanceErrors.UnknownAccount;
         if (date is not { } day || day < EarliestDate) return FinanceErrors.InvalidDate;
         if (day > today) return FinanceErrors.DateInFuture;
         var text = (description ?? "").Trim();
@@ -111,7 +121,7 @@ public sealed class LedgerEntry : ITenantOwned, IChangeTracked
 
         return new LedgerEntry
         {
-            Id = Guid.CreateVersion7(), Date = day, Description = text, Category = c, AmountCents = amountCents,
+            Id = Guid.CreateVersion7(), Date = day, Account = part, Description = text, Category = c, AmountCents = amountCents,
             Supplier = who, ReceiptFileId = receiptFileId, RecordedByUserId = recordedBy, RecordedAt = now,
         };
     }

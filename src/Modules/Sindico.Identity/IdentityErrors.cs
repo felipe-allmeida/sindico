@@ -12,5 +12,6 @@ public static class IdentityErrors
     public static readonly Error InvalidRole = new("members.invalid_role", "Unknown role.");
     public static readonly Error RoleNotAllowed = new("members.role_not_allowed", "Only the manager gives this role.", ErrorKind.Forbidden);
     public static readonly Error OwnRole = new("members.own_role", "You cannot change your own role.", ErrorKind.Conflict);
+    public static readonly Error CondoNotFound = new("admin.condo_not_found", "Condo not found.", ErrorKind.NotFound);
     public static readonly Error RegistrationClosed = new("onboarding.closed", "Not found.", ErrorKind.NotFound);
 }
