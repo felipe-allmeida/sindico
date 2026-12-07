@@ -1,6 +1,8 @@
 # Arquitetura
 
-Estado em 07/12/2026: as cinco etapas do primeiro corte estão prontas (base, chamados, contas, prédio, compromissos).
+Estado em 07/12/2026: as cinco etapas do primeiro corte estão prontas (base, chamados, contas, prédio, compromissos), mais as partes do prédio e a visão de administrador.
+
+Este documento tem duas metades. A primeira descreve o que existe no código hoje. A segunda, a partir de "Para onde vai", descreve o que foi decidido e ainda não foi construído.
 
 ## Como as partes se ligam
 
@@ -171,14 +173,100 @@ O administrador é quem opera o serviço, acima de todos os prédios. Não é um
 - Só PDF, JPEG, PNG e WebP, até 10 MB. O tipo é reconhecido pelos primeiros bytes do arquivo, não pelo que o navegador declara, e o download manda `X-Content-Type-Options: nosniff`.
 - O download exige login e a permissão de leitura do módulo (`finance:read`, `building:read` ou `service:read`), e a linha do arquivo passa pelo filtro do condomínio: um prédio não lê arquivo de outro, nem vincula arquivo de outro a um lançamento.
 
-## Fora do primeiro corte
+## Para onde vai
 
-Ficaram de fora: boletos e cobrança, reserva de áreas, portaria, WhatsApp integrado e IA.
+Decidido em 07/12/2026. Nada desta metade está construído ainda.
+
+### Quem usa o quê
+
+| Quem | Por onde | O que faz |
+|---|---|---|
+| Morador e proprietário | WhatsApp, para tudo | Recebe aviso e resposta de chamado, abre chamado com foto, consulta as contas da parte dele, responde a pesquisa |
+| Síndico, equipe e conselho | Site | Tudo o que o site já faz hoje |
+| Administrador do serviço | Site, em `/admin` | Lista os prédios, cria prédio, entra em um prédio |
+| Síndico, por conversa | Servidor MCP | Operar o prédio por conversa. É fase 2 |
+
+As telas do morador no site ficam como estão e não recebem mais investimento. Se o morador terá também o site ou só o WhatsApp ainda não foi decidido.
+
+### Como as partes vão se ligar
+
+```mermaid
+flowchart LR
+    morador["Morador e proprietário<br/>WhatsApp"]
+    gestao["Síndico, equipe, conselho<br/>e administrador<br/>navegador"]
+    meta["Meta<br/>API do WhatsApp"]
+    subgraph azure["Azure, região Brazil South"]
+        web["Site<br/>Static Web Apps"]
+        api["API<br/>App Service"]
+        conversa["Motor de conversa<br/>módulo novo da API"]
+        worker["Worker<br/>notificações a enviar"]
+        db[("PostgreSQL<br/>Flexible Server")]
+        arquivos[("Arquivos<br/>Blob Storage")]
+    end
+    ia["Modelo de IA<br/>Claude Haiku 5.5"]
+    email["E-mail<br/>Communication Services"]
+
+    morador <--> meta
+    meta -- "mensagem recebida" --> conversa
+    conversa -- "resposta" --> meta
+    worker -- "notificação" --> meta
+    conversa --> ia
+    conversa --> api
+    gestao --> web
+    web -- "/api" --> api
+    api --> db
+    api --> arquivos
+    worker --> db
+    api -. "código de reserva" .-> email
+```
+
+### Motor de conversa
+
+- É um módulo novo, independente do canal: recebe uma mensagem de um número, descobre a pessoa, entende o pedido, chama os mesmos casos de uso que o site chama e devolve a resposta.
+- A pessoa é reconhecida pelo celular, que passa a fazer parte do cadastro. Número desconhecido não vê nada do prédio.
+- As regras de quem vê o quê não mudam: o morador lê a conta geral e a da própria parte, e só os próprios chamados.
+- Texto livre é entendido por um modelo de IA, com menu de opções como reserva quando ele não entender. Esta escolha ainda espera confirmação.
+- O modelo só chama ferramentas com as permissões da pessoa que escreveu. Ele não decide permissão.
+- Um simulador de conversa no site do administrador permite testar tudo sem conta na Meta.
+
+### Notificações
+
+- Aviso novo, resposta e mudança de situação de chamado, pesquisa aberta e lembrete de obrigação que afeta o prédio.
+- Mensagem que o sistema inicia só sai com modelo aprovado pela Meta e é cobrada por mensagem. Resposta dentro de 24 horas depois que o morador escreveu sai sem modelo; desde outubro de 2026 também é cobrada depois das 1.000 primeiras do mês.
+- O Worker, que hoje não tem tarefa, passa a enviar a fila de notificações.
+
+### Login do site
+
+- Hoje: código de 6 números por e-mail a cada sessão, e a sessão dura 8 horas e morre com a aba.
+- Vai para: lembrar o aparelho por 30 dias e chave de acesso (digital, rosto ou PIN do aparelho). O código por e-mail fica como reserva para aparelho novo.
+- Entrar com Google ou Microsoft é possível e depende de criar a credencial em cada um.
+- A regra de quem entra não muda: só e-mail cadastrado em um prédio ou na lista de administradores.
+
+### Hospedagem
+
+- Azure, região Brazil South, para os dados dos moradores ficarem no Brasil.
+- API e Worker em App Service, banco em PostgreSQL Flexible Server, arquivos em Blob Storage (troca a implementação de `IFileStore`), site em Static Web Apps, e-mail por Communication Services.
+- A estimativa de custo está em [custos.md](custos.md).
+
+### Ordem de construção
+
+1. Login sem código.
+2. Corrigir cadastro (editar e apagar unidade, remover pessoa, trocar e-mail) e importar planilha de unidades e pessoas.
+3. Celular no cadastro, motor de conversa e simulador.
+4. Varredura automática de isolamento entre prédios e freio de tentativas no login.
+5. Subir no Azure: servidor, banco, cópia de segurança, e-mail, repositório no GitHub.
+6. Ligar o WhatsApp de verdade e, depois, hóspedes de temporada e visitantes pela conversa.
+
+## Fora por enquanto
+
+Boletos e cobrança, reserva de áreas, controle de portaria, importação do balancete da administradora (secundária) e o servidor MCP do síndico (fase 2).
 
 ## Decisões em aberto
 
-- Serviço de e-mail de produção (hoje o código só aparece no log, em desenvolvimento).
-- Onde hospedar.
-- Como o morador abre chamado sem e-mail cadastrado (link do prédio, WhatsApp).
-- Se aviso novo, obrigação perto de vencer e pesquisa aberta devem gerar e-mail (depende do serviço de e-mail).
+- Se o morador terá o site além do WhatsApp.
+- Texto livre com IA ou menu de opções na conversa.
+- Como é a portaria do primeiro prédio, que define a lista de hóspedes e visitantes.
+- Quem além da equipe lê todas as contas de um prédio com partes (o conselheiro hoje vê como morador).
 - Se a meta de visita é mesmo semanal e se a pesquisa deve ter mais perguntas (depende da conversa com o primeiro prédio).
+
+Dependem do dono do projeto, porque são cadastros em empresas: a conta na Meta para a API do WhatsApp, a assinatura do Azure e, se quiser o botão, a credencial do Google.

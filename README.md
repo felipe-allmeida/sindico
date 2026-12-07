@@ -1,6 +1,6 @@
 # Sindico
 
-Sistema de gestão de condomínio para o síndico, o conselho e os moradores. O nome "Sindico" é provisório.
+Sistema de gestão de condomínio. O site é para o síndico, a equipe, o conselho e o administrador do serviço; o morador vai usar o WhatsApp (ainda não construído). O nome "Sindico" é provisório.
 
 É a ferramenta de um serviço de sindicatura, não um software de administradora: cada tela existe para cumprir e medir um compromisso do contrato. Boleto, folha e contabilidade continuam com a administradora do prédio, e o sistema nunca movimenta dinheiro.
 
@@ -14,7 +14,24 @@ Sistema de gestão de condomínio para o síndico, o conselho e os moradores. O 
 | 4. Prédio | Obrigações do prédio com vencimento (alvará, laudo, seguro, manutenções), avisos e documentos, tudo visível a todos | Pronta |
 | 5. Compromissos | Visita semanal com fotos, pesquisa de satisfação e painel dos compromissos, tudo visível a todos | Pronta |
 
+Além das etapas, o prédio pode ter partes (residencial, comercial, estacionamento) com contas separadas, e existe a visão de administrador do serviço, acima de todos os prédios.
+
 O sistema registra o que foi pago e recebido; ele não emite boleto nem movimenta dinheiro. As cinco etapas do primeiro corte estão prontas. O que cada uma mede ainda pode mudar depois da conversa com o primeiro prédio.
+
+## Documentação
+
+| Documento | O que tem |
+|---|---|
+| [docs/arquitetura.md](docs/arquitetura.md) | Como o sistema é hoje e para onde vai: WhatsApp para o morador, login sem código, Azure, ordem de construção |
+| [docs/custos.md](docs/custos.md) | Estimativa de custo mensal de Azure, WhatsApp e modelo de IA |
+| [docs/testes.md](docs/testes.md) | Como os testes estão organizados e como rodar |
+| [AGENTS.md](AGENTS.md) | Regras do projeto e vocabulário |
+
+Fora do repositório, em artefatos:
+
+- [Protótipos de interface](https://claude.ai/artifact/8FqdVaqXFG2n2nAisRUW2b)
+- [Mapa de dados públicos, plano de negócios e custo de infraestrutura](https://claude.ai/artifact/FF2SS1aNbcSK7ESUop8Knj)
+- [Plano de negócios síndico de experiência](https://claude.ai/artifact/WVdudEcwxpyK36J2XM3Nuh)
 
 ## Papéis
 
@@ -54,7 +71,7 @@ Precisa de .NET 10, Docker e Node com pnpm 10.
    pnpm --dir web dev
    ```
 
-Ainda não há tela de cadastro de condomínio. Crie um pela API (só funciona em desenvolvimento):
+Para criar um prédio, entre no site como administrador (`admin@exemplo.test` em desenvolvimento) e use "Novo prédio". Também dá para criar pela API, só em desenvolvimento:
 
 ```
 curl -s localhost:5081/condos -H 'Content-Type: application/json' -d '{"condoName":"Predio Teste","managerName":"Seu Nome","managerEmail":"voce@example.test"}'
@@ -72,7 +89,7 @@ Depois entre no site com esse e-mail. Em desenvolvimento nenhum e-mail é enviad
 | `src/Modules` | `Sindico.Identity` (condomínios, pessoas, login), `Sindico.Units` (unidades e vínculos), `Sindico.Tickets` (chamados e prazo de resposta), `Sindico.Finance` (contas, comprovantes e contratações), `Sindico.Building` (obrigações, avisos e documentos), `Sindico.Service` (visitas e pesquisa de satisfação), `Sindico.Audit` (registros) |
 | `web` | Site em React |
 | `tests` | Testes de unidade, por propriedade, de arquitetura e de integração |
-| `docs` | Arquitetura e testes, em português |
+| `docs` | Arquitetura, custos e testes, em português |
 
 As regras do projeto estão em `AGENTS.md`.
 
