@@ -1,22 +1,26 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useAddAreaPhotos, useAreas, useRemoveArea, useRemoveAreaPhoto, useSaveArea } from '../api/queries'
-import { errorMessage } from '../api/client'
+import { download, errorMessage } from '../api/client'
 import { Permission, type CommonArea } from '../api/types'
 import { useCurrentUser } from '../app/me'
 import { Photo, acceptedPhotos } from '../components/files'
-import { Button, Card, ErrorNote, Field, Loading, inputClass } from '../components/ui'
+import { Button, Card, ErrorNote, Field, Loading, cx, inputClass } from '../components/ui'
 
 /** How many photos an area takes, as the API enforces. */
 const maxPhotos = 6
+/** How long each photo of an area stays on its card before the next one, in milliseconds. */
+const photoTurn = 4000
+
+const photoPath = (areaId: string, photoId: string) => `/building/areas/${areaId}/photos/${photoId}/file`
 
 export function AreasPage() {
   const { t } = useTranslation()
   const me = useCurrentUser()
   const writes = me.can(Permission.BuildingWrite)
   const areas = useAreas()
-  // The area being edited: 'new' for a new one, an id for an existing one.
-  const [editing, setEditing] = useState<string | null>(null)
 
   return (
     <div className="flex flex-col gap-5">
@@ -25,61 +29,152 @@ export function AreasPage() {
           <h1 className="text-[32px] leading-tight">{t('Common areas')}</h1>
           <p className="text-muted">{t('Hours, capacity and rules of the shared spaces. The WhatsApp assistant answers residents from what is registered here.')}</p>
         </div>
-        {writes && editing === null && <Button onClick={() => setEditing('new')}>{t('Add area')}</Button>}
+        {writes && (
+          <Link to="/areas/new" className="inline-flex items-center justify-center rounded-full bg-accent px-4 py-2 text-[15px] font-semibold text-accent-ink hover:brightness-110">
+            {t('Add area')}
+          </Link>
+        )}
       </header>
-
-      {editing === 'new' && <div className="max-w-[820px]"><AreaForm onClose={() => setEditing(null)} /></div>}
 
       {areas.isPending && <Loading />}
       {areas.isError && <ErrorNote>{errorMessage(areas.error)}</ErrorNote>}
-      {areas.data?.length === 0 && editing !== 'new' && <p className="text-muted">{t('No common areas yet.')}</p>}
-      {/* The cards share the width of the screen, so a wide screen is not left half empty. */}
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,380px),1fr))] items-start gap-3">
-        {areas.data?.map((area) => editing === area.id
-          ? <div key={area.id} className="col-span-full max-w-[820px]"><AreaForm area={area} onClose={() => setEditing(null)} /></div>
-          : <AreaCard key={area.id} area={area} writes={writes} onEdit={() => setEditing(area.id)} />)}
+      {areas.data?.length === 0 && <p className="text-muted">{t('No common areas yet.')}</p>}
+      {/* The cards share the width of the screen and each row has one height, so no card leaves a hole under it. */}
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-3">
+        {areas.data?.map((area) => <AreaCard key={area.id} area={area} writes={writes} />)}
       </div>
     </div>
   )
 }
 
-function AreaCard({ area, writes, onEdit }: { area: CommonArea; writes: boolean; onEdit: () => void }) {
+/** One area as a card: its photos on top, one at a time, and what is registered about it below. */
+function AreaCard({ area, writes }: { area: CommonArea; writes: boolean }) {
   const { t } = useTranslation()
-  const remove = useRemoveArea()
-  const [confirming, setConfirming] = useState(false)
 
   return (
-    <Card title={area.name}>
-      <dl className="grid grid-cols-[100px_minmax(0,1fr)] gap-x-4 gap-y-2 text-[15px]">
-        <dt className="text-muted">{t('Hours')}</dt>
-        <dd>{area.hours || t('Not informed')}</dd>
-        <dt className="text-muted">{t('Capacity')}</dt>
-        <dd>{area.capacity === null ? t('Not informed') : t('{{count}} people', { count: area.capacity })}</dd>
-        <dt className="text-muted">{t('Booking')}</dt>
-        <dd>{area.needsBooking ? t('It has to be booked') : t('No booking needed')}</dd>
-        {area.rules && <>
-          <dt className="text-muted">{t('Rules')}</dt>
-          <dd className="whitespace-pre-line">{area.rules}</dd>
-        </>}
-      </dl>
-      <AreaPhotos area={area} writes={writes} />
-      {remove.isError && <ErrorNote>{errorMessage(remove.error)}</ErrorNote>}
-      {writes && !confirming && (
-        <div className="mt-3 flex gap-4">
-          <button type="button" onClick={onEdit} aria-label={t('Edit {{name}}', { name: area.name })}
-            className="text-[14px] text-muted underline underline-offset-4">{t('Edit')}</button>
-          <button type="button" onClick={() => setConfirming(true)} aria-label={t('Remove {{title}}', { title: area.name })}
-            className="text-[14px] text-muted underline underline-offset-4">{t('Remove')}</button>
+    <article className="flex flex-col overflow-hidden rounded-2xl border border-line bg-surface">
+      <AreaCover area={area} />
+      <div className="flex flex-1 flex-col gap-3 p-5">
+        <h2 className="text-[17px] font-bold">{area.name}</h2>
+        <dl className="grid grid-cols-[100px_minmax(0,1fr)] gap-x-4 gap-y-2 text-[15px]">
+          <dt className="text-muted">{t('Hours')}</dt>
+          <dd>{area.hours || t('Not informed')}</dd>
+          <dt className="text-muted">{t('Capacity')}</dt>
+          <dd>{area.capacity === null ? t('Not informed') : t('{{count}} people', { count: area.capacity })}</dd>
+          <dt className="text-muted">{t('Booking')}</dt>
+          <dd>{area.needsBooking ? t('It has to be booked') : t('No booking needed')}</dd>
+          {area.rules && <>
+            <dt className="text-muted">{t('Rules')}</dt>
+            <dd className="whitespace-pre-line">{area.rules}</dd>
+          </>}
+        </dl>
+        {writes && (
+          <Link to={`/areas/${area.id}`} aria-label={t('Edit {{name}}', { name: area.name })}
+            className="mt-auto w-fit rounded-full border border-line px-3 py-1.5 text-[14px] font-semibold hover:border-accent">
+            {t('Edit')}
+          </Link>
+        )}
+      </div>
+    </article>
+  )
+}
+
+/** The top of a card: the photos of the area taking turns, or a note when it has none. */
+function AreaCover({ area }: { area: CommonArea }) {
+  const { t } = useTranslation()
+  const photos = area.photos ?? []
+  const [turn, setTurn] = useState(0)
+  const [held, setHeld] = useState(false)
+  const shown = photos.length === 0 ? null : photos[turn % photos.length]
+
+  useEffect(() => {
+    if (photos.length < 2 || held) return
+    const timer = setInterval(() => setTurn((n) => n + 1), photoTurn)
+    return () => clearInterval(timer)
+  }, [photos.length, held])
+
+  // The same address the thumbnails use, so a photo is fetched once.
+  const path = shown ? photoPath(area.id, shown.id) : ''
+  const photo = useQuery({
+    queryKey: ['photo', path],
+    queryFn: async () => URL.createObjectURL(await download(path)),
+    enabled: shown !== null,
+    staleTime: Infinity,
+    gcTime: Infinity,
+    retry: false,
+  })
+
+  return (
+    <div className="relative aspect-[16/10] bg-paper" onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)}>
+      {shown === null && <p className="grid h-full place-items-center text-[14px] text-muted">{t('No photo yet')}</p>}
+      {shown !== null && photo.isError && <p className="grid h-full place-items-center text-[14px] text-muted">{t('Photo unavailable')}</p>}
+      {shown !== null && photo.data && (
+        <a href={photo.data} target="_blank" rel="noopener" className="block h-full">
+          <img src={photo.data} alt={t('Photo of {{name}}', { name: area.name })} className="h-full w-full object-cover" />
+        </a>
+      )}
+      {photos.length > 1 && (
+        <div className="absolute inset-x-0 bottom-2 flex justify-center gap-1.5">
+          {photos.map((p, i) => (
+            <button key={p.id} type="button" onClick={() => setTurn(i)} aria-current={i === turn % photos.length}
+              aria-label={t('Photo {{number}} of {{total}}', { number: i + 1, total: photos.length })}
+              className={cx('size-2.5 rounded-full border border-white/80', i === turn % photos.length ? 'bg-white' : 'bg-black/40')} />
+          ))}
         </div>
       )}
-      {writes && confirming && (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="text-[14px] text-muted">{t('The assistant will stop telling residents about this area.')}</span>
-          <Button variant="danger" disabled={remove.isPending} onClick={() => remove.mutate(area.id)}>{t('Remove area')}</Button>
-          <Button variant="ghost" onClick={() => setConfirming(false)}>{t('Keep it')}</Button>
-        </div>
+    </div>
+  )
+}
+
+/** The page of one area, where the team changes what is registered, keeps its photos and removes it. A new area starts here too. */
+export function AreaPage() {
+  const { t } = useTranslation()
+  const { id = '' } = useParams()
+  const navigate = useNavigate()
+  const me = useCurrentUser()
+  const areas = useAreas()
+  const remove = useRemoveArea()
+  const [confirming, setConfirming] = useState(false)
+  const area = areas.data?.find((a) => a.id === id)
+  const back = <Link to="/areas" className="w-fit text-[14.5px] underline underline-offset-4">‹ {t('Back to common areas')}</Link>
+
+  if (!me.can(Permission.BuildingWrite)) return <div className="flex flex-col gap-4">{back}<ErrorNote>{t('You do not have permission to do this.')}</ErrorNote></div>
+  if (id === 'new') {
+    return (
+      <div className="flex max-w-[820px] flex-col gap-4">
+        {back}
+        <AreaForm onSaved={(saved) => navigate(`/areas/${saved.id}`)} onCancel={() => navigate('/areas')} />
+        <p className="text-[14px] text-muted">{t('Save the area to add its photos.')}</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex max-w-[820px] flex-col gap-4">
+      {back}
+      {areas.isPending && <Loading />}
+      {areas.isError && <ErrorNote>{errorMessage(areas.error)}</ErrorNote>}
+      {areas.data && !area && <ErrorNote>{t('Not found.')}</ErrorNote>}
+      {area && (
+        <>
+          <AreaForm key={area.id} area={area} onSaved={() => navigate('/areas')} onCancel={() => navigate('/areas')} />
+          <Card title={t('Photos')}>
+            <AreaPhotos area={area} writes />
+          </Card>
+          <Card title={t('Remove area')}>
+            <p className="text-[15px] text-muted">{t('The assistant will stop telling residents about this area.')}</p>
+            {remove.isError && <ErrorNote>{errorMessage(remove.error)}</ErrorNote>}
+            <div className="mt-3 flex flex-wrap gap-2">
+              {!confirming && <Button variant="danger" onClick={() => setConfirming(true)}>{t('Remove {{title}}', { title: area.name })}</Button>}
+              {confirming && <>
+                <Button variant="danger" disabled={remove.isPending} onClick={() => remove.mutate(area.id, { onSuccess: () => navigate('/areas') })}>{t('Yes, remove it')}</Button>
+                <Button variant="ghost" onClick={() => setConfirming(false)}>{t('Keep it')}</Button>
+              </>}
+            </div>
+          </Card>
+        </>
       )}
-    </Card>
+    </div>
   )
 }
 
@@ -92,12 +187,12 @@ function AreaPhotos({ area, writes }: { area: CommonArea; writes: boolean }) {
   if (photos.length === 0 && !writes) return null
 
   return (
-    <div className="mt-3 flex flex-col gap-2">
+    <div className="flex flex-col gap-2">
       {photos.length > 0 && (
         <ul className="flex flex-wrap gap-2">
           {photos.map((photo) => (
             <li key={photo.id} className="flex flex-col items-center gap-1">
-              <Photo path={`/building/areas/${area.id}/photos/${photo.id}/file`} label={t('Photo of {{name}}', { name: area.name })} />
+              <Photo path={photoPath(area.id, photo.id)} label={t('Photo of {{name}}', { name: area.name })} />
               {writes && (
                 <button type="button" disabled={remove.isPending} onClick={() => remove.mutate({ id: area.id, photoId: photo.id })}
                   aria-label={t('Remove photo {{file}}', { file: photo.fileName })} className="text-[13px] text-muted underline underline-offset-4 disabled:opacity-60">
@@ -126,7 +221,7 @@ function AreaPhotos({ area, writes }: { area: CommonArea; writes: boolean }) {
   )
 }
 
-function AreaForm({ area, onClose }: { area?: CommonArea; onClose: () => void }) {
+function AreaForm({ area, onSaved, onCancel }: { area?: CommonArea; onSaved: (area: CommonArea) => void; onCancel: () => void }) {
   const { t } = useTranslation()
   const save = useSaveArea()
   const [name, setName] = useState(area?.name ?? '')
@@ -142,8 +237,8 @@ function AreaForm({ area, onClose }: { area?: CommonArea; onClose: () => void })
     if (name.trim() === '') return
     const people = Number.parseInt(capacity, 10)
     const body = { name, hours, capacity: Number.isNaN(people) ? null : people, needsBooking, rules }
-    const ok = await save.mutateAsync({ id: area?.id, body }).then(() => true, () => false)
-    if (ok) onClose()
+    const saved = await save.mutateAsync({ id: area?.id, body }).catch(() => null)
+    if (saved) onSaved(saved)
   }
 
   const id = area?.id ?? 'new'
@@ -171,7 +266,7 @@ function AreaForm({ area, onClose }: { area?: CommonArea; onClose: () => void })
         {save.isError && <ErrorNote>{errorMessage(save.error)}</ErrorNote>}
         <div className="flex gap-2">
           <Button type="submit" disabled={save.isPending}>{save.isPending ? t('Sending…') : t('Save')}</Button>
-          <Button variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
+          <Button variant="ghost" onClick={onCancel}>{t('Cancel')}</Button>
         </div>
       </form>
     </Card>

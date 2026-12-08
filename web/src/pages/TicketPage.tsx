@@ -2,14 +2,14 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { usePostMessage, useResolveTicket, useTicket } from '../api/queries'
+import { useMembers, usePostMessage, useResolveTicket, useTicket, useUnits } from '../api/queries'
 import { errorMessage } from '../api/client'
 import { Permission } from '../api/types'
 import { useCurrentUser } from '../app/me'
 import { Button, Card, ErrorNote, Field, Loading, Tag, cx, inputClass } from '../components/ui'
 import { FileLink } from '../components/files'
 import { whenLabel } from '../lib/dates'
-import { categoryLabel, ticketStatusLabel } from '../lib/labels'
+import { categoryLabel, ticketStatusLabel, unitLabel } from '../lib/labels'
 import { messageSchema, type MessageForm } from '../lib/schemas'
 import { ResponseBadge } from './TicketsPage'
 
@@ -42,19 +42,16 @@ export function TicketPage() {
   const answering = me.can(Permission.TicketsHandle) && !mine
 
   return (
-    <div className="flex max-w-[760px] flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <Link to="/tickets" className="text-[14.5px] text-muted underline underline-offset-4">‹ {t('Back to requests')}</Link>
-      <header className="flex flex-col gap-2">
+      <header className="flex flex-col gap-1">
         <h1 className="text-[28px] leading-tight">{ticket.subject}</h1>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px] text-muted">
-          <span>{t('Protocol {{number}}', { number: ticket.number })}</span>
-          <Tag>{categoryLabel(ticket.category)}</Tag>
-          <span>{t('Opened {{when}}', { when: whenLabel(ticket.openedAt) })}</span>
-          <span>{ticketStatusLabel(ticket.status)}</span>
-          <ResponseBadge ticket={ticket} />
-        </div>
+        <p className="text-[14px] text-muted">{t('Protocol {{number}}', { number: ticket.number })}</p>
       </header>
 
+      {/* The conversation on one side, and what the request is and where it stands on the other. */}
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="flex flex-col gap-5">
       <ol className="flex flex-col gap-3" aria-label={t('Messages')}>
         {messages.map((m) => (
           <li key={m.id} className={cx('max-w-[85%] rounded-2xl border px-4 py-3', m.mine ? 'self-end border-accent bg-accent-soft' : 'self-start border-line bg-surface')}>
@@ -87,15 +84,70 @@ export function TicketPage() {
             <textarea id="reply" rows={3} className={inputClass} aria-invalid={!!bodyError} {...form.register('body')} />
           </Field>
           {post.isError && <ErrorNote>{errorMessage(post.error)}</ErrorNote>}
-          {resolve.isError && <ErrorNote>{errorMessage(resolve.error)}</ErrorNote>}
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={post.isPending}>{t('Send')}</Button>
-            {!resolved && (
-              <Button variant="ghost" disabled={resolve.isPending} onClick={() => resolve.mutate()}>{t('Mark as resolved')}</Button>
-            )}
-          </div>
+          <Button type="submit" disabled={post.isPending} className="w-fit">{t('Send')}</Button>
         </form>
       </Card>
+      </div>
+
+      <aside className="flex flex-col gap-3">
+        <Card title={t('Status')}>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold">{ticketStatusLabel(ticket.status)}</span>
+            <ResponseBadge ticket={ticket} />
+          </div>
+          {resolve.isError && <ErrorNote>{errorMessage(resolve.error)}</ErrorNote>}
+          {!resolved && (
+            <Button className="mt-3" disabled={resolve.isPending} onClick={() => resolve.mutate()}>{t('Close the request')}</Button>
+          )}
+          {resolved && answering && <p className="mt-2 text-[14px] text-muted">{t('Sending a message reopens the request.')}</p>}
+        </Card>
+
+        <Card title={t('Details')}>
+          <dl className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-3 gap-y-2 text-[14.5px]">
+            <dt className="text-muted">{t('Protocol')}</dt>
+            <dd>{ticket.number}</dd>
+            <dt className="text-muted">{t('Category')}</dt>
+            <dd><Tag>{categoryLabel(ticket.category)}</Tag></dd>
+            <dt className="text-muted">{t('Opened by')}</dt>
+            <dd>{mine ? t('You') : answering ? <Opener userId={ticket.openedByUserId} /> : t('Person of the building')}</dd>
+            {ticket.firstResponseAt === null && <>
+              <dt className="text-muted">{t('Answer by')}</dt>
+              <dd>{whenLabel(ticket.responseDueAt)}</dd>
+            </>}
+          </dl>
+        </Card>
+
+        <Card title={t('Timeline')}>
+          <ol className="flex flex-col gap-3">
+            <Step done label={t('Opened {{when}}', { when: whenLabel(ticket.openedAt) })} />
+            <Step done={ticket.firstResponseAt !== null}
+              label={ticket.firstResponseAt ? t('First answer {{when}}', { when: whenLabel(ticket.firstResponseAt) }) : t('Waiting for the first answer')} />
+            <Step done={resolved}
+              label={resolved && ticket.resolvedAt ? t('Closed {{when}}', { when: whenLabel(ticket.resolvedAt) }) : t('Not closed yet')} />
+          </ol>
+        </Card>
+      </aside>
+      </div>
     </div>
   )
+}
+
+/** One moment of the request: a filled dot when it happened, an empty one while it is still to come. */
+function Step({ done, label }: { done: boolean; label: string }) {
+  return (
+    <li className={cx('flex items-start gap-3 text-[14.5px]', !done && 'text-muted')}>
+      <span aria-hidden className={cx('mt-1.5 size-2.5 flex-none rounded-full border', done ? 'border-good bg-good' : 'border-line')} />
+      <span>{label}</span>
+    </li>
+  )
+}
+
+/** Who opened the request, by name and unit, as the team sees it. */
+function Opener({ userId }: { userId: string }) {
+  const { t } = useTranslation()
+  const members = useMembers()
+  const units = useUnits()
+  const name = members.data?.find((m) => m.userId === userId)?.name ?? t('Person of the building')
+  const homes = (units.data ?? []).filter((u) => u.residents.some((r) => r.userId === userId)).map(unitLabel)
+  return <>{name}{homes.length > 0 && <span className="block text-[13.5px] text-muted">{homes.join(', ')}</span>}</>
 }

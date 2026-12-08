@@ -4,6 +4,7 @@ import { useConversation, useConversations, useMembers, useUnits } from '../api/
 import { errorMessage } from '../api/client'
 import { Permission } from '../api/types'
 import { useCurrentUser } from '../app/me'
+import { FileLink, Photo } from '../components/files'
 import { Card, ErrorNote, Loading, cx } from '../components/ui'
 import { whenLabel } from '../lib/dates'
 import { unitLabel } from '../lib/labels'
@@ -77,7 +78,10 @@ export function ConversationPage() {
           <li key={m.id} className={cx('max-w-[85%] rounded-2xl border px-4 py-3', m.fromPerson ? 'self-start border-line bg-surface' : 'self-end border-accent bg-accent-soft')}>
             <p className="mb-1 text-[13px] text-muted">{m.fromPerson ? name : t('Assistant')} · {whenLabel(m.at)}</p>
             {m.text && <p className="whitespace-pre-line break-words">{m.text}</p>}
-            {m.files > 0 && <p className="text-[14px] text-muted">{t('{{count}} files', { count: m.files })}</p>}
+            {m.fileName && (m.isImage
+              ? <div className="mt-2"><Photo path={`/conversations/${userId}/messages/${m.id}/file`} label={m.text || m.fileName} /></div>
+              : <p className="mt-1"><FileLink path={`/conversations/${userId}/messages/${m.id}/file`}>{m.fileName}</FileLink></p>)}
+            {!m.fileName && m.files > 0 && <p className="text-[14px] text-muted">{t('{{count}} files', { count: m.files })}</p>}
             {!m.text && m.files === 0 && <p className="text-[14px] text-muted">{t('Message without text, such as an audio.')}</p>}
           </li>
         ))}

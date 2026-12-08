@@ -33,8 +33,11 @@ public sealed class ChatMessage : ITenantOwned
 
     private ChatMessage() { }
 
-    public ChatMessage(Guid userId, bool fromPerson, string text, int files, DateTimeOffset at, ChatOutcome outcome = ChatOutcome.None)
+    public ChatMessage(
+        Guid userId, bool fromPerson, string text, int files, DateTimeOffset at, ChatOutcome outcome = ChatOutcome.None,
+        Sindico.Common.Conversation.ChatFile? file = null)
     {
+        (FileKey, FileName, FileType) = (file?.StorageKey, file?.Name, file?.ContentType);
         Id = Guid.CreateVersion7();
         UserId = userId;
         FromPerson = fromPerson;
@@ -63,6 +66,14 @@ public sealed class ChatMessage : ITenantOwned
     ///     Gets how many files came with the message.
     /// </summary>
     public int Files { get; private set; }
+
+    /// <summary>
+    ///     Gets where the file the assistant sent with the message is stored, so the team sees what the person saw.
+    /// </summary>
+    public string? FileKey { get; private set; }
+
+    public string? FileName { get; private set; }
+    public string? FileType { get; private set; }
 
     public DateTimeOffset At { get; private set; }
 

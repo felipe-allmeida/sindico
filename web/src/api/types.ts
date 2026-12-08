@@ -293,6 +293,8 @@ export interface ChatMessage {
   text: string
   files: number
   at: string
+  fileName?: string | null
+  isImage?: boolean
 }
 
 export interface CommonArea {

@@ -24,6 +24,9 @@ internal sealed class ChatMessageConfiguration : IEntityTypeConfiguration<ChatMe
     {
         b.ToTable("chat_messages");
         b.Property(x => x.Text).HasMaxLength(ChatMessage.TextMaxLength);
+        b.Property(x => x.FileKey).HasMaxLength(80);
+        b.Property(x => x.FileName).HasMaxLength(Sindico.Common.Files.FileRules.NameMaxLength);
+        b.Property(x => x.FileType).HasMaxLength(100);
         b.Property(x => x.Outcome).HasConversion<string>().HasMaxLength(20);
         b.HasIndex(x => new { x.CondoId, x.UserId, x.At });
         b.HasIndex(x => new { x.CondoId, x.At });

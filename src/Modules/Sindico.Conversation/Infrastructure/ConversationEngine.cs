@@ -120,7 +120,7 @@ public sealed class ConversationEngine(
         {
             db.Add(new ChatMessage(person.UserId, fromPerson: true, input, (files ?? []).Count, now, _outcome));
             for (var i = 0; i < answer.Count; i++)
-                db.Add(new ChatMessage(person.UserId, fromPerson: false, answer[i].Text, answer[i].File is null ? 0 : 1, now.AddMilliseconds(i + 1)));
+                db.Add(new ChatMessage(person.UserId, fromPerson: false, answer[i].Text, answer[i].File is null ? 0 : 1, now.AddMilliseconds(i + 1), file: answer[i].File));
         }
 
         await db.SaveChangesAsync(ct);

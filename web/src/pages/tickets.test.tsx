@@ -146,7 +146,9 @@ describe('requests', () => {
     await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ body: 'Vamos olhar hoje.' }))
     await waitFor(() => expect(screen.getByLabelText('Resposta')).toHaveValue(''))
 
-    await user.click(screen.getByRole('button', { name: 'Marcar como resolvido' }))
+    expect(screen.getByText('Aguardando a primeira resposta')).toBeInTheDocument()
+    expect(screen.getByText('Ainda não concluído')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Concluir chamado' }))
     await waitFor(() => expect(calls.some((c) => c.method === 'PUT' && c.path === '/tickets/t1/resolve')).toBe(true))
   })
 
@@ -165,7 +167,9 @@ describe('requests', () => {
     expect(screen.getByText(/^Equipe do síndico · /)).toBeInTheDocument()
     expect(screen.getByLabelText('Nova mensagem')).toBeInTheDocument()
     expect(screen.getByText('Enviar uma mensagem reabre o chamado.')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Marcar como resolvido' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Concluir chamado' })).not.toBeInTheDocument()
+    expect(screen.getByText(/^Concluído (hoje|ontem) às /)).toBeInTheDocument()
+    expect(screen.getByText('Você', { selector: 'dd' })).toBeInTheDocument()
   })
 
   it('a request of someone else shows the server message and a way back', async () => {

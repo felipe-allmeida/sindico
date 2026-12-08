@@ -221,6 +221,12 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         var answered = await Say(phone, "quanto custa o coliving?");
         var asked = await Say(phone, "tem foto do coliving?");
         var general = await Say(phone, "tem foto da piscina?");
+        var person = (await manager.GetFromJsonAsync<JsonElement>("/conversations"))[0].GetProperty("userId").GetGuid();
+        var kept = (await manager.GetFromJsonAsync<JsonElement>($"/conversations/{person}")).EnumerateArray().ToList();
+        var sent = kept.Last(m => m.GetProperty("fileName").GetString() == "mesa.jpg");
+        var seen = await manager.GetAsync($"/conversations/{person}/messages/{sent.GetProperty("id").GetGuid()}/file");
+        var plain = await manager.GetAsync($"/conversations/{person}/messages/{kept[0].GetProperty("id").GetGuid()}/file");
+        var hidden = await resident.GetAsync($"/conversations/{person}/messages/{sent.GetProperty("id").GetGuid()}/file");
         var removed = await manager.DeleteAsync($"/building/areas/{id}/photos/{photos[0].GetProperty("id").GetGuid()}");
         var again = await manager.DeleteAsync($"/building/areas/{id}/photos/{photos[0].GetProperty("id").GetGuid()}");
         var after = await Say(phone, "tem foto do coliving?");
@@ -238,6 +244,11 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         Assert.Equal(["[sala.png image/png] Coliving (térreo)", "[mesa.jpg image/jpeg] Coliving (térreo)"], answered.Skip(1));
         Assert.Equal(["Seguem as fotos cadastradas de Coliving (térreo).", "[sala.png image/png] Coliving (térreo)", "[mesa.jpg image/jpeg] Coliving (térreo)"], asked);
         Assert.StartsWith("Não encontrei essa informação", Assert.Single(general));
+        Assert.True(sent.GetProperty("isImage").GetBoolean());
+        Assert.Equal((JsonValueKind.Null, false), (kept[0].GetProperty("fileName").ValueKind, kept[0].GetProperty("isImage").GetBoolean()));
+        Assert.Equal(Scan, await seen.Content.ReadAsByteArrayAsync());
+        Assert.Equal("image/jpeg", seen.Content.Headers.ContentType!.MediaType);
+        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.Forbidden), (plain.StatusCode, hidden.StatusCode));
         Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.NotFound, HttpStatusCode.NotFound), (removed.StatusCode, again.StatusCode, gone.StatusCode));
         Assert.Equal(["Seguem as fotos cadastradas de Coliving (térreo).", "[mesa.jpg image/jpeg] Coliving (térreo)"], after);
     }

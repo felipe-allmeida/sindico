@@ -9,7 +9,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Sindico.Conversation.Endpoints.Conversations;
 
-public sealed record ChatMessageResponse(Guid Id, bool FromPerson, string Text, int Files, DateTimeOffset At);
+/// <param name="FileName">The name of the file the assistant sent, when it can be opened.</param>
+/// <param name="IsImage">Whether that file is an image, shown in place.</param>
+public sealed record ChatMessageResponse(Guid Id, bool FromPerson, string Text, int Files, DateTimeOffset At, string? FileName, bool IsImage);
 
 public sealed class GetConversation : IEndpoint
 {
@@ -30,7 +32,7 @@ public sealed class GetConversation : IEndpoint
             .Where(m => m.UserId == userId)
             .OrderByDescending(m => m.At)
             .Take(Listed)
-            .Select(m => new ChatMessageResponse(m.Id, m.FromPerson, m.Text, m.Files, m.At))
+            .Select(m => new ChatMessageResponse(m.Id, m.FromPerson, m.Text, m.Files, m.At, m.FileKey == null ? null : m.FileName, m.FileType != null && m.FileType.StartsWith("image/")))
             .ToListAsync(ct);
         latest.Reverse();
         return Results.Ok(latest);
