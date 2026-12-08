@@ -53,6 +53,11 @@ public sealed class CommonArea : ITenantOwned, IChangeTracked
     /// </summary>
     public bool BookingNeedsApproval { get; private set; } = true;
 
+    /// <summary>
+    ///     Gets how many bookings one person can hold in the area in a calendar month, or <see langword="null" /> for no limit.
+    /// </summary>
+    public int? BookingMaxPerMonth { get; private set; }
+
     public string BookingLink { get; private set; } = "";
     public string BookingNotes { get; private set; } = "";
 
@@ -96,7 +101,7 @@ public sealed class CommonArea : ITenantOwned, IChangeTracked
 
         (Name, Hours, Capacity, Rules) = (n, h, capacity, r);
         (Booking, BookingPeriod, BookingLink, BookingNotes) = (b.Mode, b.Period, b.Link ?? "", b.Notes ?? "");
-        BookingNeedsApproval = b.NeedsApproval;
+        (BookingNeedsApproval, BookingMaxPerMonth) = (b.NeedsApproval, b.MaxPerMonth);
         ShiftList = string.Join('\n', b.Shifts.Select(s => $"{s.Name}|{s.StartText}|{s.EndText}"));
         return null;
     }

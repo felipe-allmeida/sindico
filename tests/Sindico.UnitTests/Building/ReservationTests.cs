@@ -25,7 +25,7 @@ public class ReservationTests
 
         Assert.NotEqual(Guid.Empty, booking.Id);
         Assert.Equal((area.Id, Resident, Today, "", "", "Aniversário.", ReservationStatus.Pending, "", Now), (booking.AreaId, booking.UserId, booking.Date, booking.Shift, booking.ShiftHours, booking.Note, booking.Status, booking.Answer, booking.CreatedAt));
-        Assert.True(booking.HoldsTheSlot);
+        Assert.True(booking.IsOpen);
         Assert.Null(booking.DecidedAt);
     }
 
@@ -34,7 +34,7 @@ public class ReservationTests
     {
         var booking = Reservation.Ask(Area(approval: false), Resident, Today.AddDays(1), null, null, Today, Now).Value!;
 
-        Assert.Equal((ReservationStatus.Confirmed, true, ""), (booking.Status, booking.HoldsTheSlot, booking.Note));
+        Assert.Equal((ReservationStatus.Confirmed, true, ""), (booking.Status, booking.IsOpen, booking.Note));
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public class ReservationTests
 
         Assert.Null(booking.Confirm(Now.AddHours(1)));
 
-        Assert.Equal((ReservationStatus.Confirmed, Now.AddHours(1), true), (booking.Status, booking.DecidedAt, booking.HoldsTheSlot));
+        Assert.Equal((ReservationStatus.Confirmed, Now.AddHours(1), true), (booking.Status, booking.DecidedAt, booking.IsOpen));
         Assert.Equal(BuildingErrors.ReservationClosed, booking.Confirm(Now.AddHours(2)));
         Assert.Equal(BuildingErrors.ReservationClosed, booking.Refuse("Tarde demais.", Now.AddHours(2)));
         Assert.Equal((ReservationStatus.Confirmed, Now.AddHours(1), ""), (booking.Status, booking.DecidedAt, booking.Answer));
@@ -93,7 +93,7 @@ public class ReservationTests
         Assert.Equal(ReservationStatus.Pending, booking.Status);
         Assert.Null(booking.Refuse("  Dia de manutenção. ", Now.AddHours(1)));
 
-        Assert.Equal((ReservationStatus.Refused, "Dia de manutenção.", Now.AddHours(1), false), (booking.Status, booking.Answer, booking.DecidedAt, booking.HoldsTheSlot));
+        Assert.Equal((ReservationStatus.Refused, "Dia de manutenção.", Now.AddHours(1), false), (booking.Status, booking.Answer, booking.DecidedAt, booking.IsOpen));
         Assert.Equal(BuildingErrors.ReservationClosed, booking.Cancel(null, Now.AddHours(2)));
         Assert.Equal(BuildingErrors.ReservationClosed, booking.Confirm(Now.AddHours(2)));
     }
@@ -107,7 +107,7 @@ public class ReservationTests
         Assert.Null(waiting.Cancel(null, Now.AddHours(1)));
         Assert.Null(confirmed.Cancel(" Obra. ", Now.AddHours(1)));
 
-        Assert.Equal((ReservationStatus.Cancelled, "", false, Now.AddHours(1)), (waiting.Status, waiting.Answer, waiting.HoldsTheSlot, waiting.DecidedAt));
+        Assert.Equal((ReservationStatus.Cancelled, "", false, Now.AddHours(1)), (waiting.Status, waiting.Answer, waiting.IsOpen, waiting.DecidedAt));
         Assert.Equal((ReservationStatus.Cancelled, "Obra."), (confirmed.Status, confirmed.Answer));
         Assert.Equal(BuildingErrors.ReservationClosed, waiting.Cancel(null, Now.AddHours(2)));
     }
@@ -121,5 +121,70 @@ public class ReservationTests
         Assert.True(new BookingRules(BookingMode.Elsewhere, BookingPeriod.Day, [], "https://p.test", null, false).Checked().Value!.NeedsApproval);
         Assert.True(Area().BookingNeedsApproval);
         Assert.False(Area(approval: false).BookingNeedsApproval);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_booking_for_a_day_given_by_a_draw_waits_whatever_the_area_says_about_approval(bool approval)
+    {
+        var booking = Reservation.Ask(Area(approval: approval), Resident, Today.AddDays(1), null, null, Today, Now, inDraw: true).Value!;
+
+        Assert.Equal((ReservationStatus.Pending, ReservationCause.None), (booking.Status, booking.Cause));
+    }
+
+    [Theory]
+    [InlineData(ReservationCause.OtherConfirmed)]
+    [InlineData(ReservationCause.NotDrawn)]
+    public void A_booking_that_waits_gives_way_to_another_one_and_keeps_why(ReservationCause cause)
+    {
+        var booking = Pending();
+        var later = Now.AddHours(1);
+
+        var error = booking.GiveWay(cause, later);
+
+        Assert.Null(error);
+        Assert.Equal((ReservationStatus.Refused, cause, later, "", false), (booking.Status, booking.Cause, booking.DecidedAt, booking.Answer, booking.IsOpen));
+    }
+
+    [Fact]
+    public void A_booking_that_does_not_wait_does_not_give_way()
+    {
+        var confirmed = Pending();
+        confirmed.Confirm(Now);
+        var cancelled = Pending();
+        cancelled.Cancel(null, Now);
+
+        Assert.Equal(BuildingErrors.ReservationClosed, confirmed.GiveWay(ReservationCause.OtherConfirmed, Now.AddHours(1)));
+        Assert.Equal(BuildingErrors.ReservationClosed, cancelled.GiveWay(ReservationCause.NotDrawn, Now.AddHours(1)));
+        Assert.Equal((ReservationStatus.Confirmed, ReservationCause.None, Now), (confirmed.Status, confirmed.Cause, confirmed.DecidedAt));
+        Assert.Equal((ReservationStatus.Cancelled, ReservationCause.None), (cancelled.Status, cancelled.Cause));
+    }
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData(1, true)]
+    [InlineData(31, true)]
+    [InlineData(0, false)]
+    [InlineData(-1, false)]
+    [InlineData(32, false)]
+    public void The_limit_of_bookings_in_a_month_goes_from_one_to_thirty_one_or_is_left_out(int? limit, bool accepted)
+    {
+        var rules = new BookingRules(BookingMode.Team, BookingPeriod.Day, [], "", "", true, limit).Checked();
+
+        Assert.Equal(accepted, rules.IsSuccess);
+        if (accepted) Assert.Equal(limit, rules.Value!.MaxPerMonth);
+        else Assert.Equal(BuildingErrors.BookingLimitInvalid, rules.Error);
+    }
+
+    [Fact]
+    public void The_limit_of_bookings_in_a_month_is_kept_by_the_area_with_shifts_too_and_dropped_when_not_booked_here()
+    {
+        var byShift = CommonArea.Create("Salão", "", null, new BookingRules(BookingMode.Team, BookingPeriod.Shift, [Morning, Night], "", "", true, 2), "", Now).Value!;
+        var elsewhere = CommonArea.Create("Piscina", "", null, new BookingRules(BookingMode.Elsewhere, BookingPeriod.Day, [], "https://portal.exemplo.test", "", true, 2), "", Now).Value!;
+
+        Assert.Equal(2, byShift.BookingMaxPerMonth);
+        Assert.Null(elsewhere.BookingMaxPerMonth);
+        Assert.Null(Area().BookingMaxPerMonth);
     }
 }

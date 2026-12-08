@@ -163,7 +163,7 @@ public sealed class BuildingKnowledge(AppDbContext db) : IBuildingKnowledge
         var photos = (await db.Set<AreaPhoto>().AsNoTracking().OrderBy(p => p.AddedAt).ThenBy(p => p.Id).ToListAsync(ct)).ToLookup(p => p.AreaId);
         return [.. areas.Select(a => new AreaLine(a.Id, a.Name, a.Hours, a.Capacity, a.NeedsBooking, a.Rules,
             [.. photos[a.Id].Select(p => new Sindico.Common.Conversation.ChatFile(Sindico.Common.Files.FileRules.StorageKey(p.CondoId, p.Id), p.FileName, p.ContentType))],
-            new AreaBookingLine(a.Booking == BookingMode.Elsewhere, a.BookingLink, a.BookingNotes, [.. a.Shifts.Select(s => $"{s.Name} ({s.StartText}-{s.EndText})")], a.BookingNeedsApproval)))];
+            new AreaBookingLine(a.Booking == BookingMode.Elsewhere, a.BookingLink, a.BookingNotes, [.. a.Shifts.Select(s => $"{s.Name} ({s.StartText}-{s.EndText})")], a.BookingNeedsApproval, a.BookingMaxPerMonth)))];
     }
 
     /// <summary>

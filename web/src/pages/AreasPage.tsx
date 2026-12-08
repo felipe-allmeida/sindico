@@ -262,6 +262,7 @@ function AreaForm({ area, onSaved, onCancel }: { area?: CommonArea; onSaved: (ar
   const [link, setLink] = useState(area?.booking?.link ?? '')
   const [notes, setNotes] = useState(area?.booking?.notes ?? '')
   const [needsApproval, setNeedsApproval] = useState(area?.booking?.needsApproval ?? true)
+  const [maxPerMonth, setMaxPerMonth] = useState(area?.booking?.maxPerMonth?.toString() ?? '')
   const setShift = (index: number, change: Partial<AreaShift>) => setShifts(shifts.map((s, i) => (i === index ? { ...s, ...change } : s)))
   const [rules, setRules] = useState(area?.rules ?? '')
   const [missing, setMissing] = useState(false)
@@ -271,7 +272,7 @@ function AreaForm({ area, onSaved, onCancel }: { area?: CommonArea; onSaved: (ar
     setMissing(name.trim() === '')
     if (name.trim() === '') return
     const people = Number.parseInt(capacity, 10)
-    const booking: AreaBooking = { mode, period, shifts: mode === 'Team' && period === 'Shift' ? shifts : [], link: mode === 'Elsewhere' ? link : '', notes: mode === 'None' ? '' : notes, needsApproval }
+    const booking: AreaBooking = { mode, period, shifts: mode === 'Team' && period === 'Shift' ? shifts : [], link: mode === 'Elsewhere' ? link : '', notes: mode === 'None' ? '' : notes, needsApproval, maxPerMonth: mode === 'Team' && maxPerMonth !== '' ? Number.parseInt(maxPerMonth, 10) : null }
     const body = { name, hours, capacity: Number.isNaN(people) ? null : people, needsBooking: mode !== 'None', rules, booking }
     const saved = await save.mutateAsync({ id: area?.id, body }).catch(() => null)
     if (saved) onSaved(saved)
@@ -308,6 +309,9 @@ function AreaForm({ area, onSaved, onCancel }: { area?: CommonArea; onSaved: (ar
               <input type="checkbox" className="size-4 accent-accent" checked={needsApproval} onChange={(e) => setNeedsApproval(e.target.checked)} />
               {t('The management team confirms each booking')}
             </label>
+            <Field label={t('Limit per person in a month')} htmlFor={`area-limit-${id}`} hint={t('How many bookings one person can have in this area in a month. Leave empty for no limit.')}>
+              <input id={`area-limit-${id}`} className={cx(inputClass, 'max-w-32')} inputMode="numeric" maxLength={2} value={maxPerMonth} onChange={(e) => setMaxPerMonth(e.target.value.replace(/\D/g, ''))} />
+            </Field>
             <div className="flex flex-wrap gap-x-5 gap-y-2 text-[15px]">
               {([['Day', t('One booking takes the whole day')], ['Shift', t('One booking takes a shift')]] as const).map(([value, label]) => (
                 <label key={value} className="flex items-center gap-2">

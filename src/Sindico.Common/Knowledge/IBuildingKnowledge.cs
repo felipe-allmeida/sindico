@@ -42,7 +42,7 @@ public sealed record AreaLine(Guid Id, string Name, string Hours, int? Capacity,
 /// <param name="Notes">What the team tells about booking, or an empty text.</param>
 /// <param name="Shifts">The shifts a booking can take, each with its hours, or none when it takes the whole day.</param>
 /// <param name="NeedsApproval">Whether the team confirms each booking made with it.</param>
-public sealed record AreaBookingLine(bool Elsewhere, string Link, string Notes, IReadOnlyList<string> Shifts, bool NeedsApproval = true);
+public sealed record AreaBookingLine(bool Elsewhere, string Link, string Notes, IReadOnlyList<string> Shifts, bool NeedsApproval = true, int? MaxPerMonth = null);
 
 /// <summary>
 ///     Turns the pages of a file into text, including pages that are only a picture of the paper.

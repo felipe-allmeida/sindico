@@ -257,6 +257,10 @@ namespace Sindico.Persistence.Migrations
                         .HasColumnType("character varying(300)")
                         .HasColumnName("booking_link");
 
+                    b.Property<int?>("BookingMaxPerMonth")
+                        .HasColumnType("integer")
+                        .HasColumnName("booking_max_per_month");
+
                     b.Property<bool>("BookingNeedsApproval")
                         .HasColumnType("boolean")
                         .HasColumnName("booking_needs_approval");
@@ -417,6 +421,52 @@ namespace Sindico.Persistence.Migrations
                         .HasDatabaseName("ix_document_texts_condo_id");
 
                     b.ToTable("document_texts", (string)null);
+                });
+
+            modelBuilder.Entity("Sindico.Building.Domain.DrawDate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AreaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("area_id");
+
+                    b.Property<Guid>("CondoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("condo_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("date");
+
+                    b.Property<DateTimeOffset?>("DrawnAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("drawn_at");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("title");
+
+                    b.HasKey("Id")
+                        .HasName("pk_draw_dates");
+
+                    b.HasIndex("CondoId")
+                        .HasDatabaseName("ix_draw_dates_condo_id");
+
+                    b.HasIndex("CondoId", "AreaId", "Date")
+                        .IsUnique()
+                        .HasDatabaseName("ix_draw_dates_condo_id_area_id_date");
+
+                    b.ToTable("draw_dates", (string)null);
                 });
 
             modelBuilder.Entity("Sindico.Building.Domain.Notice", b =>
@@ -659,6 +709,12 @@ namespace Sindico.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("area_id");
 
+                    b.Property<string>("Cause")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("cause");
+
                     b.Property<Guid>("CondoId")
                         .HasColumnType("uuid")
                         .HasColumnName("condo_id");
@@ -715,7 +771,7 @@ namespace Sindico.Persistence.Migrations
                     b.HasIndex("CondoId", "AreaId", "Date", "Shift")
                         .IsUnique()
                         .HasDatabaseName("ix_reservations_condo_id_area_id_date_shift")
-                        .HasFilter("status IN ('Pending', 'Confirmed')");
+                        .HasFilter("status = 'Confirmed'");
 
                     b.ToTable("reservations", (string)null);
                 });

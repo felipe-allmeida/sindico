@@ -551,7 +551,7 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         var asked = await resident.PostAsJsonAsync("/building/reservations", new { areaId = hall, date = day, shift = "noite", note = "Aniversário." });
         var booking = await asked.Content.ReadFromJsonAsync<JsonElement>();
         var id = booking.GetProperty("id").GetGuid();
-        var sameSlot = await manager.PostAsJsonAsync("/building/reservations", new { areaId = hall, date = day, shift = "Noite" });
+        var sameSlot = await resident.PostAsJsonAsync("/building/reservations", new { areaId = hall, date = day, shift = "Noite" });
         var otherShift = await manager.PostAsJsonAsync("/building/reservations", new { areaId = hall, date = day, shift = "Tarde" });
         var otherId = (await otherShift.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
         var noShift = await resident.PostAsJsonAsync("/building/reservations", new { areaId = hall, date = day });
@@ -594,6 +594,101 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         Assert.Equal((HttpStatusCode.Created, "Confirmed", "", HttpStatusCode.OK, HttpStatusCode.OK), (atOnce.StatusCode, atOnceBody.GetProperty("status").GetString(), atOnceBody.GetProperty("shift").GetString(), ownCancel.StatusCode, ownRefuse.StatusCode));
         // What a person decides on their own booking is not told back to them.
         Assert.Equal(before + 3, api.Chat.SentTo(phone).Count);
+    }
+
+    [Fact]
+    public async Task Bookings_that_compete_for_a_day_give_way_and_a_monthly_limit_and_a_draw_decide_who_gets_it()
+    {
+        var (manager, phone) = await CondoWithResident("Edifício Sorteio");
+        var resident = await api.LoginAsync((await manager.GetFromJsonAsync<JsonElement>("/members")).EnumerateArray()
+            .First(m => m.GetProperty("role").GetString() == "Resident").GetProperty("email").GetString()!);
+        Model(_ => Understood(Intent.Greeting));
+        await Say(phone, "oi");
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var month = new DateOnly(today.Year, today.Month, 1).AddMonths(1);
+        var (dayA, dayB, dayC, dayD) = (month.AddDays(5), month.AddDays(6), month.AddMonths(1).AddDays(5), month.AddMonths(1).AddDays(9));
+        string Written(DateOnly d) => d.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
+        async Task<JsonElement> Json(HttpResponseMessage response) => await response.Content.ReadFromJsonAsync<JsonElement>();
+        Task<HttpResponseMessage> Ask(HttpClient who, Guid area, DateOnly date) => who.PostAsJsonAsync("/building/reservations", new { areaId = area, date });
+        var badLimit = await manager.PostAsJsonAsync("/building/areas", new { name = "Sala", booking = new { mode = "Team", period = "Day", maxPerMonth = 0 } });
+        var hallBody = await Json(await manager.PostAsJsonAsync("/building/areas", new { name = "Salão", booking = new { mode = "Team", period = "Day", maxPerMonth = 1 } }));
+        var hall = hallBody.GetProperty("id").GetGuid();
+        var pool = (await Json(await manager.PostAsJsonAsync("/building/areas", new { name = "Piscina", booking = new { mode = "Elsewhere", link = "https://portal.exemplo.test" } }))).GetProperty("id").GetGuid();
+        var before = api.Chat.SentTo(phone).Count;
+
+        var mine = (await Json(await Ask(resident, hall, dayA))).GetProperty("id").GetGuid();
+        var twice = await Ask(resident, hall, dayA);
+        var overLimit = await Ask(resident, hall, dayB);
+        var rivalAsked = await Ask(manager, hall, dayA);
+        var rival = (await Json(rivalAsked)).GetProperty("id").GetGuid();
+        var teamOverLimit = await Ask(manager, hall, dayB);
+        var waiting = (await resident.GetFromJsonAsync<JsonElement>($"/building/areas/{hall}/taken")).EnumerateArray()
+            .Select(t => (t.GetProperty("date").GetString(), t.GetProperty("waiting").GetBoolean())).ToList();
+        var rivalConfirmed = await manager.PutAsync($"/building/reservations/{rival}/confirm", null);
+        var toldGaveWay = await Told(phone, before + 1);
+        var lateConfirm = await manager.PutAsync($"/building/reservations/{mine}/confirm", null);
+        var held = (await resident.GetFromJsonAsync<JsonElement>($"/building/areas/{hall}/taken")).EnumerateArray()
+            .Select(t => (t.GetProperty("date").GetString(), t.GetProperty("waiting").GetBoolean())).ToList();
+        var lost = (await resident.GetFromJsonAsync<JsonElement>("/building/reservations")).EnumerateArray().Single();
+        var afterLosing = await Ask(resident, hall, dayA);
+        // The booking that gave way no longer counts for the limit of the month.
+        var freed = await Ask(resident, hall, dayB.AddDays(1));
+
+        var drawOnTaken = await manager.PostAsJsonAsync("/building/draws", new { areaId = hall, date = dayA, title = "Festa" });
+        var noTitle = await manager.PostAsJsonAsync("/building/draws", new { areaId = hall, date = dayC, title = " " });
+        var elsewhere = await manager.PostAsJsonAsync("/building/draws", new { areaId = pool, date = dayC, title = "Festa" });
+        var noArea = await manager.PostAsJsonAsync("/building/draws", new { areaId = Guid.NewGuid(), date = dayC, title = "Festa" });
+        var byResident = await resident.PostAsJsonAsync("/building/draws", new { areaId = hall, date = dayC, title = "Festa" });
+        var created = await manager.PostAsJsonAsync("/building/draws", new { areaId = hall, date = dayC, title = " Festa junina " });
+        var draw = await Json(created);
+        var drawId = draw.GetProperty("id").GetGuid();
+        var duplicate = await manager.PostAsJsonAsync("/building/draws", new { areaId = hall, date = dayC, title = "Outra" });
+        var spare = (await Json(await manager.PostAsJsonAsync("/building/draws", new { areaId = hall, date = dayD, title = "Sobra" }))).GetProperty("id").GetGuid();
+        var entry = await Json(await Ask(resident, hall, dayC));
+        var teamEntry = await Json(await Ask(manager, hall, dayC));
+        var byHand = await manager.PutAsync($"/building/reservations/{entry.GetProperty("id").GetGuid()}/confirm", null);
+        var seenByResident = (await resident.GetFromJsonAsync<JsonElement>("/building/draws")).EnumerateArray().ToList();
+        var seenByTeam = (await manager.GetFromJsonAsync<JsonElement>("/building/draws")).EnumerateArray().ToList();
+        var residentRuns = await resident.PutAsync($"/building/draws/{drawId}/run", null);
+        var removedSpare = await manager.PutAsync($"/building/draws/{spare}/remove", null);
+        var removedTwice = await manager.PutAsync($"/building/draws/{spare}/remove", null);
+        var ran = await manager.PutAsync($"/building/draws/{drawId}/run", null);
+        var winner = (await Json(ran)).EnumerateArray().Single();
+        var toldDraw = await Told(phone, before + 2);
+        var ranTwice = await manager.PutAsync($"/building/draws/{drawId}/run", null);
+        var removedAfter = await manager.PutAsync($"/building/draws/{drawId}/remove", null);
+        var noDraw = await manager.PutAsync($"/building/draws/{Guid.NewGuid()}/run", null);
+        var after = (await manager.GetFromJsonAsync<JsonElement>("/building/reservations")).EnumerateArray().Where(r => r.GetProperty("date").GetString() == dayC.ToString("yyyy-MM-dd")).ToList();
+        var closed = (await manager.GetFromJsonAsync<JsonElement>("/building/draws")).EnumerateArray().Single();
+
+        Assert.Equal((HttpStatusCode.BadRequest, 1), (badLimit.StatusCode, hallBody.GetProperty("booking").GetProperty("maxPerMonth").GetInt32()));
+        Assert.Equal((HttpStatusCode.Conflict, HttpStatusCode.Conflict, HttpStatusCode.Created, HttpStatusCode.Created), (twice.StatusCode, overLimit.StatusCode, rivalAsked.StatusCode, teamOverLimit.StatusCode));
+        Assert.Equal("building.reservation_duplicate", (await Json(twice)).GetProperty("error_code").GetString());
+        Assert.Equal("building.reservation_month_limit", (await Json(overLimit)).GetProperty("error_code").GetString());
+        Assert.Equal([(dayA.ToString("yyyy-MM-dd"), true), (dayB.ToString("yyyy-MM-dd"), true)], waiting);
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Conflict), (rivalConfirmed.StatusCode, lateConfirm.StatusCode));
+        Assert.Equal($"A sua reserva de *Salão* para {Written(dayA)} não foi aprovada: outra reserva foi confirmada para esse horário.", toldGaveWay);
+        Assert.Equal((dayA.ToString("yyyy-MM-dd"), false), held[0]);
+        Assert.Equal((mine, "Refused", "OtherConfirmed"), (lost.GetProperty("id").GetGuid(), lost.GetProperty("status").GetString(), lost.GetProperty("cause").GetString()));
+        Assert.Equal((HttpStatusCode.Conflict, HttpStatusCode.Created), (afterLosing.StatusCode, freed.StatusCode));
+        Assert.Equal("building.reservation_slot_taken", (await Json(afterLosing)).GetProperty("error_code").GetString());
+
+        Assert.Equal((HttpStatusCode.Conflict, HttpStatusCode.BadRequest, HttpStatusCode.BadRequest, HttpStatusCode.NotFound, HttpStatusCode.Forbidden, HttpStatusCode.Created, HttpStatusCode.Conflict),
+            (drawOnTaken.StatusCode, noTitle.StatusCode, elsewhere.StatusCode, noArea.StatusCode, byResident.StatusCode, created.StatusCode, duplicate.StatusCode));
+        Assert.Equal(("Salão", dayC.ToString("yyyy-MM-dd"), "Festa junina", true), (draw.GetProperty("areaName").GetString(), draw.GetProperty("date").GetString(), draw.GetProperty("title").GetString(), draw.GetProperty("open").GetBoolean()));
+        Assert.Equal(("Pending", "Pending"), (entry.GetProperty("status").GetString(), teamEntry.GetProperty("status").GetString()));
+        Assert.Equal((HttpStatusCode.Conflict, "building.reservation_in_draw"), (byHand.StatusCode, (await Json(byHand)).GetProperty("error_code").GetString()));
+        Assert.Equal([(drawId, JsonValueKind.Null), (spare, JsonValueKind.Null)], seenByResident.Select(d => (d.GetProperty("id").GetGuid(), d.GetProperty("entries").ValueKind)));
+        Assert.Equal([(drawId, 2), (spare, 0)], seenByTeam.Select(d => (d.GetProperty("id").GetGuid(), d.GetProperty("entries").GetInt32())));
+        Assert.Equal((HttpStatusCode.Forbidden, HttpStatusCode.NoContent, HttpStatusCode.NotFound), (residentRuns.StatusCode, removedSpare.StatusCode, removedTwice.StatusCode));
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Conflict, HttpStatusCode.Conflict, HttpStatusCode.NotFound), (ran.StatusCode, ranTwice.StatusCode, removedAfter.StatusCode, noDraw.StatusCode));
+        var residentWon = winner.GetProperty("id").GetGuid() == entry.GetProperty("id").GetGuid();
+        Assert.Equal(residentWon
+            ? $"A sua reserva de *Salão* para {Written(dayC)} foi confirmada."
+            : $"A sua reserva de *Salão* para {Written(dayC)} foi a sorteio e não foi sorteada.", toldDraw);
+        Assert.Equal(["Confirmed", "Refused"], after.Select(r => r.GetProperty("status").GetString()).Order());
+        Assert.Equal("NotDrawn", after.Single(r => r.GetProperty("status").GetString() == "Refused").GetProperty("cause").GetString());
+        Assert.Equal((drawId, false), (closed.GetProperty("id").GetGuid(), closed.GetProperty("open").GetBoolean()));
     }
 
     [Fact]

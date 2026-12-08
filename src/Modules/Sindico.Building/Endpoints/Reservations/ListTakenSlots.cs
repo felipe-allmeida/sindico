@@ -12,7 +12,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Sindico.Building.Endpoints.Reservations;
 
-public sealed record TakenSlot(DateOnly Date, string Shift);
+/// <param name="Waiting">Whether people wait for it and nobody holds it yet.</param>
+public sealed record TakenSlot(DateOnly Date, string Shift, bool Waiting);
 
 public sealed class ListTakenSlots : IEndpoint
 {
@@ -20,14 +21,15 @@ public sealed class ListTakenSlots : IEndpoint
         app.MapGet("/building/areas/{id:guid}/taken", Handle).RequirePermission(Permissions.BuildingRead).WithTags("Building");
 
     /// <summary>
-    ///     Returns the days and shifts of an area that are already taken from today on, without telling by whom.
+    ///     Returns the days and shifts of an area that are taken or asked for from today on, without telling by whom.
     /// </summary>
     private static async Task<IResult> Handle(Guid id, AppDbContext db, TimeProvider clock, CancellationToken ct)
     {
         var today = CondoCalendar.Today(clock);
         var taken = await db.Set<Reservation>().AsNoTracking()
             .Where(r => r.AreaId == id && r.Date >= today && (r.Status == ReservationStatus.Pending || r.Status == ReservationStatus.Confirmed))
-            .OrderBy(r => r.Date).ThenBy(r => r.ShiftHours).Select(r => new TakenSlot(r.Date, r.Shift)).ToListAsync(ct);
-        return Results.Ok(taken);
+            .Select(r => new { r.Date, r.Shift, r.ShiftHours, r.Status }).ToListAsync(ct);
+        return Results.Ok(taken.GroupBy(r => (r.Date, r.Shift)).OrderBy(g => g.Key.Date).ThenBy(g => g.First().ShiftHours)
+            .Select(g => new TakenSlot(g.Key.Date, g.Key.Shift, g.All(r => r.Status == ReservationStatus.Pending))));
     }
 }

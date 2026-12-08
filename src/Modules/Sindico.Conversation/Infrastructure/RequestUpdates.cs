@@ -59,6 +59,8 @@ public sealed class RequestUpdateSender(
             {
                 BookingOutcome.Confirmed => Replies.BookingConfirmed,
                 BookingOutcome.Refused => Replies.BookingRefused,
+                BookingOutcome.NotDrawn => Replies.BookingNotDrawn,
+                BookingOutcome.GaveWay => Replies.BookingGaveWay,
                 _ => Replies.BookingCancelled,
             };
             var text = string.Format(CultureInfo.CurrentCulture, texts[key].Value, update.AreaName, when);

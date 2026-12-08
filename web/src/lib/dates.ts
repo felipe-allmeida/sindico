@@ -84,6 +84,19 @@ export function shiftMonth(month: string, by: number): string {
   return `${String(Math.floor(index / 12)).padStart(4, '0')}-${String((index % 12) + 1).padStart(2, '0')}`
 }
 
+/**
+ * The weeks of a month, Monday to Sunday, each day as YYYY-MM-DD. The days of the first and the last week that
+ * belong to another month are empty texts.
+ */
+export function calendarWeeks(month: string): string[][] {
+  const [y, m] = month.split('-').map(Number)
+  const days = new Date(Date.UTC(y!, m!, 0)).getUTCDate()
+  const lead = (new Date(Date.UTC(y!, m! - 1, 1)).getUTCDay() + 6) % 7
+  const cells = [...Array<string>(lead).fill(''), ...Array.from({ length: days }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`)]
+  while (cells.length % 7 !== 0) cells.push('')
+  return Array.from({ length: cells.length / 7 }, (_, week) => cells.slice(week * 7, week * 7 + 7))
+}
+
 /** A month in words, such as "dezembro de 2026" in pt-BR. */
 export function monthName(month: string): string {
   return formatDate(`${month}-01`, { month: 'long', year: 'numeric' })

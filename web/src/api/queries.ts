@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, upload, submitForm } from './client'
-import type { BuildingInfo, Reservation, TakenSlot, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Entry, EntryCategory, Procurement, Statement, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
+import type { BuildingInfo, Draw, Reservation, TakenSlot, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Entry, EntryCategory, Procurement, Statement, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
 
 // The panel reloads data every minute; there are no live updates.
 const everyMinute = 60_000
@@ -384,6 +384,20 @@ export function useDecideReservation() {
       api<Reservation>(`/building/reservations/${id}/${action}`, { method: 'PUT', body: action === 'confirm' ? undefined : { reason: reason ?? '' } }),
     onSuccess,
   })
+}
+
+export function useDraws() {
+  return useQuery({ queryKey: [...keys.building, 'draws'], queryFn: () => api<Draw[]>('/building/draws'), refetchInterval: everyMinute })
+}
+
+export function useSaveDraw() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({ mutationFn: (body: { areaId: string; date: string; title: string }) => api<Draw>('/building/draws', { method: 'POST', body }), onSuccess })
+}
+
+export function useDrawAction() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({ mutationFn: ({ id, action }: { id: string; action: 'run' | 'remove' }) => api<unknown>(`/building/draws/${id}/${action}`, { method: 'PUT' }), onSuccess })
 }
 
 export function useInfo() {

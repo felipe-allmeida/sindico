@@ -15,10 +15,10 @@ public sealed record ShiftBody(string? Name, string? Start, string? End);
 /// <param name="Mode">None, Team or Elsewhere.</param>
 /// <param name="Period">Day or Shift.</param>
 /// <param name="NeedsApproval">Whether the team confirms each booking; taken as yes when not sent.</param>
-public sealed record BookingBody(string? Mode, string? Period, IReadOnlyList<ShiftBody>? Shifts, string? Link, string? Notes, bool? NeedsApproval = null)
+public sealed record BookingBody(string? Mode, string? Period, IReadOnlyList<ShiftBody>? Shifts, string? Link, string? Notes, bool? NeedsApproval = null, int? MaxPerMonth = null)
 {
     public static BookingBody From(CommonArea a) =>
-        new(a.Booking.ToString(), a.BookingPeriod.ToString(), [.. a.Shifts.Select(s => new ShiftBody(s.Name, s.StartText, s.EndText))], a.BookingLink, a.BookingNotes, a.BookingNeedsApproval);
+        new(a.Booking.ToString(), a.BookingPeriod.ToString(), [.. a.Shifts.Select(s => new ShiftBody(s.Name, s.StartText, s.EndText))], a.BookingLink, a.BookingNotes, a.BookingNeedsApproval, a.BookingMaxPerMonth);
 }
 
 /// <param name="NeedsBooking">Used only when <paramref name="Booking" /> is not sent: booked with the team, or not booked.</param>
@@ -42,7 +42,7 @@ public sealed record SaveAreaRequest(string? Name, string? Hours, int? Capacity,
             }
         }
 
-        return new BookingRules(mode, period, shifts, Booking.Link, Booking.Notes, Booking.NeedsApproval ?? true);
+        return new BookingRules(mode, period, shifts, Booking.Link, Booking.Notes, Booking.NeedsApproval ?? true, Booking.MaxPerMonth);
     }
 }
 

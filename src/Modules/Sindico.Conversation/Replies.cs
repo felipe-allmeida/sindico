@@ -51,6 +51,9 @@ public static class Replies
     public const string BookingConfirmed = "Your booking of {0} for {1} was confirmed.";
     public const string BookingRefused = "Your booking of {0} for {1} was not approved.";
     public const string BookingCancelled = "Your booking of {0} for {1} was cancelled by the management team.";
+    public const string BookingNotDrawn = "Your booking of {0} for {1} went to a draw and was not drawn.";
+    public const string BookingGaveWay = "Your booking of {0} for {1} was not approved: another booking was confirmed for it.";
+    public const string AreaMonthLimit = "Each person books it at most {0} times a month.";
     public const string BookingReason = "Reason: {0}";
     public const string AreaFree = "It does not have to be booked.";
     public const string AreaRules = "Rules: {0}";

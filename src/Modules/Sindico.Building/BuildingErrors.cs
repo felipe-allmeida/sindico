@@ -57,6 +57,15 @@ public static class BuildingErrors
     public static readonly Error ReservationNoteTooLong = new("building.reservation_note_too_long", "The note takes at most 300 characters.");
     public static readonly Error ReservationSlotTaken = new("building.reservation_slot_taken", "Someone already booked this.", ErrorKind.Conflict);
     public static readonly Error ReservationClosed = new("building.reservation_closed", "This booking was already decided or cancelled.", ErrorKind.Conflict);
+    public static readonly Error BookingLimitInvalid = new("building.booking_limit_invalid", "The limit of bookings in a month goes from 1 to 31.");
+    public static readonly Error ReservationMonthLimit = new("building.reservation_month_limit", "You already reached the limit of bookings of this area in that month.", ErrorKind.Conflict);
+    public static readonly Error ReservationDuplicate = new("building.reservation_duplicate", "You already asked for this.", ErrorKind.Conflict);
+    public static readonly Error ReservationInDraw = new("building.reservation_in_draw", "This day is given by a draw. Run the draw to confirm.", ErrorKind.Conflict);
+    public static readonly Error DrawNotFound = new("building.draw_not_found", "Draw not found.", ErrorKind.NotFound);
+    public static readonly Error DrawTitleRequired = new("building.draw_title_required", "Tell what the day is.");
+    public static readonly Error DrawTitleTooLong = new("building.draw_title_too_long", "The name of the day takes at most 60 characters.");
+    public static readonly Error DrawAlreadyRun = new("building.draw_already_run", "This draw was already run.", ErrorKind.Conflict);
+    public static readonly Error DrawDateTaken = new("building.draw_date_taken", "This day already has a draw or a confirmed booking.", ErrorKind.Conflict);
     public static readonly Error TooManyAreas = new("building.too_many_areas", "A building takes at most 60 common areas.");
     public static readonly Error DocumentTooLarge = new("building.document_too_large", "The document is larger than 60 MB.");
     public static readonly Error FileTypeNotAllowed = new("building.file_type_not_allowed", "Send a PDF or a JPG, PNG or WebP image.");

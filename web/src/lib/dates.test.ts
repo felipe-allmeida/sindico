@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { daysBetween, fullDate, longToday, monthYear, relativeDay, shortDate, todayISO } from './dates'
+import { calendarWeeks, daysBetween, fullDate, longToday, monthYear, relativeDay, shortDate, todayISO } from './dates'
 
 describe('condo dates', () => {
   it('today is the Brasília day, even when UTC has already rolled over', () => {
@@ -34,5 +34,34 @@ describe('condo dates', () => {
 
   it('for any three dates, distances add up (daylight saving does not interfere)', () => {
     fc.assert(fc.property(day, day, day, (a, b, c) => daysBetween(a, b) + daysBetween(b, c) === daysBetween(a, c)))
+  })
+})
+
+describe('calendarWeeks', () => {
+  it('starts each week on Monday and leaves empty what belongs to another month', () => {
+    const december = calendarWeeks('2026-12')
+
+    expect(december).toHaveLength(5)
+    expect(december[0]).toEqual(['', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06'])
+    expect(december[4]).toEqual(['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '', '', ''])
+  })
+
+  it('has no empty day in a month of four whole weeks, and six weeks when the month needs them', () => {
+    expect(calendarWeeks('2027-02')).toEqual([0, 1, 2, 3].map((week) => [1, 2, 3, 4, 5, 6, 7].map((d) => `2027-02-${String(week * 7 + d).padStart(2, '0')}`)))
+    expect(calendarWeeks('2027-08')).toHaveLength(6)
+    expect(calendarWeeks('2027-08')[0]).toEqual(['', '', '', '', '', '', '2027-08-01'])
+    expect(calendarWeeks('2024-02').flat().filter(Boolean)).toHaveLength(29)
+  })
+
+  it('for any month, the weeks are whole and hold every day of the month once, in order', () => {
+    fc.assert(fc.property(fc.integer({ min: 1990, max: 2100 }), fc.integer({ min: 1, max: 12 }), (year, m) => {
+      const month = `${year}-${String(m).padStart(2, '0')}`
+      const weeks = calendarWeeks(month)
+      const days = weeks.flat().filter(Boolean)
+      const last = new Date(Date.UTC(year, m, 0)).getUTCDate()
+      return weeks.every((week) => week.length === 7 && week.some(Boolean))
+        && days.length === last && days.every((day, i) => day === `${month}-${String(i + 1).padStart(2, '0')}`)
+        && weeks.every((week) => week.every((day, column) => day === '' || (new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7 === column))
+    }))
   })
 })

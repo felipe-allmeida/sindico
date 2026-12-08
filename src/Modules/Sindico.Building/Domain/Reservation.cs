@@ -13,13 +13,31 @@ public enum ReservationStatus
 }
 
 /// <summary>
+///     Tells why a booking was refused when it was not the team that refused it by hand.
+/// </summary>
+public enum ReservationCause
+{
+    None,
+
+    /// <summary>
+    ///     The team confirmed the booking of someone else for the same day or shift.
+    /// </summary>
+    OtherConfirmed,
+
+    /// <summary>
+    ///     The day was given by a draw and another booking was drawn.
+    /// </summary>
+    NotDrawn,
+}
+
+/// <summary>
 ///     Represents the booking of a common area by one person, for one day or one shift of a day.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Only an area booked with the team takes one. It starts confirmed, or waiting for the team when the area
-///         asks for approval. While it waits or is confirmed it holds the day or the shift, and nobody else can
-///         book it.
+///         Only an area booked with the team takes one. It starts confirmed, or waiting when the area
+///         asks for approval or the day is given by a draw. A confirmed booking holds the day or the shift. Several people
+///         can wait for the same one, and when one is confirmed the others give way.
 ///     </para>
 ///     <para>
 ///         The name and the hours of the shift are copied when the booking is asked for, so a later change of the
@@ -65,9 +83,18 @@ public sealed class Reservation : ITenantOwned, IChangeTracked
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset? DecidedAt { get; private set; }
 
-    public bool HoldsTheSlot => Status is ReservationStatus.Pending or ReservationStatus.Confirmed;
+    /// <summary>
+    ///     Gets why the booking was refused, when it gave way to another one.
+    /// </summary>
+    public ReservationCause Cause { get; private set; }
 
-    public static Result<Reservation> Ask(CommonArea area, Guid userId, DateOnly date, string? shift, string? note, DateOnly today, DateTimeOffset now)
+    /// <summary>
+    ///     Gets whether the booking still stands: it waits or is confirmed.
+    /// </summary>
+    public bool IsOpen => Status is ReservationStatus.Pending or ReservationStatus.Confirmed;
+
+    /// <param name="inDraw">Whether the day is given by a draw that was not run yet.</param>
+    public static Result<Reservation> Ask(CommonArea area, Guid userId, DateOnly date, string? shift, string? note, DateOnly today, DateTimeOffset now, bool inDraw = false)
     {
         if (area.IsRemoved || area.Booking != BookingMode.Team) return BuildingErrors.ReservationNotHere;
         if (date < today) return BuildingErrors.ReservationDatePast;
@@ -87,7 +114,7 @@ public sealed class Reservation : ITenantOwned, IChangeTracked
         {
             Id = Guid.CreateVersion7(), AreaId = area.Id, UserId = userId, Date = date, Note = text, CreatedAt = now,
             Shift = chosen?.Name ?? "", ShiftHours = chosen is null ? "" : $"{chosen.StartText}-{chosen.EndText}",
-            Status = area.BookingNeedsApproval ? ReservationStatus.Pending : ReservationStatus.Confirmed,
+            Status = inDraw || area.BookingNeedsApproval ? ReservationStatus.Pending : ReservationStatus.Confirmed,
         };
     }
 
@@ -104,9 +131,19 @@ public sealed class Reservation : ITenantOwned, IChangeTracked
         return Close(ReservationStatus.Refused, reason, now);
     }
 
+    /// <summary>
+    ///     Refuses a booking that waits because another one got the day or the shift.
+    /// </summary>
+    public Error? GiveWay(ReservationCause cause, DateTimeOffset now)
+    {
+        if (Status != ReservationStatus.Pending) return BuildingErrors.ReservationClosed;
+        (Status, Cause, DecidedAt) = (ReservationStatus.Refused, cause, now);
+        return null;
+    }
+
     public Error? Cancel(string? reason, DateTimeOffset now)
     {
-        if (!HoldsTheSlot) return BuildingErrors.ReservationClosed;
+        if (!IsOpen) return BuildingErrors.ReservationClosed;
         return Close(ReservationStatus.Cancelled, reason, now);
     }
 

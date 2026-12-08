@@ -5,6 +5,16 @@ public enum BookingOutcome
     Confirmed,
     Refused,
     Cancelled,
+
+    /// <summary>
+    ///     The day was given by a draw and another booking was drawn.
+    /// </summary>
+    NotDrawn,
+
+    /// <summary>
+    ///     The team confirmed the booking of someone else for the same day or shift.
+    /// </summary>
+    GaveWay,
 }
 
 /// <summary>

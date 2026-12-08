@@ -13,13 +13,14 @@ using Microsoft.EntityFrameworkCore;
 namespace Sindico.Building.Endpoints.Reservations;
 
 /// <param name="Shift">The name of the shift, or an empty text for the whole day.</param>
+/// <param name="Cause">Why the booking gave way to another one: "OtherConfirmed", "NotDrawn" or "None".</param>
 /// <param name="Mine">Whether the booking is of who asks.</param>
 public sealed record ReservationResponse(
     Guid Id, Guid AreaId, string AreaName, Guid UserId, DateOnly Date, string Shift, string ShiftHours, string Note, string Status, string Answer,
-    DateTimeOffset CreatedAt, bool Mine)
+    DateTimeOffset CreatedAt, bool Mine, string Cause)
 {
     public static ReservationResponse From(Reservation r, string areaName, Guid asker) =>
-        new(r.Id, r.AreaId, areaName, r.UserId, r.Date, r.Shift, r.ShiftHours, r.Note, r.Status.ToString(), r.Answer, r.CreatedAt, r.UserId == asker);
+        new(r.Id, r.AreaId, areaName, r.UserId, r.Date, r.Shift, r.ShiftHours, r.Note, r.Status.ToString(), r.Answer, r.CreatedAt, r.UserId == asker, r.Cause.ToString());
 }
 
 internal static class ReservationAccess

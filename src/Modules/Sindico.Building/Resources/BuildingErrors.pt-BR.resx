@@ -132,6 +132,33 @@
   <data name="building.reservation_closed" xml:space="preserve">
     <value>Essa reserva já foi decidida ou cancelada.</value>
   </data>
+  <data name="building.booking_limit_invalid" xml:space="preserve">
+    <value>O limite de reservas no mês vai de 1 a 31.</value>
+  </data>
+  <data name="building.reservation_month_limit" xml:space="preserve">
+    <value>Você já atingiu o limite de reservas dessa área nesse mês.</value>
+  </data>
+  <data name="building.reservation_duplicate" xml:space="preserve">
+    <value>Você já pediu esse horário.</value>
+  </data>
+  <data name="building.reservation_in_draw" xml:space="preserve">
+    <value>Esse dia é por sorteio. Faça o sorteio para confirmar.</value>
+  </data>
+  <data name="building.draw_not_found" xml:space="preserve">
+    <value>Sorteio não encontrado.</value>
+  </data>
+  <data name="building.draw_title_required" xml:space="preserve">
+    <value>Informe o que é a data.</value>
+  </data>
+  <data name="building.draw_title_too_long" xml:space="preserve">
+    <value>O nome da data leva no máximo 60 caracteres.</value>
+  </data>
+  <data name="building.draw_already_run" xml:space="preserve">
+    <value>Esse sorteio já foi feito.</value>
+  </data>
+  <data name="building.draw_date_taken" xml:space="preserve">
+    <value>Esse dia já tem sorteio ou reserva confirmada.</value>
+  </data>
   <data name="building.too_many_files" xml:space="preserve">
     <value>Um aviso leva no máximo 5 arquivos.</value>
   </data>

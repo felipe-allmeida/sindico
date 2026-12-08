@@ -437,7 +437,7 @@ public sealed class ConversationEngine(
             a.Capacity is { } capacity ? T(Replies.AreaCapacity, capacity) : null,
             T(!a.NeedsBooking ? Replies.AreaFree : a.Booking is { Elsewhere: true } ? Replies.AreaBookedElsewhere : Replies.AreaBooked),
             a is { NeedsBooking: true, Booking: { Elsewhere: false } team } ? team.Shifts.Count > 0 ? T(Replies.AreaByShift, string.Join(", ", team.Shifts)) : T(Replies.AreaByDay) : null,
-            a is { NeedsBooking: true, Booking: { Elsewhere: false } here } ? T(Replies.AreaBookOnSite) + " " + T(here.NeedsApproval ? Replies.AreaApproved : Replies.AreaAtOnce) : null,
+            a is { NeedsBooking: true, Booking: { Elsewhere: false } here } ? T(Replies.AreaBookOnSite) + " " + T(here.NeedsApproval ? Replies.AreaApproved : Replies.AreaAtOnce) + (here.MaxPerMonth is { } limit ? " " + T(Replies.AreaMonthLimit, limit) : "") : null,
             a is { NeedsBooking: true, Booking.Link.Length: > 0 } ? T(Replies.AreaBookingLink, a.Booking.Link) : null,
             a is { NeedsBooking: true, Booking.Notes.Length: > 0 } ? T(Replies.AreaBookingNotes, a.Booking.Notes) : null,
             a.Rules.Length > 0 ? T(Replies.AreaRules, a.Rules) : null,

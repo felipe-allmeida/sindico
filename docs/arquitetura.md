@@ -90,10 +90,11 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 | `notice_attachments` | Arquivo publicado junto com um aviso |
 | `documents` | Documento do prédio: título, categoria, nome, tipo e tamanho do arquivo e, se removido, quando |
 | `document_texts` | O texto lido de um documento, guardado à parte, para a assistente responder perguntas |
-| `common_areas` | Área comum: nome, horário, capacidade, regras e como é reservada (sem reserva, com a administração por dia ou por turno, ou em outro lugar, com endereço e instruções) |
+| `common_areas` | Área comum: nome, horário, capacidade, regras e como é reservada (sem reserva, com a administração por dia ou por turno, ou em outro lugar, com endereço e instruções), se a equipe aprova e o limite de reservas por pessoa no mês |
 | `area_photos` | Nome e tipo de cada foto de uma área comum |
 | `building_info` | O que os moradores perguntam sobre o prédio e não é área comum: um item por assunto padrão, mais os itens próprios do prédio |
-| `reservations` | Reserva de uma área por uma pessoa, para um dia ou um turno: situação (aguardando, confirmada, recusada, cancelada), observação e motivo |
+| `reservations` | Reserva de uma área por uma pessoa, para um dia ou um turno: situação (aguardando, confirmada, recusada, cancelada), observação, motivo e, quando cedeu a vez, a causa (outra foi confirmada ou não foi sorteada) |
+| `draw_dates` | Data de sorteio de uma área: o dia, o nome dado pela equipe e quando o sorteio foi feito |
 | `visits` | Visita: o dia, o que foi visto, quem registrou e quando e, se cancelada, o motivo |
 | `visit_photos` | Nome, tipo e tamanho de cada foto de uma visita |
 | `surveys` | Pesquisa: título, quando abriu e quando encerrou |
@@ -145,7 +146,10 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 
 - **Áreas comuns.** A equipe cadastra cada área com horário, capacidade, regras e até 6 fotos. Cada área diz como é reservada: sem reserva, com a administração (uma reserva vale o dia inteiro ou um turno, com até 4 turnos) ou em outro lugar, com o endereço e as instruções, como o portal da administradora.
 - **Informações do prédio.** Vinte assuntos padrão que todo prédio responde (internet, lixo, portaria, mudança, garagem, contatos), cada um com pergunta-guia e exemplo, mais os itens próprios de cada prédio. A lista dos assuntos fica no código, nos dois lados: `BuildingInfo.Topics` e `web/src/lib/infoTopics.ts`.
-- **Reservas.** Só área reservada com a administração aceita reserva pelo sistema. Qualquer pessoa do prédio pede para si, de hoje até 180 dias à frente. A reserva nasce confirmada ou aguardando a equipe, conforme a área, e enquanto está numa dessas duas situações ninguém mais reserva o mesmo dia ou turno. A equipe confirma, recusa ou cancela, com motivo opcional; quem pediu pode cancelar a sua.
+- **Reservas.** Só área reservada com a administração aceita reserva pelo sistema. Qualquer pessoa do prédio pede para si, de hoje até 180 dias à frente. A reserva nasce confirmada ou aguardando a equipe, conforme a área. Reserva confirmada segura o dia ou o turno. Várias pessoas podem aguardar o mesmo: quando a equipe confirma uma, as outras são recusadas e avisadas. A equipe confirma, recusa ou cancela, com motivo opcional; quem pediu pode cancelar a sua.
+- **Limite no mês.** A equipe pode pôr em cada área um limite de reservas por pessoa no mês (de 1 a 31). Contam as confirmadas e as que aguardam, no mês do dia pedido; recusada e cancelada não contam. A equipe não é limitada.
+- **Data de sorteio.** A equipe marca um dia de uma área como data de sorteio (Réveillon, por exemplo). Quem pede esse dia fica aguardando, mesmo em área sem aprovação, e a equipe não confirma à mão. Ao fazer o sorteio, o sistema escolhe ao acaso um pedido para o dia, ou um para cada turno, recusa os outros e avisa todos. O sorteio roda uma vez só e não se desfaz; antes de rodar, a equipe pode tirar a data, e os pedidos voltam a esperar aprovação.
+- **Agenda da equipe.** Um calendário do mês mostra, por dia, reservas confirmadas, pedidos aguardando, conflito (mais de um pedido para o mesmo dia ou turno) e data de sorteio, para todas as áreas ou uma só.
 - A assistente do WhatsApp responde com as áreas e as informações cadastradas e avisa quem pediu quando a equipe decide uma reserva. Pedir a reserva pela conversa ainda não existe: ela manda para o site.
 
 ## Visita semanal

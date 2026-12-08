@@ -89,10 +89,22 @@ internal sealed class ReservationConfiguration : IEntityTypeConfiguration<Reserv
         b.Property(x => x.Note).HasMaxLength(Reservation.NoteMaxLength);
         b.Property(x => x.Answer).HasMaxLength(Reservation.NoteMaxLength);
         b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
-        b.Ignore(x => x.HoldsTheSlot);
-        // One booking holds a day or a shift of an area at a time.
-        b.HasIndex(x => new { x.CondoId, x.AreaId, x.Date, x.Shift }).IsUnique().HasFilter("status IN ('Pending', 'Confirmed')");
+        b.Property(x => x.Cause).HasConversion<string>().HasMaxLength(20);
+        b.Ignore(x => x.IsOpen);
+        // One confirmed booking holds a day or a shift of an area. Several can wait for it.
+        b.HasIndex(x => new { x.CondoId, x.AreaId, x.Date, x.Shift }).IsUnique().HasFilter("status = 'Confirmed'");
         b.HasIndex(x => new { x.CondoId, x.Date });
+    }
+}
+
+internal sealed class DrawDateConfiguration : IEntityTypeConfiguration<DrawDate>
+{
+    public void Configure(EntityTypeBuilder<DrawDate> b)
+    {
+        b.ToTable("draw_dates");
+        b.Property(x => x.Title).HasMaxLength(DrawDate.TitleMaxLength);
+        b.Ignore(x => x.IsOpen);
+        b.HasIndex(x => new { x.CondoId, x.AreaId, x.Date }).IsUnique();
     }
 }
 

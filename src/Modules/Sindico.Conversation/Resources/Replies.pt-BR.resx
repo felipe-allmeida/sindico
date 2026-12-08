@@ -213,4 +213,13 @@
   <data name="Reason: {0}" xml:space="preserve">
     <value>Motivo: {0}</value>
   </data>
+  <data name="Your booking of {0} for {1} went to a draw and was not drawn." xml:space="preserve">
+    <value>A sua reserva de *{0}* para {1} foi a sorteio e não foi sorteada.</value>
+  </data>
+  <data name="Your booking of {0} for {1} was not approved: another booking was confirmed for it." xml:space="preserve">
+    <value>A sua reserva de *{0}* para {1} não foi aprovada: outra reserva foi confirmada para esse horário.</value>
+  </data>
+  <data name="Each person books it at most {0} times a month." xml:space="preserve">
+    <value>Cada pessoa reserva no máximo {0} vez(es) por mês.</value>
+  </data>
 </root>
