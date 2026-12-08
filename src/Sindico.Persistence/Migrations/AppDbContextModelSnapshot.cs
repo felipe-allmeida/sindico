@@ -559,6 +559,54 @@ namespace Sindico.Persistence.Migrations
                     b.ToTable("chat_announcements", (string)null);
                 });
 
+            modelBuilder.Entity("Sindico.Conversation.Domain.ChatMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<Guid>("CondoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("condo_id");
+
+                    b.Property<int>("Files")
+                        .HasColumnType("integer")
+                        .HasColumnName("files");
+
+                    b.Property<bool>("FromPerson")
+                        .HasColumnType("boolean")
+                        .HasColumnName("from_person");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("text");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_chat_messages");
+
+                    b.HasIndex("CondoId")
+                        .HasDatabaseName("ix_chat_messages_condo_id");
+
+                    b.HasIndex("CondoId", "At")
+                        .HasDatabaseName("ix_chat_messages_condo_id_at");
+
+                    b.HasIndex("CondoId", "UserId", "At")
+                        .HasDatabaseName("ix_chat_messages_condo_id_user_id_at");
+
+                    b.ToTable("chat_messages", (string)null);
+                });
+
             modelBuilder.Entity("Sindico.Conversation.Domain.ChatSession", b =>
                 {
                     b.Property<Guid>("Id")

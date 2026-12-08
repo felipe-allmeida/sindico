@@ -24,7 +24,7 @@ public sealed class SimulateChat : IEndpoint
     /// </remarks>
     private static async Task<IResult> Handle(SimulateChatRequest request, IConversation conversation, CancellationToken ct)
     {
-        var replies = await conversation.HandleAsync(request.Phone, request.Text, ct);
+        var replies = await conversation.HandleAsync(request.Phone, request.Text, ct, keep: false);
         if (replies.Any(r => r.Introduction)) await conversation.IntroducedAsync(request.Phone, ct);
         // A file is shown by its name: the simulator sends nothing.
         return Results.Ok(new SimulateChatResponse([.. replies.Select(r => r.File is null ? r.Text : $"[{r.File.Name}] {r.Text}".TrimEnd())]));

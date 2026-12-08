@@ -329,6 +329,33 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
     }
 
     [Fact]
+    public async Task The_team_reads_what_a_person_asked_and_what_the_assistant_answered_and_a_resident_does_not()
+    {
+        var (manager, phone) = await CondoWithResident("Edifício Histórico");
+        var neighborEmail = Mail("curioso");
+        (await manager.PostAsJsonAsync("/members", new { name = "Caio Curioso", email = neighborEmail, role = "Resident" })).EnsureSuccessStatusCode();
+        Model(_ => Understood(Intent.OfferRequest, subject: "Question"));
+
+        var first = Assert.Single(await Say(phone, "tem vaga para visitante?"));
+        var second = Assert.Single(await Say(phone, "e bicicletário?"));
+        var people = await manager.GetFromJsonAsync<JsonElement>("/conversations");
+        var person = Assert.Single(people.EnumerateArray());
+        var address = $"/conversations/{person.GetProperty("userId").GetGuid()}";
+        var messages = (await manager.GetFromJsonAsync<JsonElement>(address)).EnumerateArray().ToList();
+        var neighbor = await api.LoginAsync(neighborEmail);
+
+        Assert.Equal(2, person.GetProperty("asked").GetInt32());
+        // The first answer is kept as it was sent, with the opening that says an artificial intelligence answers.
+        Assert.Equal([true, false, true, false], messages.Select(m => m.GetProperty("fromPerson").GetBoolean()));
+        Assert.Equal(["tem vaga para visitante?", "e bicicletário?"], messages.Where((_, i) => i % 2 == 0).Select(m => m.GetProperty("text").GetString()));
+        Assert.StartsWith("Sou uma inteligência artificial", messages[1].GetProperty("text").GetString());
+        Assert.EndsWith(first, messages[1].GetProperty("text").GetString());
+        Assert.Equal(second, messages[3].GetProperty("text").GetString());
+        Assert.Equal(HttpStatusCode.Forbidden, (await neighbor.GetAsync("/conversations")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await neighbor.GetAsync(address)).StatusCode);
+    }
+
+    [Fact]
     public async Task A_follow_up_saying_the_answer_did_not_settle_it_opens_a_request_about_the_question()
     {
         var (manager, phone) = await CondoWithResident("Edifício Insatisfeito");

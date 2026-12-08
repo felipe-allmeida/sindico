@@ -260,6 +260,20 @@ export interface BuildingDocument {
   reading: 'NotRead' | 'Waiting' | 'Ready' | 'Failed'
 }
 
+export interface Conversation {
+  userId: string
+  lastAt: string
+  asked: number
+}
+
+export interface ChatMessage {
+  id: string
+  fromPerson: boolean
+  text: string
+  files: number
+  at: string
+}
+
 export interface CommonArea {
   id: string
   name: string

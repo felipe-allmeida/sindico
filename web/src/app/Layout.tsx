@@ -42,6 +42,7 @@ export function Layout() {
     { to: '/', label: t('Home'), icon: HomeIcon, end: true, show: true },
     { to: '/commitments', label: t('Commitments'), icon: CheckIcon, end: false, show: value.can(Permission.ServiceRead) },
     { to: '/tickets', label: value.can(Permission.TicketsHandle) ? t('Requests') : t('My requests'), icon: ChatIcon, end: false, show: value.can(Permission.TicketsOpen) },
+    { to: '/conversations', label: t('Conversations'), icon: ChatIcon, end: false, show: value.can(Permission.TicketsHandle) },
     { to: '/notices', label: t('Notices'), icon: BellIcon, end: false, show: value.can(Permission.BuildingRead) },
     { to: '/accounts', label: t('Accounts'), icon: WalletIcon, end: false, show: features.accounts && value.can(Permission.FinanceRead) },
     { to: '/procurements', label: t('Hirings'), icon: QuotesIcon, end: false, show: features.procurements && value.can(Permission.FinanceRead) },

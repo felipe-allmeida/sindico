@@ -18,6 +18,17 @@ internal sealed class ChatSessionConfiguration : IEntityTypeConfiguration<ChatSe
     }
 }
 
+internal sealed class ChatMessageConfiguration : IEntityTypeConfiguration<ChatMessage>
+{
+    public void Configure(EntityTypeBuilder<ChatMessage> b)
+    {
+        b.ToTable("chat_messages");
+        b.Property(x => x.Text).HasMaxLength(ChatMessage.TextMaxLength);
+        b.HasIndex(x => new { x.CondoId, x.UserId, x.At });
+        b.HasIndex(x => new { x.CondoId, x.At });
+    }
+}
+
 internal sealed class InboundMessageConfiguration : IEntityTypeConfiguration<InboundMessage>
 {
     public void Configure(EntityTypeBuilder<InboundMessage> b)

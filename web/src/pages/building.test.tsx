@@ -221,22 +221,40 @@ describe('notices', () => {
     expect(screen.getByText('Um aviso leva no máximo 5 arquivos.')).toBeInTheDocument()
     expect(calls.some((c) => c.method === 'POST')).toBe(false)
   })
+})
 
-  it('the team withdraws a notice only after confirming', async () => {
+describe('conversations', () => {
+  it('the team reads what a person asked and what the assistant answered', async () => {
     signIn()
-    const calls = fakeApi({ 'GET /me': me('Manager'), 'GET /building/notices': [notice('n1', 'Falta de água')], 'PUT /building/notices/n1/withdraw': () => ({ status: 204 }) })
+    fakeApi({
+      'GET /me': me('Manager'),
+      'GET /members': [{ userId: 'u7', name: 'Rita Moradora', email: 'rita@predio.test', role: 'Resident' }],
+      'GET /units': [],
+      'GET /conversations': [{ userId: 'u7', lastAt: '2026-12-08T18:01:00Z', asked: 2 }],
+      'GET /conversations/u7': [
+        { id: 'm1', fromPerson: true, text: 'quanto custa reservar o coliving?', files: 0, at: '2026-12-08T18:01:00Z' },
+        { id: 'm2', fromPerson: false, text: 'Custa R$ 350,00 por reserva.', files: 0, at: '2026-12-08T18:01:01Z' },
+        { id: 'm3', fromPerson: true, text: '', files: 0, at: '2026-12-08T18:02:00Z' },
+      ],
+    })
     const user = userEvent.setup()
-    renderAt('/notices')
+    renderAt('/conversations')
 
-    await user.click(await screen.findByRole('button', { name: 'Retirar aviso' }))
-    expect(screen.getByText('Os moradores deixam de ver este aviso.')).toBeInTheDocument()
-    expect(calls.some((c) => c.method === 'PUT')).toBe(false)
-    await user.click(screen.getByRole('button', { name: 'Manter' }))
-    expect(screen.queryByText('Os moradores deixam de ver este aviso.')).not.toBeInTheDocument()
+    await user.click(await screen.findByRole('link', { name: /Rita Moradora/ }))
 
-    await user.click(screen.getByRole('button', { name: 'Retirar aviso' }))
-    await user.click(screen.getByRole('button', { name: 'Retirar' }))
-    await waitFor(() => expect(calls.some((c) => c.method === 'PUT' && c.path === '/building/notices/n1/withdraw')).toBe(true))
+    expect(await screen.findByText('quanto custa reservar o coliving?')).toBeInTheDocument()
+    expect(screen.getByText('Custa R$ 350,00 por reserva.')).toBeInTheDocument()
+    expect(screen.getByText(/^Assistente/)).toBeInTheDocument()
+    expect(screen.getByText('Mensagem sem texto, como um áudio.')).toBeInTheDocument()
+  })
+
+  it('a resident has no link to the conversations', async () => {
+    signIn()
+    fakeApi({ 'GET /me': me('Resident'), 'GET /building/areas': [] })
+    renderAt('/areas')
+
+    expect(await screen.findByText('Nenhuma área comum ainda.')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Conversas' })).not.toBeInTheDocument()
   })
 })
 

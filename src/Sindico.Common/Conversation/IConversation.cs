@@ -22,8 +22,9 @@ public interface IConversation
     /// <param name="text">The text of the message, or the caption of its file.</param>
     /// <param name="files">The photos and documents that came with the message.</param>
     /// <param name="unreadable">Whether the message is of a kind the conversation does not read, such as audio.</param>
+    /// <param name="keep">Whether the message and its answer join the history the team reads. A simulation does not.</param>
     Task<IReadOnlyList<ChatReply>> HandleAsync(
-        string? phone, string? text, CancellationToken ct, IReadOnlyList<IncomingFile>? files = null, bool unreadable = false);
+        string? phone, string? text, CancellationToken ct, IReadOnlyList<IncomingFile>? files = null, bool unreadable = false, bool keep = true);
 
     /// <summary>
     ///     Records that the introduction of the conversation reached the person of this phone. Until then every

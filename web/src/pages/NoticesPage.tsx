@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
-import { useNotices, usePublishNotice, useWithdrawNotice } from '../api/queries'
+import { useNotices, usePublishNotice } from '../api/queries'
 import { errorMessage } from '../api/client'
 import { Permission, type Notice, type NoticeDelivery } from '../api/types'
 import { useCurrentUser } from '../app/me'
@@ -41,8 +41,6 @@ export function NoticesPage() {
 
 function NoticeCard({ notice, writes }: { notice: Notice; writes: boolean }) {
   const { t } = useTranslation()
-  const withdraw = useWithdrawNotice()
-  const [confirming, setConfirming] = useState(false)
 
   return (
     <Card>
@@ -58,17 +56,6 @@ function NoticeCard({ notice, writes }: { notice: Notice; writes: boolean }) {
           </ul>
         )}
         {writes && notice.delivery && <p className="text-[13.5px] text-muted">{deliveryLabel(notice.delivery, t)}</p>}
-        {withdraw.isError && <ErrorNote>{errorMessage(withdraw.error)}</ErrorNote>}
-        {writes && !confirming && (
-          <div><button type="button" onClick={() => setConfirming(true)} className="text-[14px] text-muted underline underline-offset-4">{t('Withdraw notice')}</button></div>
-        )}
-        {writes && confirming && (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[14px] text-muted">{t('Residents will stop seeing this notice.')}</span>
-            <Button variant="danger" disabled={withdraw.isPending} onClick={() => withdraw.mutate(notice.id)}>{t('Withdraw')}</Button>
-            <Button variant="ghost" onClick={() => setConfirming(false)}>{t('Keep it')}</Button>
-          </div>
-        )}
       </article>
     </Card>
   )
@@ -109,7 +96,7 @@ function NewNotice({ onClose }: { onClose: () => void }) {
           <input id="notice-title" className={inputClass} aria-invalid={!!errors.title} {...form.register('title')} />
         </Field>
         <Field label={t('Notice')} htmlFor="notice-body" error={errors.body?.message}
-          hint={t('A notice cannot be edited after it is published, only withdrawn.')}>
+          hint={t('A notice cannot be edited after it is published.')}>
           <textarea id="notice-body" rows={5} className={inputClass} aria-invalid={!!errors.body} {...form.register('body')} />
         </Field>
         <Field label={t('Files (optional)')} htmlFor="notice-files" error={tooMany ? t('A notice takes at most 5 files.') : undefined}

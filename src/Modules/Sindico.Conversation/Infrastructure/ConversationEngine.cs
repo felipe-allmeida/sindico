@@ -53,7 +53,7 @@ public sealed class ConversationEngine(
     private readonly IStringLocalizer _texts = localization.Create(typeof(Replies));
 
     public async Task<IReadOnlyList<ChatReply>> HandleAsync(
-        string? phone, string? text, CancellationToken ct, IReadOnlyList<IncomingFile>? files = null, bool unreadable = false)
+        string? phone, string? text, CancellationToken ct, IReadOnlyList<IncomingFile>? files = null, bool unreadable = false, bool keep = true)
     {
         var people = await phones.FindAsync(phone, ct);
         if (people.Count == 0) return [T(Replies.Unknown)];
@@ -105,10 +105,20 @@ public sealed class ConversationEngine(
             db.AddRange(_incoming.Select(f => new DraftFile(f.Id, key, f.Name, f.ContentType, f.Size, now)));
         }
 
-        await db.SaveChangesAsync(ct);
         // Whoever is answered by the model is told so before anything else, at the start of every conversation:
         // the first message and again after the idle limit. It counts as told only when the channel accepts it.
-        return OneMessage(session.IntroducedAt is null && interpreter.IsConfigured ? [new ChatReply(T(Replies.Disclosure), Introduction: true), .. replies] : replies);
+        var answer = OneMessage(session.IntroducedAt is null && interpreter.IsConfigured ? [new ChatReply(T(Replies.Disclosure), Introduction: true), .. replies] : replies);
+
+        // The team reads what was asked and answered. Nothing is kept before the person is inside a condo.
+        if (keep && person is not null && tenant.CondoId == person.CondoId)
+        {
+            db.Add(new ChatMessage(person.UserId, fromPerson: true, input, (files ?? []).Count, now));
+            for (var i = 0; i < answer.Count; i++)
+                db.Add(new ChatMessage(person.UserId, fromPerson: false, answer[i].Text, answer[i].File is null ? 0 : 1, now.AddMilliseconds(i + 1)));
+        }
+
+        await db.SaveChangesAsync(ct);
+        return answer;
     }
 
     /// <summary>
@@ -484,10 +494,10 @@ public sealed class ConversationGateway(Microsoft.Extensions.DependencyInjection
     }
 
     public async Task<IReadOnlyList<ChatReply>> HandleAsync(
-        string? phone, string? text, CancellationToken ct, IReadOnlyList<IncomingFile>? files = null, bool unreadable = false)
+        string? phone, string? text, CancellationToken ct, IReadOnlyList<IncomingFile>? files = null, bool unreadable = false, bool keep = true)
     {
         await using var scope = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.CreateAsyncScope(scopes);
         var engine = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<ConversationEngine>(scope.ServiceProvider);
-        return await engine.HandleAsync(phone, text, ct, files, unreadable);
+        return await engine.HandleAsync(phone, text, ct, files, unreadable, keep);
     }
 }

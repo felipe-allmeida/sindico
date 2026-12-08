@@ -5,6 +5,7 @@ import { ApiError } from '../api/client'
 import { AdminPage } from '../pages/AdminPage'
 import { AccountsPage } from '../pages/AccountsPage'
 import { AreasPage } from '../pages/AreasPage'
+import { ConversationPage, ConversationsPage } from '../pages/ConversationsPage'
 import { CommitmentsPage } from '../pages/CommitmentsPage'
 import { ReportPage } from '../pages/ReportPage'
 import { SurveyPage } from '../pages/SurveyPage'
@@ -66,6 +67,8 @@ export function AppRoutes() {
         {features.accounts && <Route path="accounts" element={<AccountsPage />} />}
         {features.procurements && <Route path="procurements" element={<ProcurementsPage />} />}
         {features.procurements && <Route path="procurements/:id" element={<ProcurementPage />} />}
+        <Route path="conversations" element={<ConversationsPage />} />
+        <Route path="conversations/:userId" element={<ConversationPage />} />
         <Route path="notices" element={<NoticesPage />} />
         <Route path="obligations" element={<ObligationsPage />} />
         {features.documents && <Route path="documents" element={<DocumentsPage />} />}

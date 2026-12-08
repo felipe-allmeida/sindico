@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, upload, submitForm } from './client'
-import type { CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Entry, EntryCategory, Procurement, Statement, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
+import type { ChatMessage, Conversation, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Entry, EntryCategory, Procurement, Statement, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
 
 // The panel reloads data every minute; there are no live updates.
 const everyMinute = 60_000
@@ -315,11 +315,6 @@ export function usePublishNotice() {
   return useMutation({ mutationFn: (notice: { title: string; body: string; files: File[] }) => submitForm<Notice>('/building/notices', { title: notice.title, body: notice.body }, notice.files), onSuccess })
 }
 
-export function useWithdrawNotice() {
-  const onSuccess = useRefreshBuilding()
-  return useMutation({ mutationFn: (id: string) => api<void>(`/building/notices/${id}/withdraw`, { method: 'PUT' }), onSuccess })
-}
-
 export function useUploadDocument() {
   const onSuccess = useRefreshBuilding()
   return useMutation({
@@ -335,6 +330,14 @@ export function useAnswerFromDocument() {
     mutationFn: ({ id, use }: { id: string; use: boolean }) => api<BuildingDocument>(`/building/documents/${id}/answers`, { method: 'PUT', body: { use } }),
     onSuccess,
   })
+}
+
+export function useConversations() {
+  return useQuery({ queryKey: ['conversations'], queryFn: () => api<Conversation[]>('/conversations'), refetchInterval: everyMinute })
+}
+
+export function useConversation(userId: string) {
+  return useQuery({ queryKey: ['conversations', userId], queryFn: () => api<ChatMessage[]>(`/conversations/${userId}`), refetchInterval: everyMinute })
 }
 
 export function useAreas() {
