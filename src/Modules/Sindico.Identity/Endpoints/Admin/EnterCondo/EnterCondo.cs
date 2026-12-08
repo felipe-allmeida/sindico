@@ -4,7 +4,7 @@ using Sindico.Common.Endpoints;
 using Sindico.Common.Tenancy;
 using Sindico.Identity.Contracts;
 using Sindico.Identity.Domain;
-using Sindico.Identity.Endpoints.Auth.VerifyCode;
+using Sindico.Identity.Endpoints.Auth;
 using Sindico.Identity.Infrastructure;
 using Sindico.Persistence;
 using Microsoft.AspNetCore.Builder;
@@ -51,6 +51,6 @@ public sealed class EnterCondo : IEndpoint
 
         var userId = Guid.Parse(user.FindFirstValue("sub")!);
         var (token, expiresAt) = tokens.Issue(userId, id, Role.Manager);
-        return Results.Ok(new VerifyCodeResponse(token, expiresAt, id, Role.Manager.ToString()));
+        return Results.Ok(new SessionResponse(token, expiresAt, id, Role.Manager.ToString()));
     }
 }

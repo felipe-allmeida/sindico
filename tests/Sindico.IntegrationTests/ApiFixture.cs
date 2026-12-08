@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 using Sindico.Common.Email;
+using Sindico.Identity.Contracts;
 using Sindico.Common.Tenancy;
 using Sindico.Identity.Domain;
 using Sindico.Persistence;
@@ -45,10 +46,13 @@ public sealed class ApiFixture : IAsyncLifetime
             host.UseSetting("Onboarding:OpenRegistration", "true");
             host.UseSetting("Files:Root", _files);
             host.UseSetting("Admin:Emails:0", AdminEmail);
+            host.UseSetting("Google:ClientId", FakeGoogle.ClientId);
             host.ConfigureServices(services =>
             {
                 services.RemoveAll<IEmailSender>();
                 services.AddSingleton<IEmailSender>(Emails);
+                services.RemoveAll<IGoogleTokenValidator>();
+                services.AddSingleton<IGoogleTokenValidator>(new FakeGoogle());
             });
         });
 
@@ -97,8 +101,12 @@ public sealed class ApiFixture : IAsyncLifetime
         await using var scope = Services.CreateAsyncScope();
         scope.ServiceProvider.GetRequiredService<TenantContext>().Set(condoId);
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var user = new User(email, role.ToString(), DateTimeOffset.UtcNow);
-        db.Add(user);
+        var user = await db.Set<User>().FirstOrDefaultAsync(u => u.Email == email);
+        if (user is null)
+        {
+            user = new User(email, role.ToString(), DateTimeOffset.UtcNow);
+            db.Add(user);
+        }
         db.Add(new Membership(condoId, user.Id, role, DateTimeOffset.UtcNow));
         await db.SaveChangesAsync();
     }
@@ -129,4 +137,25 @@ public sealed partial class CapturingEmailSender : IEmailSender
 public sealed class ApiCollection : ICollectionFixture<ApiFixture>
 {
     public const string Name = "api";
+}
+
+/// <summary>
+///     Stands in for Google: a token is the word <c>google</c> or <c>unverified</c>, a colon and the e-mail.
+/// </summary>
+public sealed class FakeGoogle : IGoogleTokenValidator
+{
+    public const string ClientId = "test-client.apps.googleusercontent.test";
+
+    public static string Token(string email) => "google:" + email;
+    public static string Unverified(string email) => "unverified:" + email;
+
+    public bool IsConfigured => true;
+
+    public Task<GoogleIdentity?> ValidateAsync(string idToken, CancellationToken ct) =>
+        Task.FromResult(idToken.Split(':', 2) switch
+        {
+            ["google", var email] => new GoogleIdentity(email, true),
+            ["unverified", var email] => new GoogleIdentity(email, false),
+            _ => null,
+        });
 }

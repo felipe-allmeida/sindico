@@ -1,0 +1,84 @@
+# Production stack of the Sindico panel, for Portainer on the Hetzner server.
+#
+# The server builds nothing: it pulls the images that GitHub Actions publishes to GHCR
+# (.github/workflows/docker.yml). Only the "web" container is reachable from outside, through
+# Nginx Proxy Manager; it serves the site and forwards /api to the "api" container.
+#
+# Create a stack in Portainer with this file and fill the variables listed in deploy/.env.example.
+# The step by step is in docs/deploy-hetzner.md.
+#
+# To update: push to main, wait for the "docker" workflow, then "Update the stack" in Portainer
+# with "Re-pull image" on. Pending migrations are applied by the "migrate" service before the API starts.
+
+name: sindico
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sindico
+      POSTGRES_USER: sindico
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sindico -d sindico"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Applies the pending migrations and exits. The API only starts after it succeeds.
+  migrate:
+    image: ghcr.io/felipe-allmeida/sindico/api:${IMAGE_TAG:-latest}
+    restart: "no"
+    command: ["--migrate"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment: &api-environment
+      ConnectionStrings__Postgres: Host=postgres;Port=5432;Database=sindico;Username=sindico;Password=${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      # Signs the sessions. At least 32 characters; changing it signs everybody out.
+      Jwt__Key: ${JWT_KEY:?set JWT_KEY}
+      # The Google account that manages every building. It signs in with Google and creates the buildings.
+      Admin__Emails__0: ${ADMIN_EMAIL:?set ADMIN_EMAIL}
+      # Public value from the Google Cloud console. Empty turns signing in with Google off,
+      # and then nobody can sign in, since this server sends no e-mail yet.
+      Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+    networks: [internal]
+
+  api:
+    image: ghcr.io/felipe-allmeida/sindico/api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment: *api-environment
+    volumes:
+      # Receipts, quotes, documents and photos of visits. Part of the backup, together with the database.
+      - files:/data/files
+    networks: [internal]
+
+  web:
+    image: ghcr.io/felipe-allmeida/sindico/web:${IMAGE_TAG:-latest}
+    # A fixed name, which Nginx Proxy Manager forwards to.
+    container_name: sindico-web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [internal, proxy]
+
+volumes:
+  pg_data:
+  files:
+
+networks:
+  internal:
+  # The network Nginx Proxy Manager is on. It already exists on the server.
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:-ghost_web}

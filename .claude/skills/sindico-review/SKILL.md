@@ -1,0 +1,103 @@
+---
+name: sindico-review
+description: Reviews the current Sindico change against the project's own rules in AGENTS.md (condo on every table, the condo filter never off, a resident never sees a neighbour's personal data or another part's account, the system never moves money, deadlines and measurements written only by the server clock, roles granted only by the manager, no secrets, English code with pt-BR through localization, .NET-style XML docs, tests for new rules) using a reviewer with fresh context, then verifies each finding before reporting it. Use when the user asks for a review, before a commit or PR, or after a large change to a module or the site. Do not use for running tests, coverage or mutation (use sindico-quality) or for checking screens in the browser (use sindico-verify).
+---
+
+# Sindico review
+
+A rules review, not a style review. Each rule below exists because breaking it exposes a resident, lets the
+service look better than it was, or breaks what was promised to a building; the generic `/code-review` does not
+know them.
+
+## 1. Collect the change
+
+```bash
+git diff origin/main...HEAD --stat && git status --short
+```
+
+Work here is often committed straight to `main`. When the branch is `main` and nothing is ahead of
+`origin/main`, review the uncommitted change (`git diff HEAD`), or the commits the user names. Read new untracked
+files directly: they are not in `git diff`. If the change is empty, say so and stop.
+
+## 2. Review with fresh eyes
+
+Start one reviewer subagent (Agent tool) so the review is not anchored on how the code was written. Give it:
+the list of changed files, the path of `AGENTS.md` and of the `AGENTS.md` of each touched module, and the checklist
+below. Do **not** give it your opinion of the change. Ask it to return findings as
+`file:line — rule — what is wrong — what would happen`, and "none" for each rule with nothing to report.
+
+### Checklist
+
+1. **Condo on every table.** A new entity implements `ITenantOwned`, or is in `GlobalEntities` of the
+   architecture test with a reason. No `IgnoreQueryFilters()` outside `VerifyCode`. A query by id still goes
+   through the filter: an id of another condo answers 404, never the row.
+2. **A resident does not see the neighbours.** Name, e-mail and phone leave only through `/members`, which asks
+   `members:read`. Watch for them riding along in other responses (who opened a request, who answered a survey,
+   who lives in a unit) and in lists a resident can read.
+3. **A resident sees only the general account and the account of their own part.** Anything that lists entries,
+   statements or parts applies that cut on the server.
+4. **The cut is on the server, by permission.** Every endpoint has `RequirePermission`, `RequireAdmin` or an
+   explicit `AllowAnonymous` with a reason. A button hidden in the site is not a rule; neither is a part turned
+   off in `web/src/app/features.ts`, which hides screens and leaves the API as it is.
+5. **The system never moves money.** No payment, charge, boleto, transfer or bank call. It shows statements,
+   expenses and receipts.
+6. **What proves a commitment is written by the server.** Response time, publication date, when a visit was
+   recorded, who changed the contract: never taken from the request body, always from `TimeProvider` and the
+   session. A wrong record is cancelled with a reason and stays listed; it is not edited or deleted.
+7. **The contract is not retroactive for requests.** A request keeps the deadline stamped when it was opened.
+   Other modules read the contract only through `IServiceTerms`.
+8. **Only the manager grants team and manager roles** (`RolePermissions.CanGrant`), and only `contract:write`
+   changes the contract or marks a written commitment.
+9. **No secrets** in code, config, tests or `launch.json`: keys come from environment variables. No real
+   person's name, phone, e-mail or amount in code, tests, seeds or docs; test addresses end in `.test`.
+10. **English in the code, pt-BR through localization.** Comments, test names, logs and exception messages in
+    English. API messages to people in English in code with a `.resx` translation (error code as key). Site
+    texts in `t('...')` with an entry in `web/src/i18n/pt-BR.ts`. Routes and ids in English. Only `docs/`,
+    `README.md` and the `AGENTS.md` files are in Portuguese.
+11. **XML docs in the .NET/EF Core style.** A summary says what the thing is or does ("Represents…", "Gets…",
+    "Returns…"), never what someone should do; rules go in `<remarks>`.
+12. **Module boundaries.** One use case = one `IEndpoint` = one file. A module does not reference another
+    module; it asks through an interface declared in `Sindico.Common`. Time comes from `TimeProvider`. Names
+    coming from outside are read with `EnumName.TryParse`, not `Enum.TryParse`.
+13. **Status colours keep their meaning.** Green is right, yellow is attention, red is failure; the accent
+    colour of the site is never a status.
+14. **Tests come with rules.** A new domain rule has a unit test, and a property test in
+    `tests/Sindico.UnitTests/Properties` when it holds for any input. A new endpoint has an integration test
+    that includes the other condo and the role that must be refused. A new screen behaviour has a site test.
+15. **Docs follow the change.** `docs/arquitetura.md`, the module's `AGENTS.md` and the vocabulary in the root
+    `AGENTS.md` describe what the code now does.
+
+Rules 1, 10 (accented text in code), 11 (prescriptive summaries) and 12 (module references, clock) are also
+checked by the architecture tests. Those tests only see patterns, so the reviewer still reads for what they
+cannot catch: Portuguese without accents, personal data passed through a response of another module, a summary
+that prescribes in other words.
+
+## 3. Verify every finding
+
+For each finding, open the code yourself and confirm it with evidence (the line, a test that fails, a grep,
+a request against the local API). Drop what you cannot confirm; mark what is likely but unproven as such.
+A finding that would only matter after an imagined future change is not a finding.
+
+## 4. Report
+
+In the user's language: confirmed findings first, most serious first, each with `file:line`, the rule, and the
+consequence in one sentence. Then the rules checked with nothing found. Do not fix anything unless the user asks.
+
+## Gotchas
+
+- **Portuguese comments and log texts** slip in when writing fast, especially in `Startup/`, tests and config.
+  Grep the diff for accented letters outside the places where Portuguese belongs:
+  `git diff HEAD -- . ':!docs' ':!*.resx' ':!web/src/i18n/pt-BR.ts' ':!*.md' | grep '^+' | grep -n '[áàâãéêíóôõúç]'`.
+  Hits in test data ("Edifício Contrato") and in assertions that check a translation are correct.
+- **Hiding instead of cutting**: a field left out of a screen but still sent by the API to a resident.
+- **A setting read at the time of the question changes the past.** Visits and hirings are judged by the contract
+  in force when asked, so changing a number rereads earlier months. When a change adds something like it, the
+  docs must say so; when it should not happen, the value has to be stamped on the record, as requests do.
+- **Partial saves**: an endpoint that validates in the middle of a loop after already changing tracked entities
+  must return before `SaveChangesAsync`, so nothing of a refused request is stored.
+- **Zero plural**: pt-BR treats 0 as singular unless the key says otherwise; a count that can be 0 should read
+  right ("0 visitas").
+- **Framework English leaking to people**: ASP.NET problem titles ("Not Found") reaching the screen. The site
+  uses the API `title` only when the problem has an `error_code`.
+- **Missing translation**: a new `Error` without an entry in its class's `.pt-BR.resx`, or a new `t('...')`
+  without `pt-BR.ts`. Tests catch both, but only if they ran.

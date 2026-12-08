@@ -9,6 +9,10 @@ public static class IdentityErrors
     public static readonly Error InvalidCode = new("auth.invalid_code", "The code is invalid or expired. Request a new one.", ErrorKind.Unauthorized);
     public static readonly Error NoCondo = new("auth.no_condo", "This e-mail is not linked to any condo.", ErrorKind.Unauthorized);
     public static readonly Error CondoRequired = new("auth.condo_required", "This e-mail belongs to more than one condo. Choose one.", ErrorKind.Conflict);
+    public static readonly Error InvalidGoogleToken = new("auth.invalid_google_token", "Google did not confirm this sign-in. Try again.", ErrorKind.Unauthorized);
+    public static readonly Error GoogleEmailUnverified = new("auth.google_email_unverified", "Google has not confirmed the e-mail of this account.", ErrorKind.Unauthorized);
+    public static readonly Error GoogleUnavailable = new("auth.google_unavailable", "Sign-in with Google is not available.", ErrorKind.NotFound);
+    public static readonly Error EmailCodeUnavailable = new("auth.email_code_unavailable", "Sign-in by e-mail code is not available. Use your Google account.", ErrorKind.NotFound);
     public static readonly Error InvalidRole = new("members.invalid_role", "Unknown role.");
     public static readonly Error RoleNotAllowed = new("members.role_not_allowed", "Only the manager gives this role.", ErrorKind.Forbidden);
     public static readonly Error OwnRole = new("members.own_role", "You cannot change your own role.", ErrorKind.Conflict);

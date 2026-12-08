@@ -12,6 +12,13 @@ export interface Me {
   permissions: string[]
 }
 
+/** The ways of signing in the server offers. */
+export interface SignInOptions {
+  /** The public client ID of the application at Google, or null when signing in with Google is off. */
+  googleClientId: string | null
+  emailCode: boolean
+}
+
 export interface Session {
   token: string
   expiresAt: string

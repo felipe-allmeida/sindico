@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, upload } from './client'
-import type { AdminCondo, Contract, Session, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Entry, EntryCategory, Procurement, Statement, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
+import type { AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Entry, EntryCategory, Procurement, Statement, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
 
 // The panel reloads data every minute; there are no live updates.
 const everyMinute = 60_000
@@ -34,6 +34,11 @@ export function useCreateCondo() {
 /** Asks for a session inside the building; the caller swaps the sessions. */
 export function useEnterCondo() {
   return useMutation({ mutationFn: (id: string) => api<Session>(`/admin/condos/${id}/enter`, { method: 'POST', body: {} }) })
+}
+
+/** Asks the server which ways of signing in it offers. Without an answer the screen offers the e-mail code. */
+export function useSignInOptions() {
+  return useQuery({ queryKey: ['sign-in-options'], queryFn: () => api<SignInOptions>('/auth/options'), staleTime: Infinity, retry: false })
 }
 
 export function useMe(enabled = true) {

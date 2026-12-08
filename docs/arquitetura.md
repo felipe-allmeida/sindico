@@ -60,6 +60,9 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 ## Login e papéis
 
 - Login por código de 6 números enviado ao e-mail, válido por 10 minutos, de uso único, travado após 5 erros.
+- Login com Google (`POST /auth/google`): o botão do Google devolve um comprovante (ID token) à página, e a API confere com a biblioteca do Google a assinatura, a validade e se ele foi emitido para o nosso Client ID (`Google:ClientId`). Só vale e-mail confirmado pelo Google. Não há senha nem segredo do Google guardado no sistema.
+- Os dois caminhos terminam no mesmo lugar (`Endpoints/Auth/SessionStart.cs`): só entra e-mail cadastrado em um prédio ou na lista de administradores. Uma conta Google desconhecida não cria ninguém.
+- O site pergunta à API quais entradas existem (`GET /auth/options`). Sem Client ID o botão do Google não aparece; sem serviço de e-mail configurado, a entrada por código fica desligada.
 - A sessão é um token JWT com o condomínio, o papel e as permissões (`recurso:ação`).
 - Papéis: morador, conselheiro, equipe do síndico e síndico. A tabela de quem pode o quê está em `Sindico.Identity/Domain/Role.cs`.
 
@@ -267,12 +270,13 @@ flowchart LR
 
 - Hoje: código de 6 números por e-mail a cada sessão, e a sessão dura 8 horas e morre com a aba.
 - Vai para: lembrar o aparelho por 30 dias e chave de acesso (digital, rosto ou PIN do aparelho). O código por e-mail fica como reserva para aparelho novo.
-- Entrar com Google ou Microsoft é possível e depende de criar a credencial em cada um.
+- Entrar com Google já existe e é a entrada da primeira hospedagem, que ainda não envia e-mail. Microsoft é possível e depende de criar a credencial.
 - A regra de quem entra não muda: só e-mail cadastrado em um prédio ou na lista de administradores.
 
 ### Hospedagem
 
-- Azure, região Brazil South, para os dados dos moradores ficarem no Brasil.
+- Primeiro: o servidor da Hetzner que já hospeda o pd-crm, com Portainer e Nginx Proxy Manager, imagens publicadas no GHCR pelo GitHub Actions e entrada pelo Google. O passo a passo está em [deploy-hetzner.md](deploy-hetzner.md). Os arquivos ficam em volume do servidor.
+- Depois do piloto: Azure, região Brazil South, para os dados dos moradores ficarem no Brasil.
 - API e Worker em App Service, banco em PostgreSQL Flexible Server, arquivos em Blob Storage (troca a implementação de `IFileStore`), site em Static Web Apps, e-mail por Communication Services.
 - A estimativa de custo está em [custos.md](custos.md).
 

@@ -44,10 +44,10 @@ describe('login', () => {
     const user = userEvent.setup()
     renderAt('/login')
 
-    await user.type(screen.getByLabelText('E-mail'), 'paula')
+    await user.type(await screen.findByLabelText('E-mail'), 'paula')
     await user.click(screen.getByRole('button', { name: 'Receber código' }))
     expect(await screen.findByText('Informe um e-mail válido.')).toBeInTheDocument()
-    expect(calls).toHaveLength(0)
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0)
 
     await user.clear(screen.getByLabelText('E-mail'))
     await user.type(screen.getByLabelText('E-mail'), 'paula@predio.com')

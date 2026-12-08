@@ -14,7 +14,7 @@ Sistema de gestão de condomínio. O site é para o síndico, a equipe, o consel
 | 4. Prédio | Obrigações do prédio com vencimento (alvará, laudo, seguro, manutenções), avisos e documentos, tudo visível a todos | Pronta |
 | 5. Compromissos | Visita semanal com fotos, pesquisa de satisfação e painel dos compromissos, tudo visível a todos | Pronta |
 
-Além das etapas, cada prédio tem um contrato montado pelo síndico (compromissos que o sistema mede, ligados ou não e com seus números, mais compromissos escritos que ele marca mês a mês) e um relatório do mês, para imprimir, com cada compromisso e se foi cumprido. No piloto, contas, contratações, documentos e pesquisa estão desligados no site (`web/src/app/features.ts`); o motivo e como religar estão em [docs/arquitetura.md](docs/arquitetura.md). O prédio pode ter partes (residencial, comercial, estacionamento) com contas separadas, e existe a visão de administrador do serviço, acima de todos os prédios.
+Além das etapas, cada prédio tem um contrato montado pelo síndico (compromissos que o sistema mede, ligados ou não e com seus números, mais compromissos escritos que ele marca mês a mês) e um relatório do mês, para imprimir, com cada compromisso e se foi cumprido. No piloto, contas, contratações, documentos e pesquisa estão desligados no site (`web/src/app/features.ts`); o motivo e como religar estão em [docs/arquitetura.md](docs/arquitetura.md). Dá para entrar com a conta Google do e-mail cadastrado, além do código por e-mail. O prédio pode ter partes (residencial, comercial, estacionamento) com contas separadas, e existe a visão de administrador do serviço, acima de todos os prédios.
 
 O sistema registra o que foi pago e recebido; ele não emite boleto nem movimenta dinheiro. As cinco etapas do primeiro corte estão prontas. O que cada uma mede ainda pode mudar depois da conversa com o primeiro prédio.
 
@@ -25,6 +25,7 @@ O sistema registra o que foi pago e recebido; ele não emite boleto nem moviment
 | [docs/arquitetura.md](docs/arquitetura.md) | Como o sistema é hoje e para onde vai: WhatsApp para o morador, login sem código, Azure, ordem de construção |
 | [docs/custos.md](docs/custos.md) | Estimativa de custo mensal de Azure, WhatsApp e modelo de IA |
 | [docs/concorrentes.md](docs/concorrentes.md) | O que o painel da administradora oferece e o que isso muda para nós |
+| [docs/deploy-hetzner.md](docs/deploy-hetzner.md) | Como subir o painel no servidor da Hetzner: imagens, Portainer, Nginx Proxy Manager, Google |
 | [docs/testes.md](docs/testes.md) | Como os testes estão organizados e como rodar |
 | [AGENTS.md](AGENTS.md) | Regras do projeto e vocabulário |
 
@@ -91,7 +92,8 @@ Depois entre no site com esse e-mail. Em desenvolvimento nenhum e-mail é enviad
 | `src/Modules` | `Sindico.Identity` (condomínios, pessoas, login), `Sindico.Units` (unidades e vínculos), `Sindico.Tickets` (chamados e prazo de resposta), `Sindico.Finance` (contas, comprovantes e contratações), `Sindico.Building` (obrigações, avisos e documentos), `Sindico.Service` (visitas e pesquisa de satisfação), `Sindico.Audit` (registros) |
 | `web` | Site em React |
 | `tests` | Testes de unidade, por propriedade, de arquitetura e de integração |
-| `docs` | Arquitetura, custos e testes, em português |
+| `deploy` | Arquivo da pilha de produção para o Portainer e a lista das variáveis |
+| `docs` | Arquitetura, custos, testes e como subir no servidor, em português |
 
 As regras do projeto estão em `AGENTS.md`.
 

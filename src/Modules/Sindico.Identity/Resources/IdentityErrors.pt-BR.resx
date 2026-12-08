@@ -42,4 +42,16 @@
   <data name="members.own_role" xml:space="preserve">
     <value>Você não pode mudar o próprio papel.</value>
   </data>
+  <data name="auth.invalid_google_token" xml:space="preserve">
+    <value>O Google não confirmou esta entrada. Tente de novo.</value>
+  </data>
+  <data name="auth.google_email_unverified" xml:space="preserve">
+    <value>O Google ainda não confirmou o e-mail desta conta.</value>
+  </data>
+  <data name="auth.google_unavailable" xml:space="preserve">
+    <value>A entrada com Google não está disponível.</value>
+  </data>
+  <data name="auth.email_code_unavailable" xml:space="preserve">
+    <value>A entrada por código no e-mail não está disponível. Use a sua conta Google.</value>
+  </data>
 </root>

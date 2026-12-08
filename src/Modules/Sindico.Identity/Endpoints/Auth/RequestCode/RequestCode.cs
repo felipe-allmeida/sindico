@@ -37,12 +37,13 @@ public sealed class RequestCode : IEndpoint
     /// </summary>
     /// <remarks>
     ///     Always answers 202 Accepted, whether the e-mail exists or not, so the endpoint does not reveal who has an
-    ///     account.
+    ///     account. A server without an e-mail provider refuses the request instead of storing a code nobody gets.
     /// </remarks>
     private static async Task<IResult> Handle(
         RequestCodeRequest request, AppDbContext db, IEmailSender email, TimeProvider clock,
         IStringLocalizer<RequestCode> text, IOptions<AdminOptions> admins, HttpContext http, CancellationToken ct)
     {
+        if (!email.IsConfigured) return IdentityErrors.EmailCodeUnavailable.ToProblem(http);
         if (!EmailAddress.LooksValid(request.Email))
             return IdentityErrors.InvalidEmail.ToProblem(http);
 

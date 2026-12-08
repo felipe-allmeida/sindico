@@ -75,6 +75,10 @@ export const ptBR: Record<string, string> = {
   'We send a 6-digit code to your e-mail. There is no password.': 'Enviamos um código de 6 números para o seu e-mail. Não há senha.',
   'E-mail': 'E-mail',
   'Get code': 'Receber código',
+  or: 'ou',
+  'Use the Google account of the e-mail registered in your building.': 'Use a conta Google do e-mail cadastrado no seu prédio.',
+  'Could not load the Google sign-in. Check your connection and reload the page.': 'Não deu para carregar a entrada com Google. Confira a conexão e recarregue a página.',
+  'Signing in is not available right now. Try again later.': 'A entrada no painel está indisponível agora. Tente de novo mais tarde.',
   'If <bold>{{email}}</bold> has access, the code arrives in a moment. It is valid for 10 minutes.':
     'Se <bold>{{email}}</bold> tiver acesso, o código chega em instantes. Ele vale por 10 minutos.',
   'Code': 'Código',

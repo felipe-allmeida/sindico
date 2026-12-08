@@ -51,6 +51,8 @@ public static class Core
 
         services.Configure<OnboardingOptions>(config.GetSection("Onboarding"));
         services.Configure<AdminOptions>(config.GetSection("Admin"));
+        services.Configure<GoogleOptions>(config.GetSection("Google"));
+        services.AddSingleton<IGoogleTokenValidator, Sindico.Identity.Infrastructure.GoogleTokenValidator>();
 
         if (env.IsDevelopment())
             services.AddSingleton<IEmailSender, LogEmailSender>();
@@ -85,6 +87,8 @@ public sealed class LogEmailSender(ILogger<LogEmailSender> logger) : IEmailSende
 /// </remarks>
 public sealed class MissingEmailSender : IEmailSender
 {
+    public bool IsConfigured => false;
+
     public Task SendAsync(string to, string subject, string body, CancellationToken ct) =>
         throw new InvalidOperationException("No e-mail provider is configured.");
 }

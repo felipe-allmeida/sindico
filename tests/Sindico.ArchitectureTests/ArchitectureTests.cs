@@ -73,7 +73,7 @@ public class ArchitectureTests
         var root = RepoRoot();
         string[] allowed =
         [
-            Path.Combine("Endpoints", "Auth", "VerifyCode", "VerifyCode.cs"),
+            Path.Combine("Endpoints", "Auth", "SessionStart.cs"),
             Path.Combine("Endpoints", "Admin", "ListCondos", "ListCondos.cs"),
             Path.Combine("Sindico.Units", "Infrastructure", "UnitCensus.cs"),
         ];
