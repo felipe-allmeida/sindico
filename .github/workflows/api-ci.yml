@@ -38,6 +38,10 @@ jobs:
       - name: Mutation on changed files
         if: github.event_name == 'pull_request'
         run: dotnet stryker --since:origin/${{ github.base_ref }}
+      # A push tests only what it changed, against the commit that was on the branch before it.
+      - name: Mutation on what the push changed
+        if: github.event_name == 'push'
+        run: dotnet stryker --since:${{ github.event.before }}
       - name: Full mutation
-        if: github.event_name != 'pull_request'
+        if: github.event_name == 'schedule'
         run: dotnet stryker
