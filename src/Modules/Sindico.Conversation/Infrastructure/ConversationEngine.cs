@@ -34,6 +34,15 @@ public sealed class ConversationEngine(
     // The files that came with this message and have not joined a request yet.
     private readonly List<StoredFile> _incoming = [];
 
+    // Whether the model could not read this message, so the numbered options take over.
+    private bool _modelFailed;
+
+    /// <summary>
+    ///     Gets a value indicating whether the person is guided by the numbered options: always without the model,
+    ///     and for the message the model failed to read. With the model working the options are never shown.
+    /// </summary>
+    private bool Numbered => !interpreter.IsConfigured || _modelFailed;
+
     public const int ListedRequests = 5;
     public const int ListedNotices = 3;
     public const int NoticeBodyLength = 500;
@@ -57,8 +66,6 @@ public sealed class ConversationEngine(
             db.Add(session);
         }
 
-        // A conversation starts with the first message and again after the idle limit.
-        var starting = db.Entry(session).State == EntityState.Added || now - session.UpdatedAt > ChatSession.IdleLimit;
         session.Touch(now, new string([.. (phone ?? "").Where(char.IsAsciiDigit)]));
         var input = (text ?? "").Trim();
         var many = people.Count > 1;
@@ -90,7 +97,7 @@ public sealed class ConversationEngine(
             var refused = await StoreAsync(person.CondoId, files ?? [], ct);
             var woke = waiting.Count > 0 && session.Step == ChatStep.Menu && _incoming.Count == 0;
             replies = woke
-                ? [.. waiting, T(Replies.BackHint)]
+                ? (Numbered ? [.. waiting, T(Replies.BackHint)] : waiting)
                 : [.. waiting, .. await StepAsync(session, person, people, input, key, unreadable, refused, ct)];
 
             // A file that joined no request waits for the request the person is about to describe.
@@ -98,8 +105,9 @@ public sealed class ConversationEngine(
         }
 
         await db.SaveChangesAsync(ct);
-        // Whoever is answered by the model is told so before anything else, at the start of every conversation.
-        return starting && interpreter.IsConfigured ? [T(Replies.Disclosure), .. replies] : replies;
+        // Whoever is answered by the model is told so before anything else, at the start of every conversation:
+        // the first message and again after the idle limit. It counts as told only when the channel accepts it.
+        return session.IntroducedAt is null && interpreter.IsConfigured ? [new ChatReply(T(Replies.Disclosure), Introduction: true), .. replies] : replies;
     }
 
     private async Task<IReadOnlyList<ChatReply>> WaitingNoticesAsync(PhonePerson person, string key, CancellationToken ct)
@@ -187,6 +195,7 @@ public sealed class ConversationEngine(
         var read = await interpreter.InterpretAsync(new InterpreterInput(input, earlier, awaiting, _incoming.Count > 0, recent?.Subject, desk.Categories), ct);
         if (read is null)
         {
+            _modelFailed = true;
             session.ToMenu();
             return [Menu(person, many)];
         }
@@ -342,29 +351,40 @@ public sealed class ConversationEngine(
     private async Task<string> RequestsAsync(PhonePerson person, CancellationToken ct)
     {
         var requests = await desk.OpenedByAsync(person.UserId, ListedRequests, ct);
-        if (requests.Count == 0) return T(Replies.NoRequests) + "\n" + T(Replies.BackHint);
+        if (requests.Count == 0) return string.Join("\n", [T(Replies.NoRequests), .. Hint()]);
         var lines = requests.Select(r => T(Replies.RequestLine, Local(r.OpenedAt), r.Subject, T(Replies.Status(r.Status))));
-        return string.Join("\n", [T(Replies.RequestsHeader), .. lines, T(Replies.BackHint)]);
+        return string.Join("\n", [T(Replies.RequestsHeader), .. lines, .. Hint()]);
     }
 
     private async Task<IReadOnlyList<ChatReply>> NoticesAsync(CancellationToken ct)
     {
         var notices = await board.LatestAsync(ListedNotices, ct);
-        if (notices.Count == 0) return [T(Replies.NoNotices) + "\n" + T(Replies.BackHint)];
+        if (notices.Count == 0) return [string.Join("\n", [T(Replies.NoNotices), .. Hint()])];
         var blocks = notices.Select(n => T(Replies.NoticeHeading, Local(n.PublishedAt), n.Title) + "\n" + Shorten(n.Body, NoticeBodyLength));
         var files = notices.SelectMany(n => n.Files.Select(f => new ChatReply(n.Title, f)));
-        return [string.Join("\n\n", [T(Replies.NoticesHeader), .. blocks, T(Replies.BackHint)]), .. files];
+        return [string.Join("\n\n", [T(Replies.NoticesHeader), .. blocks, .. Hint()]), .. files];
     }
 
+    /// <summary>
+    ///     Returns the line that tells how to see the numbered options again, only when they are in use.
+    /// </summary>
+    private string[] Hint() => Numbered ? [T(Replies.BackHint)] : [];
+
+    /// <summary>
+    ///     Returns the opening of the conversation: an invitation to write freely when the model reads the messages,
+    ///     and the numbered options otherwise.
+    /// </summary>
     private string Menu(PhonePerson person, bool many)
     {
+        if (!Numbered)
+            return string.Join("\n", [T(Replies.GreetingFree, FirstName(person.UserName), person.CondoName), .. many ? [T(Replies.ChangeFree)] : Array.Empty<string>()]);
+
         List<string> lines =
         [
             T(Replies.Greeting, FirstName(person.UserName), person.CondoName), T(Replies.MenuIntro),
             T(Replies.MenuOpen), T(Replies.MenuMine), T(Replies.MenuNotices),
         ];
         if (many) lines.Add(T(Replies.MenuChange));
-        if (interpreter.IsConfigured) lines.Add(T(Replies.MenuFree));
         return string.Join("\n", lines);
     }
 
@@ -406,6 +426,18 @@ public sealed class ConversationEngine(
 /// </summary>
 public sealed class ConversationGateway(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory scopes) : IConversation
 {
+    public async Task IntroducedAsync(string? phone, CancellationToken ct)
+    {
+        await using var scope = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.CreateAsyncScope(scopes);
+        var services = scope.ServiceProvider;
+        var db = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<AppDbContext>(services);
+        var key = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<IPhoneDirectory>(services).KeyOf(phone);
+        var session = key is null ? null : await db.Set<ChatSession>().FirstOrDefaultAsync(s => s.PhoneKey == key, ct);
+        if (session is null) return;
+        session.Introduce(Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<TimeProvider>(services).GetUtcNow());
+        await db.SaveChangesAsync(ct);
+    }
+
     public async Task<IReadOnlyList<ChatReply>> HandleAsync(
         string? phone, string? text, CancellationToken ct, IReadOnlyList<IncomingFile>? files = null, bool unreadable = false)
     {

@@ -61,8 +61,10 @@ public sealed class ReceiveMetaWebhook : IEndpoint
                     : [new IncomingFile(message.Media.Name, await media.DownloadAsync(message.Media.Id, ct) ?? [])];
                 foreach (var reply in await conversation.HandleAsync("+" + message.From, message.Text, ct, files, message.Unreadable))
                 {
-                    if (reply.File is null) await sender.SendAsync(message.From, reply.Text, ct);
-                    else await sender.SendFileAsync(message.From, reply.File, reply.Text, ct);
+                    var accepted = reply.File is null
+                        ? await sender.SendAsync(message.From, reply.Text, ct)
+                        : await sender.SendFileAsync(message.From, reply.File, reply.Text, ct);
+                    if (accepted && reply.Introduction) await conversation.IntroducedAsync("+" + message.From, ct);
                 }
             }
             catch (Exception e) when (e is not OperationCanceledException)

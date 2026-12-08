@@ -79,6 +79,7 @@ public sealed class ChatSession
         {
             ToMenu();
             LastRequestId = null;
+            IntroducedAt = null;
         }
 
         UpdatedAt = now;
@@ -109,6 +110,14 @@ public sealed class ChatSession
     public void Offer(string draft) => (Step, Category, Draft) = (ChatStep.Offering, null, Cut(draft));
 
     public void Remember(Guid requestId) => LastRequestId = requestId;
+
+    /// <summary>
+    ///     Gets when the person was told, in this conversation, that an artificial intelligence answers. It is
+    ///     cleared after the idle limit, so the next conversation says it again.
+    /// </summary>
+    public DateTimeOffset? IntroducedAt { get; private set; }
+
+    public void Introduce(DateTimeOffset now) => IntroducedAt = now;
 
     private static string Cut(string text) => text.Length <= DraftMaxLength ? text : text[..DraftMaxLength];
 

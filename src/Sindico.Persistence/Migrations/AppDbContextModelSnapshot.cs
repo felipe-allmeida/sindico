@@ -497,6 +497,10 @@ namespace Sindico.Persistence.Migrations
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("draft");
 
+                    b.Property<DateTimeOffset?>("IntroducedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("introduced_at");
+
                     b.Property<Guid?>("LastRequestId")
                         .HasColumnType("uuid")
                         .HasColumnName("last_request_id");

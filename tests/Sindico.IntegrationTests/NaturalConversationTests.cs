@@ -83,6 +83,39 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         Assert.DoesNotContain(Disclosure, api.Chat.SentTo(other));
     }
 
+    [Fact]
+    public async Task With_the_model_working_a_greeting_gets_an_invitation_and_never_the_numbered_options()
+    {
+        var (_, phone) = await CondoWithResident("Edifício Livre");
+        Model(_ => new Interpretation(Intent.Greeting, "", "", "", false));
+
+        var greeting = Assert.Single(await Say(phone, "oi"));
+        Model(_ => new Interpretation(Intent.MyRequests, "", "", "", false));
+        var mine = Assert.Single(await Say(phone, "como estão meus chamados?"));
+
+        Assert.StartsWith("Olá, Rita. Sou a assistente do Edifício Livre. Me conte com as suas palavras", greeting);
+        Assert.DoesNotContain("1.", greeting);
+        Assert.Equal("Você ainda não tem chamados.", mine);
+    }
+
+    [Fact]
+    public async Task The_introduction_is_repeated_until_the_channel_accepts_it()
+    {
+        var (_, phone) = await CondoWithResident("Edifício Recusa");
+        Model(_ => new Interpretation(Intent.Greeting, "", "", "", false));
+
+        api.Chat.Refusing[phone] = true;
+        await Say(phone, "oi");
+        api.Chat.Refusing.TryRemove(phone, out _);
+        await Say(phone, "oi");
+        await Say(phone, "oi");
+
+        var sent = api.Chat.SentTo(phone);
+        Assert.Equal(Disclosure, sent[0]);
+        Assert.Single(sent, reply => reply == Disclosure);
+        Assert.Equal(3, sent.Count);
+    }
+
     private Task<IReadOnlyList<string>> Say(string from, string text) => Send(from, new { type = "text", text = new { body = text } });
 
     private Task<IReadOnlyList<string>> Photo(string from, string? caption = null) =>
@@ -199,7 +232,7 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         var mine = Assert.Single(await Say(phone, "2"));
 
         Assert.StartsWith("Olá, Rita. Este é o atendimento do Edifício Reserva.", options);
-        Assert.EndsWith("Ou escreva com as suas palavras o que você precisa.", options);
+        Assert.Contains("1. Abrir um chamado", options);
         Assert.StartsWith("Você ainda não tem chamados.", mine);
         Assert.Equal(seenBefore, api.Interpreter.Seen.Count(s => s.Text == "2"));
     }

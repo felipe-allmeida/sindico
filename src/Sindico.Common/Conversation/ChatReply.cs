@@ -11,7 +11,8 @@ public sealed record ChatFile(string StorageKey, string Name, string ContentType
 /// <summary>
 ///     Represents one reply of a conversation: a text, or a file with the text as its caption.
 /// </summary>
-public sealed record ChatReply(string Text, ChatFile? File = null)
+/// <param name="Introduction">Whether this reply tells the person who is answering. The channel confirms it was delivered.</param>
+public sealed record ChatReply(string Text, ChatFile? File = null, bool Introduction = false)
 {
     public static implicit operator ChatReply(string text) => new(text);
 }

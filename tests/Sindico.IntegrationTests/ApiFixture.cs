@@ -177,8 +177,14 @@ public sealed class CapturingChatSender : Sindico.Conversation.Infrastructure.IC
     /// </summary>
     public ConcurrentQueue<(string To, string Condo, string Title)> Templates { get; } = new();
 
+    /// <summary>
+    ///     The phones whose messages the channel refuses, as it does with an expired token.
+    /// </summary>
+    public ConcurrentDictionary<string, bool> Refusing { get; } = new();
+
     public Task<bool> SendAsync(string to, string text, CancellationToken ct)
     {
+        if (Refusing.ContainsKey(to)) return Task.FromResult(false);
         _sent.GetOrAdd(to, _ => new()).Enqueue(text);
         return Task.FromResult(true);
     }

@@ -24,4 +24,10 @@ public interface IConversation
     /// <param name="unreadable">Whether the message is of a kind the conversation does not read, such as audio.</param>
     Task<IReadOnlyList<ChatReply>> HandleAsync(
         string? phone, string? text, CancellationToken ct, IReadOnlyList<IncomingFile>? files = null, bool unreadable = false);
+
+    /// <summary>
+    ///     Records that the introduction of the conversation reached the person of this phone. Until then every
+    ///     answer starts with it again.
+    /// </summary>
+    Task IntroducedAsync(string? phone, CancellationToken ct);
 }

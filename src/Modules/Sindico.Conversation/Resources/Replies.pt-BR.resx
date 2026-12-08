@@ -33,8 +33,11 @@
   <data name="Notice from {0}" xml:space="preserve">
     <value>Aviso do {0}</value>
   </data>
-  <data name="Or just write what you need, in your own words." xml:space="preserve">
-    <value>Ou escreva com as suas palavras o que você precisa.</value>
+  <data name="Hello, {0}. I am the assistant of {1}. Tell me in your own words what you need: I can open a request for the management team, show your requests or the latest notices." xml:space="preserve">
+    <value>Olá, {0}. Sou a assistente do {1}. Me conte com as suas palavras o que você precisa: posso abrir um chamado para a equipe do síndico, mostrar os seus chamados ou os últimos avisos.</value>
+  </data>
+  <data name="To change building, reply 9." xml:space="preserve">
+    <value>Para trocar de prédio, responda 9.</value>
   </data>
   <data name="I opened a request ({0}): &quot;{1}&quot;. The team answers by {2:dd/MM} at {2:HH:mm}." xml:space="preserve">
     <value>Abri um chamado ({0}): &quot;{1}&quot;. A equipe responde até {2:dd/MM} às {2:HH:mm}.</value>
