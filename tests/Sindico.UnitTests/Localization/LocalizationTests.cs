@@ -3,7 +3,7 @@ using System.Reflection;
 using Sindico.Common.Results;
 using Sindico.Common.Security;
 using Sindico.Identity;
-using Sindico.Identity.Endpoints.Auth.RequestCode;
+using Sindico.Identity.Endpoints.Auth;
 using Sindico.Units;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;

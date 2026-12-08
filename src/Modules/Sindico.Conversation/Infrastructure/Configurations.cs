@@ -12,6 +12,7 @@ internal sealed class ChatSessionConfiguration : IEntityTypeConfiguration<ChatSe
         b.Property(x => x.PhoneKey).HasMaxLength(15);
         b.Property(x => x.Step).HasConversion<string>().HasMaxLength(30);
         b.Property(x => x.Category).HasMaxLength(30);
+        b.Property(x => x.Address).HasMaxLength(15);
         b.HasIndex(x => x.PhoneKey).IsUnique();
     }
 }
@@ -23,5 +24,24 @@ internal sealed class InboundMessageConfiguration : IEntityTypeConfiguration<Inb
         b.ToTable("chat_inbound_messages");
         b.HasKey(x => x.MessageId);
         b.Property(x => x.MessageId).HasMaxLength(InboundMessage.IdMaxLength);
+    }
+}
+
+internal sealed class AnnouncementConfiguration : IEntityTypeConfiguration<Announcement>
+{
+    public void Configure(EntityTypeBuilder<Announcement> b)
+    {
+        b.ToTable("chat_announcements");
+        b.HasIndex(x => new { x.CondoId, x.NoticeId });
+    }
+}
+
+internal sealed class PendingNoticeConfiguration : IEntityTypeConfiguration<PendingNotice>
+{
+    public void Configure(EntityTypeBuilder<PendingNotice> b)
+    {
+        b.ToTable("chat_pending_notices");
+        b.Property(x => x.PhoneKey).HasMaxLength(15);
+        b.HasIndex(x => new { x.CondoId, x.PhoneKey });
     }
 }

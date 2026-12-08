@@ -54,6 +54,12 @@ public static class Core
         services.AddScoped<Sindico.Common.Conversation.INoticeBoard, Sindico.Building.Infrastructure.NoticeBoard>();
         services.Configure<Sindico.Conversation.Infrastructure.MetaOptions>(config.GetSection("Meta"));
         services.AddHttpClient<Sindico.Conversation.Infrastructure.IChatSender, Sindico.Conversation.Infrastructure.MetaSender>();
+        services.AddSingleton<Sindico.Conversation.Infrastructure.MetaMediaCache>();
+        services.AddSingleton<Sindico.Conversation.Infrastructure.AnnouncementQueue>();
+        services.AddSingleton<Sindico.Common.Conversation.INoticeAnnouncer>(sp => sp.GetRequiredService<Sindico.Conversation.Infrastructure.AnnouncementQueue>());
+        services.AddHostedService<Sindico.Conversation.Infrastructure.AnnouncementWorker>();
+        services.AddScoped<Sindico.Conversation.Infrastructure.NoticeBroadcast>();
+        services.AddScoped<Sindico.Common.Conversation.IAnnouncementLog, Sindico.Conversation.Infrastructure.AnnouncementLog>();
         services.AddScoped<Sindico.Conversation.Infrastructure.ConversationEngine>();
         services.AddSingleton<Sindico.Common.Conversation.IConversation, Sindico.Conversation.Infrastructure.ConversationGateway>();
 

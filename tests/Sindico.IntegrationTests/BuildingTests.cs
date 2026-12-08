@@ -105,10 +105,10 @@ public class BuildingTests(ApiFixture api)
     public async Task Notices_are_read_by_everyone_and_a_withdrawn_one_leaves_the_list()
     {
         var (manager, resident) = await NewCondoAsync();
-        var first = await IdOf(await manager.PostAsJsonAsync("/building/notices", new { title = "Falta de água", body = "Quinta, das 9h às 12h." }));
-        await manager.PostAsJsonAsync("/building/notices", new { title = "Dedetização", body = "Sábado de manhã." });
+        var first = await IdOf(await Notices.PublishAsync(manager, "Falta de água", "Quinta, das 9h às 12h."));
+        await Notices.PublishAsync(manager, "Dedetização", "Sábado de manhã.");
 
-        var empty = await manager.PostAsJsonAsync("/building/notices", new { title = "x", body = " " });
+        var empty = await Notices.PublishAsync(manager, "x", " ");
         var listed = await resident.GetFromJsonAsync<JsonElement>("/building/notices");
         var withdrawn = await manager.PutAsync($"/building/notices/{first}/withdraw", null);
         var twice = await manager.PutAsync($"/building/notices/{first}/withdraw", null);
@@ -160,13 +160,13 @@ public class BuildingTests(ApiFixture api)
         var (manager, resident) = await NewCondoAsync();
         var (other, _) = await NewCondoAsync();
         var obligation = await IdOf(await ObligationAsync(manager, "Seguro", Today));
-        var notice = await IdOf(await manager.PostAsJsonAsync("/building/notices", new { title = "Aviso", body = "Texto." }));
+        var notice = await IdOf(await Notices.PublishAsync(manager, "Aviso", "Texto."));
         var document = await IdOf(await UploadAsync(manager, Pdf));
 
         Assert.Equal(HttpStatusCode.Forbidden, (await ObligationAsync(resident, "x", Today)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await resident.PutAsJsonAsync($"/building/obligations/{obligation}/completion", new { doneOn = Iso(Today) })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await resident.PutAsJsonAsync($"/building/obligations/{obligation}/cancel", new { reason = "x" })).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await resident.PostAsJsonAsync("/building/notices", new { title = "x", body = "x" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Notices.PublishAsync(resident, "x", "x")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await resident.PutAsync($"/building/notices/{notice}/withdraw", null)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await UploadAsync(resident, Pdf)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await resident.PutAsync($"/building/documents/{document}/remove", null)).StatusCode);

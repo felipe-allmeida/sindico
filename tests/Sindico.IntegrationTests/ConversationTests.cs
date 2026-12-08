@@ -174,7 +174,9 @@ public class ConversationTests(ApiFixture api)
     {
         var (_, managerA, phoneA) = await CondoWithResident("Edifício A", "Ana Um");
         var (_, managerB, phoneB) = await CondoWithResident("Edifício B", "Bia Dois");
-        (await managerA.PostAsJsonAsync("/building/notices", new { title = "Falta de água", body = "Quinta, das 9h às 12h." })).EnsureSuccessStatusCode();
+        await Say(phoneA, "Oi");
+        var published = await Notices.PublishAsync(managerA, "Falta de água", "Quinta, das 9h às 12h.");
+        await Notices.DeliveryAsync(managerA, (await published.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid());
         (await managerA.PostAsJsonAsync("/tickets", new { subject = "Chamado do síndico", category = "Other", body = "Interno." })).EnsureSuccessStatusCode();
         await Say(phoneA, "1");
         await Say(phoneA, "6");
@@ -293,5 +295,95 @@ public class ConversationTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.Forbidden, asManager.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
         Assert.Empty(api.Chat.SentTo(phone));
+    }
+
+    private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4, 5];
+    private static readonly byte[] Pdf = Encoding.ASCII.GetBytes("%PDF-1.7\nfake document for tests\n%%EOF");
+
+    private static async Task<Guid> Published(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+    }
+
+    [Fact]
+    public async Task A_notice_carries_files_that_only_the_condo_reads_until_it_is_withdrawn()
+    {
+        var (_, manager, _) = await CondoWithResident("Edifício Anexos");
+        var (_, other, _) = await CondoWithResident("Edifício Vizinho");
+
+        var tooMany = await Notices.PublishAsync(manager, "Muitos", "Texto.", [.. Enumerable.Range(1, 6).Select(i => ($"f{i}.png", Png))]);
+        var wrongType = await Notices.PublishAsync(manager, "Planilha", "Texto.", ("contas.xlsx", Encoding.ASCII.GetBytes("PK not allowed")));
+        var id = await Published(await Notices.PublishAsync(manager, "Obra na garagem", "Segue a planta.", ("planta.pdf", Pdf), (@"C:\fotos\garagem.png", Png)));
+        var listed = (await manager.GetFromJsonAsync<JsonElement>("/building/notices")).EnumerateArray().Single(n => n.GetProperty("id").GetGuid() == id);
+        var attachments = listed.GetProperty("attachments").EnumerateArray().ToList();
+        var address = $"/building/notices/{id}/attachments/{attachments[1].GetProperty("id").GetGuid()}/file";
+        var file = await manager.GetAsync(address);
+        var fromOutside = await other.GetAsync(address);
+        (await manager.PutAsync($"/building/notices/{id}/withdraw", null)).EnsureSuccessStatusCode();
+        var afterWithdrawn = await manager.GetAsync(address);
+
+        Assert.Equal((HttpStatusCode.BadRequest, "building.too_many_files"), (tooMany.StatusCode, (await tooMany.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error_code").GetString()));
+        Assert.Equal((HttpStatusCode.BadRequest, "building.file_type_not_allowed"), (wrongType.StatusCode, (await wrongType.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error_code").GetString()));
+        Assert.DoesNotContain("Planilha", (await manager.GetStringAsync("/building/notices")));
+        Assert.Equal(["planta.pdf", "garagem.png"], attachments.Select(a => a.GetProperty("fileName").GetString()));
+        Assert.Equal("image/png", file.Content.Headers.ContentType!.MediaType);
+        Assert.Equal(Png, await file.Content.ReadAsByteArrayAsync());
+        Assert.Equal(HttpStatusCode.NotFound, fromOutside.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, afterWithdrawn.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_notice_goes_right_away_with_its_files_to_who_wrote_in_the_last_day()
+    {
+        var (_, manager, phone) = await CondoWithResident("Edifício Envio", "Rita Moradora");
+        await Say(phone, "Oi");
+        var before = api.Chat.SentTo(phone).Count;
+
+        var id = await Published(await Notices.PublishAsync(manager, "Portão novo", "Instalação na sexta.", ("portao.png", Png), ("manual.pdf", Pdf)));
+        var delivery = await Notices.DeliveryAsync(manager, id);
+        var sent = api.Chat.SentTo(phone).Skip(before).ToList();
+        var asResident = await Say(phone, "0");
+
+        Assert.Equal(["Aviso do Edifício Envio\n*Portão novo*\n\nInstalação na sexta.", "[portao.png image/png]", "[manual.pdf application/pdf]"], sent);
+        Assert.Equal((1, 0, 0), (delivery.GetProperty("sent").GetInt32(), delivery.GetProperty("waiting").GetInt32(), delivery.GetProperty("failed").GetInt32()));
+        Assert.Equal(1, delivery.GetProperty("noPhone").GetInt32());
+        Assert.StartsWith("Olá, Rita.", Assert.Single(asResident));
+    }
+
+    [Fact]
+    public async Task Who_did_not_write_gets_the_template_and_the_notice_when_they_next_write()
+    {
+        var (_, manager, phone) = await CondoWithResident("Edifício Espera", "Rita Moradora");
+        var title = $"Assembleia {Guid.NewGuid():N}";
+        var gone = await Published(await Notices.PublishAsync(manager, "Aviso retirado", "Não vale mais."));
+        await Notices.DeliveryAsync(manager, gone);
+        (await manager.PutAsync($"/building/notices/{gone}/withdraw", null)).EnsureSuccessStatusCode();
+
+        var delivery = await Notices.DeliveryAsync(manager, await Published(await Notices.PublishAsync(manager, title, "Dia 20, no salão.", ("edital.pdf", Pdf))));
+        var nothingYet = api.Chat.SentTo(phone);
+        var first = await Say(phone, "Oi");
+        var second = await Say(phone, "Oi");
+
+        Assert.Equal((0, 1), (delivery.GetProperty("sent").GetInt32(), delivery.GetProperty("waiting").GetInt32()));
+        Assert.Contains(api.Chat.Templates, t => t.Condo == "Edifício Espera" && t.Title == title);
+        Assert.Empty(nothingYet);
+        Assert.Equal([$"Aviso do Edifício Espera\n*{title}*\n\nDia 20, no salão.", "[edital.pdf application/pdf]", "Responda 0 para ver as opções de novo."], first);
+        Assert.StartsWith("Olá, Rita.", Assert.Single(second));
+    }
+
+    [Fact]
+    public async Task A_resident_does_not_see_how_the_sending_went()
+    {
+        var residentEmail = Mail("leitor");
+        var (_, manager, _) = await CondoWithResident("Edifício Leitura");
+        (await manager.PostAsJsonAsync("/members", new { name = "Leo Leitor", email = residentEmail, role = "Resident" })).EnsureSuccessStatusCode();
+        var id = await Published(await Notices.PublishAsync(manager, "Aviso", "Texto."));
+        await Notices.DeliveryAsync(manager, id);
+
+        var resident = await api.LoginAsync(residentEmail);
+        var seen = (await resident.GetFromJsonAsync<JsonElement>("/building/notices")).EnumerateArray().Single();
+
+        Assert.Equal(JsonValueKind.Null, seen.GetProperty("delivery").ValueKind);
     }
 }

@@ -114,7 +114,19 @@ No painel, em *Pessoas*, o síndico cadastra o celular de cada pessoa. Só núme
 
 Com número de teste da Meta, só os telefones adicionados como destinatários em *Configuração da API* recebem resposta (até cinco).
 
-### 4. Testar
+### 4. Modelo de mensagem para avisos
+
+A Meta só deixa mandar texto livre para quem escreveu nas últimas 24 horas. Para as outras pessoas, o painel manda um modelo aprovado, que só diz que há um aviso; o aviso e os arquivos chegam quando a pessoa responde.
+
+No Gerenciador do WhatsApp, em *Modelos de mensagem → Criar modelo*:
+
+- **Categoria:** Utilidade. **Idioma:** Português (BR). **Nome:** `novo_aviso`.
+- **Corpo:** `Há um aviso novo do {{1}}: {{2}}. Responda esta mensagem para receber o aviso completo.` Nos exemplos, use o nome de um prédio e um título de aviso.
+- **Botão** (opcional): resposta rápida "Ver aviso".
+
+Depois de aprovado, ponha o nome em `META_NOTICE_TEMPLATE` e atualize a pilha. Sem essa variável nenhum modelo é enviado: quem não escreveu no último dia recebe o aviso na próxima vez que escrever. Modelo enviado é cobrado pela Meta por mensagem e, fora do número de teste, exige forma de pagamento na conta.
+
+### 5. Testar
 
 Mande "Oi" do seu WhatsApp para o número de teste. A resposta é o menu do prédio. Antes disso dá para testar tudo sem a Meta, no *Simulador de conversa* da tela do administrador.
 
@@ -163,7 +175,8 @@ Ainda não há cópia automática. Antes de ter dado de prédio de verdade, agen
 | A tela diz que a entrada está indisponível | `GOOGLE_CLIENT_ID` vazio | Preencha e atualize a pilha |
 | "O Google não confirmou esta entrada" | O Client ID da pilha não é o mesmo do botão, ou o relógio do servidor está errado | Confira `GOOGLE_CLIENT_ID` |
 | A Meta recusa o webhook ao salvar | Pilha sem `META_APP_SECRET` ou `META_VERIFY_TOKEN`, ou token diferente do digitado na Meta | Confira as duas variáveis e atualize a pilha |
-| Mensagem chega e ninguém responde | `META_ACCESS_TOKEN` vencido (o de 24 horas) ou sem permissão; o registro da API diz "Meta refused a WhatsApp reply" | Gere o token do usuário do sistema |
+| Mensagem chega e ninguém responde | `META_ACCESS_TOKEN` vencido (o de 24 horas) ou sem permissão; o registro da API diz "Meta refused a WhatsApp message" com o código de erro da Meta (131005 foi token sem acesso) | Gere o token do usuário do sistema |
+| Aviso publicado e a tela mostra "falharam" | A Meta recusou o modelo: nome errado em `META_NOTICE_TEMPLATE`, modelo ainda não aprovado ou conta sem forma de pagamento | Veja o código de erro no registro da API |
 | "Este número não está cadastrado em nenhum prédio" | O celular não está no cadastro da pessoa | Cadastre em *Pessoas* |
 | "Este e-mail não está ligado a nenhum condomínio" | A conta Google não está cadastrada em nenhum prédio | O síndico cadastra a pessoa com esse e-mail |
 

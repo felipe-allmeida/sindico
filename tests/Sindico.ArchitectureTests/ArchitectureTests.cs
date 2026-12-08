@@ -77,7 +77,7 @@ public class ArchitectureTests
         string[] allowed =
         [
             Path.Combine("Endpoints", "Auth", "SessionStart.cs"),
-            Path.Combine("Endpoints", "Admin", "ListCondos", "ListCondos.cs"),
+            Path.Combine("Endpoints", "Admin", "ListCondos.cs"),
             Path.Combine("Sindico.Units", "Infrastructure", "UnitCensus.cs"),
             Path.Combine("Sindico.Identity", "Infrastructure", "PhoneDirectory.cs"),
         ];
@@ -92,11 +92,14 @@ public class ArchitectureTests
     }
 
     [Fact]
-    public void Every_use_case_lives_in_its_own_folder()
+    public void Every_use_case_is_one_file_in_the_folder_of_its_group()
     {
+        // Endpoints/<Group>/<UseCase>.cs, with no folder of its own: a folder for a single class says nothing.
+        var files = SourceFiles("src").Select(f => f.Replace(Path.DirectorySeparatorChar, '/')).ToList();
         var misplaced = Modules.Assemblies.SelectMany(a => a.GetTypes())
             .Where(t => !t.IsAbstract && typeof(Sindico.Common.Endpoints.IEndpoint).IsAssignableFrom(t))
-            .Where(t => !t.Namespace!.EndsWith("." + t.Name) || !t.Namespace.Contains(".Endpoints."))
+            .Where(t => !Regex.IsMatch(t.Namespace!, @"\.Endpoints\.\w+$")
+                || !files.Any(f => f.EndsWith($"/Endpoints/{t.Namespace![(t.Namespace!.LastIndexOf('.') + 1)..]}/{t.Name}.cs", StringComparison.Ordinal)))
             .Select(t => t.FullName);
 
         Assert.Empty(misplaced);

@@ -156,9 +156,25 @@ public sealed class CapturingChatSender : Sindico.Conversation.Infrastructure.IC
 
     public bool IsConfigured => true;
 
+    public bool HasNoticeTemplate => true;
+
+    /// <summary>
+    ///     The notice templates the server tried to send: the phone, the name of the condo and the title.
+    /// </summary>
+    public ConcurrentQueue<(string To, string Condo, string Title)> Templates { get; } = new();
+
     public Task<bool> SendAsync(string to, string text, CancellationToken ct)
     {
         _sent.GetOrAdd(to, _ => new()).Enqueue(text);
+        return Task.FromResult(true);
+    }
+
+    public Task<bool> SendFileAsync(string to, Sindico.Common.Conversation.ChatFile file, string? caption, CancellationToken ct) =>
+        SendAsync(to, $"[{file.Name} {file.ContentType}] {caption}".TrimEnd(), ct);
+
+    public Task<bool> SendNoticeTemplateAsync(string to, string condoName, string title, CancellationToken ct)
+    {
+        Templates.Enqueue((to, condoName, title));
         return Task.FromResult(true);
     }
 
@@ -193,4 +209,39 @@ public sealed class FakeGoogle : IGoogleTokenValidator
             ["unverified", var email] => new GoogleIdentity(email, false),
             _ => null,
         });
+}
+
+/// <summary>
+///     Publishes notices the way the site does, as a form.
+/// </summary>
+public static class Notices
+{
+    public static async Task<HttpResponseMessage> PublishAsync(HttpClient client, string title, string body, params (string Name, byte[] Bytes)[] files)
+    {
+        using var form = new MultipartFormDataContent { { new StringContent(title), "title" }, { new StringContent(body), "body" } };
+        foreach (var (name, bytes) in files)
+        {
+            var part = new ByteArrayContent(bytes);
+            part.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/octet-stream");
+            form.Add(part, "files", name);
+        }
+
+        return await client.PostAsync("/building/notices", form);
+    }
+
+    /// <summary>
+    ///     Waits for the sending of a notice outside the site to finish and returns how it went, as the manager sees it.
+    /// </summary>
+    public static async Task<System.Text.Json.JsonElement> DeliveryAsync(HttpClient manager, Guid noticeId)
+    {
+        for (var attempt = 0; attempt < 100; attempt++)
+        {
+            var notices = await System.Net.Http.Json.HttpClientJsonExtensions.GetFromJsonAsync<System.Text.Json.JsonElement>(manager, "/building/notices");
+            var notice = notices.EnumerateArray().First(n => n.GetProperty("id").GetGuid() == noticeId);
+            if (notice.GetProperty("delivery").ValueKind == System.Text.Json.JsonValueKind.Object) return notice.GetProperty("delivery");
+            await Task.Delay(100);
+        }
+
+        throw new TimeoutException("The notice was not sent in time.");
+    }
 }

@@ -1,0 +1,88 @@
+using Sindico.Common.Conversation;
+using Sindico.Common.Endpoints;
+using Sindico.Conversation.Domain;
+using Sindico.Conversation.Infrastructure;
+using Sindico.Persistence;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+namespace Sindico.Conversation.Endpoints.Webhooks;
+
+public sealed class ReceiveMetaWebhook : IEndpoint
+{
+    public const int MaxBodyBytes = 1024 * 1024;
+
+    // Anonymous on purpose: Meta calls it without a session and proves itself by signing the body with the app secret.
+    public void Map(IEndpointRouteBuilder app) =>
+        app.MapPost("/webhooks/meta", Handle).AllowAnonymous().WithTags("Webhooks");
+
+    /// <summary>
+    ///     Receives the messages people sent to our WhatsApp number and answers each one.
+    /// </summary>
+    /// <remarks>
+    ///     <para>
+    ///         A call without a valid signature is refused before its body is read as a message. A message that was
+    ///         already received is not answered again, because Meta repeats a delivery it thinks was lost.
+    ///     </para>
+    ///     <para>
+    ///         Once the signature is valid the answer is always a success, even when a message fails: an error would
+    ///         make Meta deliver the whole call again.
+    ///     </para>
+    /// </remarks>
+    private static async Task<IResult> Handle(
+        HttpContext http, IOptions<MetaOptions> options, AppDbContext db, IConversation conversation, IChatSender sender,
+        TimeProvider clock, ILogger<ReceiveMetaWebhook> logger, CancellationToken ct)
+    {
+        var meta = options.Value;
+        if (!meta.CanReceive) return ConversationErrors.WebhookUnavailable.ToProblem(http);
+
+        var body = await ReadAsync(http.Request.Body, ct);
+        if (body is null || !MetaSignature.IsValid(meta.AppSecret.Trim(), body, http.Request.Headers[MetaSignature.Header]))
+            return ConversationErrors.InvalidSignature.ToProblem(http);
+
+        foreach (var message in MetaPayload.Messages(body, meta.PhoneNumberId.Trim()))
+        {
+            if (message.Id.Length > InboundMessage.IdMaxLength) continue;
+            if (await db.Set<InboundMessage>().AnyAsync(m => m.MessageId == message.Id, ct)) continue;
+            db.Add(new InboundMessage(message.Id, clock.GetUtcNow()));
+            await db.SaveChangesAsync(ct);
+
+            try
+            {
+                // WhatsApp reports the number with its country code and no plus sign.
+                foreach (var reply in await conversation.HandleAsync("+" + message.From, message.Text, ct))
+                {
+                    if (reply.File is null) await sender.SendAsync(message.From, reply.Text, ct);
+                    else await sender.SendFileAsync(message.From, reply.File, reply.Text, ct);
+                }
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                logger.LogError(e, "A WhatsApp message could not be answered.");
+            }
+        }
+
+        return Results.Ok();
+    }
+
+    /// <summary>
+    ///     Reads the body, or returns <see langword="null" /> when it is larger than <see cref="MaxBodyBytes" />.
+    /// </summary>
+    private static async Task<byte[]?> ReadAsync(Stream body, CancellationToken ct)
+    {
+        using var buffer = new MemoryStream();
+        var chunk = new byte[16 * 1024];
+        int read;
+        while ((read = await body.ReadAsync(chunk, ct)) > 0)
+        {
+            if (buffer.Length + read > MaxBodyBytes) return null;
+            buffer.Write(chunk, 0, read);
+        }
+
+        return buffer.ToArray();
+    }
+}

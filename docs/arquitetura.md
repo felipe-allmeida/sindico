@@ -267,10 +267,14 @@ flowchart LR
 - **Número desconhecido** recebe uma resposta fixa e não vê nada. Número cadastrado em mais de um prédio escolhe o prédio e pode trocar.
 - **Menu, sem IA.** A primeira versão é só menu de opções. Texto livre entendido por modelo continua como decisão em aberto.
 - **O que fica guardado.** Só o passo da conversa por número (`chat_sessions`) e o identificador de cada mensagem recebida, para não responder duas vezes a uma entrega repetida (`chat_inbound_messages`). O texto das mensagens não é guardado, nem escrito no registro. Uma conversa parada por 30 minutos volta ao menu.
-- **Webhook da Meta** (`/webhooks/meta`). O `GET` responde à verificação da Meta com o token de verificação. O `POST` só é aceito com a assinatura `X-Hub-Signature-256` feita com a chave secreta do app; sem a chave configurada, tudo é recusado. Cada mensagem roda no próprio escopo, com o prédio da pessoa. Foto, áudio e outros tipos chegam como texto vazio.
+- **Webhook da Meta** (`/webhooks/meta`). O `GET` responde à verificação da Meta com o token de verificação. O `POST` só é aceito com a assinatura `X-Hub-Signature-256` feita com a chave secreta do app; sem a chave configurada, tudo é recusado. Cada mensagem roda no próprio escopo, com o prédio da pessoa. Foto, áudio e outros tipos chegam como texto vazio; o toque num botão de modelo chega como o texto do botão.
 - **Envio.** `MetaSender` chama a Graph API com o token de acesso. Sem configuração, não envia e avisa no registro.
 - **Simulador.** Na tela do administrador (`POST /admin/chat`), conversa como um celular cadastrado, sem a Meta. O que ele faz é de verdade.
-- **Ainda falta:** mensagens que o sistema inicia (aviso novo, resposta de chamado), que exigem modelo aprovado pela Meta; foto no chamado; consulta de contas; pesquisa.
+- **Aviso com arquivos.** Um aviso leva até 5 arquivos (PDF, JPEG, PNG ou WebP), guardados como `NoticeAttachment` e lidos por quem lê avisos, enquanto o aviso não for retirado.
+- **Aviso enviado pelo WhatsApp.** Ao publicar, o aviso entra numa fila em memória (`AnnouncementQueue`) e um serviço em segundo plano manda para cada pessoa do prédio com celular cadastrado e permissão de ler avisos. Quem escreveu nas últimas 23 horas recebe na hora o texto e os arquivos. Quem não escreveu fica com o aviso em espera (`chat_pending_notices`) e recebe o modelo aprovado pela Meta, se `Meta:NoticeTemplate` estiver preenchido; o aviso em si chega quando a pessoa escrever de novo. Aviso retirado antes disso não é entregue. O resultado fica só em contagens (`chat_announcements`): recebeu, em espera, falhou e sem celular; a tela de avisos mostra isso para a equipe.
+- **Limite conhecido da fila.** Ela vive em memória: um aviso publicado segundos antes de o servidor parar pode não ser enviado. Ele continua no site e na opção de avisos da conversa.
+- **Recusa da Meta** vai para o registro com o código de erro (por exemplo 131005), sem o texto nem o número.
+- **Ainda falta:** resposta de chamado enviada pelo WhatsApp; foto e documento no chamado; texto livre; consulta de contas; pesquisa.
 
 ### Notificações
 

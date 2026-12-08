@@ -28,6 +28,7 @@ public static class Replies
     public const string NoNotices = "There are no notices.";
     public const string NoticesHeader = "Latest notices:";
     public const string NoticeHeading = "{0:dd/MM} - {1}";
+    public const string NoticeAnnouncement = "Notice from {0}";
     public const string NotAllowed = "You do not have permission for this.";
     public const string BackHint = "Reply 0 to see the options again.";
     public const string CategoryMaintenance = "Maintenance";

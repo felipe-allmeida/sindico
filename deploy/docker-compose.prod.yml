@@ -53,6 +53,8 @@ services:
       Meta__AppSecret: ${META_APP_SECRET:-}
       Meta__VerifyToken: ${META_VERIFY_TOKEN:-}
       Meta__ApiVersion: ${META_API_VERSION:-}
+      # Name of the approved template that tells people there is a new notice. Empty sends no template.
+      Meta__NoticeTemplate: ${META_NOTICE_TEMPLATE:-}
     networks: [internal]
 
   api:

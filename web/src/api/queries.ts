@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, upload } from './client'
+import { api, upload, submitForm } from './client'
 import type { AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Entry, EntryCategory, Procurement, Statement, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
 
 // The panel reloads data every minute; there are no live updates.
@@ -308,7 +308,7 @@ export function useCancelObligation() {
 
 export function usePublishNotice() {
   const onSuccess = useRefreshBuilding()
-  return useMutation({ mutationFn: (body: { title: string; body: string }) => api<Notice>('/building/notices', { method: 'POST', body }), onSuccess })
+  return useMutation({ mutationFn: (notice: { title: string; body: string; files: File[] }) => submitForm<Notice>('/building/notices', { title: notice.title, body: notice.body }, notice.files), onSuccess })
 }
 
 export function useWithdrawNotice() {

@@ -11,8 +11,18 @@ namespace Sindico.Identity.Infrastructure;
 /// <remarks>
 ///     Reads across condos on purpose: a conversation starts before any condo is known, like a sign-in.
 /// </remarks>
-public sealed class PhoneDirectory(AppDbContext db) : IPhoneDirectory
+public sealed class PhoneDirectory(AppDbContext db, Sindico.Common.Tenancy.ITenantContext tenant) : IPhoneDirectory
 {
+    public async Task<CondoContacts> InCondoAsync(CancellationToken ct)
+    {
+        var condoId = tenant.CondoId ?? throw new InvalidOperationException("No condo is set for the current request.");
+        var name = await db.Set<Condo>().Where(c => c.Id == condoId).Select(c => c.Name).FirstAsync(ct);
+        var members = await db.Set<Membership>().Select(m => new { m.UserId, m.Phone, m.PhoneKey, m.Role }).ToListAsync(ct);
+        var people = members.Where(m => m.Phone is not null && m.PhoneKey is not null)
+            .Select(m => new PhoneContact(m.UserId, m.Phone!, m.PhoneKey!, RolePermissions.Of(m.Role))).ToList();
+        return new CondoContacts(name, people, members.Count - people.Count);
+    }
+
     public string? KeyOf(string? phone) => Phone.Key(phone);
 
     public async Task<IReadOnlyList<PhonePerson>> FindAsync(string? phone, CancellationToken ct)

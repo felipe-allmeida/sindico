@@ -14,5 +14,5 @@ public interface IConversation
     /// </summary>
     /// <param name="phone">The phone the message came from.</param>
     /// <param name="text">The text of the message.</param>
-    Task<IReadOnlyList<string>> HandleAsync(string? phone, string? text, CancellationToken ct);
+    Task<IReadOnlyList<ChatReply>> HandleAsync(string? phone, string? text, CancellationToken ct);
 }

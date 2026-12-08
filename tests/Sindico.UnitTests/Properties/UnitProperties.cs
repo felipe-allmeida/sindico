@@ -1,6 +1,6 @@
 using Sindico.Identity.Domain;
 using Sindico.Units.Domain;
-using Sindico.Units.Endpoints.Units.ListUnits;
+using Sindico.Units.Endpoints.Units;
 using FsCheck.Xunit;
 
 namespace Sindico.UnitTests.Properties;

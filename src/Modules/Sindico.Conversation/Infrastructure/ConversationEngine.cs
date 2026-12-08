@@ -32,11 +32,12 @@ public sealed class ConversationEngine(
     public const int ListedRequests = 5;
     public const int ListedNotices = 3;
     public const int NoticeBodyLength = 500;
+    public const int AnnouncedBodyLength = 3500;
     public const int SubjectLength = 120;
 
     private readonly IStringLocalizer _texts = localization.Create(typeof(Replies));
 
-    public async Task<IReadOnlyList<string>> HandleAsync(string? phone, string? text, CancellationToken ct)
+    public async Task<IReadOnlyList<ChatReply>> HandleAsync(string? phone, string? text, CancellationToken ct)
     {
         var people = await phones.FindAsync(phone, ct);
         if (people.Count == 0) return [T(Replies.Unknown)];
@@ -50,12 +51,12 @@ public sealed class ConversationEngine(
             db.Add(session);
         }
 
-        session.Touch(now);
+        session.Touch(now, new string([.. (phone ?? "").Where(char.IsAsciiDigit)]));
         var input = (text ?? "").Trim();
         var many = people.Count > 1;
         var person = many ? people.FirstOrDefault(p => p.CondoId == session.CondoId) : people[0];
 
-        IReadOnlyList<string> replies;
+        IReadOnlyList<ChatReply> replies;
         if (person is null)
         {
             if (session.Step == ChatStep.ChoosingCondo && Choice(input, people.Count) is { } chosen)
@@ -75,14 +76,39 @@ public sealed class ConversationEngine(
             tenant.Set(person.CondoId);
             audit.ActorUserId = person.UserId;
             audit.Source = "conversation";
-            replies = await StepAsync(session, person, people, input, ct);
+            // A notice that waited for the person comes first. When they were at the options, what they wrote
+            // only woke the conversation up, so it is not read as a choice.
+            var waiting = await WaitingNoticesAsync(person, key, ct);
+            replies = waiting.Count > 0 && session.Step == ChatStep.Menu
+                ? [.. waiting, T(Replies.BackHint)]
+                : [.. waiting, .. await StepAsync(session, person, people, input, ct)];
         }
 
         await db.SaveChangesAsync(ct);
         return replies;
     }
 
-    private async Task<IReadOnlyList<string>> StepAsync(
+    private async Task<IReadOnlyList<ChatReply>> WaitingNoticesAsync(PhonePerson person, string key, CancellationToken ct)
+    {
+        var pending = await db.Set<PendingNotice>().Where(p => p.PhoneKey == key).ToListAsync(ct);
+        if (pending.Count == 0) return [];
+        db.RemoveRange(pending);
+        if (!person.Permissions.Contains(Permissions.BuildingRead)) return [];
+        var notices = await board.ByIdsAsync([.. pending.Select(p => p.NoticeId).Distinct()], ct);
+        return [.. notices.SelectMany(n => Announced(_texts, person.CondoName, n))];
+    }
+
+    /// <summary>
+    ///     Returns a notice as the messages sent to a person: the text, then one message for each file.
+    /// </summary>
+    public static IEnumerable<ChatReply> Announced(IStringLocalizer texts, string condoName, NoticeLine notice)
+    {
+        var heading = string.Format(CultureInfo.CurrentCulture, texts[Replies.NoticeAnnouncement].Value, condoName);
+        yield return $"{heading}\n*{notice.Title}*\n\n{Shorten(notice.Body, AnnouncedBodyLength)}";
+        foreach (var file in notice.Files) yield return new ChatReply("", file);
+    }
+
+    private async Task<IReadOnlyList<ChatReply>> StepAsync(
         ChatSession session, PhonePerson person, IReadOnlyList<PhonePerson> people, string input, CancellationToken ct)
     {
         var many = people.Count > 1;
@@ -133,7 +159,7 @@ public sealed class ConversationEngine(
                         return [await RequestsAsync(person, ct)];
                     case "3":
                         if (!person.Permissions.Contains(Permissions.BuildingRead)) return [T(Replies.NotAllowed)];
-                        return [await NoticesAsync(ct)];
+                        return await NoticesAsync(ct);
                     case "9" when many:
                         session.AskCondo();
                         return [CondoList(people)];
@@ -152,12 +178,13 @@ public sealed class ConversationEngine(
         return string.Join("\n", [T(Replies.RequestsHeader), .. lines, T(Replies.BackHint)]);
     }
 
-    private async Task<string> NoticesAsync(CancellationToken ct)
+    private async Task<IReadOnlyList<ChatReply>> NoticesAsync(CancellationToken ct)
     {
         var notices = await board.LatestAsync(ListedNotices, ct);
-        if (notices.Count == 0) return T(Replies.NoNotices) + "\n" + T(Replies.BackHint);
+        if (notices.Count == 0) return [T(Replies.NoNotices) + "\n" + T(Replies.BackHint)];
         var blocks = notices.Select(n => T(Replies.NoticeHeading, Local(n.PublishedAt), n.Title) + "\n" + Shorten(n.Body, NoticeBodyLength));
-        return string.Join("\n\n", [T(Replies.NoticesHeader), .. blocks, T(Replies.BackHint)]);
+        var files = notices.SelectMany(n => n.Files.Select(f => new ChatReply(n.Title, f)));
+        return [string.Join("\n\n", [T(Replies.NoticesHeader), .. blocks, T(Replies.BackHint)]), .. files];
     }
 
     private string Menu(PhonePerson person, bool many)
@@ -209,7 +236,7 @@ public sealed class ConversationEngine(
 /// </summary>
 public sealed class ConversationGateway(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory scopes) : IConversation
 {
-    public async Task<IReadOnlyList<string>> HandleAsync(string? phone, string? text, CancellationToken ct)
+    public async Task<IReadOnlyList<ChatReply>> HandleAsync(string? phone, string? text, CancellationToken ct)
     {
         await using var scope = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.CreateAsyncScope(scopes);
         var engine = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<ConversationEngine>(scope.ServiceProvider);

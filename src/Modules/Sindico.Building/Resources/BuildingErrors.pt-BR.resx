@@ -60,6 +60,12 @@
   <data name="building.document_not_found" xml:space="preserve">
     <value>Documento não encontrado.</value>
   </data>
+  <data name="building.too_many_files" xml:space="preserve">
+    <value>Um aviso leva no máximo 5 arquivos.</value>
+  </data>
+  <data name="building.attachment_not_found" xml:space="preserve">
+    <value>Arquivo não encontrado.</value>
+  </data>
   <data name="building.file_required" xml:space="preserve">
     <value>Escolha um arquivo.</value>
   </data>

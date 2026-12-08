@@ -20,6 +20,8 @@ public static class BuildingErrors
     public static readonly Error NoticeNotFound = new("building.notice_not_found", "Notice not found.", ErrorKind.NotFound);
     public static readonly Error BodyRequired = new("building.body_required", "Write the notice.");
     public static readonly Error BodyTooLong = new("building.body_too_long", "The notice is too long.");
+    public static readonly Error TooManyFiles = new("building.too_many_files", "A notice takes at most 5 files.");
+    public static readonly Error AttachmentNotFound = new("building.attachment_not_found", "File not found.", ErrorKind.NotFound);
     public static readonly Error NoticeWithdrawn = new("building.notice_withdrawn", "This notice was already withdrawn.", ErrorKind.Conflict);
 
     public static readonly Error DocumentNotFound = new("building.document_not_found", "Document not found.", ErrorKind.NotFound);

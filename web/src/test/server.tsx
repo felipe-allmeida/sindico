@@ -17,7 +17,7 @@ export function fakeApi(routes: Record<string, Handler | object>) {
     const path = url.pathname.replace(/^\/api/, '') + url.search
     // An uploaded file is recorded by its name, since a form cannot be compared in a test.
     const sent = init?.body
-    const body = sent instanceof FormData ? { file: (sent.get('file') as File).name } : sent ? JSON.parse(String(sent)) : undefined
+    const body = sent instanceof FormData ? formBody(sent) : sent ? JSON.parse(String(sent)) : undefined
     calls.push({ method, path, body })
     const exact = `${method} ${path}`
     const key = exact in routes ? exact : Object.keys(routes).find((k) => k === `${method} ${url.pathname.replace(/^\/api/, '')}`)
@@ -63,4 +63,16 @@ export function contractTerms(overrides: Partial<import('../api/types').Contract
     responseEnabled: true, responseHours: 4, visitsEnabled: true, visitsCount: 1, visitsPeriod: 'Week', receiptsEnabled: true,
     quotesEnabled: true, requiredQuotes: 3, obligationsEnabled: true, custom: [], updatedAt: null, ...overrides,
   }
+}
+
+/** A form as a test can compare it: a single "file" by its name, as before; otherwise the text fields and the names of the files. */
+function formBody(form: FormData): unknown {
+  const single = form.get('file')
+  if (single instanceof File) return { file: single.name }
+  const body: Record<string, unknown> = {}
+  for (const [name, value] of form.entries()) {
+    if (value instanceof File) body[name] = [...((body[name] as string[] | undefined) ?? []), value.name]
+    else body[name] = value
+  }
+  return body
 }

@@ -1,6 +1,6 @@
 using Sindico.Units;
 using Sindico.Units.Domain;
-using Sindico.Units.Endpoints.Units.ListUnits;
+using Sindico.Units.Endpoints.Units;
 
 namespace Sindico.UnitTests.Units;
 

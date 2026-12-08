@@ -23,9 +23,21 @@ public sealed record ObligationResponse(
         o.LastDoneOn, o.CancelReason, [.. completions.OrderByDescending(c => c.DoneOn).ThenByDescending(c => c.RecordedAt).Select(CompletionResponse.From)]);
 }
 
-public sealed record NoticeResponse(Guid Id, string Title, string Body, DateTimeOffset PublishedAt)
+public sealed record NoticeAttachmentResponse(Guid Id, string FileName, string ContentType, long Size);
+
+/// <summary>
+///     Represents a notice as the site shows it.
+/// </summary>
+/// <param name="Delivery">How the sending outside the site went, or <see langword="null" /> while it has not finished.</param>
+public sealed record NoticeResponse(
+    Guid Id, string Title, string Body, DateTimeOffset PublishedAt, IReadOnlyList<NoticeAttachmentResponse> Attachments,
+    Sindico.Common.Conversation.AnnouncementLine? Delivery)
 {
-    public static NoticeResponse From(Notice n) => new(n.Id, n.Title, n.Body, n.PublishedAt);
+    public static NoticeResponse From(
+        Notice n, IEnumerable<NoticeAttachment> attachments, Sindico.Common.Conversation.AnnouncementLine? delivery = null) =>
+        new(n.Id, n.Title, n.Body, n.PublishedAt,
+            [.. attachments.Where(a => a.NoticeId == n.Id).OrderBy(a => a.Position).Select(a => new NoticeAttachmentResponse(a.Id, a.FileName, a.ContentType, a.Size))],
+            delivery);
 }
 
 public sealed record DocumentResponse(Guid Id, string Title, string Category, string FileName, string ContentType, long Size, DateTimeOffset UploadedAt)

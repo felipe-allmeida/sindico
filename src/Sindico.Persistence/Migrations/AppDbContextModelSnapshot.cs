@@ -248,6 +248,56 @@ namespace Sindico.Persistence.Migrations
                     b.ToTable("notices", (string)null);
                 });
 
+            modelBuilder.Entity("Sindico.Building.Domain.NoticeAttachment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CondoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("condo_id");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("content_type");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("file_name");
+
+                    b.Property<Guid>("NoticeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("notice_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<long>("Size")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size");
+
+                    b.HasKey("Id")
+                        .HasName("pk_notice_attachments");
+
+                    b.HasIndex("CondoId")
+                        .HasDatabaseName("ix_notice_attachments_condo_id");
+
+                    b.HasIndex("NoticeId")
+                        .HasDatabaseName("ix_notice_attachments_notice_id");
+
+                    b.HasIndex("CondoId", "NoticeId")
+                        .HasDatabaseName("ix_notice_attachments_condo_id_notice_id");
+
+                    b.ToTable("notice_attachments", (string)null);
+                });
+
             modelBuilder.Entity("Sindico.Building.Domain.Obligation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -374,12 +424,64 @@ namespace Sindico.Persistence.Migrations
                     b.ToTable("obligation_completions", (string)null);
                 });
 
+            modelBuilder.Entity("Sindico.Conversation.Domain.Announcement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CondoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("condo_id");
+
+                    b.Property<int>("Failed")
+                        .HasColumnType("integer")
+                        .HasColumnName("failed");
+
+                    b.Property<DateTimeOffset>("FinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finished_at");
+
+                    b.Property<int>("NoPhone")
+                        .HasColumnType("integer")
+                        .HasColumnName("no_phone");
+
+                    b.Property<Guid>("NoticeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("notice_id");
+
+                    b.Property<int>("Sent")
+                        .HasColumnType("integer")
+                        .HasColumnName("sent");
+
+                    b.Property<int>("Waiting")
+                        .HasColumnType("integer")
+                        .HasColumnName("waiting");
+
+                    b.HasKey("Id")
+                        .HasName("pk_chat_announcements");
+
+                    b.HasIndex("CondoId")
+                        .HasDatabaseName("ix_chat_announcements_condo_id");
+
+                    b.HasIndex("CondoId", "NoticeId")
+                        .HasDatabaseName("ix_chat_announcements_condo_id_notice_id");
+
+                    b.ToTable("chat_announcements", (string)null);
+                });
+
             modelBuilder.Entity("Sindico.Conversation.Domain.ChatSession", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)")
+                        .HasColumnName("address");
 
                     b.Property<string>("Category")
                         .HasMaxLength(30)
@@ -431,6 +533,43 @@ namespace Sindico.Persistence.Migrations
                         .HasName("pk_chat_inbound_messages");
 
                     b.ToTable("chat_inbound_messages", (string)null);
+                });
+
+            modelBuilder.Entity("Sindico.Conversation.Domain.PendingNotice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CondoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("condo_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("NoticeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("notice_id");
+
+                    b.Property<string>("PhoneKey")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)")
+                        .HasColumnName("phone_key");
+
+                    b.HasKey("Id")
+                        .HasName("pk_chat_pending_notices");
+
+                    b.HasIndex("CondoId")
+                        .HasDatabaseName("ix_chat_pending_notices_condo_id");
+
+                    b.HasIndex("CondoId", "PhoneKey")
+                        .HasDatabaseName("ix_chat_pending_notices_condo_id_phone_key");
+
+                    b.ToTable("chat_pending_notices", (string)null);
                 });
 
             modelBuilder.Entity("Sindico.Finance.Domain.LedgerEntry", b =>
@@ -1377,6 +1516,16 @@ namespace Sindico.Persistence.Migrations
                         .HasDatabaseName("ix_units_condo_id_part_block_number");
 
                     b.ToTable("units", (string)null);
+                });
+
+            modelBuilder.Entity("Sindico.Building.Domain.NoticeAttachment", b =>
+                {
+                    b.HasOne("Sindico.Building.Domain.Notice", null)
+                        .WithMany()
+                        .HasForeignKey("NoticeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_notice_attachments_notice_notice_id");
                 });
 
             modelBuilder.Entity("Sindico.Building.Domain.ObligationCompletion", b =>

@@ -30,6 +30,9 @@
   <data name="2. My requests" xml:space="preserve">
     <value>2. Meus chamados</value>
   </data>
+  <data name="Notice from {0}" xml:space="preserve">
+    <value>Aviso do {0}</value>
+  </data>
   <data name="3. Notices" xml:space="preserve">
     <value>3. Avisos</value>
   </data>

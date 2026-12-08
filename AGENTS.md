@@ -19,7 +19,7 @@ Estado: as cinco etapas do primeiro corte estão prontas (base, chamados, contas
 - `src/Sindico.Common`: o que todo módulo usa (endpoint, erro, permissão, condomínio, auditoria).
 - `src/Sindico.Persistence`: `AppDbContext`, filtro e guarda do condomínio, migrações.
 - `web/`: site (React, Vite, Tailwind), feito para funcionar no celular do morador. Telas em `src/pages`, chamadas à API em `src/api`.
-- `src/Modules/Sindico.<Módulo>`: `Domain/` (regras), `Endpoints/<Grupo>/<CasoDeUso>/<CasoDeUso>.cs`, `Infrastructure/`.
+- `src/Modules/Sindico.<Módulo>`: `Domain/` (regras), `Endpoints/<Grupo>/<CasoDeUso>.cs` (um arquivo por caso de uso, direto na pasta do grupo; sem pasta própria para uma classe só), `Infrastructure/`.
 - Um caso de uso = uma classe `IEndpoint` = um arquivo. Sem mediador, sem repositório.
 - Um módulo não referencia outro. Liga-se pelo id; quando precisa perguntar algo a outro módulo, usa uma interface declarada em `Sindico.Common` (exemplo: `IMemberDirectory`).
 - Tudo no código é em inglês: comentários, nomes de testes, logs, mensagens de exceção e também as mensagens que chegam às pessoas. O português vem da localização: arquivos `Resources/<Classe>.pt-BR.resx` na API e `web/src/i18n/pt-BR.ts` no site, com o texto em inglês como chave. Testes falham se faltar ou sobrar tradução.

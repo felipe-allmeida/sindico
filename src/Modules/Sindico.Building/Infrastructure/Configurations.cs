@@ -41,6 +41,18 @@ internal sealed class NoticeConfiguration : IEntityTypeConfiguration<Notice>
     }
 }
 
+internal sealed class NoticeAttachmentConfiguration : IEntityTypeConfiguration<NoticeAttachment>
+{
+    public void Configure(EntityTypeBuilder<NoticeAttachment> b)
+    {
+        b.ToTable("notice_attachments");
+        b.Property(x => x.FileName).HasMaxLength(Sindico.Common.Files.FileRules.NameMaxLength);
+        b.Property(x => x.ContentType).HasMaxLength(100);
+        b.HasOne<Notice>().WithMany().HasForeignKey(x => x.NoticeId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => new { x.CondoId, x.NoticeId });
+    }
+}
+
 internal sealed class DocumentConfiguration : IEntityTypeConfiguration<Document>
 {
     public void Configure(EntityTypeBuilder<Document> b)

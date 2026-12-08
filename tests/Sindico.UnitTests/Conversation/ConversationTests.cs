@@ -265,7 +265,7 @@ public class MetaTests
     public async Task A_sender_without_settings_sends_nothing()
     {
         var http = new HttpClient(new Refusing());
-        var sender = new MetaSender(http, Options.Create(new MetaOptions()), NullLogger<MetaSender>.Instance);
+        var sender = Sender(http, new MetaOptions());
 
         Assert.False(sender.IsConfigured);
         Assert.False(await sender.SendAsync("555199990000", "Oi", CancellationToken.None));
@@ -275,8 +275,7 @@ public class MetaTests
     public async Task A_reply_goes_to_meta_with_the_access_token_and_a_refusal_is_reported()
     {
         var handler = new Recording();
-        var sender = new MetaSender(new HttpClient(handler),
-            Options.Create(new MetaOptions { PhoneNumberId = "111", AccessToken = " token-de-teste " }), NullLogger<MetaSender>.Instance);
+        var sender = Sender(new HttpClient(handler), new MetaOptions { PhoneNumberId = "111", AccessToken = " token-de-teste " });
 
         Assert.True(await sender.SendAsync("555199990000", "Oi", CancellationToken.None));
         Assert.Equal("https://graph.facebook.com/111/messages", handler.Address);
@@ -287,6 +286,77 @@ public class MetaTests
 
         handler.Status = System.Net.HttpStatusCode.Unauthorized;
         Assert.False(await sender.SendAsync("555199990000", "Oi", CancellationToken.None));
+    }
+
+    private static MetaSender Sender(HttpClient http, MetaOptions options, Sindico.Common.Files.IFileStore? files = null) =>
+        new(http, Options.Create(options), files ?? new NoFiles(), new MetaMediaCache(), TimeProvider.System, NullLogger<MetaSender>.Instance);
+
+    [Fact]
+    public async Task A_picture_is_uploaded_once_and_sent_by_its_identifier()
+    {
+        var handler = new Recording { Answer = """{"id":"midia-1"}""" };
+        var file = new Sindico.Common.Conversation.ChatFile("condo/foto", "foto.png", "image/png");
+        var sender = Sender(new HttpClient(handler), new MetaOptions { PhoneNumberId = "111", AccessToken = "t", ApiVersion = "v21.0" }, new OneFile());
+
+        Assert.True(await sender.SendFileAsync("555199990000", file, "Portão", CancellationToken.None));
+        Assert.True(await sender.SendFileAsync("555199990001", file, null, CancellationToken.None));
+
+        Assert.Equal(1, handler.Addresses.Count(a => a == "https://graph.facebook.com/v21.0/111/media"));
+        Assert.Equal(2, handler.Addresses.Count(a => a == "https://graph.facebook.com/v21.0/111/messages"));
+        Assert.Contains("\"type\":\"image\"", handler.Body);
+        Assert.Contains("\"id\":\"midia-1\"", handler.Body);
+        Assert.DoesNotContain("caption", handler.Body);
+    }
+
+    [Fact]
+    public async Task A_document_keeps_its_name_and_a_missing_file_sends_nothing()
+    {
+        var handler = new Recording { Answer = """{"id":"midia-2"}""" };
+        var sender = Sender(new HttpClient(handler), new MetaOptions { PhoneNumberId = "111", AccessToken = "t" }, new OneFile());
+
+        Assert.True(await sender.SendFileAsync("555199990000", new("condo/edital", "edital.pdf", "application/pdf"), "Edital", CancellationToken.None));
+        Assert.Contains("\"type\":\"document\"", handler.Body);
+        Assert.Contains("\"filename\":\"edital.pdf\"", handler.Body);
+        Assert.Contains("\"caption\":\"Edital\"", handler.Body);
+
+        Assert.False(await Sender(new HttpClient(new Refusing()), new MetaOptions { PhoneNumberId = "111", AccessToken = "t" })
+            .SendFileAsync("555199990000", new("condo/nada", "nada.pdf", "application/pdf"), null, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task The_notice_template_takes_the_building_and_the_title_on_one_line()
+    {
+        var handler = new Recording();
+        var options = new MetaOptions { PhoneNumberId = "111", AccessToken = "t", NoticeTemplate = " novo_aviso " };
+        var sender = Sender(new HttpClient(handler), options);
+
+        Assert.True(sender.HasNoticeTemplate);
+        Assert.False(Sender(new HttpClient(handler), new MetaOptions { PhoneNumberId = "111", AccessToken = "t" }).HasNoticeTemplate);
+        Assert.True(await sender.SendNoticeTemplateAsync("555199990000", "Edifício  Lote A", "Falta\nde água", CancellationToken.None));
+        Assert.Contains("\"name\":\"novo_aviso\"", handler.Body);
+        Assert.Contains("\"code\":\"pt_BR\"", handler.Body);
+        Assert.Contains("Falta de ", handler.Body);
+        Assert.Equal("Edifício Lote A", MetaSender.OneLine(" Edifício \t Lote\nA "));
+    }
+
+    [Theory]
+    [InlineData("""{"error":{"message":"(#131005) Access denied","code":131005}}""", "131005")]
+    [InlineData("""{"error":{"code":100,"error_subcode":33}}""", "100/33")]
+    [InlineData("""{"ok":true}""", "")]
+    [InlineData("not json", "")]
+    public void The_code_of_a_refusal_is_read_without_the_message(string body, string expected) =>
+        Assert.Equal(expected, MetaSender.ErrorCode(body));
+
+    private sealed class NoFiles : Sindico.Common.Files.IFileStore
+    {
+        public Task SaveAsync(string key, Stream content, CancellationToken ct) => Task.CompletedTask;
+        public Stream? OpenRead(string key) => null;
+    }
+
+    private sealed class OneFile : Sindico.Common.Files.IFileStore
+    {
+        public Task SaveAsync(string key, Stream content, CancellationToken ct) => Task.CompletedTask;
+        public Stream? OpenRead(string key) => new MemoryStream([1, 2, 3]);
     }
 
     private sealed class Refusing : HttpMessageHandler
@@ -301,13 +371,16 @@ public class MetaTests
         public string Address { get; private set; } = "";
         public string Authorization { get; private set; } = "";
         public string Body { get; private set; } = "";
+        public string Answer { get; set; } = "{}";
+        public List<string> Addresses { get; } = [];
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             Address = request.RequestUri!.ToString();
+            Addresses.Add(Address);
             Authorization = request.Headers.Authorization!.ToString();
             Body = await request.Content!.ReadAsStringAsync(ct);
-            return new HttpResponseMessage(Status);
+            return new HttpResponseMessage(Status) { Content = new StringContent(Answer) };
         }
     }
 }

@@ -189,10 +189,37 @@ describe('notices', () => {
     expect(screen.getByText('Escreva o aviso.')).toBeInTheDocument()
     await user.type(screen.getByLabelText('Título'), 'Falta de água')
     await user.type(screen.getByLabelText('Aviso'), 'Quinta, das 9h às 12h.')
+    await user.upload(screen.getByLabelText('Arquivos (opcional)'), [new File(['x'], 'planta.pdf', { type: 'application/pdf' }), new File(['y'], 'foto.png', { type: 'image/png' })])
     await user.click(screen.getByRole('button', { name: 'Publicar para o prédio' }))
 
-    await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ title: 'Falta de água', body: 'Quinta, das 9h às 12h.' }))
+    await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ title: 'Falta de água', body: 'Quinta, das 9h às 12h.', files: ['planta.pdf', 'foto.png'] }))
     await waitFor(() => expect(screen.queryByLabelText('Aviso')).not.toBeInTheDocument())
+  })
+
+  it('a notice shows its files to everyone and how the sending went only to the team', async () => {
+    signIn()
+    const sent: Notice = { ...notice('n1', 'Obra na garagem'), attachments: [{ id: 'a1', fileName: 'planta.pdf', contentType: 'application/pdf', size: 10 }], delivery: { sent: 12, waiting: 3, failed: 0, noPhone: 2 } }
+    fakeApi({ 'GET /me': me('Manager'), 'GET /building/notices': [sent] })
+    renderAt('/notices')
+
+    expect(await screen.findByRole('button', { name: 'planta.pdf' })).toBeInTheDocument()
+    expect(screen.getByText('WhatsApp: 12 receberam · 3 recebem quando escreverem · 2 sem celular')).toBeInTheDocument()
+  })
+
+  it('a notice refuses more than five files before sending', async () => {
+    signIn()
+    const calls = fakeApi({ 'GET /me': me('Manager'), 'GET /building/notices': [] })
+    const user = userEvent.setup()
+    renderAt('/notices')
+
+    await user.click(await screen.findByRole('button', { name: 'Escrever aviso' }))
+    await user.type(screen.getByLabelText('Título'), 'Fotos')
+    await user.type(screen.getByLabelText('Aviso'), 'Seguem.')
+    await user.upload(screen.getByLabelText('Arquivos (opcional)'), Array.from({ length: 6 }, (_, i) => new File(['x'], `f${i}.png`, { type: 'image/png' })))
+    await user.click(screen.getByRole('button', { name: 'Publicar para o prédio' }))
+
+    expect(screen.getByText('Um aviso leva no máximo 5 arquivos.')).toBeInTheDocument()
+    expect(calls.some((c) => c.method === 'POST')).toBe(false)
   })
 
   it('the team withdraws a notice only after confirming', async () => {

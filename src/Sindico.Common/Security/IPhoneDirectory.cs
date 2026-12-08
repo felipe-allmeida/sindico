@@ -11,6 +11,20 @@ namespace Sindico.Common.Security;
 public sealed record PhonePerson(Guid CondoId, string CondoName, Guid UserId, string UserName, IReadOnlySet<string> Permissions);
 
 /// <summary>
+///     Represents a person of the condo who can be reached by phone.
+/// </summary>
+/// <param name="Phone">The registered phone, as digits with the country code.</param>
+/// <param name="PhoneKey">The form of the phone used to compare numbers.</param>
+/// <param name="Permissions">What the role of the person in the condo allows.</param>
+public sealed record PhoneContact(Guid UserId, string Phone, string PhoneKey, IReadOnlySet<string> Permissions);
+
+/// <summary>
+///     Represents the people of one condo as a channel sees them.
+/// </summary>
+/// <param name="WithoutPhone">How many people of the condo have no registered phone.</param>
+public sealed record CondoContacts(string CondoName, IReadOnlyList<PhoneContact> People, int WithoutPhone);
+
+/// <summary>
 ///     Finds who a phone number belongs to, across condos.
 /// </summary>
 /// <remarks>
@@ -30,4 +44,9 @@ public interface IPhoneDirectory
     ///     Returns the person of the phone in each condo where it is registered, by condo name.
     /// </summary>
     Task<IReadOnlyList<PhonePerson>> FindAsync(string? phone, CancellationToken ct);
+
+    /// <summary>
+    ///     Returns the people of the condo of the current request who have a registered phone.
+    /// </summary>
+    Task<CondoContacts> InCondoAsync(CancellationToken ct);
 }

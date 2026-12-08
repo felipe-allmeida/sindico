@@ -45,10 +45,26 @@ public sealed class ChatSession
     public DateTimeOffset UpdatedAt { get; private set; }
 
     /// <summary>
+    ///     Gets the number exactly as the channel reported it in the last message, which is the form the channel
+    ///     accepts to answer. It can differ from the registered phone, for instance by the ninth digit.
+    /// </summary>
+    public string? Address { get; private set; }
+
+    /// <summary>
+    ///     The time after a message during which the channel accepts a free message to the person. WhatsApp gives
+    ///     a day; an hour is kept as margin.
+    /// </summary>
+    public static readonly TimeSpan ReplyWindow = TimeSpan.FromHours(23);
+
+    public bool CanBeWrittenTo(DateTimeOffset now) => Address is not null && now - UpdatedAt < ReplyWindow;
+
+    /// <summary>
     ///     Records a new message, going back to the options when the conversation was idle for too long.
     /// </summary>
-    public void Touch(DateTimeOffset now)
+    /// <param name="address">The number as the channel reported it, as digits.</param>
+    public void Touch(DateTimeOffset now, string? address = null)
     {
+        if (address is { Length: > 0 and <= 15 }) Address = address;
         if (now - UpdatedAt > IdleLimit) ToMenu();
         UpdatedAt = now;
     }
@@ -84,4 +100,54 @@ public sealed class InboundMessage
 
     public string MessageId { get; private set; } = "";
     public DateTimeOffset ReceivedAt { get; private set; }
+}
+
+/// <summary>
+///     Represents how the sending of one notice to the people of a condo went.
+/// </summary>
+/// <remarks>
+///     It holds only counts. Who received what is not kept.
+/// </remarks>
+public sealed class Announcement : Sindico.Common.Tenancy.ITenantOwned
+{
+    private Announcement() { }
+
+    public Announcement(Guid noticeId, int sent, int waiting, int failed, int noPhone, DateTimeOffset now)
+    {
+        Id = Guid.CreateVersion7();
+        (NoticeId, Sent, Waiting, Failed, NoPhone, FinishedAt) = (noticeId, sent, waiting, failed, noPhone, now);
+    }
+
+    public Guid Id { get; private set; }
+    public Guid CondoId { get; private set; }
+    public Guid NoticeId { get; private set; }
+    public int Sent { get; private set; }
+    public int Waiting { get; private set; }
+    public int Failed { get; private set; }
+    public int NoPhone { get; private set; }
+    public DateTimeOffset FinishedAt { get; private set; }
+}
+
+/// <summary>
+///     Represents a notice a person has not received yet, delivered when they next write.
+/// </summary>
+/// <remarks>
+///     The channel only accepts a free message to someone who wrote in the last day, so a notice for anyone else
+///     waits here. It holds no text: the notice is read again when it is delivered, and a withdrawn one is dropped.
+/// </remarks>
+public sealed class PendingNotice : Sindico.Common.Tenancy.ITenantOwned
+{
+    private PendingNotice() { }
+
+    public PendingNotice(string phoneKey, Guid noticeId, DateTimeOffset now)
+    {
+        Id = Guid.CreateVersion7();
+        (PhoneKey, NoticeId, CreatedAt) = (phoneKey, noticeId, now);
+    }
+
+    public Guid Id { get; private set; }
+    public Guid CondoId { get; private set; }
+    public string PhoneKey { get; private set; } = "";
+    public Guid NoticeId { get; private set; }
+    public DateTimeOffset CreatedAt { get; private set; }
 }
