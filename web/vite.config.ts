@@ -8,7 +8,7 @@ const api = process.env.SINDICO_API_URL ?? 'http://localhost:5081'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
-    port: 5174,
+    port: 5173,
     proxy: {
       '/api': { target: api, changeOrigin: true, rewrite: (path) => path.replace(/^\/api/, '') },
     },

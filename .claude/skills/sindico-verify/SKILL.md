@@ -6,8 +6,9 @@ description: Starts the Sindico API and site locally and walks the real screens 
 # Sindico in the browser
 
 Proves a change works in the running app, not only in tests. The API runs on http://localhost:5081 and the
-site on http://localhost:5174, which proxies `/api` to the API (`web/vite.config.ts`). The ports differ from the
-Elo project (5080, 5173, Postgres 5433) so both can run on the same machine: leave those alone.
+site on http://localhost:5173, which proxies `/api` to the API (`web/vite.config.ts`). The site uses the same
+port as the site of the Elo project (5173), so only one of the two sites runs at a time; the API and the database
+have their own ports (Elo uses 5080 and Postgres 5433).
 
 ## 1. Start
 
@@ -30,7 +31,7 @@ There is no real e-mail in development: the API writes the message to its log in
    curl -s localhost:5081/condos -H 'Content-Type: application/json' \
      -d '{"condoName":"Edifício Verificação","managerName":"Paula Teste","managerEmail":"paula.<random>@exemplo.test"}'
    ```
-2. In the browser, open http://localhost:5174/login, type the address and ask for the code.
+2. In the browser, open http://localhost:5173/login, type the address and ask for the code.
 3. Read the code from the API log: `preview_logs` on the `api` server with search `E-mail not sent`. The line is
    in English; the e-mail body in it is in Portuguese (`Seu código é 123456…`). Take the newest line.
 4. Type the code. The site opens on Início.
@@ -79,8 +80,8 @@ following along in the app; otherwise stop the ones you started with `preview_st
 
 ## Gotchas
 
-- **Port 5081 or 5174 already in use** means a server from another session is running; `preview_list` first,
-  and do not kill a process you did not start. Never touch the Elo servers on 5080 and 5173.
+- **Port 5081 or 5173 already in use** means a server from another session is running; `preview_list` first,
+  and do not kill a process you did not start. On 5173 it may be the site of the Elo project: ask before stopping it.
 - **Login says the code is wrong** when the code came from an older request: codes are single use and only the
   latest one counts. Request again and read the newest log line.
 - **Restarting the API signs the browser out** when the session cannot be renewed; sign in again.

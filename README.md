@@ -67,7 +67,7 @@ Precisa de .NET 10, Docker e Node com pnpm 10.
    dotnet run --project src/Sindico.Api --launch-profile http
    ```
 
-4. Em outro terminal, suba o site em http://localhost:5174:
+4. Em outro terminal, suba o site em http://localhost:5173:
 
    ```
    pnpm --dir web install

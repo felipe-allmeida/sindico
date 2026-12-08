@@ -40,12 +40,12 @@ dotnet ef migrations add <Nome> -p src/Sindico.Persistence -s src/Sindico.Api
 docker compose up -d                             # Postgres local na porta 5434
 dotnet run --project src/Sindico.Api -- --migrate    # cria/atualiza o banco local
 dotnet run --project src/Sindico.Api --launch-profile http   # API em http://localhost:5081
-pnpm --dir web install && pnpm --dir web dev     # site em http://localhost:5174 (proxy /api → 5081)
+pnpm --dir web install && pnpm --dir web dev     # site em http://localhost:5173 (proxy /api → 5081)
 pnpm --dir web test                              # testes do site (Vitest)
 pnpm --dir web mutation                          # mutação no site (StrykerJS, nota mínima 70)
 ```
 
-As portas são diferentes das do Elo (5433, 5080, 5173) para os dois rodarem juntos na mesma máquina.
+O banco e a API usam portas diferentes das do Elo (5433 e 5080). O site usa a 5173, a mesma do site do Elo: só um dos dois sites roda por vez.
 
 ## Testes
 

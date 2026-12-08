@@ -11,7 +11,7 @@
       "name": "web",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["--dir", "web", "dev"],
-      "port": 5174
+      "port": 5173
     }
   ]
 }
