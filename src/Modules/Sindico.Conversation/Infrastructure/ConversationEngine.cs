@@ -57,6 +57,8 @@ public sealed class ConversationEngine(
             db.Add(session);
         }
 
+        // A conversation starts with the first message and again after the idle limit.
+        var starting = db.Entry(session).State == EntityState.Added || now - session.UpdatedAt > ChatSession.IdleLimit;
         session.Touch(now, new string([.. (phone ?? "").Where(char.IsAsciiDigit)]));
         var input = (text ?? "").Trim();
         var many = people.Count > 1;
@@ -96,7 +98,8 @@ public sealed class ConversationEngine(
         }
 
         await db.SaveChangesAsync(ct);
-        return replies;
+        // Whoever is answered by the model is told so before anything else, at the start of every conversation.
+        return starting && interpreter.IsConfigured ? [T(Replies.Disclosure), .. replies] : replies;
     }
 
     private async Task<IReadOnlyList<ChatReply>> WaitingNoticesAsync(PhonePerson person, string key, CancellationToken ct)

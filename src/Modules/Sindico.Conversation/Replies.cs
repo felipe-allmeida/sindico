@@ -29,6 +29,7 @@ public static class Replies
     public const string NoticesHeader = "Latest notices:";
     public const string NoticeHeading = "{0:dd/MM} - {1}";
     public const string NoticeAnnouncement = "Notice from {0}";
+    public const string Disclosure = "I am an artificial intelligence, the virtual assistant of your building's service. The management team reads the requests I open.";
     public const string MenuFree = "Or just write what you need, in your own words.";
     public const string RequestOpenedAs = "I opened a request ({0}): \"{1}\". The team answers by {2:dd/MM} at {2:HH:mm}.";
     public const string FilesWent = "The files you sent went with it.";

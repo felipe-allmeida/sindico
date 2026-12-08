@@ -78,6 +78,9 @@
   <data name="document" xml:space="preserve">
     <value>documento</value>
   </data>
+  <data name="I am an artificial intelligence, the virtual assistant of your building's service. The management team reads the requests I open." xml:space="preserve">
+    <value>Sou uma inteligência artificial, a assistente virtual do atendimento do seu prédio. A equipe do síndico lê os chamados que eu abrir.</value>
+  </data>
   <data name="3. Notices" xml:space="preserve">
     <value>3. Avisos</value>
   </data>

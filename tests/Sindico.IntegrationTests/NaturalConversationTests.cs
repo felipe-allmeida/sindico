@@ -60,7 +60,27 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         request.Headers.Add(MetaSignature.Header, MetaSignature.Of(CapturingChatSender.AppSecret, Encoding.UTF8.GetBytes(body)));
         var before = api.Chat.SentTo(from).Count;
         Assert.Equal(HttpStatusCode.OK, (await api.Anonymous().SendAsync(request)).StatusCode);
-        return [.. api.Chat.SentTo(from).Skip(before)];
+        return [.. api.Chat.SentTo(from).Skip(before).Where(reply => reply != Disclosure)];
+    }
+
+    private const string Disclosure = "Sou uma inteligência artificial, a assistente virtual do atendimento do seu prédio. A equipe do síndico lê os chamados que eu abrir.";
+
+    [Fact]
+    public async Task A_conversation_read_by_the_model_starts_by_saying_it_is_an_artificial_intelligence()
+    {
+        var (_, phone) = await CondoWithResident("Edifício Franco");
+        var (_, other) = await CondoWithResident("Edifício Sem Modelo");
+        await Say(other, "Oi");
+        Model(_ => Understood(Intent.OpenRequest, "Maintenance", "Lâmpada queimada"));
+
+        await Say(phone, "a lâmpada do corredor queimou");
+        await Say(phone, "obrigada");
+
+        var sent = api.Chat.SentTo(phone);
+        Assert.Equal(Disclosure, sent[0]);
+        Assert.StartsWith("Abri um chamado", sent[1]);
+        Assert.Single(sent, reply => reply == Disclosure);
+        Assert.DoesNotContain(Disclosure, api.Chat.SentTo(other));
     }
 
     private Task<IReadOnlyList<string>> Say(string from, string text) => Send(from, new { type = "text", text = new { body = text } });
