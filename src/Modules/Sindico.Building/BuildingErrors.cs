@@ -42,6 +42,13 @@ public static class BuildingErrors
     public static readonly Error InfoTextRequired = new("building.info_text_required", "Write the information.");
     public static readonly Error InfoTextTooLong = new("building.info_text_too_long", "The information takes at most 2000 characters.");
     public static readonly Error TooManyInfo = new("building.too_many_info", "A building takes at most 60 items of its own.");
+    public static readonly Error AreaShiftsRequired = new("building.area_shifts_required", "Tell the shifts the area is booked for.");
+    public static readonly Error AreaShiftInvalid = new("building.area_shift_invalid", "Each shift takes a name of its own, a start and a later end.");
+    public static readonly Error TooManyShifts = new("building.too_many_shifts", "An area takes at most 4 shifts.");
+    public static readonly Error BookingLinkInvalid = new("building.booking_link_invalid", "The address of the booking is not valid.");
+    public static readonly Error BookingNotesTooLong = new("building.booking_notes_too_long", "The instructions of the booking take at most 500 characters.");
+    public static readonly Error BookingPlaceRequired = new("building.booking_place_required", "Tell the address or how the booking is made.");
+    public static readonly Error BookingModeUnknown = new("building.booking_mode_unknown", "This way of booking is not known.");
     public static readonly Error TooManyAreas = new("building.too_many_areas", "A building takes at most 60 common areas.");
     public static readonly Error DocumentTooLarge = new("building.document_too_large", "The document is larger than 60 MB.");
     public static readonly Error FileTypeNotAllowed = new("building.file_type_not_allowed", "Send a PDF or a JPG, PNG or WebP image.");

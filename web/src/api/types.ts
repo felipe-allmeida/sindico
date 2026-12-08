@@ -297,12 +297,28 @@ export interface ChatMessage {
   isImage?: boolean
 }
 
+export interface AreaShift {
+  name: string
+  start: string
+  end: string
+}
+
+/** How an area is booked: not at all, with the team (by day or by shift), or in a tool outside this system. */
+export interface AreaBooking {
+  mode: 'None' | 'Team' | 'Elsewhere'
+  period: 'Day' | 'Shift'
+  shifts: AreaShift[]
+  link: string
+  notes: string
+}
+
 export interface CommonArea {
   id: string
   name: string
   hours: string
   capacity: number | null
   needsBooking: boolean
+  booking?: AreaBooking
   rules: string
   photos?: AreaPhoto[]
 }

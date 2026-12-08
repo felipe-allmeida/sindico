@@ -36,20 +36,44 @@ public sealed class CommonArea : ITenantOwned, IChangeTracked
     /// </summary>
     public int? Capacity { get; private set; }
 
-    public bool NeedsBooking { get; private set; }
+    /// <summary>
+    ///     Gets whether the area is booked, and whether with the team or in a tool outside this system.
+    /// </summary>
+    public BookingMode Booking { get; private set; }
+
+    public BookingPeriod BookingPeriod { get; private set; }
+
+    /// <summary>
+    ///     Gets the shifts as they are kept, one per line, each as name, start and end split by a bar.
+    /// </summary>
+    public string ShiftList { get; private set; } = "";
+
+    public string BookingLink { get; private set; } = "";
+    public string BookingNotes { get; private set; } = "";
+
+    public bool NeedsBooking => Booking != BookingMode.None;
+
+    public IReadOnlyList<AreaShift> Shifts =>
+        [.. ShiftList.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => line.Split('|')).Select(p => AreaShift.Create(p[0], p[1], p[2]).Value!)];
     public string Rules { get; private set; } = "";
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset? RemovedAt { get; private set; }
 
     public bool IsRemoved => RemovedAt is not null;
 
-    public static Result<CommonArea> Create(string? name, string? hours, int? capacity, bool needsBooking, string? rules, DateTimeOffset now)
+    public static Result<CommonArea> Create(string? name, string? hours, int? capacity, bool needsBooking, string? rules, DateTimeOffset now) =>
+        Create(name, hours, capacity, needsBooking ? BookingRules.WithTheTeam : BookingRules.NotBooked, rules, now);
+
+    public static Result<CommonArea> Create(string? name, string? hours, int? capacity, BookingRules booking, string? rules, DateTimeOffset now)
     {
         var area = new CommonArea { Id = Guid.CreateVersion7(), CreatedAt = now };
-        return area.Change(name, hours, capacity, needsBooking, rules) is { } error ? error : area;
+        return area.Change(name, hours, capacity, booking, rules) is { } error ? error : area;
     }
 
-    public Error? Change(string? name, string? hours, int? capacity, bool needsBooking, string? rules)
+    public Error? Change(string? name, string? hours, int? capacity, bool needsBooking, string? rules) =>
+        Change(name, hours, capacity, needsBooking ? BookingRules.WithTheTeam : BookingRules.NotBooked, rules);
+
+    public Error? Change(string? name, string? hours, int? capacity, BookingRules booking, string? rules)
     {
         if (IsRemoved) return BuildingErrors.AreaNotFound;
         var n = (name ?? "").Trim();
@@ -61,7 +85,13 @@ public sealed class CommonArea : ITenantOwned, IChangeTracked
         if (r.Length > RulesMaxLength) return BuildingErrors.AreaRulesTooLong;
         if (capacity is < 1 or > MaxCapacity) return BuildingErrors.AreaCapacityInvalid;
 
-        (Name, Hours, Capacity, NeedsBooking, Rules) = (n, h, capacity, needsBooking, r);
+        var checkedRules = booking.Checked();
+        if (!checkedRules.IsSuccess) return checkedRules.Error;
+        var b = checkedRules.Value!;
+
+        (Name, Hours, Capacity, Rules) = (n, h, capacity, r);
+        (Booking, BookingPeriod, BookingLink, BookingNotes) = (b.Mode, b.Period, b.Link ?? "", b.Notes ?? "");
+        ShiftList = string.Join('\n', b.Shifts.Select(s => $"{s.Name}|{s.StartText}|{s.EndText}"));
         return null;
     }
 

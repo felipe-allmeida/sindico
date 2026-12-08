@@ -40,6 +40,11 @@ public static class Replies
     public const string AreaHours = "Hours: {0}";
     public const string AreaCapacity = "Capacity: {0} people";
     public const string AreaBooked = "It has to be booked with the management team.";
+    public const string AreaBookedElsewhere = "It has to be booked, outside this service.";
+    public const string AreaBookingLink = "Where to book: {0}";
+    public const string AreaBookingNotes = "How to book: {0}";
+    public const string AreaByDay = "A booking takes the whole day.";
+    public const string AreaByShift = "A booking takes one shift: {0}";
     public const string AreaFree = "It does not have to be booked.";
     public const string AreaRules = "Rules: {0}";
     public const string ChangeFree = "To change building, reply 9.";

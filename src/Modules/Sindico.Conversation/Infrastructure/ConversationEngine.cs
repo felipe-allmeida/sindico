@@ -435,7 +435,10 @@ public sealed class ConversationEngine(
             a.Name,
             a.Hours.Length > 0 ? T(Replies.AreaHours, a.Hours) : null,
             a.Capacity is { } capacity ? T(Replies.AreaCapacity, capacity) : null,
-            T(a.NeedsBooking ? Replies.AreaBooked : Replies.AreaFree),
+            T(!a.NeedsBooking ? Replies.AreaFree : a.Booking is { Elsewhere: true } ? Replies.AreaBookedElsewhere : Replies.AreaBooked),
+            a is { NeedsBooking: true, Booking: { Elsewhere: false } team } ? team.Shifts.Count > 0 ? T(Replies.AreaByShift, string.Join(", ", team.Shifts)) : T(Replies.AreaByDay) : null,
+            a is { NeedsBooking: true, Booking.Link.Length: > 0 } ? T(Replies.AreaBookingLink, a.Booking.Link) : null,
+            a is { NeedsBooking: true, Booking.Notes.Length: > 0 } ? T(Replies.AreaBookingNotes, a.Booking.Notes) : null,
             a.Rules.Length > 0 ? T(Replies.AreaRules, a.Rules) : null,
         }.Where(line => line is not null)));
         return [new(T(Replies.AreasTitle), string.Join("\n\n", lines)), .. documents];

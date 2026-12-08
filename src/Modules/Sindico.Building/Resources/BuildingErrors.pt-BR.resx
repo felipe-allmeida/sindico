@@ -87,6 +87,27 @@
   <data name="building.too_many_info" xml:space="preserve">
     <value>Um prédio leva no máximo 60 itens próprios.</value>
   </data>
+  <data name="building.area_shifts_required" xml:space="preserve">
+    <value>Informe os turnos em que a área é reservada.</value>
+  </data>
+  <data name="building.area_shift_invalid" xml:space="preserve">
+    <value>Cada turno leva um nome próprio, um início e um fim depois dele.</value>
+  </data>
+  <data name="building.too_many_shifts" xml:space="preserve">
+    <value>Uma área leva no máximo 4 turnos.</value>
+  </data>
+  <data name="building.booking_link_invalid" xml:space="preserve">
+    <value>O endereço da reserva não é válido.</value>
+  </data>
+  <data name="building.booking_notes_too_long" xml:space="preserve">
+    <value>As instruções da reserva levam no máximo 500 caracteres.</value>
+  </data>
+  <data name="building.booking_place_required" xml:space="preserve">
+    <value>Informe o endereço ou como a reserva é feita.</value>
+  </data>
+  <data name="building.booking_mode_unknown" xml:space="preserve">
+    <value>Essa forma de reserva não é conhecida.</value>
+  </data>
   <data name="building.too_many_files" xml:space="preserve">
     <value>Um aviso leva no máximo 5 arquivos.</value>
   </data>

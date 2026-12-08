@@ -100,6 +100,13 @@ internal sealed class CommonAreaConfiguration : IEntityTypeConfiguration<CommonA
         b.Property(x => x.Name).HasMaxLength(CommonArea.NameMaxLength);
         b.Property(x => x.Hours).HasMaxLength(CommonArea.HoursMaxLength);
         b.Property(x => x.Rules).HasMaxLength(CommonArea.RulesMaxLength);
+        b.Property(x => x.Booking).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.BookingPeriod).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.ShiftList).HasMaxLength(400);
+        b.Property(x => x.BookingLink).HasMaxLength(BookingRules.LinkMaxLength);
+        b.Property(x => x.BookingNotes).HasMaxLength(BookingRules.NotesMaxLength);
+        b.Ignore(x => x.NeedsBooking);
+        b.Ignore(x => x.Shifts);
     }
 }
 

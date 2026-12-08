@@ -177,4 +177,19 @@
   <data name="About the building, as registered by the management team" xml:space="preserve">
     <value>Informações do prédio, cadastro da administração</value>
   </data>
+  <data name="It has to be booked, outside this service." xml:space="preserve">
+    <value>Precisa de reserva, feita fora deste atendimento.</value>
+  </data>
+  <data name="Where to book: {0}" xml:space="preserve">
+    <value>Onde reservar: {0}</value>
+  </data>
+  <data name="How to book: {0}" xml:space="preserve">
+    <value>Como reservar: {0}</value>
+  </data>
+  <data name="A booking takes the whole day." xml:space="preserve">
+    <value>A reserva vale pelo dia inteiro.</value>
+  </data>
+  <data name="A booking takes one shift: {0}" xml:space="preserve">
+    <value>A reserva vale por um turno: {0}</value>
+  </data>
 </root>

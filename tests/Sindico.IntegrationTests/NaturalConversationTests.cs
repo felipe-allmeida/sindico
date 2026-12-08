@@ -193,6 +193,40 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         Assert.DoesNotContain("Horário", after);
     }
 
+    [Fact]
+    public async Task How_an_area_is_booked_is_kept_and_told_to_who_asks()
+    {
+        var (manager, phone) = await CondoWithResident("Edifício Reservas");
+        Model(_ => Understood(Intent.OfferRequest, subject: "Question"));
+        api.Knowledge.Answer = (_, documents) => documents.FirstOrDefault(d => d.Title == "Áreas comuns, cadastro da administração")?.Text;
+        object[] shifts = [new { name = "Noite", start = "19:00", end = "23:00" }, new { name = "Tarde", start = "13:00", end = "18:00" }];
+
+        var hall = await manager.PostAsJsonAsync("/building/areas", new { name = "Salão", hours = "", rules = "", booking = new { mode = "Team", period = "Shift", shifts, notes = "Com 3 dias de antecedência." } });
+        var hallId = (await hall.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        var court = await manager.PostAsJsonAsync("/building/areas", new { name = "Quadra", hours = "", rules = "", booking = new { mode = "Elsewhere", link = "https://portal.exemplo.test/reservas", notes = "Entre com o seu CPF." } });
+        var noShifts = await manager.PostAsJsonAsync("/building/areas", new { name = "Deck", booking = new { mode = "Team", period = "Shift" } });
+        var badShift = await manager.PostAsJsonAsync("/building/areas", new { name = "Deck", booking = new { mode = "Team", period = "Shift", shifts = new[] { new { name = "Noite", start = "23:00", end = "19:00" } } } });
+        var badMode = await manager.PostAsJsonAsync("/building/areas", new { name = "Deck", booking = new { mode = "Sometimes" } });
+        var badPeriod = await manager.PostAsJsonAsync("/building/areas", new { name = "Deck", booking = new { mode = "Team", period = "Week" } });
+        var noPlace = await manager.PostAsJsonAsync("/building/areas", new { name = "Deck", booking = new { mode = "Elsewhere" } });
+        var listed = (await manager.GetFromJsonAsync<JsonElement>("/building/areas")).EnumerateArray().ToList();
+        var answer = Assert.Single(await Say(phone, "como reservo o salão?"));
+        var byDay = await manager.PutAsJsonAsync($"/building/areas/{hallId}", new { name = "Salão", booking = new { mode = "Team", period = "Day", shifts = new[] { new { name = "", start = "", end = "" } } } });
+        var after = Assert.Single(await Say(phone, "como reservo o salão?"));
+
+        Assert.Equal((HttpStatusCode.Created, HttpStatusCode.Created), (hall.StatusCode, court.StatusCode));
+        Assert.All(new[] { noShifts, badShift, badMode, badPeriod, noPlace }, r => Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode));
+        var (courtBooking, hallBooking) = (listed[0].GetProperty("booking"), listed[1].GetProperty("booking"));
+        Assert.Equal(("Elsewhere", "Day", "https://portal.exemplo.test/reservas", 0), (courtBooking.GetProperty("mode").GetString(), courtBooking.GetProperty("period").GetString(), courtBooking.GetProperty("link").GetString(), courtBooking.GetProperty("shifts").GetArrayLength()));
+        Assert.Equal(("Team", "Shift", true), (hallBooking.GetProperty("mode").GetString(), hallBooking.GetProperty("period").GetString(), listed[1].GetProperty("needsBooking").GetBoolean()));
+        Assert.Equal([("Tarde", "13:00", "18:00"), ("Noite", "19:00", "23:00")], hallBooking.GetProperty("shifts").EnumerateArray().Select(s => (s.GetProperty("name").GetString()!, s.GetProperty("start").GetString()!, s.GetProperty("end").GetString()!)));
+        Assert.StartsWith("Quadra\nPrecisa de reserva, feita fora deste atendimento.\nOnde reservar: https://portal.exemplo.test/reservas\nComo reservar: Entre com o seu CPF.\n\n"
+            + "Salão\nPrecisa de reserva com a administração.\nA reserva vale por um turno: Tarde (13:00-18:00), Noite (19:00-23:00)\nComo reservar: Com 3 dias de antecedência.", answer);
+        Assert.Equal(HttpStatusCode.OK, byDay.StatusCode);
+        Assert.Contains("Salão\nPrecisa de reserva com a administração.\nA reserva vale pelo dia inteiro.", after);
+        Assert.DoesNotContain("Com 3 dias", after);
+    }
+
     private static MultipartFormDataContent Photos(params (string Name, byte[] Content)[] files)
     {
         var form = new MultipartFormDataContent();

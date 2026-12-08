@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useAddAreaPhotos, useAreas, useRemoveArea, useRemoveAreaPhoto, useSaveArea } from '../api/queries'
 import { download, errorMessage } from '../api/client'
-import { Permission, type CommonArea } from '../api/types'
+import { Permission, type CommonArea, type AreaBooking, type AreaShift } from '../api/types'
 import { useCurrentUser } from '../app/me'
 import { Photo, acceptedPhotos } from '../components/files'
 import { Button, Card, ErrorNote, Field, Loading, cx, inputClass } from '../components/ui'
@@ -62,7 +62,7 @@ function AreaCard({ area, writes }: { area: CommonArea; writes: boolean }) {
           <dt className="text-muted">{t('Capacity')}</dt>
           <dd>{area.capacity === null ? t('Not informed') : t('{{count}} people', { count: area.capacity })}</dd>
           <dt className="text-muted">{t('Booking')}</dt>
-          <dd>{area.needsBooking ? t('It has to be booked') : t('No booking needed')}</dd>
+          <dd><BookingLine area={area} /></dd>
           {area.rules && <>
             <dt className="text-muted">{t('Rules')}</dt>
             <dd className="whitespace-pre-line">{area.rules}</dd>
@@ -221,13 +221,46 @@ function AreaPhotos({ area, writes }: { area: CommonArea; writes: boolean }) {
   )
 }
 
+/** How the area is booked, in a line or two: with the team and for which period, or where else, with the link. */
+function BookingLine({ area }: { area: CommonArea }) {
+  const { t } = useTranslation()
+  const booking = area.booking
+  if (!area.needsBooking) return <>{t('No booking needed')}</>
+  if (booking?.mode === 'Elsewhere') {
+    return (
+      <>
+        {booking.link
+          ? <a href={booking.link} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-4">{t('Book on another site')}</a>
+          : t('Booked outside this system')}
+        {booking.notes && <span className="block whitespace-pre-line text-[14px] text-muted">{booking.notes}</span>}
+      </>
+    )
+  }
+  return (
+    <>
+      {booking?.period === 'Shift'
+        ? t('With the management team, by shift: {{shifts}}', { shifts: booking.shifts.map((s) => `${s.name} (${s.start}–${s.end})`).join(', ') })
+        : t('With the management team, for the whole day')}
+      {booking?.notes && <span className="block whitespace-pre-line text-[14px] text-muted">{booking.notes}</span>}
+    </>
+  )
+}
+
+const emptyShift: AreaShift = { name: '', start: '', end: '' }
+const maxShifts = 4
+
 function AreaForm({ area, onSaved, onCancel }: { area?: CommonArea; onSaved: (area: CommonArea) => void; onCancel: () => void }) {
   const { t } = useTranslation()
   const save = useSaveArea()
   const [name, setName] = useState(area?.name ?? '')
   const [hours, setHours] = useState(area?.hours ?? '')
   const [capacity, setCapacity] = useState(area?.capacity?.toString() ?? '')
-  const [needsBooking, setNeedsBooking] = useState(area?.needsBooking ?? false)
+  const [mode, setMode] = useState<AreaBooking['mode']>(area?.booking?.mode ?? (area?.needsBooking ? 'Team' : 'None'))
+  const [period, setPeriod] = useState<AreaBooking['period']>(area?.booking?.period ?? 'Day')
+  const [shifts, setShifts] = useState<AreaShift[]>(area?.booking?.shifts.length ? area.booking.shifts : [emptyShift])
+  const [link, setLink] = useState(area?.booking?.link ?? '')
+  const [notes, setNotes] = useState(area?.booking?.notes ?? '')
+  const setShift = (index: number, change: Partial<AreaShift>) => setShifts(shifts.map((s, i) => (i === index ? { ...s, ...change } : s)))
   const [rules, setRules] = useState(area?.rules ?? '')
   const [missing, setMissing] = useState(false)
 
@@ -236,7 +269,8 @@ function AreaForm({ area, onSaved, onCancel }: { area?: CommonArea; onSaved: (ar
     setMissing(name.trim() === '')
     if (name.trim() === '') return
     const people = Number.parseInt(capacity, 10)
-    const body = { name, hours, capacity: Number.isNaN(people) ? null : people, needsBooking, rules }
+    const booking: AreaBooking = { mode, period, shifts: mode === 'Team' && period === 'Shift' ? shifts : [], link: mode === 'Elsewhere' ? link : '', notes: mode === 'None' ? '' : notes }
+    const body = { name, hours, capacity: Number.isNaN(people) ? null : people, needsBooking: mode !== 'None', rules, booking }
     const saved = await save.mutateAsync({ id: area?.id, body }).catch(() => null)
     if (saved) onSaved(saved)
   }
@@ -256,10 +290,63 @@ function AreaForm({ area, onSaved, onCancel }: { area?: CommonArea; onSaved: (ar
         <Field label={t('Hours')} htmlFor={`area-hours-${id}`} hint={t('As you would tell a resident. Example: every day, from 6 am to 11 pm.')}>
           <input id={`area-hours-${id}`} className={inputClass} maxLength={200} value={hours} onChange={(e) => setHours(e.target.value)} />
         </Field>
-        <label className="flex items-center gap-2 text-[15px] font-semibold">
-          <input type="checkbox" className="size-4 accent-accent" checked={needsBooking} onChange={(e) => setNeedsBooking(e.target.checked)} />
-          {t('It has to be booked')}
-        </label>
+        <fieldset className="flex flex-col gap-3 rounded-xl border border-line p-4">
+          <legend className="px-1 text-[15px] font-semibold">{t('Booking')}</legend>
+          <div className="flex flex-wrap gap-x-5 gap-y-2 text-[15px]">
+            {([['None', t('No booking needed')], ['Team', t('Booked with the management team')], ['Elsewhere', t('Booked somewhere else')]] as const).map(([value, label]) => (
+              <label key={value} className="flex items-center gap-2">
+                <input type="radio" name={`area-booking-${id}`} className="size-4 accent-accent" checked={mode === value} onChange={() => setMode(value)} />
+                {label}
+              </label>
+            ))}
+          </div>
+
+          {mode === 'Team' && <>
+            <div className="flex flex-wrap gap-x-5 gap-y-2 text-[15px]">
+              {([['Day', t('One booking takes the whole day')], ['Shift', t('One booking takes a shift')]] as const).map(([value, label]) => (
+                <label key={value} className="flex items-center gap-2">
+                  <input type="radio" name={`area-period-${id}`} className="size-4 accent-accent" checked={period === value} onChange={() => setPeriod(value)} />
+                  {label}
+                </label>
+              ))}
+            </div>
+            {period === 'Shift' && (
+              <div className="flex flex-col gap-2">
+                {shifts.map((shift, index) => (
+                  <div key={index} className="grid grid-cols-[minmax(0,1fr)_110px_110px_auto] items-center gap-2">
+                    <input className={inputClass} maxLength={30} placeholder={t('Night')} aria-label={t('Name of shift {{number}}', { number: index + 1 })}
+                      value={shift.name} onChange={(e) => setShift(index, { name: e.target.value })} />
+                    <input type="time" className={inputClass} aria-label={t('Start of shift {{number}}', { number: index + 1 })}
+                      value={shift.start} onChange={(e) => setShift(index, { start: e.target.value })} />
+                    <input type="time" className={inputClass} aria-label={t('End of shift {{number}}', { number: index + 1 })}
+                      value={shift.end} onChange={(e) => setShift(index, { end: e.target.value })} />
+                    <button type="button" disabled={shifts.length === 1} onClick={() => setShifts(shifts.filter((_, i) => i !== index))}
+                      aria-label={t('Remove shift {{number}}', { number: index + 1 })} className="text-[14px] text-muted underline underline-offset-4 disabled:opacity-40">
+                      {t('Remove')}
+                    </button>
+                  </div>
+                ))}
+                {shifts.length < maxShifts && (
+                  <button type="button" onClick={() => setShifts([...shifts, emptyShift])} className="w-fit text-[14px] font-semibold underline underline-offset-4">
+                    {t('Add shift')}
+                  </button>
+                )}
+              </div>
+            )}
+          </>}
+
+          {mode === 'Elsewhere' && (
+            <Field label={t('Address of the booking')} htmlFor={`area-link-${id}`} hint={t('The page where the resident books, such as the portal of the administration company.')}>
+              <input id={`area-link-${id}`} type="url" className={inputClass} maxLength={300} placeholder="https://" value={link} onChange={(e) => setLink(e.target.value)} />
+            </Field>
+          )}
+
+          {mode !== 'None' && (
+            <Field label={t('How to book')} htmlFor={`area-notes-${id}`} hint={t('Optional. What the resident has to know to book: how far ahead, fee, who to talk to.')}>
+              <textarea id={`area-notes-${id}`} rows={2} className={inputClass} maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} />
+            </Field>
+          )}
+        </fieldset>
         <Field label={t('Rules')} htmlFor={`area-rules-${id}`} hint={t('Optional. What a resident has to know to use the space.')}>
           <textarea id={`area-rules-${id}`} rows={4} className={inputClass} maxLength={2000} value={rules} onChange={(e) => setRules(e.target.value)} />
         </Field>
