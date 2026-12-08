@@ -21,13 +21,15 @@ namespace Sindico.Conversation.Infrastructure;
 ///     The line lives in memory. Something done right before the server stops may not be told; it stays on the
 ///     site and in the requests of the conversation either way.
 /// </remarks>
-public sealed class RequestUpdateQueue : IRequestUpdates
+public sealed class RequestUpdateQueue : IRequestUpdates, IBookingUpdates
 {
-    private readonly Channel<RequestUpdate> _line = Channel.CreateUnbounded<RequestUpdate>();
+    private readonly Channel<object> _line = Channel.CreateUnbounded<object>();
 
-    public ChannelReader<RequestUpdate> Reader => _line.Reader;
+    public ChannelReader<object> Reader => _line.Reader;
 
     public void Tell(RequestUpdate update) => _line.Writer.TryWrite(update);
+
+    public void Tell(BookingUpdate update) => _line.Writer.TryWrite(update);
 }
 
 /// <summary>
@@ -43,22 +45,43 @@ public sealed class RequestUpdateSender(
 {
     public const int AnswerLength = 1500;
 
-    public async Task SendAsync(RequestUpdate update, CancellationToken ct)
-    {
-        tenant.Set(update.CondoId);
-        audit.Source = "conversation";
-        var person = (await phones.InCondoAsync(ct)).People.FirstOrDefault(p => p.UserId == update.UserId);
-        if (person is null) return;
+    public Task SendAsync(RequestUpdate update, CancellationToken ct) =>
+        TellAsync(update.CondoId, update.UserId, texts => TextOf(update, texts), ct);
 
-        var texts = localization.Create(typeof(Replies));
-        var text = update.Answer is null
+    /// <summary>
+    ///     Tells who booked an area what the team decided, with the day as people write it and the reason when given.
+    /// </summary>
+    public Task SendAsync(BookingUpdate update, CancellationToken ct) =>
+        TellAsync(update.CondoId, update.UserId, texts =>
+        {
+            var when = update.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) + (update.Shift.Length > 0 ? $" ({update.Shift})" : "");
+            var key = update.Outcome switch
+            {
+                BookingOutcome.Confirmed => Replies.BookingConfirmed,
+                BookingOutcome.Refused => Replies.BookingRefused,
+                _ => Replies.BookingCancelled,
+            };
+            var text = string.Format(CultureInfo.CurrentCulture, texts[key].Value, update.AreaName, when);
+            return update.Reason.Length > 0 ? text + "\n" + string.Format(CultureInfo.CurrentCulture, texts[Replies.BookingReason].Value, update.Reason) : text;
+        }, ct);
+
+    private static string TextOf(RequestUpdate update, IStringLocalizer texts) =>
+        update.Answer is null
             ? string.Format(CultureInfo.CurrentCulture, texts[Replies.RequestResolved].Value, update.Number, update.Subject)
             : string.Format(CultureInfo.CurrentCulture, texts[Replies.RequestAnswered].Value, update.Number, update.Subject, ConversationEngine.Shorten(update.Answer, AnswerLength));
 
+    private async Task TellAsync(Guid condoId, Guid userId, Func<IStringLocalizer, string> write, CancellationToken ct)
+    {
+        tenant.Set(condoId);
+        audit.Source = "conversation";
+        var person = (await phones.InCondoAsync(ct)).People.FirstOrDefault(p => p.UserId == userId);
+        if (person is null) return;
+
+        var text = write(localization.Create(typeof(Replies)));
         var now = clock.GetUtcNow();
         var session = await db.Set<ChatSession>().AsNoTracking().FirstOrDefaultAsync(s => s.PhoneKey == person.PhoneKey, ct);
         if (sender.IsConfigured && session is not null && session.CanBeWrittenTo(now) && await sender.SendAsync(session.Address!, text, ct))
-            db.Add(new ChatMessage(update.UserId, fromPerson: false, text, 0, now));
+            db.Add(new ChatMessage(userId, fromPerson: false, text, 0, now));
         else
             db.Add(new PendingUpdate(person.PhoneKey, text, now));
         await db.SaveChangesAsync(ct);
@@ -78,7 +101,8 @@ public sealed class RequestUpdateWorker(RequestUpdateQueue queue, IServiceScopeF
             try
             {
                 await using var scope = scopes.CreateAsyncScope();
-                await scope.ServiceProvider.GetRequiredService<RequestUpdateSender>().SendAsync(update, stoppingToken);
+                var sender = scope.ServiceProvider.GetRequiredService<RequestUpdateSender>();
+                await (update is BookingUpdate booking ? sender.SendAsync(booking, stoppingToken) : sender.SendAsync((RequestUpdate)update, stoppingToken));
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {

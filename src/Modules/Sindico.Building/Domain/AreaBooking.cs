@@ -50,7 +50,8 @@ public sealed record AreaShift(string Name, TimeOnly Start, TimeOnly End)
 /// </summary>
 /// <param name="Link">The address of the tool where the booking is made, when it is made outside this system.</param>
 /// <param name="Notes">What a resident has to know to book, as the team would tell it.</param>
-public sealed record BookingRules(BookingMode Mode, BookingPeriod Period, IReadOnlyList<AreaShift> Shifts, string? Link, string? Notes)
+/// <param name="NeedsApproval">Whether the team confirms each booking made with it, instead of it being confirmed at once.</param>
+public sealed record BookingRules(BookingMode Mode, BookingPeriod Period, IReadOnlyList<AreaShift> Shifts, string? Link, string? Notes, bool NeedsApproval = true)
 {
     public const int MaxShifts = 4;
     public const int LinkMaxLength = 300;
@@ -81,10 +82,10 @@ public sealed record BookingRules(BookingMode Mode, BookingPeriod Period, IReadO
             return new BookingRules(Mode, BookingPeriod.Day, [], link, notes);
         }
 
-        if (Period == BookingPeriod.Day) return new BookingRules(Mode, Period, [], "", notes);
+        if (Period == BookingPeriod.Day) return new BookingRules(Mode, Period, [], "", notes, NeedsApproval);
         if (Shifts.Count == 0) return BuildingErrors.AreaShiftsRequired;
         if (Shifts.Count > MaxShifts) return BuildingErrors.TooManyShifts;
         if (Shifts.Select(s => s.Name.ToUpperInvariant()).Distinct().Count() != Shifts.Count) return BuildingErrors.AreaShiftInvalid;
-        return new BookingRules(Mode, Period, [.. Shifts.OrderBy(s => s.Start)], "", notes);
+        return new BookingRules(Mode, Period, [.. Shifts.OrderBy(s => s.Start)], "", notes, NeedsApproval);
     }
 }

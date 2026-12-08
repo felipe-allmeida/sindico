@@ -239,8 +239,9 @@ function BookingLine({ area }: { area: CommonArea }) {
   return (
     <>
       {booking?.period === 'Shift'
-        ? t('With the management team, by shift: {{shifts}}', { shifts: booking.shifts.map((s) => `${s.name} (${s.start}–${s.end})`).join(', ') })
-        : t('With the management team, for the whole day')}
+        ? t('By shift: {{shifts}}', { shifts: booking.shifts.map((s) => `${s.name} (${s.start}–${s.end})`).join(', ') })
+        : t('For the whole day')}
+      <Link to={`/reservations?area=${area.id}`} className="block w-fit font-semibold underline underline-offset-4">{t('Book')}</Link>
       {booking?.notes && <span className="block whitespace-pre-line text-[14px] text-muted">{booking.notes}</span>}
     </>
   )
@@ -260,6 +261,7 @@ function AreaForm({ area, onSaved, onCancel }: { area?: CommonArea; onSaved: (ar
   const [shifts, setShifts] = useState<AreaShift[]>(area?.booking?.shifts.length ? area.booking.shifts : [emptyShift])
   const [link, setLink] = useState(area?.booking?.link ?? '')
   const [notes, setNotes] = useState(area?.booking?.notes ?? '')
+  const [needsApproval, setNeedsApproval] = useState(area?.booking?.needsApproval ?? true)
   const setShift = (index: number, change: Partial<AreaShift>) => setShifts(shifts.map((s, i) => (i === index ? { ...s, ...change } : s)))
   const [rules, setRules] = useState(area?.rules ?? '')
   const [missing, setMissing] = useState(false)
@@ -269,7 +271,7 @@ function AreaForm({ area, onSaved, onCancel }: { area?: CommonArea; onSaved: (ar
     setMissing(name.trim() === '')
     if (name.trim() === '') return
     const people = Number.parseInt(capacity, 10)
-    const booking: AreaBooking = { mode, period, shifts: mode === 'Team' && period === 'Shift' ? shifts : [], link: mode === 'Elsewhere' ? link : '', notes: mode === 'None' ? '' : notes }
+    const booking: AreaBooking = { mode, period, shifts: mode === 'Team' && period === 'Shift' ? shifts : [], link: mode === 'Elsewhere' ? link : '', notes: mode === 'None' ? '' : notes, needsApproval }
     const body = { name, hours, capacity: Number.isNaN(people) ? null : people, needsBooking: mode !== 'None', rules, booking }
     const saved = await save.mutateAsync({ id: area?.id, body }).catch(() => null)
     if (saved) onSaved(saved)
@@ -302,6 +304,10 @@ function AreaForm({ area, onSaved, onCancel }: { area?: CommonArea; onSaved: (ar
           </div>
 
           {mode === 'Team' && <>
+            <label className="flex items-center gap-2 text-[15px]">
+              <input type="checkbox" className="size-4 accent-accent" checked={needsApproval} onChange={(e) => setNeedsApproval(e.target.checked)} />
+              {t('The management team confirms each booking')}
+            </label>
             <div className="flex flex-wrap gap-x-5 gap-y-2 text-[15px]">
               {([['Day', t('One booking takes the whole day')], ['Shift', t('One booking takes a shift')]] as const).map(([value, label]) => (
                 <label key={value} className="flex items-center gap-2">

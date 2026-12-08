@@ -6,6 +6,7 @@ import { AdminPage } from '../pages/AdminPage'
 import { AccountsPage } from '../pages/AccountsPage'
 import { AreaPage, AreasPage } from '../pages/AreasPage'
 import { InfoPage } from '../pages/InfoPage'
+import { ReservationsPage } from '../pages/ReservationsPage'
 import { ConversationPage, ConversationsPage } from '../pages/ConversationsPage'
 import { CommitmentsPage } from '../pages/CommitmentsPage'
 import { ReportPage } from '../pages/ReportPage'
@@ -74,6 +75,7 @@ export function AppRoutes() {
         <Route path="obligations" element={<ObligationsPage />} />
         {features.documents && <Route path="documents" element={<DocumentsPage />} />}
         <Route path="info" element={<InfoPage />} />
+        <Route path="reservations" element={<ReservationsPage />} />
         <Route path="areas" element={<AreasPage />} />
         <Route path="areas/:id" element={<AreaPage />} />
         <Route path="commitments" element={<CommitmentsPage />} />

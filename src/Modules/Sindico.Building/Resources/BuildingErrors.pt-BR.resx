@@ -108,6 +108,30 @@
   <data name="building.booking_mode_unknown" xml:space="preserve">
     <value>Essa forma de reserva não é conhecida.</value>
   </data>
+  <data name="building.reservation_not_found" xml:space="preserve">
+    <value>Reserva não encontrada.</value>
+  </data>
+  <data name="building.reservation_not_here" xml:space="preserve">
+    <value>Essa área não é reservada por aqui.</value>
+  </data>
+  <data name="building.reservation_date_past" xml:space="preserve">
+    <value>Escolha hoje ou um dia à frente.</value>
+  </data>
+  <data name="building.reservation_date_too_far" xml:space="preserve">
+    <value>A reserva é feita com no máximo 180 dias de antecedência.</value>
+  </data>
+  <data name="building.reservation_shift_unknown" xml:space="preserve">
+    <value>Escolha um dos turnos da área.</value>
+  </data>
+  <data name="building.reservation_note_too_long" xml:space="preserve">
+    <value>A observação leva no máximo 300 caracteres.</value>
+  </data>
+  <data name="building.reservation_slot_taken" xml:space="preserve">
+    <value>Alguém já reservou esse horário.</value>
+  </data>
+  <data name="building.reservation_closed" xml:space="preserve">
+    <value>Essa reserva já foi decidida ou cancelada.</value>
+  </data>
   <data name="building.too_many_files" xml:space="preserve">
     <value>Um aviso leva no máximo 5 arquivos.</value>
   </data>

@@ -1,0 +1,125 @@
+using Sindico.Building;
+using Sindico.Building.Domain;
+
+namespace Sindico.UnitTests.Building;
+
+public class ReservationTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 8, 13, 0, 0, TimeSpan.Zero);
+    private static readonly DateOnly Today = new(2026, 12, 8);
+    private static readonly Guid Resident = Guid.NewGuid();
+    private static readonly AreaShift Morning = AreaShift.Create("Manhã", "08:00", "12:00").Value!;
+    private static readonly AreaShift Night = AreaShift.Create("Noite", "19:00", "23:00").Value!;
+
+    private static CommonArea Area(BookingMode mode = BookingMode.Team, BookingPeriod period = BookingPeriod.Day, bool approval = true) =>
+        CommonArea.Create("Salão", "", null, new BookingRules(mode, period, period == BookingPeriod.Shift ? [Morning, Night] : [], "https://portal.exemplo.test", "", approval), "", Now).Value!;
+
+    private static Reservation Pending() => Reservation.Ask(Area(), Resident, Today.AddDays(3), null, null, Today, Now).Value!;
+
+    [Fact]
+    public void A_booking_of_the_whole_day_waits_for_the_team_when_the_area_asks_for_approval()
+    {
+        var area = Area();
+
+        var booking = Reservation.Ask(area, Resident, Today, " Noite ", "  Aniversário. ", Today, Now).Value!;
+
+        Assert.NotEqual(Guid.Empty, booking.Id);
+        Assert.Equal((area.Id, Resident, Today, "", "", "Aniversário.", ReservationStatus.Pending, "", Now), (booking.AreaId, booking.UserId, booking.Date, booking.Shift, booking.ShiftHours, booking.Note, booking.Status, booking.Answer, booking.CreatedAt));
+        Assert.True(booking.HoldsTheSlot);
+        Assert.Null(booking.DecidedAt);
+    }
+
+    [Fact]
+    public void A_booking_is_confirmed_at_once_when_the_area_does_not_ask_for_approval()
+    {
+        var booking = Reservation.Ask(Area(approval: false), Resident, Today.AddDays(1), null, null, Today, Now).Value!;
+
+        Assert.Equal((ReservationStatus.Confirmed, true, ""), (booking.Status, booking.HoldsTheSlot, booking.Note));
+    }
+
+    [Fact]
+    public void A_booking_by_shift_copies_the_name_and_the_hours_of_one_shift_of_the_area()
+    {
+        var area = Area(period: BookingPeriod.Shift);
+
+        var booking = Reservation.Ask(area, Resident, Today.AddDays(2), " noite ", null, Today, Now).Value!;
+
+        Assert.Equal(("Noite", "19:00-23:00"), (booking.Shift, booking.ShiftHours));
+        Assert.Equal(BuildingErrors.ReservationShiftUnknown, Reservation.Ask(area, Resident, Today, "Tarde", null, Today, Now).Error);
+        Assert.Equal(BuildingErrors.ReservationShiftUnknown, Reservation.Ask(area, Resident, Today, null, null, Today, Now).Error);
+    }
+
+    [Fact]
+    public void Only_an_area_booked_with_the_team_takes_a_booking()
+    {
+        var removed = Area();
+        removed.Remove(Now);
+
+        Assert.Equal(BuildingErrors.ReservationNotHere, Reservation.Ask(Area(BookingMode.None), Resident, Today, null, null, Today, Now).Error);
+        Assert.Equal(BuildingErrors.ReservationNotHere, Reservation.Ask(Area(BookingMode.Elsewhere), Resident, Today, null, null, Today, Now).Error);
+        Assert.Equal(BuildingErrors.ReservationNotHere, Reservation.Ask(removed, Resident, Today, null, null, Today, Now).Error);
+    }
+
+    [Fact]
+    public void The_day_is_today_or_ahead_up_to_the_limit_and_the_note_has_a_size()
+    {
+        var area = Area();
+
+        Assert.Equal(BuildingErrors.ReservationDatePast, Reservation.Ask(area, Resident, Today.AddDays(-1), null, null, Today, Now).Error);
+        Assert.True(Reservation.Ask(area, Resident, Today.AddDays(180), null, new string('a', 300), Today, Now).IsSuccess);
+        Assert.Equal(BuildingErrors.ReservationDateTooFar, Reservation.Ask(area, Resident, Today.AddDays(181), null, null, Today, Now).Error);
+        Assert.Equal(BuildingErrors.ReservationNoteTooLong, Reservation.Ask(area, Resident, Today, null, new string('a', 301), Today, Now).Error);
+    }
+
+    [Fact]
+    public void The_team_confirms_only_what_waits()
+    {
+        var booking = Pending();
+
+        Assert.Null(booking.Confirm(Now.AddHours(1)));
+
+        Assert.Equal((ReservationStatus.Confirmed, Now.AddHours(1), true), (booking.Status, booking.DecidedAt, booking.HoldsTheSlot));
+        Assert.Equal(BuildingErrors.ReservationClosed, booking.Confirm(Now.AddHours(2)));
+        Assert.Equal(BuildingErrors.ReservationClosed, booking.Refuse("Tarde demais.", Now.AddHours(2)));
+        Assert.Equal((ReservationStatus.Confirmed, Now.AddHours(1), ""), (booking.Status, booking.DecidedAt, booking.Answer));
+    }
+
+    [Fact]
+    public void A_refusal_keeps_the_reason_and_frees_the_day()
+    {
+        var booking = Pending();
+
+        Assert.Equal(BuildingErrors.ReservationNoteTooLong, booking.Refuse(new string('a', 301), Now.AddHours(1)));
+        Assert.Equal(ReservationStatus.Pending, booking.Status);
+        Assert.Null(booking.Refuse("  Dia de manutenção. ", Now.AddHours(1)));
+
+        Assert.Equal((ReservationStatus.Refused, "Dia de manutenção.", Now.AddHours(1), false), (booking.Status, booking.Answer, booking.DecidedAt, booking.HoldsTheSlot));
+        Assert.Equal(BuildingErrors.ReservationClosed, booking.Cancel(null, Now.AddHours(2)));
+        Assert.Equal(BuildingErrors.ReservationClosed, booking.Confirm(Now.AddHours(2)));
+    }
+
+    [Fact]
+    public void A_booking_that_waits_or_is_confirmed_can_be_cancelled_once()
+    {
+        var (waiting, confirmed) = (Pending(), Pending());
+        confirmed.Confirm(Now);
+
+        Assert.Null(waiting.Cancel(null, Now.AddHours(1)));
+        Assert.Null(confirmed.Cancel(" Obra. ", Now.AddHours(1)));
+
+        Assert.Equal((ReservationStatus.Cancelled, "", false, Now.AddHours(1)), (waiting.Status, waiting.Answer, waiting.HoldsTheSlot, waiting.DecidedAt));
+        Assert.Equal((ReservationStatus.Cancelled, "Obra."), (confirmed.Status, confirmed.Answer));
+        Assert.Equal(BuildingErrors.ReservationClosed, waiting.Cancel(null, Now.AddHours(2)));
+    }
+
+    [Fact]
+    public void The_approval_is_kept_only_for_a_booking_with_the_team()
+    {
+        Assert.False(new BookingRules(BookingMode.Team, BookingPeriod.Day, [], null, null, false).Checked().Value!.NeedsApproval);
+        Assert.False(new BookingRules(BookingMode.Team, BookingPeriod.Shift, [Night], null, null, false).Checked().Value!.NeedsApproval);
+        Assert.True(new BookingRules(BookingMode.Team, BookingPeriod.Day, [], null, null).Checked().Value!.NeedsApproval);
+        Assert.True(new BookingRules(BookingMode.Elsewhere, BookingPeriod.Day, [], "https://p.test", null, false).Checked().Value!.NeedsApproval);
+        Assert.True(Area().BookingNeedsApproval);
+        Assert.False(Area(approval: false).BookingNeedsApproval);
+    }
+}

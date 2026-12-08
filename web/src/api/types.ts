@@ -310,6 +310,29 @@ export interface AreaBooking {
   shifts: AreaShift[]
   link: string
   notes: string
+  /** Whether the team confirms each booking made with it; when not, a free slot is confirmed at once. */
+  needsApproval?: boolean
+}
+
+/** The booking of a common area by one person. `shift` is empty when it takes the whole day. */
+export interface Reservation {
+  id: string
+  areaId: string
+  areaName: string
+  userId: string
+  date: string
+  shift: string
+  shiftHours: string
+  note: string
+  status: 'Pending' | 'Confirmed' | 'Refused' | 'Cancelled'
+  answer: string
+  createdAt: string
+  mine: boolean
+}
+
+export interface TakenSlot {
+  date: string
+  shift: string
 }
 
 export interface CommonArea {

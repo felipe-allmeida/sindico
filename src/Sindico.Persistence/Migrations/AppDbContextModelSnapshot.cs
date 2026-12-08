@@ -257,6 +257,10 @@ namespace Sindico.Persistence.Migrations
                         .HasColumnType("character varying(300)")
                         .HasColumnName("booking_link");
 
+                    b.Property<bool>("BookingNeedsApproval")
+                        .HasColumnType("boolean")
+                        .HasColumnName("booking_needs_approval");
+
                     b.Property<string>("BookingNotes")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -636,6 +640,84 @@ namespace Sindico.Persistence.Migrations
                         .HasDatabaseName("ix_obligation_completions_obligation_id_done_on");
 
                     b.ToTable("obligation_completions", (string)null);
+                });
+
+            modelBuilder.Entity("Sindico.Building.Domain.Reservation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Answer")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("answer");
+
+                    b.Property<Guid>("AreaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("area_id");
+
+                    b.Property<Guid>("CondoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("condo_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("date");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("note");
+
+                    b.Property<string>("Shift")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("shift");
+
+                    b.Property<string>("ShiftHours")
+                        .IsRequired()
+                        .HasMaxLength(11)
+                        .HasColumnType("character varying(11)")
+                        .HasColumnName("shift_hours");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_reservations");
+
+                    b.HasIndex("CondoId")
+                        .HasDatabaseName("ix_reservations_condo_id");
+
+                    b.HasIndex("CondoId", "Date")
+                        .HasDatabaseName("ix_reservations_condo_id_date");
+
+                    b.HasIndex("CondoId", "AreaId", "Date", "Shift")
+                        .IsUnique()
+                        .HasDatabaseName("ix_reservations_condo_id_area_id_date_shift")
+                        .HasFilter("status IN ('Pending', 'Confirmed')");
+
+                    b.ToTable("reservations", (string)null);
                 });
 
             modelBuilder.Entity("Sindico.Conversation.Domain.Announcement", b =>

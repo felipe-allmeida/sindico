@@ -79,6 +79,23 @@ internal sealed class AreaPhotoConfiguration : IEntityTypeConfiguration<AreaPhot
     }
 }
 
+internal sealed class ReservationConfiguration : IEntityTypeConfiguration<Reservation>
+{
+    public void Configure(EntityTypeBuilder<Reservation> b)
+    {
+        b.ToTable("reservations");
+        b.Property(x => x.Shift).HasMaxLength(AreaShift.NameMaxLength);
+        b.Property(x => x.ShiftHours).HasMaxLength(11);
+        b.Property(x => x.Note).HasMaxLength(Reservation.NoteMaxLength);
+        b.Property(x => x.Answer).HasMaxLength(Reservation.NoteMaxLength);
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        b.Ignore(x => x.HoldsTheSlot);
+        // One booking holds a day or a shift of an area at a time.
+        b.HasIndex(x => new { x.CondoId, x.AreaId, x.Date, x.Shift }).IsUnique().HasFilter("status IN ('Pending', 'Confirmed')");
+        b.HasIndex(x => new { x.CondoId, x.Date });
+    }
+}
+
 internal sealed class BuildingInfoConfiguration : IEntityTypeConfiguration<BuildingInfo>
 {
     public void Configure(EntityTypeBuilder<BuildingInfo> b)

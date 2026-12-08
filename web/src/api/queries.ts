@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, upload, submitForm } from './client'
-import type { BuildingInfo, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Entry, EntryCategory, Procurement, Statement, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
+import type { BuildingInfo, Reservation, TakenSlot, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Entry, EntryCategory, Procurement, Statement, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
 
 // The panel reloads data every minute; there are no live updates.
 const everyMinute = 60_000
@@ -357,6 +357,31 @@ export function useSaveArea() {
   return useMutation({
     mutationFn: ({ id, body }: { id?: string; body: Omit<CommonArea, 'id' | 'photos'> }) =>
       api<CommonArea>(id ? `/building/areas/${id}` : '/building/areas', { method: id ? 'PUT' : 'POST', body }),
+    onSuccess,
+  })
+}
+
+export function useReservations() {
+  return useQuery({ queryKey: [...keys.building, 'reservations'], queryFn: () => api<Reservation[]>('/building/reservations'), refetchInterval: everyMinute })
+}
+
+export function useTakenSlots(areaId: string) {
+  return useQuery({ queryKey: [...keys.building, 'taken', areaId], queryFn: () => api<TakenSlot[]>(`/building/areas/${areaId}/taken`), refetchInterval: everyMinute })
+}
+
+export function useAskReservation() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({
+    mutationFn: (body: { areaId: string; date: string; shift: string | null; note: string }) => api<Reservation>('/building/reservations', { method: 'POST', body }),
+    onSuccess,
+  })
+}
+
+export function useDecideReservation() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({
+    mutationFn: ({ id, action, reason }: { id: string; action: 'confirm' | 'refuse' | 'cancel'; reason?: string }) =>
+      api<Reservation>(`/building/reservations/${id}/${action}`, { method: 'PUT', body: action === 'confirm' ? undefined : { reason: reason ?? '' } }),
     onSuccess,
   })
 }

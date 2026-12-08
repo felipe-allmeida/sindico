@@ -45,6 +45,13 @@ public static class Replies
     public const string AreaBookingNotes = "How to book: {0}";
     public const string AreaByDay = "A booking takes the whole day.";
     public const string AreaByShift = "A booking takes one shift: {0}";
+    public const string AreaBookOnSite = "The booking is asked for on the site, under Bookings.";
+    public const string AreaApproved = "The management team confirms each booking.";
+    public const string AreaAtOnce = "A free day or shift is confirmed at once.";
+    public const string BookingConfirmed = "Your booking of {0} for {1} was confirmed.";
+    public const string BookingRefused = "Your booking of {0} for {1} was not approved.";
+    public const string BookingCancelled = "Your booking of {0} for {1} was cancelled by the management team.";
+    public const string BookingReason = "Reason: {0}";
     public const string AreaFree = "It does not have to be booked.";
     public const string AreaRules = "Rules: {0}";
     public const string ChangeFree = "To change building, reply 9.";

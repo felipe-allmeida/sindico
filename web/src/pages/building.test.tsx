@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { BuildingDocument, Notice, Obligation, Obligations } from '../api/types'
@@ -286,7 +286,7 @@ describe('common areas', () => {
 
     expect(await screen.findByText('Todos os dias, das 8h às 22h')).toBeInTheDocument()
     expect(screen.getByText('20 pessoas')).toBeInTheDocument()
-    expect(screen.getByText('Com a administração, pelo dia inteiro')).toBeInTheDocument()
+    expect(screen.getByText('Pelo dia inteiro')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Adicionar área' })).not.toBeInTheDocument()
   })
 
@@ -355,7 +355,7 @@ describe('common areas', () => {
     await user.type(screen.getByLabelText('Capacidade'), '20')
     await user.click(screen.getByRole('button', { name: 'Salvar' }))
 
-    await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ name: 'Coliving', hours: 'Das 8h às 22h', capacity: 20, needsBooking: false, rules: '', booking: { mode: 'None', period: 'Day', shifts: [], link: '', notes: '' } }))
+    await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ name: 'Coliving', hours: 'Das 8h às 22h', capacity: 20, needsBooking: false, rules: '', booking: { mode: 'None', period: 'Day', shifts: [], link: '', notes: '', needsApproval: true } }))
   })
 })
 
@@ -393,6 +393,54 @@ describe('how an area is booked', () => {
     await waitFor(() => expect(calls.find((c) => c.method === 'PUT')?.body).toMatchObject({
       needsBooking: true, booking: { mode: 'Team', period: 'Shift', shifts: [{ name: 'Noite', start: '19:00', end: '23:00' }], link: '', notes: 'Entre com o CPF.' },
     }))
+  })
+})
+
+describe('bookings', () => {
+  const hall = { id: 'a3', name: 'Salão', hours: '', capacity: null, needsBooking: true, rules: '', photos: [],
+    booking: { mode: 'Team', period: 'Shift', shifts: [{ name: 'Tarde', start: '13:00', end: '18:00' }, { name: 'Noite', start: '19:00', end: '23:00' }], link: '', notes: '', needsApproval: true } }
+  const booking = { id: 'r1', areaId: 'a3', areaName: 'Salão', userId: 'u9', date: '2027-01-16', shift: 'Noite', shiftHours: '19:00-23:00', note: 'Aniversário.', status: 'Pending', answer: '', createdAt: '2026-12-08T18:00:00Z', mine: false }
+
+  it('a resident asks for a shift that is free and sees their bookings', async () => {
+    signIn()
+    const calls = fakeApi({
+      'GET /me': me('Resident'), 'GET /building/areas': [hall], 'GET /building/reservations': [{ ...booking, mine: true, status: 'Confirmed' }],
+      'GET /building/areas/a3/taken': [{ date: '2027-01-16', shift: 'Noite' }], 'POST /building/reservations': () => ({ status: 201, body: { ...booking, id: 'r2', shift: 'Tarde', mine: true } }),
+    })
+    const user = userEvent.setup()
+    renderAt('/reservations')
+
+    expect(await screen.findByText('Confirmada')).toBeInTheDocument()
+    expect(screen.queryByText('Agenda')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Reservar' }))
+    expect(await screen.findByText('Escolha o dia e, quando a área tem turnos, o turno.')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Dia'), { target: { value: '2027-01-16' } })
+    await waitFor(() => expect(screen.getByRole('option', { name: /Noite/ })).toBeDisabled())
+    await user.selectOptions(screen.getByLabelText('Turno'), 'Tarde')
+    await user.click(screen.getByRole('button', { name: 'Reservar' }))
+
+    await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ areaId: 'a3', date: '2027-01-16', shift: 'Tarde', note: '' }))
+    expect(await screen.findByText('Reserva pedida. A administração vai confirmar.')).toBeInTheDocument()
+  })
+
+  it('the team confirms and refuses what waits', async () => {
+    signIn()
+    const calls = fakeApi({
+      'GET /me': me('Staff'), 'GET /building/areas': [hall], 'GET /building/reservations': [booking], 'GET /building/areas/a3/taken': [], 'GET /members': [],
+      'PUT /building/reservations/r1/confirm': booking, 'PUT /building/reservations/r1/refuse': booking,
+    })
+    const user = userEvent.setup()
+    renderAt('/reservations')
+
+    expect(await screen.findByText('Aniversário.')).toBeInTheDocument()
+    expect(screen.getByText('Nenhuma reserva confirmada pela frente.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^Confirmar Salão/ }))
+    await waitFor(() => expect(calls.some((c) => c.path === '/building/reservations/r1/confirm')).toBe(true))
+
+    await user.type(screen.getByLabelText(/^Motivo para Salão/), 'Dia de obra.')
+    await user.click(screen.getByRole('button', { name: /^Recusar Salão/ }))
+    await waitFor(() => expect(calls.find((c) => c.path === '/building/reservations/r1/refuse')?.body).toEqual({ reason: 'Dia de obra.' }))
   })
 })
 

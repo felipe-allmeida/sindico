@@ -68,6 +68,7 @@ public static class Core
         services.AddScoped<Sindico.Conversation.Infrastructure.NoticeBroadcast>();
         services.AddSingleton<Sindico.Conversation.Infrastructure.RequestUpdateQueue>();
         services.AddSingleton<Sindico.Common.Conversation.IRequestUpdates>(sp => sp.GetRequiredService<Sindico.Conversation.Infrastructure.RequestUpdateQueue>());
+        services.AddSingleton<Sindico.Common.Conversation.IBookingUpdates>(sp => sp.GetRequiredService<Sindico.Conversation.Infrastructure.RequestUpdateQueue>());
         services.AddHostedService<Sindico.Conversation.Infrastructure.RequestUpdateWorker>();
         services.AddScoped<Sindico.Conversation.Infrastructure.RequestUpdateSender>();
         services.AddScoped<Sindico.Common.Conversation.IAnnouncementLog, Sindico.Conversation.Infrastructure.AnnouncementLog>();

@@ -52,6 +52,7 @@ export function Layout() {
     { to: '/documents', label: t('Documents'), icon: FolderIcon, end: false, show: features.documents && value.can(Permission.BuildingRead) },
     { to: '/info', label: t('Information'), icon: FolderIcon, end: false, show: value.can(Permission.BuildingRead) },
     { to: '/areas', label: t('Common areas'), icon: StarIcon, end: false, show: value.can(Permission.BuildingRead) },
+    { to: '/reservations', label: t('Bookings'), icon: CalendarIcon, end: false, show: value.can(Permission.BuildingRead) },
     { to: '/units', label: t('Units'), icon: BuildingIcon, end: false, show: value.can(Permission.UnitsRead) },
     { to: '/people', label: t('People'), icon: PeopleIcon, end: false, show: value.can(Permission.MembersRead) },
   ].filter((link) => link.show)

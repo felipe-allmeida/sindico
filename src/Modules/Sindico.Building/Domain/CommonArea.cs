@@ -48,6 +48,11 @@ public sealed class CommonArea : ITenantOwned, IChangeTracked
     /// </summary>
     public string ShiftList { get; private set; } = "";
 
+    /// <summary>
+    ///     Gets whether the team confirms each booking made with it. When not, a free day or shift is confirmed at once.
+    /// </summary>
+    public bool BookingNeedsApproval { get; private set; } = true;
+
     public string BookingLink { get; private set; } = "";
     public string BookingNotes { get; private set; } = "";
 
@@ -91,6 +96,7 @@ public sealed class CommonArea : ITenantOwned, IChangeTracked
 
         (Name, Hours, Capacity, Rules) = (n, h, capacity, r);
         (Booking, BookingPeriod, BookingLink, BookingNotes) = (b.Mode, b.Period, b.Link ?? "", b.Notes ?? "");
+        BookingNeedsApproval = b.NeedsApproval;
         ShiftList = string.Join('\n', b.Shifts.Select(s => $"{s.Name}|{s.StartText}|{s.EndText}"));
         return null;
     }

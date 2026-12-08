@@ -49,6 +49,14 @@ public static class BuildingErrors
     public static readonly Error BookingNotesTooLong = new("building.booking_notes_too_long", "The instructions of the booking take at most 500 characters.");
     public static readonly Error BookingPlaceRequired = new("building.booking_place_required", "Tell the address or how the booking is made.");
     public static readonly Error BookingModeUnknown = new("building.booking_mode_unknown", "This way of booking is not known.");
+    public static readonly Error ReservationNotFound = new("building.reservation_not_found", "Booking not found.", ErrorKind.NotFound);
+    public static readonly Error ReservationNotHere = new("building.reservation_not_here", "This area is not booked here.");
+    public static readonly Error ReservationDatePast = new("building.reservation_date_past", "Choose today or a day ahead.");
+    public static readonly Error ReservationDateTooFar = new("building.reservation_date_too_far", "A booking is made at most 180 days ahead.");
+    public static readonly Error ReservationShiftUnknown = new("building.reservation_shift_unknown", "Choose one of the shifts of the area.");
+    public static readonly Error ReservationNoteTooLong = new("building.reservation_note_too_long", "The note takes at most 300 characters.");
+    public static readonly Error ReservationSlotTaken = new("building.reservation_slot_taken", "Someone already booked this.", ErrorKind.Conflict);
+    public static readonly Error ReservationClosed = new("building.reservation_closed", "This booking was already decided or cancelled.", ErrorKind.Conflict);
     public static readonly Error TooManyAreas = new("building.too_many_areas", "A building takes at most 60 common areas.");
     public static readonly Error DocumentTooLarge = new("building.document_too_large", "The document is larger than 60 MB.");
     public static readonly Error FileTypeNotAllowed = new("building.file_type_not_allowed", "Send a PDF or a JPG, PNG or WebP image.");

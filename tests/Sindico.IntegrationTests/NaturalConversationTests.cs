@@ -221,7 +221,7 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         Assert.Equal(("Team", "Shift", true), (hallBooking.GetProperty("mode").GetString(), hallBooking.GetProperty("period").GetString(), listed[1].GetProperty("needsBooking").GetBoolean()));
         Assert.Equal([("Tarde", "13:00", "18:00"), ("Noite", "19:00", "23:00")], hallBooking.GetProperty("shifts").EnumerateArray().Select(s => (s.GetProperty("name").GetString()!, s.GetProperty("start").GetString()!, s.GetProperty("end").GetString()!)));
         Assert.StartsWith("Quadra\nPrecisa de reserva, feita fora deste atendimento.\nOnde reservar: https://portal.exemplo.test/reservas\nComo reservar: Entre com o seu CPF.\n\n"
-            + "Salão\nPrecisa de reserva com a administração.\nA reserva vale por um turno: Tarde (13:00-18:00), Noite (19:00-23:00)\nComo reservar: Com 3 dias de antecedência.", answer);
+            + "Salão\nPrecisa de reserva com a administração.\nA reserva vale por um turno: Tarde (13:00-18:00), Noite (19:00-23:00)\nA reserva é pedida pelo site, em Reservas. A administração confirma cada reserva.\nComo reservar: Com 3 dias de antecedência.", answer);
         Assert.Equal(HttpStatusCode.OK, byDay.StatusCode);
         Assert.Contains("Salão\nPrecisa de reserva com a administração.\nA reserva vale pelo dia inteiro.", after);
         Assert.DoesNotContain("Com 3 dias", after);
@@ -529,6 +529,71 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         Assert.Equal($"A equipe respondeu o seu chamado *{number}* (\"Portão travando\"):\n\nO técnico vem amanhã às 9h.", answered);
         Assert.StartsWith($"O seu chamado *{number}* (\"Portão travando\") foi marcado como resolvido. Se o problema continuar, é só me escrever.", next);
         Assert.Contains(answered, history);
+    }
+
+    [Fact]
+    public async Task A_resident_books_an_area_and_hears_on_whatsapp_what_the_team_decided()
+    {
+        var (manager, phone) = await CondoWithResident("Edifício Agenda");
+        var resident = await api.LoginAsync((await manager.GetFromJsonAsync<JsonElement>("/members")).EnumerateArray()
+            .First(m => m.GetProperty("role").GetString() == "Resident").GetProperty("email").GetString()!);
+        Model(_ => Understood(Intent.Greeting));
+        await Say(phone, "oi");
+        var day = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(20);
+        var written = day.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
+        object[] shifts = [new { name = "Tarde", start = "13:00", end = "18:00" }, new { name = "Noite", start = "19:00", end = "23:00" }];
+        async Task<Guid> Area(object body) => (await (await manager.PostAsJsonAsync("/building/areas", body)).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        var hall = await Area(new { name = "Salão", booking = new { mode = "Team", period = "Shift", shifts } });
+        var court = await Area(new { name = "Quadra", booking = new { mode = "Team", period = "Day", needsApproval = false } });
+        var pool = await Area(new { name = "Piscina", booking = new { mode = "Elsewhere", link = "https://portal.exemplo.test" } });
+        var before = api.Chat.SentTo(phone).Count;
+
+        var asked = await resident.PostAsJsonAsync("/building/reservations", new { areaId = hall, date = day, shift = "noite", note = "Aniversário." });
+        var booking = await asked.Content.ReadFromJsonAsync<JsonElement>();
+        var id = booking.GetProperty("id").GetGuid();
+        var sameSlot = await manager.PostAsJsonAsync("/building/reservations", new { areaId = hall, date = day, shift = "Noite" });
+        var otherShift = await manager.PostAsJsonAsync("/building/reservations", new { areaId = hall, date = day, shift = "Tarde" });
+        var otherId = (await otherShift.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        var noShift = await resident.PostAsJsonAsync("/building/reservations", new { areaId = hall, date = day });
+        var past = await resident.PostAsJsonAsync("/building/reservations", new { areaId = hall, date = day.AddDays(-30), shift = "Noite" });
+        var elsewhere = await resident.PostAsJsonAsync("/building/reservations", new { areaId = pool, date = day });
+        var noArea = await resident.PostAsJsonAsync("/building/reservations", new { areaId = Guid.NewGuid(), date = day });
+        var taken = (await resident.GetFromJsonAsync<JsonElement>($"/building/areas/{hall}/taken")).EnumerateArray().Select(t => (t.GetProperty("date").GetString()!, t.GetProperty("shift").GetString()!)).ToList();
+        var mine = (await resident.GetFromJsonAsync<JsonElement>("/building/reservations")).EnumerateArray().ToList();
+        var all = (await manager.GetFromJsonAsync<JsonElement>("/building/reservations")).EnumerateArray().ToList();
+        var residentConfirms = await resident.PutAsync($"/building/reservations/{id}/confirm", null);
+        var residentCancelsOther = await resident.PutAsync($"/building/reservations/{otherId}/cancel", null);
+
+        var confirmed = await manager.PutAsync($"/building/reservations/{id}/confirm", null);
+        var toldConfirmed = await Told(phone, before + 1);
+        var confirmedTwice = await manager.PutAsync($"/building/reservations/{id}/confirm", null);
+        var cancelled = await manager.PutAsJsonAsync($"/building/reservations/{id}/cancel", new { reason = "Obra no salão." });
+        var toldCancelled = await Told(phone, before + 2);
+        var again = await resident.PostAsJsonAsync("/building/reservations", new { areaId = hall, date = day, shift = "Noite" });
+        var againId = (await again.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        var refused = await manager.PutAsJsonAsync($"/building/reservations/{againId}/refuse", new { reason = "" });
+        var toldRefused = await Told(phone, before + 3);
+        var atOnce = await resident.PostAsJsonAsync("/building/reservations", new { areaId = court, date = day });
+        var atOnceBody = await atOnce.Content.ReadFromJsonAsync<JsonElement>();
+        var ownCancel = await resident.PutAsync($"/building/reservations/{atOnceBody.GetProperty("id").GetGuid()}/cancel", null);
+        var ownRefuse = await manager.PutAsync($"/building/reservations/{otherId}/refuse", null);
+        await Task.Delay(300);
+
+        Assert.Equal(HttpStatusCode.Created, asked.StatusCode);
+        Assert.Equal(("Salão", "Noite", "19:00-23:00", "Aniversário.", "Pending", true), (booking.GetProperty("areaName").GetString(), booking.GetProperty("shift").GetString(), booking.GetProperty("shiftHours").GetString(), booking.GetProperty("note").GetString(), booking.GetProperty("status").GetString(), booking.GetProperty("mine").GetBoolean()));
+        Assert.Equal((HttpStatusCode.Conflict, HttpStatusCode.Created, HttpStatusCode.BadRequest, HttpStatusCode.BadRequest, HttpStatusCode.BadRequest, HttpStatusCode.NotFound),
+            (sameSlot.StatusCode, otherShift.StatusCode, noShift.StatusCode, past.StatusCode, elsewhere.StatusCode, noArea.StatusCode));
+        Assert.Equal([(day.ToString("yyyy-MM-dd"), "Tarde"), (day.ToString("yyyy-MM-dd"), "Noite")], taken);
+        Assert.Equal(id, Assert.Single(mine).GetProperty("id").GetGuid());
+        Assert.Equal([(otherId, true), (id, false)], all.Select(r => (r.GetProperty("id").GetGuid(), r.GetProperty("mine").GetBoolean())));
+        Assert.Equal((HttpStatusCode.Forbidden, HttpStatusCode.NotFound), (residentConfirms.StatusCode, residentCancelsOther.StatusCode));
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Conflict, HttpStatusCode.OK, HttpStatusCode.Created, HttpStatusCode.OK), (confirmed.StatusCode, confirmedTwice.StatusCode, cancelled.StatusCode, again.StatusCode, refused.StatusCode));
+        Assert.Equal($"A sua reserva de *Salão* para {written} (Noite) foi confirmada.", toldConfirmed);
+        Assert.Equal($"A sua reserva de *Salão* para {written} (Noite) foi cancelada pela administração.\nMotivo: Obra no salão.", toldCancelled);
+        Assert.Equal($"A sua reserva de *Salão* para {written} (Noite) não foi aprovada.", toldRefused);
+        Assert.Equal((HttpStatusCode.Created, "Confirmed", "", HttpStatusCode.OK, HttpStatusCode.OK), (atOnce.StatusCode, atOnceBody.GetProperty("status").GetString(), atOnceBody.GetProperty("shift").GetString(), ownCancel.StatusCode, ownRefuse.StatusCode));
+        // What a person decides on their own booking is not told back to them.
+        Assert.Equal(before + 3, api.Chat.SentTo(phone).Count);
     }
 
     [Fact]

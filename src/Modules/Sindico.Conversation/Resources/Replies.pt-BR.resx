@@ -192,4 +192,25 @@
   <data name="A booking takes one shift: {0}" xml:space="preserve">
     <value>A reserva vale por um turno: {0}</value>
   </data>
+  <data name="The booking is asked for on the site, under Bookings." xml:space="preserve">
+    <value>A reserva é pedida pelo site, em Reservas.</value>
+  </data>
+  <data name="The management team confirms each booking." xml:space="preserve">
+    <value>A administração confirma cada reserva.</value>
+  </data>
+  <data name="A free day or shift is confirmed at once." xml:space="preserve">
+    <value>Dia ou turno livre é confirmado na hora.</value>
+  </data>
+  <data name="Your booking of {0} for {1} was confirmed." xml:space="preserve">
+    <value>A sua reserva de *{0}* para {1} foi confirmada.</value>
+  </data>
+  <data name="Your booking of {0} for {1} was not approved." xml:space="preserve">
+    <value>A sua reserva de *{0}* para {1} não foi aprovada.</value>
+  </data>
+  <data name="Your booking of {0} for {1} was cancelled by the management team." xml:space="preserve">
+    <value>A sua reserva de *{0}* para {1} foi cancelada pela administração.</value>
+  </data>
+  <data name="Reason: {0}" xml:space="preserve">
+    <value>Motivo: {0}</value>
+  </data>
 </root>
