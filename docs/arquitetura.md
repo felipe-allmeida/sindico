@@ -37,14 +37,15 @@ flowchart TB
     units["Sindico.Units<br/>unidades e vínculos<br/>/units /my/units /dashboard"]
     tickets["Sindico.Tickets<br/>chamados e prazo de resposta<br/>/tickets /tickets/summary"]
     finance["Sindico.Finance<br/>contas, comprovantes, contratações<br/>/finance/statement /finance/entries<br/>/finance/procurements /finance/files"]
-    building["Sindico.Building<br/>obrigações, avisos, documentos<br/>/building/obligations /building/notices<br/>/building/documents"]
-    service["Sindico.Service<br/>visitas e pesquisa de satisfação<br/>/service/visits /service/surveys"]
+    building["Sindico.Building<br/>obrigações, avisos, documentos,<br/>áreas comuns, informações e reservas<br/>/building/obligations /building/notices<br/>/building/documents /building/areas<br/>/building/info /building/reservations"]
+    service["Sindico.Service<br/>visitas, pesquisa de satisfação,<br/>contrato e compromissos do serviço<br/>/service/visits /service/surveys"]
+    conversation["Sindico.Conversation<br/>conversa pelo WhatsApp e histórico<br/>/webhooks/meta /conversations /admin/chat"]
     audit["Sindico.Audit<br/>registro de alterações e de leitura<br/>/audit/access-log"]
     common["Sindico.Common<br/>endpoint, erro, permissões, condomínio"]
     persistence["Sindico.Persistence<br/>AppDbContext, filtro e guarda, migrações"]
 
-    api --> identity & units & tickets & finance & building & service & audit
-    identity & units & tickets & finance & building & service & audit --> common & persistence
+    api --> identity & units & tickets & finance & building & service & conversation & audit
+    identity & units & tickets & finance & building & service & conversation & audit --> common & persistence
     persistence --> common
 ```
 
@@ -74,10 +75,11 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 | `users` | A pessoa (e-mail único, pode estar em mais de um condomínio) |
 | `memberships` | O vínculo de uma pessoa com um condomínio. Cada vínculo guarda o papel dela ali (`role`: morador, conselheiro, equipe ou síndico) |
 | `login_codes` | Códigos de login (só o hash) |
-| `units` | Unidade: bloco e número, únicos no condomínio |
+| `units` | Unidade: parte do prédio (quando há mais de um condomínio no mesmo prédio), bloco e número, únicos no condomínio |
 | `occupancies` | Vínculo pessoa–unidade: proprietário, inquilino ou morador |
 | `tickets` | Chamado: assunto, categoria, situação, quem abriu, prazo de resposta e hora da primeira resposta |
 | `ticket_messages` | Mensagens do chamado, de quem abriu e da equipe |
+| `ticket_attachments` | Arquivo de um chamado (foto ou documento), enviado pelo site ou pelo WhatsApp |
 | `ledger_entries` | Lançamento: data, descrição, categoria, valor em centavos, fornecedor, comprovante e, se cancelado, o motivo |
 | `procurements` | Contratação: título, situação, orçamento escolhido e justificativa |
 | `quotes` | A proposta de preço de um fornecedor para uma contratação (na tela, "orçamento"). Não é a previsão orçamentária do condomínio, que o sistema não tem |
@@ -85,11 +87,27 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 | `obligations` | Obrigação do prédio: título, categoria, vencimento, repetição em meses e, se encerrada, quando e por quê |
 | `obligation_completions` | Cada vez em que uma obrigação foi feita: o dia, o vencimento que ela cumpriu, observação e documento de comprovação |
 | `notices` | Aviso: título, texto, quem publicou, quando e, se retirado, quando |
+| `notice_attachments` | Arquivo publicado junto com um aviso |
 | `documents` | Documento do prédio: título, categoria, nome, tipo e tamanho do arquivo e, se removido, quando |
+| `document_texts` | O texto lido de um documento, guardado à parte, para a assistente responder perguntas |
+| `common_areas` | Área comum: nome, horário, capacidade, regras e como é reservada (sem reserva, com a administração por dia ou por turno, ou em outro lugar, com endereço e instruções) |
+| `area_photos` | Nome e tipo de cada foto de uma área comum |
+| `building_info` | O que os moradores perguntam sobre o prédio e não é área comum: um item por assunto padrão, mais os itens próprios do prédio |
+| `reservations` | Reserva de uma área por uma pessoa, para um dia ou um turno: situação (aguardando, confirmada, recusada, cancelada), observação e motivo |
 | `visits` | Visita: o dia, o que foi visto, quem registrou e quando e, se cancelada, o motivo |
 | `visit_photos` | Nome, tipo e tamanho de cada foto de uma visita |
 | `surveys` | Pesquisa: título, quando abriu e quando encerrou |
 | `survey_answers` | Resposta de uma pessoa: nota de 1 a 5 e comentário. Uma por pessoa em cada pesquisa |
+| `service_contracts` | O que o serviço prometeu ao prédio: os compromissos que o sistema mede sozinho, cada um ligado ou não, com o seu número |
+| `service_commitments` | Compromisso do contrato que o sistema não mede, escrito pelo síndico |
+| `service_commitment_marks` | O que o síndico disse sobre um desses compromissos em um mês: cumprido ou não |
+| `chat_sessions` | Em que passo está a conversa de um número no WhatsApp. Não pertence a um condomínio, porque existe antes de a pessoa escolher um |
+| `chat_inbound_messages` | O identificador de cada mensagem recebida do WhatsApp, para não responder duas vezes à mesma entrega |
+| `chat_messages` | Histórico da conversa de uma pessoa com a assistente: o que ela escreveu e o que foi respondido, com o arquivo enviado, se houver. Não guarda o telefone e não é apagado com o tempo |
+| `chat_draft_files` | Arquivo que a pessoa mandou antes de o chamado existir, à espera por até 30 minutos |
+| `chat_announcements` | Como foi o envio de um aviso pelo WhatsApp, só em contagens |
+| `chat_pending_notices` | Aviso que uma pessoa ainda não recebeu, entregue quando ela escrever |
+| `chat_pending_updates` | Retorno de chamado ou de reserva que uma pessoa ainda não recebeu, entregue quando ela escrever |
 | `change_log`, `access_log` | Quem alterou o quê e quem leu dado sensível |
 
 ## Prazo de resposta dos chamados
@@ -122,6 +140,13 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 - O comprovante de uma obrigação é um documento do prédio (categoria alvarás e laudos), então também aparece na tela de documentos.
 - Todo papel lê obrigações, avisos e documentos (`building:read`). Só equipe e síndico alteram (`building:write`).
 - Não há envio de e-mail nem de mensagem: o aviso e o vencimento aparecem no site, na tela inicial.
+
+## Áreas comuns, informações do prédio e reservas
+
+- **Áreas comuns.** A equipe cadastra cada área com horário, capacidade, regras e até 6 fotos. Cada área diz como é reservada: sem reserva, com a administração (uma reserva vale o dia inteiro ou um turno, com até 4 turnos) ou em outro lugar, com o endereço e as instruções, como o portal da administradora.
+- **Informações do prédio.** Vinte assuntos padrão que todo prédio responde (internet, lixo, portaria, mudança, garagem, contatos), cada um com pergunta-guia e exemplo, mais os itens próprios de cada prédio. A lista dos assuntos fica no código, nos dois lados: `BuildingInfo.Topics` e `web/src/lib/infoTopics.ts`.
+- **Reservas.** Só área reservada com a administração aceita reserva pelo sistema. Qualquer pessoa do prédio pede para si, de hoje até 180 dias à frente. A reserva nasce confirmada ou aguardando a equipe, conforme a área, e enquanto está numa dessas duas situações ninguém mais reserva o mesmo dia ou turno. A equipe confirma, recusa ou cancela, com motivo opcional; quem pediu pode cancelar a sua.
+- A assistente do WhatsApp responde com as áreas e as informações cadastradas e avisa quem pediu quando a equipe decide uma reserva. Pedir a reserva pela conversa ainda não existe: ela manda para o site.
 
 ## Visita semanal
 
@@ -263,14 +288,15 @@ flowchart LR
 ### Conversa pelo WhatsApp: o que já existe
 
 - **Celular no cadastro.** O celular fica no vínculo da pessoa com o prédio (`Membership.Phone`), não na conta. Assim o síndico de um prédio só responde pelo número dentro do próprio prédio. É guardado só com dígitos e código do país; número digitado sem o `+`, com 10 ou 11 dígitos, é tomado como brasileiro. A comparação ignora o nono dígito dos celulares brasileiros, porque o WhatsApp informa o número ora com ele, ora sem.
-- **Módulo `Sindico.Conversation`.** Recebe a mensagem de um número, acha a pessoa (`IPhoneDirectory`, implementado pelo módulo de identidade) e lê o que ela escreveu com o modelo da Anthropic: abrir chamado, meus chamados e avisos. Sem o modelo (sem chave, sem crédito ou fora do ar) a conversa segue um menu numerado com as mesmas opções; com ele o menu não aparece. Pergunta sobre o prédio é respondida a partir dos documentos que a equipe marcou em Documentos (`IBuildingKnowledge`); o texto deles é lido uma vez, na hora do envio, e página escaneada é transcrita pelo modelo. As áreas comuns cadastradas pela equipe (horário, capacidade, reserva, regras) entram na mesma resposta, antes dos documentos. Chama as mesmas regras do site por interfaces de `Sindico.Common` (`IRequestDesk`, `INoticeBoard`): o prazo do chamado vem do contrato e do relógio do servidor, e a pessoa só lista os próprios chamados.
+- **Módulo `Sindico.Conversation`.** Recebe a mensagem de um número, acha a pessoa (`IPhoneDirectory`, implementado pelo módulo de identidade) e lê o que ela escreveu com o modelo da Anthropic: abrir chamado, meus chamados e avisos. Sem o modelo (sem chave, sem crédito ou fora do ar) a conversa segue um menu numerado com as mesmas opções; com ele o menu não aparece. Pergunta sobre o prédio é respondida a partir dos documentos que a equipe marcou em Documentos (`IBuildingKnowledge`); o texto deles é lido uma vez, na hora do envio, e página escaneada é transcrita pelo modelo. As áreas comuns (horário, capacidade, como reservar, regras) e as informações do prédio cadastradas pela equipe entram na mesma resposta, antes dos documentos. Quando a pergunta pede fotos de uma área, as fotos cadastradas seguem junto. Chama as mesmas regras do site por interfaces de `Sindico.Common` (`IRequestDesk`, `INoticeBoard`): o prazo do chamado vem do contrato e do relógio do servidor, e a pessoa só lista os próprios chamados.
 - **Número desconhecido** recebe uma resposta fixa e não vê nada. Número cadastrado em mais de um prédio escolhe o prédio e pode trocar.
 - **Texto livre, com o menu por baixo.** Com `Anthropic:ApiKey` preenchida, a pessoa escreve com as próprias palavras e um modelo da Anthropic (Claude, `claude-haiku-5-5` por padrão) classifica o que ela quer: abrir chamado, complementar o chamado recém-aberto, ver os próprios chamados, ver avisos, falta um detalhe, pergunta que só a equipe responde, ou assunto de fora. O modelo só classifica e sugere categoria e assunto; tudo o que a pessoa lê como fato vem do banco. Os números do menu continuam valendo, e se o modelo falhar, recusar ou responder fora do formato a conversa volta ao menu. Sem a chave, a conversa é só o menu.
 - **A IA se apresenta.** Toda conversa lida pelo modelo começa dizendo que quem responde é uma inteligência artificial: na primeira mensagem da pessoa e de novo depois de 30 minutos parada. Sem a chave, a conversa é só o menu e essa frase não aparece.
-- **O que vai para a Anthropic.** O texto da mensagem, o rascunho do mesmo pedido, o assunto do chamado recém-aberto e a lista de categorias. Não vão nome, telefone, prédio nem arquivos. Mensagem de número desconhecido não chega ao modelo.
+- **O que vai para a Anthropic.** O texto da mensagem, o rascunho do mesmo pedido, o assunto do chamado recém-aberto e a lista de categorias. Para responder uma pergunta, vão também os textos que a equipe cadastrou: áreas comuns, informações do prédio e os documentos marcados para respostas. Não vão nome, telefone, nome do prédio nem arquivos de chamado. Mensagem de número desconhecido não chega ao modelo.
 - **Foto e documento no chamado.** Imagem e documento recebidos pelo WhatsApp são baixados da Meta, conferidos pelas mesmas regras de qualquer arquivo (PDF, JPEG, PNG ou WebP, até 10 MB) e guardados como `TicketAttachment` (até 10 por chamado). Arquivo que chega antes do pedido espera como rascunho (`chat_draft_files`) por até 30 minutos; arquivo que chega logo depois de um chamado aberto na conversa entra nele. Só a equipe e quem abriu o chamado leem os arquivos. Áudio e vídeo recebem um pedido para escrever.
 - **Perigo imediato.** Quando o modelo marca a mensagem como emergência, a resposta começa com os telefones 193 e 190. O chamado é aberto normalmente; ainda não existe chamado urgente nem aviso imediato para a equipe.
-- **O que fica guardado.** Só o passo da conversa por número (`chat_sessions`) e o identificador de cada mensagem recebida, para não responder duas vezes a uma entrega repetida (`chat_inbound_messages`). O texto das mensagens não é escrito no registro e só é guardado em dois lugares: no chamado que ele abre e, por até 30 minutos, como rascunho de um pedido que a pessoa ainda não terminou de descrever (`chat_sessions.draft`), apagado quando o chamado abre ou a conversa volta ao menu. Uma conversa parada por 30 minutos volta ao menu.
+- **O que fica guardado.** O passo da conversa por número (`chat_sessions`), o identificador de cada mensagem recebida (`chat_inbound_messages`) e o histórico da conversa de cada pessoa já reconhecida em um prédio (`chat_messages`): o que ela escreveu e o que foi respondido. O histórico é o registro do atendimento: a equipe lê em Conversas e ele não é apagado com o tempo. O telefone não fica no histórico, e o texto das mensagens não é escrito no registro do servidor. Mensagem de número desconhecido não é guardada. O rascunho de um pedido que a pessoa ainda não terminou de descrever fica por até 30 minutos em `chat_sessions.draft`. Uma conversa parada por 30 minutos volta ao começo.
+- **Retorno pelo WhatsApp.** Quando a equipe responde ou conclui um chamado, ou confirma, recusa ou cancela uma reserva, quem pediu é avisado. Quem escreveu no último dia recebe na hora; os demais recebem na próxima mensagem que mandarem (`chat_pending_updates`). A fila vive em memória, com o mesmo limite da fila de avisos.
 - **Webhook da Meta** (`/webhooks/meta`). O `GET` responde à verificação da Meta com o token de verificação. O `POST` só é aceito com a assinatura `X-Hub-Signature-256` feita com a chave secreta do app; sem a chave configurada, tudo é recusado. Cada mensagem roda no próprio escopo, com o prédio da pessoa. Foto, áudio e outros tipos chegam como texto vazio; o toque num botão de modelo chega como o texto do botão.
 - **Envio.** `MetaSender` chama a Graph API com o token de acesso. Sem configuração, não envia e avisa no registro.
 - **Simulador.** Na tela do administrador (`POST /admin/chat`), conversa como um celular cadastrado, sem a Meta. O que ele faz é de verdade.
@@ -278,7 +304,7 @@ flowchart LR
 - **Aviso enviado pelo WhatsApp.** Ao publicar, o aviso entra numa fila em memória (`AnnouncementQueue`) e um serviço em segundo plano manda para cada pessoa do prédio com celular cadastrado e permissão de ler avisos. Quem escreveu nas últimas 23 horas recebe na hora o texto e os arquivos. Quem não escreveu fica com o aviso em espera (`chat_pending_notices`) e recebe o modelo aprovado pela Meta, se `Meta:NoticeTemplate` estiver preenchido; o aviso em si chega quando a pessoa escrever de novo. Aviso retirado antes disso não é entregue. O resultado fica só em contagens (`chat_announcements`): recebeu, em espera, falhou e sem celular; a tela de avisos mostra isso para a equipe.
 - **Limite conhecido da fila.** Ela vive em memória: um aviso publicado segundos antes de o servidor parar pode não ser enviado. Ele continua no site e na opção de avisos da conversa.
 - **Recusa da Meta** vai para o registro com o código de erro (por exemplo 131005), sem o texto nem o número.
-- **Ainda falta:** resposta de chamado enviada pelo WhatsApp; base de conhecimento do prédio para responder perguntas; reserva de áreas comuns; envio de arquivo no chamado pelo site; áudio; consulta de contas; pesquisa. Arquivo de rascunho abandonado fica na guarda de arquivos sem dono.
+- **Ainda falta:** pedir reserva pela conversa; envio de arquivo no chamado pelo site; áudio; consulta de contas; pesquisa. Arquivo de rascunho abandonado fica na guarda de arquivos sem dono.
 
 ### Notificações
 
@@ -311,7 +337,7 @@ flowchart LR
 
 ## Fora por enquanto
 
-Boletos e cobrança, reserva de áreas, controle de portaria, importação do balancete da administradora (secundária) e o servidor MCP do síndico (fase 2).
+Boletos e cobrança, controle de portaria, importação do balancete da administradora (secundária) e o servidor MCP do síndico (fase 2).
 
 ## Decisões em aberto
 
