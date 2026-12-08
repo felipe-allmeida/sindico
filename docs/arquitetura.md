@@ -72,7 +72,7 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 |---|---|
 | `condos` | O condomínio |
 | `users` | A pessoa (e-mail único, pode estar em mais de um condomínio) |
-| `memberships` | O papel da pessoa em um condomínio |
+| `memberships` | O vínculo de uma pessoa com um condomínio. Cada vínculo guarda o papel dela ali (`role`: morador, conselheiro, equipe ou síndico) |
 | `login_codes` | Códigos de login (só o hash) |
 | `units` | Unidade: bloco e número, únicos no condomínio |
 | `occupancies` | Vínculo pessoa–unidade: proprietário, inquilino ou morador |
@@ -80,7 +80,7 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 | `ticket_messages` | Mensagens do chamado, de quem abriu e da equipe |
 | `ledger_entries` | Lançamento: data, descrição, categoria, valor em centavos, fornecedor, comprovante e, se cancelado, o motivo |
 | `procurements` | Contratação: título, situação, orçamento escolhido e justificativa |
-| `quotes` | Orçamento de um fornecedor para uma contratação |
+| `quotes` | A proposta de preço de um fornecedor para uma contratação (na tela, "orçamento"). Não é a previsão orçamentária do condomínio, que o sistema não tem |
 | `finance_files` | Nome, tipo e tamanho de cada arquivo enviado; os bytes ficam na guarda de arquivos |
 | `obligations` | Obrigação do prédio: título, categoria, vencimento, repetição em meses e, se encerrada, quando e por quê |
 | `obligation_completions` | Cada vez em que uma obrigação foi feita: o dia, o vencimento que ela cumpriu, observação e documento de comprovação |
