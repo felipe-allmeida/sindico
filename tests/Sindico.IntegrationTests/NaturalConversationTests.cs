@@ -193,6 +193,55 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         Assert.DoesNotContain("Horário", after);
     }
 
+    private static MultipartFormDataContent Photos(params (string Name, byte[] Content)[] files)
+    {
+        var form = new MultipartFormDataContent();
+        foreach (var (name, content) in files) form.Add(new ByteArrayContent(content), "files", name);
+        return form;
+    }
+
+    [Fact]
+    public async Task The_photos_of_a_common_area_are_kept_by_the_team_and_sent_to_who_asks_about_it()
+    {
+        var (manager, phone) = await CondoWithResident("Edifício Fotos");
+        var resident = await api.LoginAsync((await manager.GetFromJsonAsync<JsonElement>("/members")).EnumerateArray()
+            .First(m => m.GetProperty("role").GetString() == "Resident").GetProperty("email").GetString()!);
+        Model(_ => Understood(Intent.OfferRequest, subject: "Question"));
+        api.Knowledge.Answer = (question, _) => question.Contains("custa") ? "R$ 350,00 por reserva." : null;
+        var id = (await (await manager.PostAsJsonAsync("/building/areas", new { name = "Coliving (térreo)", hours = "", needsBooking = true, rules = "" }))
+            .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+
+        var document = await manager.PostAsync($"/building/areas/{id}/photos", Photos(("planta.pdf", Pdf)));
+        var empty = await manager.PostAsync($"/building/areas/{id}/photos", Photos());
+        var forbidden = await resident.PostAsync($"/building/areas/{id}/photos", Photos(("a.png", Png)));
+        var added = await manager.PostAsync($"/building/areas/{id}/photos", Photos((@"C:\fotos\sala.png", Png), ("mesa.jpg", Scan)));
+        var tooMany = await manager.PostAsync($"/building/areas/{id}/photos", Photos([.. Enumerable.Range(1, 5).Select(i => ($"f{i}.png", Png))]));
+        var photos = (await manager.GetFromJsonAsync<JsonElement>("/building/areas"))[0].GetProperty("photos").EnumerateArray().ToList();
+        var file = await resident.GetAsync($"/building/areas/{id}/photos/{photos[1].GetProperty("id").GetGuid()}/file");
+        var answered = await Say(phone, "quanto custa o coliving?");
+        var asked = await Say(phone, "tem foto do coliving?");
+        var general = await Say(phone, "tem foto da piscina?");
+        var removed = await manager.DeleteAsync($"/building/areas/{id}/photos/{photos[0].GetProperty("id").GetGuid()}");
+        var again = await manager.DeleteAsync($"/building/areas/{id}/photos/{photos[0].GetProperty("id").GetGuid()}");
+        var after = await Say(phone, "tem foto do coliving?");
+        await manager.PutAsync($"/building/areas/{id}/remove", null);
+        var gone = await resident.GetAsync($"/building/areas/{id}/photos/{photos[1].GetProperty("id").GetGuid()}/file");
+
+        Assert.Equal((HttpStatusCode.BadRequest, HttpStatusCode.BadRequest, HttpStatusCode.Forbidden, HttpStatusCode.OK, HttpStatusCode.BadRequest),
+            (document.StatusCode, empty.StatusCode, forbidden.StatusCode, added.StatusCode, tooMany.StatusCode));
+        Assert.Equal(["sala.png", "mesa.jpg"], photos.Select(p => p.GetProperty("fileName").GetString()));
+        Assert.Equal(2, (await added.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("photos").GetArrayLength());
+        Assert.Equal(("image/jpeg", "nosniff"), (file.Content.Headers.ContentType!.MediaType, file.Headers.GetValues("X-Content-Type-Options").Single()));
+        Assert.Equal(Scan, await file.Content.ReadAsByteArrayAsync());
+        Assert.Equal(3, answered.Count);
+        Assert.StartsWith("R$ 350,00 por reserva.", answered[0]);
+        Assert.Equal(["[sala.png image/png] Coliving (térreo)", "[mesa.jpg image/jpeg] Coliving (térreo)"], answered.Skip(1));
+        Assert.Equal(["Seguem as fotos cadastradas de Coliving (térreo).", "[sala.png image/png] Coliving (térreo)", "[mesa.jpg image/jpeg] Coliving (térreo)"], asked);
+        Assert.StartsWith("Não encontrei essa informação", Assert.Single(general));
+        Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.NotFound, HttpStatusCode.NotFound), (removed.StatusCode, again.StatusCode, gone.StatusCode));
+        Assert.Equal(["Seguem as fotos cadastradas de Coliving (térreo).", "[mesa.jpg image/jpeg] Coliving (térreo)"], after);
+    }
+
     [Fact]
     public async Task A_second_question_is_answered_even_while_the_offer_for_the_first_waits()
     {

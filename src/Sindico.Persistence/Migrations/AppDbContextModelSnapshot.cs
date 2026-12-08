@@ -138,6 +138,56 @@ namespace Sindico.Persistence.Migrations
                     b.ToTable("change_log", (string)null);
                 });
 
+            modelBuilder.Entity("Sindico.Building.Domain.AreaPhoto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("AddedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("added_at");
+
+                    b.Property<Guid>("AreaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("area_id");
+
+                    b.Property<Guid>("CondoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("condo_id");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("content_type");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("file_name");
+
+                    b.Property<long>("Size")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size");
+
+                    b.HasKey("Id")
+                        .HasName("pk_area_photos");
+
+                    b.HasIndex("AreaId")
+                        .HasDatabaseName("ix_area_photos_area_id");
+
+                    b.HasIndex("CondoId")
+                        .HasDatabaseName("ix_area_photos_condo_id");
+
+                    b.HasIndex("CondoId", "AreaId")
+                        .HasDatabaseName("ix_area_photos_condo_id_area_id");
+
+                    b.ToTable("area_photos", (string)null);
+                });
+
             modelBuilder.Entity("Sindico.Building.Domain.CommonArea", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1821,6 +1871,16 @@ namespace Sindico.Persistence.Migrations
                         .HasDatabaseName("ix_units_condo_id_part_block_number");
 
                     b.ToTable("units", (string)null);
+                });
+
+            modelBuilder.Entity("Sindico.Building.Domain.AreaPhoto", b =>
+                {
+                    b.HasOne("Sindico.Building.Domain.CommonArea", null)
+                        .WithMany()
+                        .HasForeignKey("AreaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_area_photos_common_area_area_id");
                 });
 
             modelBuilder.Entity("Sindico.Building.Domain.DocumentText", b =>

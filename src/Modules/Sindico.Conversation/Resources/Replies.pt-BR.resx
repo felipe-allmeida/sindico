@@ -171,4 +171,7 @@
   <data name="Your request {0} (&quot;{1}&quot;) was marked as resolved. If the problem goes on, just write to me." xml:space="preserve">
     <value>O seu chamado *{0}* (&quot;{1}&quot;) foi marcado como resolvido. Se o problema continuar, é só me escrever.</value>
   </data>
+  <data name="Here are the photos registered for {0}." xml:space="preserve">
+    <value>Seguem as fotos cadastradas de {0}.</value>
+  </data>
 </root>

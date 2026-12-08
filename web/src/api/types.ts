@@ -302,6 +302,12 @@ export interface CommonArea {
   capacity: number | null
   needsBooking: boolean
   rules: string
+  photos?: AreaPhoto[]
+}
+
+export interface AreaPhoto {
+  id: string
+  fileName: string
 }
 
 export const Permission = {

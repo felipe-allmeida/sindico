@@ -355,10 +355,20 @@ export function useAreas() {
 export function useSaveArea() {
   const onSuccess = useRefreshBuilding()
   return useMutation({
-    mutationFn: ({ id, body }: { id?: string; body: Omit<CommonArea, 'id'> }) =>
+    mutationFn: ({ id, body }: { id?: string; body: Omit<CommonArea, 'id' | 'photos'> }) =>
       api<CommonArea>(id ? `/building/areas/${id}` : '/building/areas', { method: id ? 'PUT' : 'POST', body }),
     onSuccess,
   })
+}
+
+export function useAddAreaPhotos() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({ mutationFn: ({ id, files }: { id: string; files: File[] }) => submitForm<CommonArea>(`/building/areas/${id}/photos`, {}, files), onSuccess })
+}
+
+export function useRemoveAreaPhoto() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({ mutationFn: ({ id, photoId }: { id: string; photoId: string }) => api<void>(`/building/areas/${id}/photos/${photoId}`, { method: 'DELETE' }), onSuccess })
 }
 
 export function useRemoveArea() {

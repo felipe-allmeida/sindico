@@ -60,6 +60,12 @@
   <data name="building.document_not_found" xml:space="preserve">
     <value>Documento não encontrado.</value>
   </data>
+  <data name="building.photo_not_image" xml:space="preserve">
+    <value>A foto precisa ser uma imagem JPG, PNG ou WebP.</value>
+  </data>
+  <data name="building.too_many_photos" xml:space="preserve">
+    <value>Uma área leva no máximo 6 fotos.</value>
+  </data>
   <data name="building.too_many_files" xml:space="preserve">
     <value>Um aviso leva no máximo 5 arquivos.</value>
   </data>

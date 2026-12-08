@@ -1,10 +1,14 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useAreas, useRemoveArea, useSaveArea } from '../api/queries'
+import { useAddAreaPhotos, useAreas, useRemoveArea, useRemoveAreaPhoto, useSaveArea } from '../api/queries'
 import { errorMessage } from '../api/client'
 import { Permission, type CommonArea } from '../api/types'
 import { useCurrentUser } from '../app/me'
+import { Photo, acceptedPhotos } from '../components/files'
 import { Button, Card, ErrorNote, Field, Loading, inputClass } from '../components/ui'
+
+/** How many photos an area takes, as the API enforces. */
+const maxPhotos = 6
 
 export function AreasPage() {
   const { t } = useTranslation()
@@ -58,6 +62,7 @@ function AreaCard({ area, writes, onEdit }: { area: CommonArea; writes: boolean;
           <dd className="whitespace-pre-line">{area.rules}</dd>
         </>}
       </dl>
+      <AreaPhotos area={area} writes={writes} />
       {remove.isError && <ErrorNote>{errorMessage(remove.error)}</ErrorNote>}
       {writes && !confirming && (
         <div className="mt-3 flex gap-4">
@@ -75,6 +80,49 @@ function AreaCard({ area, writes, onEdit }: { area: CommonArea; writes: boolean;
         </div>
       )}
     </Card>
+  )
+}
+
+/** The photos of an area, which the assistant sends on WhatsApp, with the means to add and remove them. */
+function AreaPhotos({ area, writes }: { area: CommonArea; writes: boolean }) {
+  const { t } = useTranslation()
+  const add = useAddAreaPhotos()
+  const remove = useRemoveAreaPhoto()
+  const photos = area.photos ?? []
+  if (photos.length === 0 && !writes) return null
+
+  return (
+    <div className="mt-3 flex flex-col gap-2">
+      {photos.length > 0 && (
+        <ul className="flex flex-wrap gap-2">
+          {photos.map((photo) => (
+            <li key={photo.id} className="flex flex-col items-center gap-1">
+              <Photo path={`/building/areas/${area.id}/photos/${photo.id}/file`} label={t('Photo of {{name}}', { name: area.name })} />
+              {writes && (
+                <button type="button" disabled={remove.isPending} onClick={() => remove.mutate({ id: area.id, photoId: photo.id })}
+                  aria-label={t('Remove photo {{file}}', { file: photo.fileName })} className="text-[13px] text-muted underline underline-offset-4 disabled:opacity-60">
+                  {t('Remove')}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {writes && photos.length < maxPhotos && (
+        <label className="w-fit cursor-pointer rounded-full border border-line px-3 py-1.5 text-[14px] font-semibold hover:border-accent">
+          {add.isPending ? t('Sending…') : t('Add photos')}
+          <input type="file" multiple accept={acceptedPhotos} className="sr-only" disabled={add.isPending} aria-label={t('Add photos of {{name}}', { name: area.name })}
+            onChange={(e) => {
+              const files = [...(e.target.files ?? [])]
+              e.target.value = ''
+              if (files.length > 0) add.mutate({ id: area.id, files })
+            }} />
+        </label>
+      )}
+      {writes && <p className="text-[13px] text-muted">{t('Up to {{count}} photos. The assistant sends them on WhatsApp to who asks about the area.', { count: maxPhotos })}</p>}
+      {add.isError && <ErrorNote>{errorMessage(add.error)}</ErrorNote>}
+      {remove.isError && <ErrorNote>{errorMessage(remove.error)}</ErrorNote>}
+    </div>
   )
 }
 

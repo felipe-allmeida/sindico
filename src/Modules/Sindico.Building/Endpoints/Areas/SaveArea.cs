@@ -11,9 +11,12 @@ namespace Sindico.Building.Endpoints.Areas;
 
 public sealed record SaveAreaRequest(string? Name, string? Hours, int? Capacity, bool NeedsBooking, string? Rules);
 
-public sealed record AreaResponse(Guid Id, string Name, string Hours, int? Capacity, bool NeedsBooking, string Rules)
+public sealed record AreaPhotoResponse(Guid Id, string FileName);
+
+public sealed record AreaResponse(Guid Id, string Name, string Hours, int? Capacity, bool NeedsBooking, string Rules, IReadOnlyList<AreaPhotoResponse> Photos)
 {
-    public static AreaResponse From(CommonArea a) => new(a.Id, a.Name, a.Hours, a.Capacity, a.NeedsBooking, a.Rules);
+    public static AreaResponse From(CommonArea a, IEnumerable<AreaPhoto> photos) =>
+        new(a.Id, a.Name, a.Hours, a.Capacity, a.NeedsBooking, a.Rules, [.. photos.Select(p => new AreaPhotoResponse(p.Id, p.FileName))]);
 }
 
 public sealed class SaveArea : IEndpoint
@@ -37,7 +40,7 @@ public sealed class SaveArea : IEndpoint
 
         db.Add(created.Value!);
         await db.SaveChangesAsync(ct);
-        return Results.Created($"/building/areas/{created.Value!.Id}", AreaResponse.From(created.Value));
+        return Results.Created($"/building/areas/{created.Value!.Id}", AreaResponse.From(created.Value, []));
     }
 
     /// <summary>
@@ -50,6 +53,7 @@ public sealed class SaveArea : IEndpoint
         if (area.Change(request.Name, request.Hours, request.Capacity, request.NeedsBooking, request.Rules) is { } error) return error.ToProblem(http);
 
         await db.SaveChangesAsync(ct);
-        return Results.Ok(AreaResponse.From(area));
+        var photos = await db.Set<AreaPhoto>().AsNoTracking().Where(p => p.AreaId == id).OrderBy(p => p.AddedAt).ThenBy(p => p.Id).ToListAsync(ct);
+        return Results.Ok(AreaResponse.From(area, photos));
     }
 }

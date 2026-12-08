@@ -33,6 +33,8 @@ public static class BuildingErrors
     public static readonly Error AreaHoursTooLong = new("building.area_hours_too_long", "The hours take at most 200 characters.");
     public static readonly Error AreaRulesTooLong = new("building.area_rules_too_long", "The rules take at most 2000 characters.");
     public static readonly Error AreaCapacityInvalid = new("building.area_capacity_invalid", "The capacity is a number of people from 1 to 10000.");
+    public static readonly Error PhotoNotImage = new("building.photo_not_image", "A photo is a JPG, PNG or WebP image.");
+    public static readonly Error TooManyPhotos = new("building.too_many_photos", "An area takes at most 6 photos.");
     public static readonly Error TooManyAreas = new("building.too_many_areas", "A building takes at most 60 common areas.");
     public static readonly Error DocumentTooLarge = new("building.document_too_large", "The document is larger than 60 MB.");
     public static readonly Error FileTypeNotAllowed = new("building.file_type_not_allowed", "Send a PDF or a JPG, PNG or WebP image.");

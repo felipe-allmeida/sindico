@@ -272,13 +272,21 @@ public sealed class ConversationEngine(
                 // A question never becomes a request by itself. It is answered from what the building registered,
                 // or the person hears that nothing was found, and the question is kept: only a follow-up saying
                 // the reply did not settle it opens a request about it.
-                if (input.Length > 0 && person.Permissions.Contains(Permissions.BuildingRead)
-                    && await LibraryAsync(ct) is { Count: > 0 } documents && await answerer.AnswerAsync(input, documents, ct) is { } answer)
+                if (input.Length > 0 && person.Permissions.Contains(Permissions.BuildingRead))
                 {
-                    session.Offer(input);
-                    _outcome = ChatOutcome.Answered;
-                    replies.Add(answer + "\n\n" + T(Replies.AnswerNote));
-                    return replies;
+                    var answer = await LibraryAsync(ct) is { Count: > 0 } documents ? await answerer.AnswerAsync(input, documents, ct) : null;
+                    // Photos alone are an answer only to who asked for photos.
+                    var photos = answer is not null || AreaPhotos.Asked(input) ? AreaPhotos.Pick(input, answer, await knowledge.AreasAsync(ct)) : [];
+                    if (answer is not null || photos.Count > 0)
+                    {
+                        session.Offer(input);
+                        _outcome = ChatOutcome.Answered;
+                        replies.Add(answer is null
+                            ? T(Replies.PhotosOf, string.Join(", ", photos.Select(p => p.Text).Distinct()))
+                            : answer + "\n\n" + T(Replies.AnswerNote));
+                        replies.AddRange(photos);
+                        return replies;
+                    }
                 }
 
                 session.Offer(input.Length > 0 ? input : full);

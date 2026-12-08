@@ -290,6 +290,32 @@ describe('common areas', () => {
     expect(screen.queryByRole('button', { name: 'Adicionar área' })).not.toBeInTheDocument()
   })
 
+  it('the team sees the photos of an area, adds more and removes one', async () => {
+    signIn()
+    const withPhoto = { ...area, photos: [{ id: 'p1', fileName: 'sala.png' }] }
+    const calls = fakeApi({
+      'GET /me': me('Staff'), 'GET /building/areas': [withPhoto],
+      'POST /building/areas/a1/photos': withPhoto, 'DELETE /building/areas/a1/photos/p1': () => ({ status: 204 }),
+    })
+    const user = userEvent.setup()
+    renderAt('/areas')
+
+    expect(await screen.findByText('Até 6 fotos. A assistente envia no WhatsApp para quem perguntar da área.')).toBeInTheDocument()
+    await user.upload(screen.getByLabelText('Adicionar fotos de Coliving'), new File(['x'], 'mesa.jpg', { type: 'image/jpeg' }))
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/building/areas/a1/photos')).toBe(true))
+    await user.click(screen.getByRole('button', { name: 'Remover foto sala.png' }))
+    await waitFor(() => expect(calls.some((c) => c.method === 'DELETE' && c.path === '/building/areas/a1/photos/p1')).toBe(true))
+  })
+
+  it('a resident sees no way to add photos to an area without any', async () => {
+    signIn()
+    fakeApi({ 'GET /me': me('Resident'), 'GET /building/areas': [area] })
+    renderAt('/areas')
+
+    expect(await screen.findByText('Sem som alto.')).toBeInTheDocument()
+    expect(screen.queryByText('Adicionar fotos')).not.toBeInTheDocument()
+  })
+
   it('the team adds an area and is told when the name is missing', async () => {
     signIn()
     const calls = fakeApi({ 'GET /me': me('Staff'), 'GET /building/areas': [], 'POST /building/areas': () => ({ status: 201, body: area }) })

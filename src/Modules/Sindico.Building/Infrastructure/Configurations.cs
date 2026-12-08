@@ -67,6 +67,18 @@ internal sealed class DocumentConfiguration : IEntityTypeConfiguration<Document>
     }
 }
 
+internal sealed class AreaPhotoConfiguration : IEntityTypeConfiguration<AreaPhoto>
+{
+    public void Configure(EntityTypeBuilder<AreaPhoto> b)
+    {
+        b.ToTable("area_photos");
+        b.Property(x => x.FileName).HasMaxLength(FileRules.NameMaxLength);
+        b.Property(x => x.ContentType).HasMaxLength(40);
+        b.HasOne<CommonArea>().WithMany().HasForeignKey(x => x.AreaId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => new { x.CondoId, x.AreaId });
+    }
+}
+
 internal sealed class CommonAreaConfiguration : IEntityTypeConfiguration<CommonArea>
 {
     public void Configure(EntityTypeBuilder<CommonArea> b)

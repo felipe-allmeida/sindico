@@ -26,7 +26,7 @@ public interface IBuildingKnowledge
 /// </summary>
 /// <param name="Hours">The opening hours as written by the team, or an empty text.</param>
 /// <param name="Capacity">How many people fit, when the team told it.</param>
-public sealed record AreaLine(Guid Id, string Name, string Hours, int? Capacity, bool NeedsBooking, string Rules);
+public sealed record AreaLine(Guid Id, string Name, string Hours, int? Capacity, bool NeedsBooking, string Rules, IReadOnlyList<Sindico.Common.Conversation.ChatFile> Files);
 
 /// <summary>
 ///     Turns the pages of a file into text, including pages that are only a picture of the paper.
