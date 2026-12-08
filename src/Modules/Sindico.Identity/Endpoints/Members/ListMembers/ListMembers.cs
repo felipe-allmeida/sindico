@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Sindico.Identity.Endpoints.Members.ListMembers;
 
-public sealed record MemberResponse(Guid UserId, string Name, string Email, string Role);
+public sealed record MemberResponse(Guid UserId, string Name, string Email, string Role, string? Phone);
 
 public sealed class ListMembers : IEndpoint
 {
@@ -22,8 +22,8 @@ public sealed class ListMembers : IEndpoint
             from m in db.Set<Membership>()
             join u in db.Set<User>() on m.UserId equals u.Id
             orderby u.Name, u.Id
-            select new { u.Id, u.Name, u.Email, m.Role }).ToListAsync(ct);
+            select new { u.Id, u.Name, u.Email, m.Role, m.Phone }).ToListAsync(ct);
 
-        return Results.Ok(members.Select(m => new MemberResponse(m.Id, m.Name, m.Email, m.Role.ToString())));
+        return Results.Ok(members.Select(m => new MemberResponse(m.Id, m.Name, m.Email, m.Role.ToString(), m.Phone)));
     }
 }

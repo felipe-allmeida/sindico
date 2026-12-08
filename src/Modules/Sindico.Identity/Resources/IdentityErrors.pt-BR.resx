@@ -54,4 +54,10 @@
   <data name="auth.email_code_unavailable" xml:space="preserve">
     <value>A entrada por código no e-mail não está disponível. Use a sua conta Google.</value>
   </data>
+  <data name="members.invalid_phone" xml:space="preserve">
+    <value>Informe o celular com DDD, como (51) 99999-0000.</value>
+  </data>
+  <data name="members.phone_taken" xml:space="preserve">
+    <value>Outra pessoa deste condomínio já tem este celular.</value>
+  </data>
 </root>

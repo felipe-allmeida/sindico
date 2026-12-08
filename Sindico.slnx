@@ -12,6 +12,7 @@
     <Project Path="src/Modules/Sindico.Finance/Sindico.Finance.csproj" />
     <Project Path="src/Modules/Sindico.Building/Sindico.Building.csproj" />
     <Project Path="src/Modules/Sindico.Units/Sindico.Units.csproj" />
+    <Project Path="src/Modules/Sindico.Conversation/Sindico.Conversation.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Sindico.ArchitectureTests/Sindico.ArchitectureTests.csproj" />

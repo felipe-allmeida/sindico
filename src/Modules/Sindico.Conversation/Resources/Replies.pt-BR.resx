@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="This number is not registered in any building. Ask the manager of your building to add your phone." xml:space="preserve">
+    <value>Este número não está cadastrado em nenhum prédio. Peça ao síndico do seu prédio para cadastrar o seu celular.</value>
+  </data>
+  <data name="Your number is registered in more than one building. Reply with the number of the building:" xml:space="preserve">
+    <value>O seu número está cadastrado em mais de um prédio. Responda com o número do prédio:</value>
+  </data>
+  <data name="Hello, {0}. This is the service of {1}." xml:space="preserve">
+    <value>Olá, {0}. Este é o atendimento do {1}.</value>
+  </data>
+  <data name="Reply with a number:" xml:space="preserve">
+    <value>Responda com um número:</value>
+  </data>
+  <data name="1. Open a request" xml:space="preserve">
+    <value>1. Abrir um chamado</value>
+  </data>
+  <data name="2. My requests" xml:space="preserve">
+    <value>2. Meus chamados</value>
+  </data>
+  <data name="3. Notices" xml:space="preserve">
+    <value>3. Avisos</value>
+  </data>
+  <data name="9. Change building" xml:space="preserve">
+    <value>9. Trocar de prédio</value>
+  </data>
+  <data name="What is the request about? Reply with a number, or 0 to go back:" xml:space="preserve">
+    <value>Sobre o que é o chamado? Responda com um número, ou 0 para voltar:</value>
+  </data>
+  <data name="Describe the request in one message. Reply 0 to cancel." xml:space="preserve">
+    <value>Descreva o chamado em uma mensagem. Responda 0 para cancelar.</value>
+  </data>
+  <data name="Request opened. The team answers by {0:dd/MM} at {0:HH:mm}." xml:space="preserve">
+    <value>Chamado aberto. A equipe responde até {0:dd/MM} às {0:HH:mm}.</value>
+  </data>
+  <data name="You have no requests yet." xml:space="preserve">
+    <value>Você ainda não tem chamados.</value>
+  </data>
+  <data name="Your latest requests:" xml:space="preserve">
+    <value>Seus últimos chamados:</value>
+  </data>
+  <data name="waiting for the team" xml:space="preserve">
+    <value>aguardando a equipe</value>
+  </data>
+  <data name="answered" xml:space="preserve">
+    <value>respondido</value>
+  </data>
+  <data name="resolved" xml:space="preserve">
+    <value>resolvido</value>
+  </data>
+  <data name="There are no notices." xml:space="preserve">
+    <value>Não há avisos.</value>
+  </data>
+  <data name="Latest notices:" xml:space="preserve">
+    <value>Últimos avisos:</value>
+  </data>
+  <data name="You do not have permission for this." xml:space="preserve">
+    <value>Você não tem permissão para isso.</value>
+  </data>
+  <data name="Reply 0 to see the options again." xml:space="preserve">
+    <value>Responda 0 para ver as opções de novo.</value>
+  </data>
+  <data name="Maintenance" xml:space="preserve">
+    <value>Manutenção</value>
+  </data>
+  <data name="Billing" xml:space="preserve">
+    <value>Cobrança</value>
+  </data>
+  <data name="Neighbors" xml:space="preserve">
+    <value>Vizinhança</value>
+  </data>
+  <data name="Common areas" xml:space="preserve">
+    <value>Áreas comuns</value>
+  </data>
+  <data name="Documents" xml:space="preserve">
+    <value>Documentos</value>
+  </data>
+  <data name="Other" xml:space="preserve">
+    <value>Outro</value>
+  </data>
+</root>

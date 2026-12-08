@@ -206,7 +206,7 @@ O administrador é quem opera o serviço, acima de todos os prédios. Não é um
 
 ## Para onde vai
 
-Decidido em 07/12/2026. Nada desta metade está construído ainda.
+Decidido em 07/12/2026. Desta metade, a primeira versão da conversa pelo WhatsApp já existe (ver "Conversa pelo WhatsApp" abaixo); o resto ainda não foi construído.
 
 ### Quem usa o quê
 
@@ -260,6 +260,18 @@ flowchart LR
 - O modelo só chama ferramentas com as permissões da pessoa que escreveu. Ele não decide permissão.
 - Um simulador de conversa no site do administrador permite testar tudo sem conta na Meta.
 
+### Conversa pelo WhatsApp: o que já existe
+
+- **Celular no cadastro.** O celular fica no vínculo da pessoa com o prédio (`Membership.Phone`), não na conta. Assim o síndico de um prédio só responde pelo número dentro do próprio prédio. É guardado só com dígitos e código do país; número digitado sem o `+`, com 10 ou 11 dígitos, é tomado como brasileiro. A comparação ignora o nono dígito dos celulares brasileiros, porque o WhatsApp informa o número ora com ele, ora sem.
+- **Módulo `Sindico.Conversation`.** Recebe a mensagem de um número, acha a pessoa (`IPhoneDirectory`, implementado pelo módulo de identidade) e segue um menu numerado: abrir chamado (categoria e depois a descrição), meus chamados e avisos. Chama as mesmas regras do site por interfaces de `Sindico.Common` (`IRequestDesk`, `INoticeBoard`): o prazo do chamado vem do contrato e do relógio do servidor, e a pessoa só lista os próprios chamados.
+- **Número desconhecido** recebe uma resposta fixa e não vê nada. Número cadastrado em mais de um prédio escolhe o prédio e pode trocar.
+- **Menu, sem IA.** A primeira versão é só menu de opções. Texto livre entendido por modelo continua como decisão em aberto.
+- **O que fica guardado.** Só o passo da conversa por número (`chat_sessions`) e o identificador de cada mensagem recebida, para não responder duas vezes a uma entrega repetida (`chat_inbound_messages`). O texto das mensagens não é guardado, nem escrito no registro. Uma conversa parada por 30 minutos volta ao menu.
+- **Webhook da Meta** (`/webhooks/meta`). O `GET` responde à verificação da Meta com o token de verificação. O `POST` só é aceito com a assinatura `X-Hub-Signature-256` feita com a chave secreta do app; sem a chave configurada, tudo é recusado. Cada mensagem roda no próprio escopo, com o prédio da pessoa. Foto, áudio e outros tipos chegam como texto vazio.
+- **Envio.** `MetaSender` chama a Graph API com o token de acesso. Sem configuração, não envia e avisa no registro.
+- **Simulador.** Na tela do administrador (`POST /admin/chat`), conversa como um celular cadastrado, sem a Meta. O que ele faz é de verdade.
+- **Ainda falta:** mensagens que o sistema inicia (aviso novo, resposta de chamado), que exigem modelo aprovado pela Meta; foto no chamado; consulta de contas; pesquisa.
+
 ### Notificações
 
 - Aviso novo, resposta e mudança de situação de chamado, pesquisa aberta e lembrete de obrigação que afeta o prédio.
@@ -284,7 +296,7 @@ flowchart LR
 
 1. Login sem código.
 2. Corrigir cadastro (editar e apagar unidade, remover pessoa, trocar e-mail) e importar planilha de unidades e pessoas.
-3. Celular no cadastro, motor de conversa e simulador.
+3. Celular no cadastro, motor de conversa e simulador. Feito na primeira versão, por menu.
 4. Varredura automática de isolamento entre prédios e freio de tentativas no login.
 5. Subir no Azure: servidor, banco, cópia de segurança, e-mail, repositório no GitHub.
 6. Ligar o WhatsApp de verdade e, depois, hóspedes de temporada e visitantes pela conversa.

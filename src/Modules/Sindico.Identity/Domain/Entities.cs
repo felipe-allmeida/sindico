@@ -55,6 +55,39 @@ public sealed class Membership : ITenantOwned, IChangeTracked
     public Guid UserId { get; private set; }
     public Role Role { get; private set; }
     public void ChangeRole(Role role) => Role = role;
+
+    /// <summary>
+    ///     Gets the phone the management team registered for the person in this condo, as digits with the country
+    ///     code, or <see langword="null" />.
+    /// </summary>
+    /// <remarks>
+    ///     It is what recognizes the person on WhatsApp, and it only counts in this condo.
+    /// </remarks>
+    public string? Phone { get; private set; }
+
+    /// <summary>
+    ///     Gets the form of <see cref="Phone" /> used to compare numbers.
+    /// </summary>
+    public string? PhoneKey { get; private set; }
+
+    /// <summary>
+    ///     Sets or clears the phone.
+    /// </summary>
+    /// <param name="phone">The number as typed, or an empty text to clear it.</param>
+    /// <returns><see langword="false" /> when the text is not empty and is not a phone number.</returns>
+    public bool SetPhone(string? phone)
+    {
+        if (string.IsNullOrWhiteSpace(phone))
+        {
+            (Phone, PhoneKey) = (null, null);
+            return true;
+        }
+
+        var digits = Domain.Phone.Normalize(phone);
+        if (digits is null) return false;
+        (Phone, PhoneKey) = (digits, Domain.Phone.Key(digits));
+        return true;
+    }
     public DateTimeOffset CreatedAt { get; private set; }
 }
 

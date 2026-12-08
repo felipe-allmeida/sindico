@@ -17,7 +17,10 @@ public class ArchitectureTests
     /// <remarks>
     ///     Adding a type here requires a justification.
     /// </remarks>
-    private static readonly HashSet<Type> GlobalEntities = [typeof(Condo), typeof(User), typeof(LoginCode)];
+    private static readonly HashSet<Type> GlobalEntities = [typeof(Condo), typeof(User), typeof(LoginCode),
+        // A conversation starts before the person chooses a condo, and a repeated delivery is known only by the
+        // identifier the channel gave it.
+        typeof(Sindico.Conversation.Domain.ChatSession), typeof(Sindico.Conversation.Domain.InboundMessage)];
 
     private static IModel Model()
     {
@@ -76,6 +79,7 @@ public class ArchitectureTests
             Path.Combine("Endpoints", "Auth", "SessionStart.cs"),
             Path.Combine("Endpoints", "Admin", "ListCondos", "ListCondos.cs"),
             Path.Combine("Sindico.Units", "Infrastructure", "UnitCensus.cs"),
+            Path.Combine("Sindico.Identity", "Infrastructure", "PhoneDirectory.cs"),
         ];
 
         var offenders = Directory.EnumerateFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories)

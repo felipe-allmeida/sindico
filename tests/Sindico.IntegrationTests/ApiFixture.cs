@@ -36,6 +36,11 @@ public sealed class ApiFixture : IAsyncLifetime
 
     public CapturingEmailSender Emails { get; } = new();
 
+    /// <summary>
+    ///     The WhatsApp replies the server tried to send.
+    /// </summary>
+    public CapturingChatSender Chat { get; } = new();
+
     public async Task InitializeAsync()
     {
         await _postgres.StartAsync();
@@ -47,12 +52,17 @@ public sealed class ApiFixture : IAsyncLifetime
             host.UseSetting("Files:Root", _files);
             host.UseSetting("Admin:Emails:0", AdminEmail);
             host.UseSetting("Google:ClientId", FakeGoogle.ClientId);
+            host.UseSetting("Meta:AppSecret", CapturingChatSender.AppSecret);
+            host.UseSetting("Meta:VerifyToken", CapturingChatSender.VerifyToken);
+            host.UseSetting("Meta:PhoneNumberId", CapturingChatSender.PhoneNumberId);
             host.ConfigureServices(services =>
             {
                 services.RemoveAll<IEmailSender>();
                 services.AddSingleton<IEmailSender>(Emails);
                 services.RemoveAll<IGoogleTokenValidator>();
                 services.AddSingleton<IGoogleTokenValidator>(new FakeGoogle());
+                services.RemoveAll<Sindico.Conversation.Infrastructure.IChatSender>();
+                services.AddSingleton<Sindico.Conversation.Infrastructure.IChatSender>(Chat);
             });
         });
 
@@ -131,6 +141,31 @@ public sealed partial class CapturingEmailSender : IEmailSender
 
     [GeneratedRegex(@"\d{6}")]
     private static partial Regex SixDigits();
+}
+
+/// <summary>
+///     Stands in for Meta on the way out: keeps the replies instead of sending them.
+/// </summary>
+public sealed class CapturingChatSender : Sindico.Conversation.Infrastructure.IChatSender
+{
+    public const string AppSecret = "segredo-do-app-de-teste";
+    public const string VerifyToken = "token-de-verificacao-de-teste";
+    public const string PhoneNumberId = "100000000000001";
+
+    private readonly ConcurrentDictionary<string, ConcurrentQueue<string>> _sent = new();
+
+    public bool IsConfigured => true;
+
+    public Task<bool> SendAsync(string to, string text, CancellationToken ct)
+    {
+        _sent.GetOrAdd(to, _ => new()).Enqueue(text);
+        return Task.FromResult(true);
+    }
+
+    /// <summary>
+    ///     Returns the replies sent to a phone so far, oldest first.
+    /// </summary>
+    public IReadOnlyList<string> SentTo(string phone) => _sent.TryGetValue(phone, out var texts) ? [.. texts] : [];
 }
 
 [CollectionDefinition(Name)]

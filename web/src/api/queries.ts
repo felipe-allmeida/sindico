@@ -22,6 +22,13 @@ export function useAdminCondos() {
   return useQuery({ queryKey: keys.adminCondos, queryFn: () => api<AdminCondo[]>('/admin/condos') })
 }
 
+/** Sends a message as if it came from a phone on WhatsApp and returns the replies. Nothing goes to Meta. */
+export function useSimulateChat() {
+  return useMutation({
+    mutationFn: (body: { phone: string; text: string }) => api<{ replies: string[] }>('/admin/chat', { method: 'POST', body }),
+  })
+}
+
 export function useCreateCondo() {
   const client = useQueryClient()
   return useMutation({
@@ -99,7 +106,8 @@ export function useRemoveResident() {
 export function useAddMember() {
   const onSuccess = useRefresh()
   return useMutation({
-    mutationFn: (body: { name: string; email: string; role: Role }) =>
+    // A phone that is not sent stays as it is; an empty one is cleared.
+    mutationFn: (body: { name: string; email: string; role: Role; phone?: string }) =>
       api<{ userId: string; role: Role }>('/members', { method: 'POST', body }),
     onSuccess,
   })

@@ -31,6 +31,10 @@ internal sealed class MembershipConfiguration : IEntityTypeConfiguration<Members
         b.ToTable("memberships");
         b.Property(x => x.Role).HasConversion<string>().HasMaxLength(30);
         b.HasIndex(x => new { x.CondoId, x.UserId }).IsUnique();
+        b.Property(x => x.Phone).HasMaxLength(Phone.MaxLength);
+        b.Property(x => x.PhoneKey).HasMaxLength(Phone.MaxLength);
+        b.HasIndex(x => new { x.CondoId, x.PhoneKey }).IsUnique();
+        b.HasIndex(x => x.PhoneKey);
         b.HasIndex(x => x.UserId);
     }
 }

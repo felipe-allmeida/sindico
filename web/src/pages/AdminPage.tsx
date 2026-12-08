@@ -1,3 +1,4 @@
+import { ChatSimulator } from './ChatSimulator'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -88,6 +89,7 @@ export function AdminPage() {
           </ul>
         )}
         <p className="text-[13.5px] text-muted">{t('Entering a building gives you the powers of its manager. Each entry is written to the access log of that building.')}</p>
+        <ChatSimulator />
       </main>
     </div>
   )

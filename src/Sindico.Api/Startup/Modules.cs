@@ -20,5 +20,6 @@ public static class Modules
         typeof(Sindico.Finance.FinanceErrors).Assembly,
         typeof(Sindico.Building.BuildingErrors).Assembly,
         typeof(Sindico.Service.ServiceErrors).Assembly,
+        typeof(Sindico.Conversation.ConversationErrors).Assembly,
     ];
 }

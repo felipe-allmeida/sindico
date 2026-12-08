@@ -2,7 +2,7 @@
 
 Primeira hospedagem do painel: o mesmo servidor e o mesmo jeito do pd-crm (Portainer e Nginx Proxy Manager), com entrada pela conta Google. O Azure continua sendo o destino depois do piloto (ver [arquitetura.md](arquitetura.md)).
 
-Neste texto, `painel.seudominio.com.br` é o endereço escolhido para o painel. Troque pelo endereço de verdade.
+O endereço do painel é `sindico.pampadevs.com`.
 
 ## Como funciona
 
@@ -33,7 +33,7 @@ O servidor não compila nada, só baixa as imagens. O navegador fala com um ende
 
 ### 1. DNS
 
-Crie o registro `A` de `painel.seudominio.com.br` para o IP do servidor e espere propagar.
+Crie o registro `A` de `sindico.pampadevs.com` para o IP do servidor e espere propagar.
 
 ### 2. Imagens
 
@@ -63,22 +63,62 @@ Ao subir, espere o `migrate` terminar com sucesso e a `api` ficar saudável (`he
 
 *Hosts → Proxy Hosts → Add Proxy Host*:
 
-- **Domain Names:** `painel.seudominio.com.br`
+- **Domain Names:** `sindico.pampadevs.com`
 - **Scheme:** `http` · **Forward Hostname:** `sindico-web` · **Forward Port:** `80`
 - Ligue *Block Common Exploits*.
 - Aba **SSL:** peça um certificado novo do Let's Encrypt e ligue *Force SSL* e *HTTP/2*.
 
 ### 6. Google
 
-No Google Cloud Console, em *APIs e serviços → Credenciais*, abra o Client ID e acrescente `https://painel.seudominio.com.br` em **Origens JavaScript autorizadas**. Não há URL de retorno: o botão devolve um comprovante para a própria página, e a API confere esse comprovante com o Google.
+No Google Cloud Console, em *APIs e serviços → Credenciais*, abra o Client ID e acrescente `https://sindico.pampadevs.com` em **Origens JavaScript autorizadas**. Não há URL de retorno: o botão devolve um comprovante para a própria página, e a API confere esse comprovante com o Google.
 
 ### 7. Primeiro acesso
 
-1. Abra `https://painel.seudominio.com.br` e entre com a conta de `ADMIN_EMAIL`. Ela cai na tela dos prédios.
+1. Abra `https://sindico.pampadevs.com` e entre com a conta de `ADMIN_EMAIL`. Ela cai na tela dos prédios.
 2. Crie o prédio e informe o e-mail do síndico. Esse e-mail precisa ser uma conta Google.
 3. O síndico entra com o Google e cadastra as pessoas do prédio.
 
 Quem não está cadastrado em nenhum prédio não entra, mesmo com conta Google válida.
+
+## Ligar o WhatsApp
+
+O painel conversa com as pessoas pelo WhatsApp Cloud API da Meta. O que a conversa faz e as regras dela estão em [arquitetura.md](arquitetura.md). Aqui fica só a ligação.
+
+### 1. Valores no Portainer
+
+Na pilha, preencha e atualize:
+
+| Variável | De onde vem |
+|---|---|
+| `META_PHONE_NUMBER_ID` | *WhatsApp → Configuração da API*, "Identificação do número de telefone" |
+| `META_ACCESS_TOKEN` | Token de um usuário do sistema (*Configurações do negócio → Usuários do sistema*), com `whatsapp_business_messaging` e `whatsapp_business_management`. O token da tela de Configuração da API vence em 24 horas |
+| `META_APP_SECRET` | *Configurações do app → Básico*, "Chave secreta do app" |
+| `META_VERIFY_TOKEN` | Um texto aleatório inventado por você |
+
+Sem a chave secreta e o token de verificação, o painel recusa toda chamada no endereço do webhook. Sem o número e o token de acesso, ele recebe a mensagem e não responde (fica um aviso no registro da API).
+
+### 2. Webhook na Meta
+
+Em *Casos de uso → Personalizar → Configuração*:
+
+- **URL de callback:** `https://sindico.pampadevs.com/api/webhooks/meta`
+- **Verificar token:** o mesmo texto de `META_VERIFY_TOKEN`
+- Clique em *Verificar e salvar*. A Meta chama o endereço na hora; só funciona com a pilha já atualizada.
+- Na lista de campos, assine **`messages`**.
+
+O app da Meta tem um endereço de webhook só.
+
+### 3. Cadastrar o celular das pessoas
+
+No painel, em *Pessoas*, o síndico cadastra o celular de cada pessoa. Só número cadastrado é reconhecido; qualquer outro recebe uma resposta fixa e não vê nada do prédio.
+
+Com número de teste da Meta, só os telefones adicionados como destinatários em *Configuração da API* recebem resposta (até cinco).
+
+### 4. Testar
+
+Mande "Oi" do seu WhatsApp para o número de teste. A resposta é o menu do prédio. Antes disso dá para testar tudo sem a Meta, no *Simulador de conversa* da tela do administrador.
+
+Se a mensagem não chega no painel com o app "Não publicado", publique o app (pede uma URL de política de privacidade em *Configurações do app → Básico*).
 
 ## Atualizar
 
@@ -106,7 +146,6 @@ Ainda não há cópia automática. Antes de ter dado de prédio de verdade, agen
 ## O que esta hospedagem ainda não faz
 
 - **Não envia e-mail.** A entrada por código fica desligada sozinha e a tela mostra só o botão do Google. Por isso todo mundo que usa o site precisa de conta Google no e-mail cadastrado.
-- **Não tem WhatsApp.** A ligação com a Meta entra na etapa seguinte.
 - **Não tem cópia de segurança automática** nem aviso quando o serviço cai.
 - **Uma pessoa em mais de um prédio** ainda não consegue escolher o prédio na tela de entrada.
 
@@ -123,6 +162,9 @@ Ainda não há cópia automática. Antes de ter dado de prédio de verdade, agen
 | Botão do Google não aparece, ou o Google mostra `origin_mismatch` | Endereço do painel fora das origens autorizadas | Passo 6 |
 | A tela diz que a entrada está indisponível | `GOOGLE_CLIENT_ID` vazio | Preencha e atualize a pilha |
 | "O Google não confirmou esta entrada" | O Client ID da pilha não é o mesmo do botão, ou o relógio do servidor está errado | Confira `GOOGLE_CLIENT_ID` |
+| A Meta recusa o webhook ao salvar | Pilha sem `META_APP_SECRET` ou `META_VERIFY_TOKEN`, ou token diferente do digitado na Meta | Confira as duas variáveis e atualize a pilha |
+| Mensagem chega e ninguém responde | `META_ACCESS_TOKEN` vencido (o de 24 horas) ou sem permissão; o registro da API diz "Meta refused a WhatsApp reply" | Gere o token do usuário do sistema |
+| "Este número não está cadastrado em nenhum prédio" | O celular não está no cadastro da pessoa | Cadastre em *Pessoas* |
 | "Este e-mail não está ligado a nenhum condomínio" | A conta Google não está cadastrada em nenhum prédio | O síndico cadastra a pessoa com esse e-mail |
 
 ## Conferir as imagens na sua máquina

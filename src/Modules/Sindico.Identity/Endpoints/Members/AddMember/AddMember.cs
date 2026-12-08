@@ -13,7 +13,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Sindico.Identity.Endpoints.Members.AddMember;
 
-public sealed record AddMemberRequest(string? Name, string? Email, string? Role);
+public sealed record AddMemberRequest(string? Name, string? Email, string? Role, string? Phone = null);
 public sealed record AddMemberResponse(Guid UserId, string Role);
 
 public sealed class AddMember : IEndpoint
@@ -26,7 +26,8 @@ public sealed class AddMember : IEndpoint
     /// </summary>
     /// <remarks>
     ///     A person is identified by the e-mail. The name of a person who already has an account is kept, because
-    ///     the account may belong to other condos too.
+    ///     the account may belong to other condos too. The phone belongs to the person in this condo only: a phone
+    ///     that is not sent stays as it is, and an empty one is cleared.
     /// </remarks>
     private static async Task<IResult> Handle(
         AddMemberRequest request, AppDbContext db, ITenantContext tenant, TimeProvider clock,
@@ -39,6 +40,8 @@ public sealed class AddMember : IEndpoint
 
         var actorRole = Enum.Parse<Role>(session.FindFirstValue(IdentityClaims.Role)!);
         if (!RolePermissions.CanGrant(actorRole, role)) return IdentityErrors.RoleNotAllowed.ToProblem(http);
+        if (!string.IsNullOrWhiteSpace(request.Phone) && Phone.Normalize(request.Phone) is null)
+            return IdentityErrors.InvalidPhone.ToProblem(http);
 
         var now = clock.GetUtcNow();
         var address = EmailAddress.Normalize(request.Email!);
@@ -52,13 +55,22 @@ public sealed class AddMember : IEndpoint
         var membership = await db.Set<Membership>().FirstOrDefaultAsync(m => m.UserId == user.Id, ct);
         if (membership is null)
         {
-            db.Add(new Membership(tenant.CondoId!.Value, user.Id, role, now));
+            membership = new Membership(tenant.CondoId!.Value, user.Id, role, now);
+            db.Add(membership);
         }
         else if (membership.Role != role)
         {
             if (user.Id.ToString() == session.FindFirstValue("sub")) return IdentityErrors.OwnRole.ToProblem(http);
             if (!RolePermissions.CanGrant(actorRole, membership.Role)) return IdentityErrors.RoleNotAllowed.ToProblem(http);
             membership.ChangeRole(role);
+        }
+
+        if (request.Phone is not null)
+        {
+            var key = Phone.Key(request.Phone);
+            if (key is not null && await db.Set<Membership>().AnyAsync(m => m.PhoneKey == key && m.UserId != user.Id, ct))
+                return IdentityErrors.PhoneTaken.ToProblem(http);
+            membership.SetPhone(request.Phone);
         }
 
         await db.SaveChangesAsync(ct);

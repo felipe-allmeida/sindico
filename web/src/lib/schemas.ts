@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isPhone } from './phone'
 import { t } from '../i18n'
 import { maxCents, parseMoney } from './money'
 import { parseUnitNumbers } from './units'
@@ -23,6 +24,13 @@ export const newUnitsSchema = z.object({
     .refine((text) => parseUnitNumbers(text).length <= 500, { error: () => t('Create at most 500 units at a time.') }),
 })
 
+/** A phone is optional; when typed it needs the area code, so at least ten digits. */
+const phone = z.string().trim()
+  .refine((value) => value === '' || isPhone(value), { error: () => t('Enter the phone with the area code, such as (51) 99999-0000.') })
+
+export const phoneSchema = z.object({ phone })
+export type PhoneForm = z.infer<typeof phoneSchema>
+
 export const newPersonSchema = z.object({
   name: z.string().trim()
     .min(1, { error: () => t('Enter the name.') })
@@ -31,6 +39,7 @@ export const newPersonSchema = z.object({
     .min(1, { error: () => t('Enter the e-mail.') })
     .pipe(z.email({ error: () => t('Enter a valid e-mail.') })),
   role: z.string(),
+  phone,
   unitId: z.string(),
   kind: z.string(),
 })

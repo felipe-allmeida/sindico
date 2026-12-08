@@ -10,8 +10,8 @@ const units = [
   { id: 'un2', part: '', block: '', number: '102', residents: [] },
 ]
 const members = [
-  { userId: 'u1', name: 'Paula Souza', email: 'paula@predio.com', role: 'Manager' },
-  { userId: 'u2', name: 'Marina Dias', email: 'marina@predio.com', role: 'Resident' },
+  { userId: 'u1', name: 'Paula Souza', email: 'paula@predio.com', role: 'Manager', phone: null },
+  { userId: 'u2', name: 'Marina Dias', email: 'marina@predio.com', role: 'Resident', phone: '5551999990000' },
 ]
 
 describe('login', () => {

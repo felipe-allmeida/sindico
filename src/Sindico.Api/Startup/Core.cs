@@ -49,6 +49,14 @@ public static class Core
 
         services.AddSingleton<Sindico.Common.Files.IFileStore>(new Sindico.Common.Files.DiskFileStore(filesRoot));
 
+        services.AddScoped<Sindico.Common.Security.IPhoneDirectory, Sindico.Identity.Infrastructure.PhoneDirectory>();
+        services.AddScoped<Sindico.Common.Conversation.IRequestDesk, Sindico.Tickets.Infrastructure.RequestDesk>();
+        services.AddScoped<Sindico.Common.Conversation.INoticeBoard, Sindico.Building.Infrastructure.NoticeBoard>();
+        services.Configure<Sindico.Conversation.Infrastructure.MetaOptions>(config.GetSection("Meta"));
+        services.AddHttpClient<Sindico.Conversation.Infrastructure.IChatSender, Sindico.Conversation.Infrastructure.MetaSender>();
+        services.AddScoped<Sindico.Conversation.Infrastructure.ConversationEngine>();
+        services.AddSingleton<Sindico.Common.Conversation.IConversation, Sindico.Conversation.Infrastructure.ConversationGateway>();
+
         services.Configure<OnboardingOptions>(config.GetSection("Onboarding"));
         services.Configure<AdminOptions>(config.GetSection("Admin"));
         services.Configure<GoogleOptions>(config.GetSection("Google"));

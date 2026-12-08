@@ -28,12 +28,14 @@ describe('forms', () => {
   })
 
   it('validates a new person', () => {
-    const base = { role: 'Resident', unitId: '', kind: 'Owner' }
+    const base = { role: 'Resident', phone: '', unitId: '', kind: 'Owner' }
     expect(newPersonSchema.safeParse({ ...base, name: ' Ana ', email: ' ana@predio.com ' }).data).toMatchObject({ name: 'Ana', email: 'ana@predio.com' })
     const bad = newPersonSchema.safeParse({ ...base, name: '', email: '' })
     expect(bad.error?.issues.map((i) => i.message)).toEqual(['Informe o nome.', 'Informe o e-mail.'])
     expect(first(newPersonSchema.safeParse({ ...base, name: 'x'.repeat(121), email: 'a@b.co' }))).toBe('O nome está longo demais.')
     expect(newPersonSchema.safeParse({ ...base, name: 'x'.repeat(120), email: 'a@b.co' }).success).toBe(true)
     expect(first(newPersonSchema.safeParse({ ...base, name: 'Ana', email: 'ana' }))).toBe('Informe um e-mail válido.')
+    expect(first(newPersonSchema.safeParse({ ...base, name: 'Ana', email: 'a@b.co', phone: '9999-0000' }))).toBe('Informe o celular com DDD, como (51) 99999-0000.')
+    expect(newPersonSchema.safeParse({ ...base, name: 'Ana', email: 'a@b.co', phone: ' (51) 99999-0000 ' }).data).toMatchObject({ phone: '(51) 99999-0000' })
   })
 })

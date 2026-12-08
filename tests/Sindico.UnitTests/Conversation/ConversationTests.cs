@@ -1,0 +1,313 @@
+using System.Globalization;
+using System.Reflection;
+using System.Text;
+using Sindico.Conversation;
+using Sindico.Conversation.Domain;
+using Sindico.Conversation.Infrastructure;
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+
+namespace Sindico.UnitTests.Conversation;
+
+public class ConversationTests
+{
+    private static readonly IStringLocalizer Texts = new ResourceManagerStringLocalizerFactory(
+        Options.Create(new LocalizationOptions { ResourcesPath = "Resources" }), NullLoggerFactory.Instance).Create(typeof(Replies));
+
+    private static IEnumerable<string> Names() =>
+        typeof(Replies).GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => f.IsLiteral).Select(f => f.Name);
+
+    public static TheoryData<string> ReplyNames() => [.. Names()];
+
+    private static string Reply(string name) => (string)typeof(Replies).GetField(name)!.GetRawConstantValue()!;
+
+    private static T InPortuguese<T>(Func<T> action)
+    {
+        var before = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("pt-BR");
+        try { return action(); }
+        finally { CultureInfo.CurrentUICulture = before; }
+    }
+
+    [Theory]
+    [MemberData(nameof(ReplyNames))]
+    public void Every_reply_has_a_Portuguese_text(string name)
+    {
+        var english = Reply(name);
+
+        var translated = InPortuguese(() => Texts[english]);
+
+        if (Replies.Untranslated.Contains(english))
+        {
+            Assert.True(translated.ResourceNotFound);
+            return;
+        }
+
+        Assert.False(translated.ResourceNotFound);
+        Assert.NotEqual(english, translated.Value);
+    }
+
+    [Fact]
+    public void No_translation_is_left_without_a_reply()
+    {
+        var english = Names().Select(Reply).ToHashSet();
+
+        var translated = InPortuguese(() => Texts.GetAllStrings(includeParentCultures: false).Select(t => t.Name).ToList());
+
+        Assert.Empty(translated.Except(english));
+    }
+
+    [Fact]
+    public void The_deadline_of_a_new_request_reads_as_a_date_and_a_time()
+    {
+        var text = InPortuguese(() => string.Format(CultureInfo.GetCultureInfo("pt-BR"), Texts[Replies.RequestOpened].Value, new DateTime(2026, 12, 9, 14, 30, 0)));
+
+        Assert.Equal("Chamado aberto. A equipe responde até 09/12 às 14:30.", text);
+    }
+
+    [Theory]
+    [InlineData("Maintenance", Replies.CategoryMaintenance)]
+    [InlineData("CommonAreas", Replies.CategoryCommonAreas)]
+    [InlineData("Other", Replies.CategoryOther)]
+    [InlineData("Brand new", "Brand new")]
+    public void A_category_has_its_text_and_an_unknown_one_keeps_its_name(string name, string text)
+    {
+        Assert.Equal(text, Replies.Category(name));
+    }
+
+    [Theory]
+    [InlineData("Open", Replies.StatusOpen)]
+    [InlineData("Answered", Replies.StatusAnswered)]
+    [InlineData("Resolved", Replies.StatusResolved)]
+    [InlineData("Archived", "Archived")]
+    public void A_status_has_its_text_and_an_unknown_one_keeps_its_name(string name, string text)
+    {
+        Assert.Equal(text, Replies.Status(name));
+    }
+
+    [Theory]
+    [InlineData("1", 6, 1)]
+    [InlineData("6", 6, 6)]
+    [InlineData("06", 6, 6)]
+    public void A_number_inside_the_options_is_a_choice(string input, int options, int chosen)
+    {
+        Assert.Equal(chosen, ConversationEngine.Choice(input, options));
+    }
+
+    [Theory]
+    [InlineData("0", 6)]
+    [InlineData("7", 6)]
+    [InlineData("", 6)]
+    [InlineData("um", 6)]
+    [InlineData("1.", 6)]
+    [InlineData("-1", 6)]
+    [InlineData("001", 6)]
+    [InlineData("1 2", 6)]
+    public void Anything_else_is_not_a_choice(string input, int options)
+    {
+        Assert.Null(ConversationEngine.Choice(input, options));
+    }
+
+    [Fact]
+    public void The_subject_is_the_first_line_and_fits_the_limit()
+    {
+        Assert.Equal("Vazamento na garagem", ConversationEngine.Subject("Vazamento na garagem \nPerto da vaga 12."));
+
+        var cut = ConversationEngine.Subject(new string('a', 300));
+
+        Assert.Equal(ConversationEngine.SubjectLength, cut.Length);
+        Assert.EndsWith("...", cut);
+        Assert.Equal(new string('a', 120), ConversationEngine.Subject(new string('a', 120)));
+    }
+
+    [Fact]
+    public void A_conversation_left_idle_goes_back_to_the_options()
+    {
+        var start = new DateTimeOffset(2026, 12, 8, 12, 0, 0, TimeSpan.Zero);
+        var session = new ChatSession("555199990000", start);
+        session.ChooseCategory("Other");
+
+        session.Touch(start + ChatSession.IdleLimit);
+        Assert.Equal((ChatStep.WritingRequest, "Other"), (session.Step, session.Category));
+
+        session.Touch(start + ChatSession.IdleLimit + ChatSession.IdleLimit + TimeSpan.FromSeconds(1));
+        Assert.Equal((ChatStep.Menu, null), (session.Step, session.Category));
+    }
+
+    [Fact]
+    public void Choosing_another_condo_forgets_the_one_chosen_and_the_request_being_written()
+    {
+        var condo = Guid.NewGuid();
+        var session = new ChatSession("555199990000", DateTimeOffset.UnixEpoch);
+        session.ChooseCondo(condo);
+        session.AskCategory();
+        Assert.Equal((ChatStep.ChoosingCategory, condo), (session.Step, session.CondoId));
+
+        session.AskCondo();
+
+        Assert.Equal((ChatStep.ChoosingCondo, null, null), (session.Step, session.CondoId, session.Category));
+    }
+}
+
+public class MetaTests
+{
+    private const string Secret = "segredo-de-teste";
+
+    private static byte[] Body(string json) => Encoding.UTF8.GetBytes(json);
+
+    [Fact]
+    public void A_body_signed_with_the_secret_is_accepted_and_any_change_is_refused()
+    {
+        var body = Body("""{"entry":[]}""");
+        var signature = MetaSignature.Of(Secret, body);
+
+        Assert.StartsWith("sha256=", signature);
+        Assert.True(MetaSignature.IsValid(Secret, body, signature));
+        Assert.True(MetaSignature.IsValid(Secret, body, signature.ToUpperInvariant().Replace("SHA256=", "sha256=")));
+        Assert.False(MetaSignature.IsValid(Secret, Body("""{"entry":[1]}"""), signature));
+        Assert.False(MetaSignature.IsValid("outro-segredo", body, signature));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("sha256=")]
+    [InlineData("sha1=abc")]
+    [InlineData("not a signature")]
+    public void A_missing_or_malformed_signature_is_refused(string? header)
+    {
+        Assert.False(MetaSignature.IsValid(Secret, Body("{}"), header));
+    }
+
+    [Fact]
+    public void Without_a_secret_nothing_is_accepted()
+    {
+        var body = Body("{}");
+
+        Assert.False(MetaSignature.IsValid("", body, MetaSignature.Of("", body)));
+    }
+
+    [Fact]
+    public void Secrets_are_equal_only_when_identical()
+    {
+        Assert.True(MetaSignature.SameSecret("abc", "abc"));
+        Assert.False(MetaSignature.SameSecret("abc", "abd"));
+        Assert.False(MetaSignature.SameSecret("abc", "ab"));
+        Assert.False(MetaSignature.SameSecret("abc", null));
+    }
+
+    private const string Call = """
+        {"object":"whatsapp_business_account","entry":[{"id":"1","changes":[{"field":"messages","value":{
+          "messaging_product":"whatsapp","metadata":{"display_phone_number":"15550000000","phone_number_id":"111"},
+          "messages":[
+            {"from":"555199990000","id":"wamid.A","timestamp":"1","type":"text","text":{"body":"Oi"}},
+            {"from":"555199990000","id":"wamid.B","timestamp":"2","type":"image","image":{"id":"9"}},
+            {"from":"","id":"wamid.C","type":"text","text":{"body":"sem remetente"}},
+            {"from":"555199990000","type":"text","text":{"body":"sem id"}}
+          ]}},
+          {"field":"messages","value":{"metadata":{"phone_number_id":"111"},"statuses":[{"id":"wamid.A","status":"delivered"}]}},
+          {"field":"messages","value":{"metadata":{"phone_number_id":"222"},"messages":[{"from":"1","id":"wamid.Z","type":"text","text":{"body":"de outro"}}]}}
+        ]}]}
+        """;
+
+    [Fact]
+    public void The_messages_to_our_number_are_read_and_a_photo_arrives_as_an_empty_text()
+    {
+        var messages = MetaPayload.Messages(Body(Call), "111");
+
+        Assert.Equal([new MetaMessage("wamid.A", "555199990000", "Oi"), new MetaMessage("wamid.B", "555199990000", "")], messages);
+    }
+
+    [Fact]
+    public void Without_our_number_configured_every_number_is_read()
+    {
+        Assert.Equal(["wamid.A", "wamid.B", "wamid.Z"], MetaPayload.Messages(Body(Call), "").Select(m => m.Id));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("not json")]
+    [InlineData("[]")]
+    [InlineData("""{"entry":"x"}""")]
+    [InlineData("""{"entry":[{"changes":[{"value":"x"}]}]}""")]
+    [InlineData("""{"entry":[{"changes":[{"value":{"messages":{}}}]}]}""")]
+    [InlineData("""{"entry":[{"changes":[{"value":{"messages":[{"from":1,"id":2}]}}]}]}""")]
+    public void A_malformed_call_has_no_messages(string json)
+    {
+        Assert.Empty(MetaPayload.Messages(Body(json), ""));
+    }
+
+    [Theory]
+    [InlineData("", "https://graph.facebook.com/111/messages")]
+    [InlineData("v21.0", "https://graph.facebook.com/v21.0/111/messages")]
+    [InlineData(" /v21.0/ ", "https://graph.facebook.com/v21.0/111/messages")]
+    public void The_address_carries_the_version_only_when_one_is_set(string version, string address)
+    {
+        Assert.Equal(address, MetaSender.Address(new MetaOptions { PhoneNumberId = " 111 ", ApiVersion = version }).ToString());
+    }
+
+    [Fact]
+    public void Receiving_needs_the_secret_and_the_token_and_sending_needs_the_number_and_the_access_token()
+    {
+        Assert.False(new MetaOptions().CanReceive);
+        Assert.False(new MetaOptions { AppSecret = "s" }.CanReceive);
+        Assert.False(new MetaOptions { VerifyToken = "t", AppSecret = " " }.CanReceive);
+        Assert.True(new MetaOptions { AppSecret = "s", VerifyToken = "t" }.CanReceive);
+
+        Assert.False(new MetaOptions().CanSend);
+        Assert.False(new MetaOptions { PhoneNumberId = "1" }.CanSend);
+        Assert.False(new MetaOptions { AccessToken = "a", PhoneNumberId = " " }.CanSend);
+        Assert.True(new MetaOptions { PhoneNumberId = "1", AccessToken = "a" }.CanSend);
+    }
+
+    [Fact]
+    public async Task A_sender_without_settings_sends_nothing()
+    {
+        var http = new HttpClient(new Refusing());
+        var sender = new MetaSender(http, Options.Create(new MetaOptions()), NullLogger<MetaSender>.Instance);
+
+        Assert.False(sender.IsConfigured);
+        Assert.False(await sender.SendAsync("555199990000", "Oi", CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task A_reply_goes_to_meta_with_the_access_token_and_a_refusal_is_reported()
+    {
+        var handler = new Recording();
+        var sender = new MetaSender(new HttpClient(handler),
+            Options.Create(new MetaOptions { PhoneNumberId = "111", AccessToken = " token-de-teste " }), NullLogger<MetaSender>.Instance);
+
+        Assert.True(await sender.SendAsync("555199990000", "Oi", CancellationToken.None));
+        Assert.Equal("https://graph.facebook.com/111/messages", handler.Address);
+        Assert.Equal("Bearer token-de-teste", handler.Authorization);
+        Assert.Contains("\"to\":\"555199990000\"", handler.Body);
+        Assert.Contains("\"messaging_product\":\"whatsapp\"", handler.Body);
+        Assert.Contains("\"body\":\"Oi\"", handler.Body);
+
+        handler.Status = System.Net.HttpStatusCode.Unauthorized;
+        Assert.False(await sender.SendAsync("555199990000", "Oi", CancellationToken.None));
+    }
+
+    private sealed class Refusing : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+            throw new InvalidOperationException("Nothing may be sent.");
+    }
+
+    private sealed class Recording : HttpMessageHandler
+    {
+        public System.Net.HttpStatusCode Status { get; set; } = System.Net.HttpStatusCode.OK;
+        public string Address { get; private set; } = "";
+        public string Authorization { get; private set; } = "";
+        public string Body { get; private set; } = "";
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Address = request.RequestUri!.ToString();
+            Authorization = request.Headers.Authorization!.ToString();
+            Body = await request.Content!.ReadAsStringAsync(ct);
+            return new HttpResponseMessage(Status);
+        }
+    }
+}

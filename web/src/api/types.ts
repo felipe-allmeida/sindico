@@ -48,6 +48,8 @@ export interface Member {
   name: string
   email: string
   role: Role
+  /** The phone that recognizes the person on WhatsApp, as digits with the country code, or null. */
+  phone: string | null
 }
 
 export interface UnitResident {

@@ -374,6 +374,65 @@ namespace Sindico.Persistence.Migrations
                     b.ToTable("obligation_completions", (string)null);
                 });
 
+            modelBuilder.Entity("Sindico.Conversation.Domain.ChatSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Category")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("category");
+
+                    b.Property<Guid?>("CondoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("condo_id");
+
+                    b.Property<string>("PhoneKey")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)")
+                        .HasColumnName("phone_key");
+
+                    b.Property<string>("Step")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("step");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_chat_sessions");
+
+                    b.HasIndex("PhoneKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_chat_sessions_phone_key");
+
+                    b.ToTable("chat_sessions", (string)null);
+                });
+
+            modelBuilder.Entity("Sindico.Conversation.Domain.InboundMessage", b =>
+                {
+                    b.Property<string>("MessageId")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("message_id");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at");
+
+                    b.HasKey("MessageId")
+                        .HasName("pk_chat_inbound_messages");
+
+                    b.ToTable("chat_inbound_messages", (string)null);
+                });
+
             modelBuilder.Entity("Sindico.Finance.Domain.LedgerEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -704,6 +763,16 @@ namespace Sindico.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<string>("Phone")
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)")
+                        .HasColumnName("phone");
+
+                    b.Property<string>("PhoneKey")
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)")
+                        .HasColumnName("phone_key");
+
                     b.Property<string>("Role")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -720,8 +789,15 @@ namespace Sindico.Persistence.Migrations
                     b.HasIndex("CondoId")
                         .HasDatabaseName("ix_memberships_condo_id");
 
+                    b.HasIndex("PhoneKey")
+                        .HasDatabaseName("ix_memberships_phone_key");
+
                     b.HasIndex("UserId")
                         .HasDatabaseName("ix_memberships_user_id");
+
+                    b.HasIndex("CondoId", "PhoneKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_memberships_condo_id_phone_key");
 
                     b.HasIndex("CondoId", "UserId")
                         .IsUnique()

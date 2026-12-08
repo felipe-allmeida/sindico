@@ -30,6 +30,7 @@
     <ProjectReference Include="..\..\src\Modules\Sindico.Finance\Sindico.Finance.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sindico.Building\Sindico.Building.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sindico.Service\Sindico.Service.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Sindico.Conversation\Sindico.Conversation.csproj" />
   </ItemGroup>
 
   <ItemGroup>

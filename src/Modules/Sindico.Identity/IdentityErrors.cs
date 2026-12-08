@@ -13,6 +13,8 @@ public static class IdentityErrors
     public static readonly Error GoogleEmailUnverified = new("auth.google_email_unverified", "Google has not confirmed the e-mail of this account.", ErrorKind.Unauthorized);
     public static readonly Error GoogleUnavailable = new("auth.google_unavailable", "Sign-in with Google is not available.", ErrorKind.NotFound);
     public static readonly Error EmailCodeUnavailable = new("auth.email_code_unavailable", "Sign-in by e-mail code is not available. Use your Google account.", ErrorKind.NotFound);
+    public static readonly Error InvalidPhone = new("members.invalid_phone", "Enter the phone with the area code, such as (51) 99999-0000.");
+    public static readonly Error PhoneTaken = new("members.phone_taken", "Another person of this condo already has this phone.", ErrorKind.Conflict);
     public static readonly Error InvalidRole = new("members.invalid_role", "Unknown role.");
     public static readonly Error RoleNotAllowed = new("members.role_not_allowed", "Only the manager gives this role.", ErrorKind.Forbidden);
     public static readonly Error OwnRole = new("members.own_role", "You cannot change your own role.", ErrorKind.Conflict);

@@ -46,6 +46,13 @@ services:
       # Public value from the Google Cloud console. Empty turns signing in with Google off,
       # and then nobody can sign in, since this server sends no e-mail yet.
       Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+      # WhatsApp Cloud API. Without the app secret and the verify token the webhook refuses every call;
+      # without the number and the access token no reply is sent.
+      Meta__PhoneNumberId: ${META_PHONE_NUMBER_ID:-}
+      Meta__AccessToken: ${META_ACCESS_TOKEN:-}
+      Meta__AppSecret: ${META_APP_SECRET:-}
+      Meta__VerifyToken: ${META_VERIFY_TOKEN:-}
+      Meta__ApiVersion: ${META_API_VERSION:-}
     networks: [internal]
 
   api:

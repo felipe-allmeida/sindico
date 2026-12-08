@@ -48,7 +48,7 @@
 
 ## Medições
 
-Em 08/12/2026, com a entrada pelo Google: 424 testes de unidade e por propriedade, 10 de arquitetura, 72 de integração e 220 do site, todos passando.
+Em 08/12/2026, com a entrada pelo Google e a conversa pelo WhatsApp: 531 testes de unidade e por propriedade, 10 de arquitetura, 83 de integração e 241 do site, todos passando.
 
 Cobertura e mutação ainda não foram medidas neste repositório. Os mínimos do CI (`scripts/api-coverage.sh`, `web/vite.config.ts`, nota de mutação 70) vieram do Elo e precisam ser conferidos na primeira medição: se algum não fechar, escreve-se o teste que falta em vez de baixar o mínimo.
 
