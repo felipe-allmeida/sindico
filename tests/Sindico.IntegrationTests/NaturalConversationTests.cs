@@ -165,6 +165,21 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
     }
 
     [Fact]
+    public async Task A_second_question_is_answered_even_while_the_offer_for_the_first_waits()
+    {
+        var (manager, phone) = await CondoWithResident("Edifício Duas Perguntas");
+        Model(_ => Understood(Intent.OfferRequest, subject: "Question"));
+        api.Knowledge.Answer = (question, _) => question.Contains("estacionamento") ? "Funciona 24h. (Regimento interno)" : null;
+        await Library(manager, Scan, "regimento.jpg");
+
+        var offer = Assert.Single(await Say(phone, "que horas fecha o coliving?"));
+        var answer = Assert.Single(await Say(phone, "o estacionamento funciona 24h?"));
+
+        Assert.DoesNotContain("Funciona 24h", offer);
+        Assert.StartsWith("Funciona 24h. (Regimento interno)", answer);
+    }
+
+    [Fact]
     public async Task A_question_the_documents_do_not_answer_gets_the_offer_of_a_request()
     {
         var (manager, phone) = await CondoWithResident("Edifício Sem Resposta");

@@ -240,8 +240,9 @@ public sealed class ConversationEngine(
                 return replies;
 
             case Intent.OfferRequest:
-                // A question is answered from the documents of the building when they hold the answer.
-                if (awaiting == Awaiting.Nothing && input.Length > 0 && person.Permissions.Contains(Permissions.BuildingRead)
+                // A question is answered from the documents of the building when they hold the answer. It is asked
+                // as written now, even when an earlier question still waits for a yes or a no.
+                if (input.Length > 0 && person.Permissions.Contains(Permissions.BuildingRead)
                     && await knowledge.AllAsync(ct) is { Count: > 0 } documents && await answerer.AnswerAsync(input, documents, ct) is { } answer)
                 {
                     session.ToMenu();
