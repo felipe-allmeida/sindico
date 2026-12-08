@@ -93,7 +93,8 @@ export function HomePage() {
         </Card>
       )}
 
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">
+      {/* The cards share the row evenly, so a part switched off never leaves an empty column. */}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))] gap-3">
       {summary.data && (() => {
         const { onTime, late, overdue, running, onTimePercent, targetHours } = summary.data
         const judged = onTime + late + overdue
@@ -147,9 +148,16 @@ export function HomePage() {
           </ul>
         </Card>
       )}
+
+      {obligations.data && (
+        <Card title={t('Obligations of the building')}
+          action={<Link to="/obligations" className="text-[14.5px] underline underline-offset-4">{t('See obligations')}</Link>}>
+          <ObligationsLine open={obligations.data.open} overdue={obligations.data.overdue} dueSoon={obligations.data.dueSoon} />
+        </Card>
+      )}
       </div>
 
-      <div className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className={cx('grid grid-cols-1 gap-3', tickets.data && events.length > 0 && 'xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]')}>
         {tickets.data && (
           <Card title={me.can(Permission.TicketsHandle) ? t('Requests') : t('My requests')}
             action={<Link to="/tickets" className="text-[14.5px] underline underline-offset-4">{t('See requests')}</Link>}>
@@ -183,13 +191,6 @@ export function HomePage() {
           </Card>
         )}
       </div>
-
-      {obligations.data && (
-        <Card title={t('Obligations of the building')}
-          action={<Link to="/obligations" className="text-[14.5px] underline underline-offset-4">{t('See obligations')}</Link>}>
-          <ObligationsLine open={obligations.data.open} overdue={obligations.data.overdue} dueSoon={obligations.data.dueSoon} />
-        </Card>
-      )}
 
       <Card title={t('Your unit')}>
         {mine.isPending && <Loading />}

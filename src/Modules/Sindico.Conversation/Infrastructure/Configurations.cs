@@ -30,6 +30,17 @@ internal sealed class ChatMessageConfiguration : IEntityTypeConfiguration<ChatMe
     }
 }
 
+internal sealed class PendingUpdateConfiguration : IEntityTypeConfiguration<PendingUpdate>
+{
+    public void Configure(EntityTypeBuilder<PendingUpdate> b)
+    {
+        b.ToTable("chat_pending_updates");
+        b.Property(x => x.PhoneKey).HasMaxLength(15);
+        b.Property(x => x.Text).HasMaxLength(PendingUpdate.TextMaxLength);
+        b.HasIndex(x => new { x.CondoId, x.PhoneKey });
+    }
+}
+
 internal sealed class InboundMessageConfiguration : IEntityTypeConfiguration<InboundMessage>
 {
     public void Configure(EntityTypeBuilder<InboundMessage> b)

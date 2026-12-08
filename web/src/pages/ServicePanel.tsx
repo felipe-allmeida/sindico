@@ -28,7 +28,7 @@ export function ServicePanel() {
   const requests = useTicketOverview()
 
   return (
-    <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))] gap-3">
       {assistant.data && (
         <Card title={t('WhatsApp assistant, last {{count}} days', { count: assistant.data.days })}
           action={<Link to="/conversations" className={link}>{t('See conversations')}</Link>}>

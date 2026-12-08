@@ -179,6 +179,31 @@ public sealed class Announcement : Sindico.Common.Tenancy.ITenantOwned
 }
 
 /// <summary>
+///     Represents what the team did on a request that the person has not been told yet, told when they next write.
+/// </summary>
+/// <remarks>
+///     It carries the text to send, and it is deleted as soon as it is delivered.
+/// </remarks>
+public sealed class PendingUpdate : Sindico.Common.Tenancy.ITenantOwned
+{
+    public const int TextMaxLength = 2000;
+
+    private PendingUpdate() { }
+
+    public PendingUpdate(string phoneKey, string text, DateTimeOffset now)
+    {
+        Id = Guid.CreateVersion7();
+        (PhoneKey, Text, CreatedAt) = (phoneKey, text.Length <= TextMaxLength ? text : text[..TextMaxLength], now);
+    }
+
+    public Guid Id { get; private set; }
+    public Guid CondoId { get; private set; }
+    public string PhoneKey { get; private set; } = "";
+    public string Text { get; private set; } = "";
+    public DateTimeOffset CreatedAt { get; private set; }
+}
+
+/// <summary>
 ///     Represents a notice a person has not received yet, delivered when they next write.
 /// </summary>
 /// <remarks>

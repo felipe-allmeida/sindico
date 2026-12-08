@@ -776,6 +776,45 @@ namespace Sindico.Persistence.Migrations
                     b.ToTable("chat_pending_notices", (string)null);
                 });
 
+            modelBuilder.Entity("Sindico.Conversation.Domain.PendingUpdate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CondoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("condo_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("PhoneKey")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)")
+                        .HasColumnName("phone_key");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("text");
+
+                    b.HasKey("Id")
+                        .HasName("pk_chat_pending_updates");
+
+                    b.HasIndex("CondoId")
+                        .HasDatabaseName("ix_chat_pending_updates_condo_id");
+
+                    b.HasIndex("CondoId", "PhoneKey")
+                        .HasDatabaseName("ix_chat_pending_updates_condo_id_phone_key");
+
+                    b.ToTable("chat_pending_updates", (string)null);
+                });
+
             modelBuilder.Entity("Sindico.Finance.Domain.LedgerEntry", b =>
                 {
                     b.Property<Guid>("Id")

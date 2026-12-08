@@ -165,4 +165,10 @@
   <data name="Other" xml:space="preserve">
     <value>Outro</value>
   </data>
+  <data name="The team answered your request {0} (&quot;{1}&quot;):&#10;&#10;{2}" xml:space="preserve">
+    <value>A equipe respondeu o seu chamado *{0}* (&quot;{1}&quot;):&#10;&#10;{2}</value>
+  </data>
+  <data name="Your request {0} (&quot;{1}&quot;) was marked as resolved. If the problem goes on, just write to me." xml:space="preserve">
+    <value>O seu chamado *{0}* (&quot;{1}&quot;) foi marcado como resolvido. Se o problema continuar, é só me escrever.</value>
+  </data>
 </root>

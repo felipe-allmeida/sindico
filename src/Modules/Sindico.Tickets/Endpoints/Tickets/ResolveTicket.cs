@@ -1,3 +1,4 @@
+using Sindico.Common.Conversation;
 using System.Security.Claims;
 using Sindico.Common.Endpoints;
 using Sindico.Common.Security;
@@ -19,7 +20,7 @@ public sealed class ResolveTicket : IEndpoint
     ///     Marks a request as resolved, by the team or by the person who opened it.
     /// </summary>
     private static async Task<IResult> Handle(
-        Guid id, AppDbContext db, TimeProvider clock, ClaimsPrincipal session, HttpContext http, CancellationToken ct)
+        Guid id, AppDbContext db, TimeProvider clock, ClaimsPrincipal session, IRequestUpdates updates, HttpContext http, CancellationToken ct)
     {
         var ticket = await db.Set<Ticket>().FirstOrDefaultAsync(t => t.Id == id, ct);
         if (ticket is null || !session.CanSee(ticket)) return TicketErrors.NotFound.ToProblem(http);
@@ -28,6 +29,7 @@ public sealed class ResolveTicket : IEndpoint
         if (ticket.Resolve(now) is { } error) return error.ToProblem(http);
 
         await db.SaveChangesAsync(ct);
+        if (ticket.OpenedByUserId != session.UserId()) updates.Tell(new RequestUpdate(ticket.CondoId, ticket.OpenedByUserId, ticket.Number, ticket.Subject, null));
         return Results.Ok(TicketResponse.From(ticket, now));
     }
 }

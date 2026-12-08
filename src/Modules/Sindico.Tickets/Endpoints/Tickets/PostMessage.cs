@@ -1,3 +1,4 @@
+using Sindico.Common.Conversation;
 using System.Security.Claims;
 using Sindico.Common.Endpoints;
 using Sindico.Common.Security;
@@ -25,7 +26,7 @@ public sealed class PostMessage : IEndpoint
     ///     such message stamps the first response with the server clock.
     /// </remarks>
     private static async Task<IResult> Handle(
-        Guid id, PostMessageRequest request, AppDbContext db, TimeProvider clock, ClaimsPrincipal session,
+        Guid id, PostMessageRequest request, AppDbContext db, TimeProvider clock, ClaimsPrincipal session, IRequestUpdates updates,
         HttpContext http, CancellationToken ct)
     {
         var ticket = await db.Set<Ticket>().FirstOrDefaultAsync(t => t.Id == id, ct);
@@ -39,6 +40,8 @@ public sealed class PostMessage : IEndpoint
         ticket.RegisterMessage(fromTeam, now);
         db.Add(message.Value!);
         await db.SaveChangesAsync(ct);
+        // Whoever opened the request hears the answer where they talk to the building.
+        if (fromTeam) updates.Tell(new RequestUpdate(ticket.CondoId, ticket.OpenedByUserId, ticket.Number, ticket.Subject, message.Value!.Body));
         return Results.Created($"/tickets/{ticket.Id}", TicketResponse.From(ticket, now));
     }
 }

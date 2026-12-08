@@ -66,6 +66,10 @@ public static class Core
         services.AddSingleton<Sindico.Common.Conversation.INoticeAnnouncer>(sp => sp.GetRequiredService<Sindico.Conversation.Infrastructure.AnnouncementQueue>());
         services.AddHostedService<Sindico.Conversation.Infrastructure.AnnouncementWorker>();
         services.AddScoped<Sindico.Conversation.Infrastructure.NoticeBroadcast>();
+        services.AddSingleton<Sindico.Conversation.Infrastructure.RequestUpdateQueue>();
+        services.AddSingleton<Sindico.Common.Conversation.IRequestUpdates>(sp => sp.GetRequiredService<Sindico.Conversation.Infrastructure.RequestUpdateQueue>());
+        services.AddHostedService<Sindico.Conversation.Infrastructure.RequestUpdateWorker>();
+        services.AddScoped<Sindico.Conversation.Infrastructure.RequestUpdateSender>();
         services.AddScoped<Sindico.Common.Conversation.IAnnouncementLog, Sindico.Conversation.Infrastructure.AnnouncementLog>();
         services.AddHttpClient<Sindico.Conversation.Infrastructure.IChatMedia, Sindico.Conversation.Infrastructure.MetaMedia>();
         services.Configure<Sindico.Conversation.Infrastructure.AnthropicOptions>(config.GetSection("Anthropic"));

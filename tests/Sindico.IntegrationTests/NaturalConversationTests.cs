@@ -364,6 +364,43 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         Assert.Equal(HttpStatusCode.Forbidden, (await neighbor.GetAsync("/tickets/overview")).StatusCode);
     }
 
+    private async Task<string> Told(string phone, int count)
+    {
+        for (var i = 0; i < 100; i++)
+        {
+            if (api.Chat.SentTo(phone).Count >= count) return api.Chat.SentTo(phone)[count - 1];
+            await Task.Delay(50);
+        }
+
+        throw new TimeoutException("The person was not told.");
+    }
+
+    [Fact]
+    public async Task Who_opened_a_request_is_told_on_whatsapp_when_the_team_answers_and_resolves_it()
+    {
+        var (manager, phone) = await CondoWithResident("Edifício Retorno");
+        Model(_ => Understood(Intent.OpenRequest, "Maintenance", "Portão travando"));
+        await Say(phone, "o portão da garagem tá travando");
+        var ticket = (await OnlyTicket(manager)).GetProperty("ticket");
+        var (id, number) = (ticket.GetProperty("id").GetGuid(), ticket.GetProperty("number").GetInt64());
+        var before = api.Chat.SentTo(phone).Count;
+
+        (await manager.PostAsJsonAsync($"/tickets/{id}/messages", new { body = "O técnico vem amanhã às 9h." })).EnsureSuccessStatusCode();
+        var answered = await Told(phone, before + 1);
+        // A refused message waits for the person and opens their next conversation.
+        api.Chat.Refusing[phone] = true;
+        (await manager.PutAsync($"/tickets/{id}/resolve", null)).EnsureSuccessStatusCode();
+        await Task.Delay(300);
+        api.Chat.Refusing.TryRemove(phone, out _);
+        Model(_ => Understood(Intent.Greeting));
+        var next = Assert.Single(await Say(phone, "oi"));
+        var history = (await manager.GetFromJsonAsync<JsonElement>($"/conversations/{ticket.GetProperty("openedByUserId").GetGuid()}")).EnumerateArray().Select(m => m.GetProperty("text").GetString()!).ToList();
+
+        Assert.Equal($"A equipe respondeu o seu chamado *{number}* (\"Portão travando\"):\n\nO técnico vem amanhã às 9h.", answered);
+        Assert.StartsWith($"O seu chamado *{number}* (\"Portão travando\") foi marcado como resolvido. Se o problema continuar, é só me escrever.", next);
+        Assert.Contains(answered, history);
+    }
+
     [Fact]
     public async Task A_follow_up_saying_the_answer_did_not_settle_it_opens_a_request_about_the_question()
     {

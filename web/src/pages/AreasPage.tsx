@@ -15,7 +15,7 @@ export function AreasPage() {
   const [editing, setEditing] = useState<string | null>(null)
 
   return (
-    <div className="flex max-w-[820px] flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[32px] leading-tight">{t('Common areas')}</h1>
@@ -24,14 +24,17 @@ export function AreasPage() {
         {writes && editing === null && <Button onClick={() => setEditing('new')}>{t('Add area')}</Button>}
       </header>
 
-      {editing === 'new' && <AreaForm onClose={() => setEditing(null)} />}
+      {editing === 'new' && <div className="max-w-[820px]"><AreaForm onClose={() => setEditing(null)} /></div>}
 
       {areas.isPending && <Loading />}
       {areas.isError && <ErrorNote>{errorMessage(areas.error)}</ErrorNote>}
       {areas.data?.length === 0 && editing !== 'new' && <p className="text-muted">{t('No common areas yet.')}</p>}
-      {areas.data?.map((area) => editing === area.id
-        ? <AreaForm key={area.id} area={area} onClose={() => setEditing(null)} />
-        : <AreaCard key={area.id} area={area} writes={writes} onEdit={() => setEditing(area.id)} />)}
+      {/* The cards share the width of the screen, so a wide screen is not left half empty. */}
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,380px),1fr))] items-start gap-3">
+        {areas.data?.map((area) => editing === area.id
+          ? <div key={area.id} className="col-span-full max-w-[820px]"><AreaForm area={area} onClose={() => setEditing(null)} /></div>
+          : <AreaCard key={area.id} area={area} writes={writes} onEdit={() => setEditing(area.id)} />)}
+      </div>
     </div>
   )
 }
@@ -43,7 +46,7 @@ function AreaCard({ area, writes, onEdit }: { area: CommonArea; writes: boolean;
 
   return (
     <Card title={area.name}>
-      <dl className="grid gap-x-6 gap-y-2 text-[15px] sm:grid-cols-[140px_minmax(0,1fr)]">
+      <dl className="grid grid-cols-[100px_minmax(0,1fr)] gap-x-4 gap-y-2 text-[15px]">
         <dt className="text-muted">{t('Hours')}</dt>
         <dd>{area.hours || t('Not informed')}</dd>
         <dt className="text-muted">{t('Capacity')}</dt>

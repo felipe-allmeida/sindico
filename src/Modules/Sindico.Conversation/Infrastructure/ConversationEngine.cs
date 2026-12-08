@@ -97,7 +97,10 @@ public sealed class ConversationEngine(
             audit.Source = "conversation";
             // A notice that waited for the person comes first. When they were at the options, what they wrote
             // only woke the conversation up, so it is not read as a choice.
-            var waiting = await WaitingNoticesAsync(person, key, ct);
+            // What the team did on a request of the person comes first of all, then a notice that waited.
+            var updates = await db.Set<PendingUpdate>().Where(p => p.PhoneKey == key).OrderBy(p => p.CreatedAt).ToListAsync(ct);
+            db.RemoveRange(updates);
+            IReadOnlyList<ChatReply> waiting = [.. updates.Select(u => new ChatReply(u.Text)), .. await WaitingNoticesAsync(person, key, ct)];
             var refused = await StoreAsync(person.CondoId, files ?? [], ct);
             var woke = waiting.Count > 0 && session.Step == ChatStep.Menu && _incoming.Count == 0;
             replies = woke

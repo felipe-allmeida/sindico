@@ -31,6 +31,8 @@ public static class Replies
     public const string NoticeAnnouncement = "Notice from {0}";
     public const string Disclosure = "I am an artificial intelligence, the virtual assistant of your building's service. The management team reads the requests I open.";
     public const string GreetingFree = "Hello, {0}. I am the assistant of {1}. Tell me in your own words what you need: I can open a request for the management team, show your requests or the latest notices.";
+    public const string RequestAnswered = "The team answered your request {0} (\"{1}\"):\n\n{2}";
+    public const string RequestResolved = "Your request {0} (\"{1}\") was marked as resolved. If the problem goes on, just write to me.";
     public const string AnswerNote = "If this does not settle it, tell me and I open a request for the management team.";
     public const string AreasTitle = "Common areas, as registered by the management team";
     public const string AreaHours = "Hours: {0}";
