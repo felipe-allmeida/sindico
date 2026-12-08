@@ -66,6 +66,27 @@
   <data name="building.too_many_photos" xml:space="preserve">
     <value>Uma área leva no máximo 6 fotos.</value>
   </data>
+  <data name="building.info_not_found" xml:space="preserve">
+    <value>Informação não encontrada.</value>
+  </data>
+  <data name="building.info_topic_unknown" xml:space="preserve">
+    <value>Esse assunto não está na lista.</value>
+  </data>
+  <data name="building.info_title_required" xml:space="preserve">
+    <value>Informe o título.</value>
+  </data>
+  <data name="building.info_title_too_long" xml:space="preserve">
+    <value>O título leva no máximo 120 caracteres.</value>
+  </data>
+  <data name="building.info_text_required" xml:space="preserve">
+    <value>Escreva a informação.</value>
+  </data>
+  <data name="building.info_text_too_long" xml:space="preserve">
+    <value>A informação leva no máximo 2000 caracteres.</value>
+  </data>
+  <data name="building.too_many_info" xml:space="preserve">
+    <value>Um prédio leva no máximo 60 itens próprios.</value>
+  </data>
   <data name="building.too_many_files" xml:space="preserve">
     <value>Um aviso leva no máximo 5 arquivos.</value>
   </data>

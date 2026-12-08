@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, upload, submitForm } from './client'
-import type { ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Entry, EntryCategory, Procurement, Statement, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
+import type { BuildingInfo, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Entry, EntryCategory, Procurement, Statement, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
 
 // The panel reloads data every minute; there are no live updates.
 const everyMinute = 60_000
@@ -359,6 +359,33 @@ export function useSaveArea() {
       api<CommonArea>(id ? `/building/areas/${id}` : '/building/areas', { method: id ? 'PUT' : 'POST', body }),
     onSuccess,
   })
+}
+
+export function useInfo() {
+  return useQuery({ queryKey: [...keys.building, 'info'], queryFn: () => api<BuildingInfo[]>('/building/info'), refetchInterval: everyMinute })
+}
+
+export function useSaveTopic() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({
+    mutationFn: ({ topic, title, text }: { topic: string; title: string; text: string }) =>
+      api<BuildingInfo | undefined>(`/building/info/topics/${topic}`, { method: 'PUT', body: { title, text } }),
+    onSuccess,
+  })
+}
+
+export function useSaveInfo() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({
+    mutationFn: ({ id, title, text }: { id?: string; title: string; text: string }) =>
+      api<BuildingInfo>(id ? `/building/info/${id}` : '/building/info', { method: id ? 'PUT' : 'POST', body: { title, text } }),
+    onSuccess,
+  })
+}
+
+export function useRemoveInfo() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({ mutationFn: (id: string) => api<void>(`/building/info/${id}/remove`, { method: 'PUT' }), onSuccess })
 }
 
 export function useAddAreaPhotos() {

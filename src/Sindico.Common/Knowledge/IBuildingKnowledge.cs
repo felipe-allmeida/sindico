@@ -16,6 +16,12 @@ public interface IBuildingKnowledge
     Task<IReadOnlyList<KnowledgeText>> AllAsync(CancellationToken ct);
 
     /// <summary>
+    ///     Returns what the management team registered about the building outside the common areas, such as the
+    ///     internet providers or where the trash goes, by title.
+    /// </summary>
+    Task<IReadOnlyList<KnowledgeText>> InfoAsync(CancellationToken ct);
+
+    /// <summary>
     ///     Returns the common areas of the current condo as the management team registered them, by name.
     /// </summary>
     Task<IReadOnlyList<AreaLine>> AreasAsync(CancellationToken ct);

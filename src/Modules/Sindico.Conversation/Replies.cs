@@ -35,6 +35,7 @@ public static class Replies
     public const string RequestResolved = "Your request {0} (\"{1}\") was marked as resolved. If the problem goes on, just write to me.";
     public const string PhotosOf = "Here are the photos registered for {0}.";
     public const string AnswerNote = "If this does not settle it, tell me and I open a request for the management team.";
+    public const string InfoTitle = "About the building, as registered by the management team";
     public const string AreasTitle = "Common areas, as registered by the management team";
     public const string AreaHours = "Hours: {0}";
     public const string AreaCapacity = "Capacity: {0} people";

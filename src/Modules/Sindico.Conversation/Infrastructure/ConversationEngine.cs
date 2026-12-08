@@ -424,7 +424,10 @@ public sealed class ConversationEngine(
     private async Task<IReadOnlyList<Sindico.Common.Knowledge.KnowledgeText>> LibraryAsync(CancellationToken ct)
     {
         var areas = await knowledge.AreasAsync(ct);
-        var documents = await knowledge.AllAsync(ct);
+        var info = await knowledge.InfoAsync(ct);
+        // What the team wrote comes before the documents, because it is the short and current answer.
+        IReadOnlyList<Sindico.Common.Knowledge.KnowledgeText> written = info.Count == 0 ? [] : [new(T(Replies.InfoTitle), string.Join("\n\n", info.Select(i => i.Title + "\n" + i.Text)))];
+        IReadOnlyList<Sindico.Common.Knowledge.KnowledgeText> documents = [.. written, .. await knowledge.AllAsync(ct)];
         if (areas.Count == 0) return documents;
 
         var lines = areas.Select(a => string.Join("\n", new[]

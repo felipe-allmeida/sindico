@@ -43,7 +43,7 @@ export function ServicePanel() {
       )}
 
       {assistant.data && (
-        <Card title={t('Questions without an answer')}>
+        <Card title={t('Questions without an answer')} action={<Link to="/info" className={link}>{t('Building information')}</Link>}>
           {assistant.data.unanswered.length === 0 ? <p className="text-muted">{t('No question was left without an answer.')}</p> : (
             <>
               <ul className="flex flex-col divide-y divide-line">

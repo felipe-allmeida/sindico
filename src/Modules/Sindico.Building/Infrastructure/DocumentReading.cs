@@ -153,6 +153,10 @@ public sealed class DocumentReadingWorker(DocumentReadingQueue queue, IServiceSc
 /// </summary>
 public sealed class BuildingKnowledge(AppDbContext db) : IBuildingKnowledge
 {
+    public async Task<IReadOnlyList<KnowledgeText>> InfoAsync(CancellationToken ct) =>
+        await db.Set<BuildingInfo>().AsNoTracking().Where(i => i.RemovedAt == null).OrderBy(i => i.Title)
+            .Select(i => new KnowledgeText(i.Title, i.Text)).ToListAsync(ct);
+
     public async Task<IReadOnlyList<AreaLine>> AreasAsync(CancellationToken ct)
     {
         var areas = await db.Set<CommonArea>().AsNoTracking().Where(a => a.RemovedAt == null).OrderBy(a => a.Name).ToListAsync(ct);

@@ -35,6 +35,13 @@ public static class BuildingErrors
     public static readonly Error AreaCapacityInvalid = new("building.area_capacity_invalid", "The capacity is a number of people from 1 to 10000.");
     public static readonly Error PhotoNotImage = new("building.photo_not_image", "A photo is a JPG, PNG or WebP image.");
     public static readonly Error TooManyPhotos = new("building.too_many_photos", "An area takes at most 6 photos.");
+    public static readonly Error InfoNotFound = new("building.info_not_found", "Information not found.", ErrorKind.NotFound);
+    public static readonly Error InfoTopicUnknown = new("building.info_topic_unknown", "This topic is not one of the list.");
+    public static readonly Error InfoTitleRequired = new("building.info_title_required", "Enter the title.");
+    public static readonly Error InfoTitleTooLong = new("building.info_title_too_long", "The title takes at most 120 characters.");
+    public static readonly Error InfoTextRequired = new("building.info_text_required", "Write the information.");
+    public static readonly Error InfoTextTooLong = new("building.info_text_too_long", "The information takes at most 2000 characters.");
+    public static readonly Error TooManyInfo = new("building.too_many_info", "A building takes at most 60 items of its own.");
     public static readonly Error TooManyAreas = new("building.too_many_areas", "A building takes at most 60 common areas.");
     public static readonly Error DocumentTooLarge = new("building.document_too_large", "The document is larger than 60 MB.");
     public static readonly Error FileTypeNotAllowed = new("building.file_type_not_allowed", "Send a PDF or a JPG, PNG or WebP image.");

@@ -174,4 +174,7 @@
   <data name="Here are the photos registered for {0}." xml:space="preserve">
     <value>Seguem as fotos cadastradas de {0}.</value>
   </data>
+  <data name="About the building, as registered by the management team" xml:space="preserve">
+    <value>Informações do prédio, cadastro da administração</value>
+  </data>
 </root>

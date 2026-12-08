@@ -79,6 +79,19 @@ internal sealed class AreaPhotoConfiguration : IEntityTypeConfiguration<AreaPhot
     }
 }
 
+internal sealed class BuildingInfoConfiguration : IEntityTypeConfiguration<BuildingInfo>
+{
+    public void Configure(EntityTypeBuilder<BuildingInfo> b)
+    {
+        b.ToTable("building_info");
+        b.Property(x => x.Topic).HasMaxLength(40);
+        b.Property(x => x.Title).HasMaxLength(BuildingInfo.TitleMaxLength);
+        b.Property(x => x.Text).HasMaxLength(BuildingInfo.TextMaxLength);
+        // One answer per topic in a building, among the ones not removed.
+        b.HasIndex(x => new { x.CondoId, x.Topic }).IsUnique().HasFilter("topic IS NOT NULL AND removed_at IS NULL");
+    }
+}
+
 internal sealed class CommonAreaConfiguration : IEntityTypeConfiguration<CommonArea>
 {
     public void Configure(EntityTypeBuilder<CommonArea> b)

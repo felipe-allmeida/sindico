@@ -188,6 +188,56 @@ namespace Sindico.Persistence.Migrations
                     b.ToTable("area_photos", (string)null);
                 });
 
+            modelBuilder.Entity("Sindico.Building.Domain.BuildingInfo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CondoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("condo_id");
+
+                    b.Property<DateTimeOffset?>("RemovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("removed_at");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("text");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("title");
+
+                    b.Property<string>("Topic")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("topic");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_building_info");
+
+                    b.HasIndex("CondoId")
+                        .HasDatabaseName("ix_building_info_condo_id");
+
+                    b.HasIndex("CondoId", "Topic")
+                        .IsUnique()
+                        .HasDatabaseName("ix_building_info_condo_id_topic")
+                        .HasFilter("topic IS NOT NULL AND removed_at IS NULL");
+
+                    b.ToTable("building_info", (string)null);
+                });
+
             modelBuilder.Entity("Sindico.Building.Domain.CommonArea", b =>
                 {
                     b.Property<Guid>("Id")

@@ -254,6 +254,42 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
     }
 
     [Fact]
+    public async Task What_the_team_writes_about_the_building_answers_questions_and_follows_its_changes()
+    {
+        var (manager, phone) = await CondoWithResident("Edifício Informado");
+        var resident = await api.LoginAsync((await manager.GetFromJsonAsync<JsonElement>("/members")).EnumerateArray()
+            .First(m => m.GetProperty("role").GetString() == "Resident").GetProperty("email").GetString()!);
+        Model(_ => Understood(Intent.OfferRequest, subject: "Question"));
+        api.Knowledge.Answer = (_, documents) => documents.FirstOrDefault(d => d.Title == "Informações do prédio, cadastro da administração")?.Text;
+
+        var unknown = await manager.PutAsJsonAsync("/building/info/topics/pool", new { title = "Piscina", text = "Aberta." });
+        var forbidden = await resident.PutAsJsonAsync("/building/info/topics/internet", new { title = "Internet e TV", text = "Vivo." });
+        var first = await manager.PutAsJsonAsync("/building/info/topics/internet", new { title = "Internet e TV", text = "Vivo e Claro." });
+        var again = await manager.PutAsJsonAsync("/building/info/topics/internet", new { title = "Internet e TV", text = "Vivo, Claro e Oi." });
+        var own = await manager.PostAsJsonAsync("/building/info", new { title = "Chaveiro", text = "Na esquina, 24h." });
+        var ownId = (await own.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        var untitled = await manager.PostAsJsonAsync("/building/info", new { title = " ", text = "Algo." });
+        var listed = (await resident.GetFromJsonAsync<JsonElement>("/building/info")).EnumerateArray().ToList();
+        var answer = Assert.Single(await Say(phone, "quais operadoras de internet atendem?"));
+        var topicAsOwn = await manager.PutAsJsonAsync($"/building/info/{listed[1].GetProperty("id").GetGuid()}", new { title = "Outro", text = "Outro." });
+        var changed = await manager.PutAsJsonAsync($"/building/info/{ownId}", new { title = "Chaveiro", text = "Fechou." });
+        var cleared = await manager.PutAsJsonAsync("/building/info/topics/internet", new { title = "Internet e TV", text = " " });
+        var removed = await manager.PutAsync($"/building/info/{ownId}/remove", null);
+        var removedTwice = await manager.PutAsync($"/building/info/{ownId}/remove", null);
+        var after = Assert.Single(await Say(phone, "quais operadoras de internet atendem?"));
+        var refilled = await manager.PutAsJsonAsync("/building/info/topics/internet", new { title = "Internet e TV", text = "Só Vivo." });
+
+        Assert.Equal((HttpStatusCode.BadRequest, HttpStatusCode.Forbidden, HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.Created, HttpStatusCode.BadRequest),
+            (unknown.StatusCode, forbidden.StatusCode, first.StatusCode, again.StatusCode, own.StatusCode, untitled.StatusCode));
+        Assert.Equal([("Chaveiro", JsonValueKind.Null), ("Internet e TV", JsonValueKind.String)], listed.Select(i => (i.GetProperty("title").GetString()!, i.GetProperty("topic").ValueKind)));
+        Assert.Equal("Vivo, Claro e Oi.", listed[1].GetProperty("text").GetString());
+        Assert.StartsWith("Chaveiro\nNa esquina, 24h.\n\nInternet e TV\nVivo, Claro e Oi.", answer);
+        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.OK, HttpStatusCode.NoContent, HttpStatusCode.NoContent, HttpStatusCode.NotFound, HttpStatusCode.OK),
+            (topicAsOwn.StatusCode, changed.StatusCode, cleared.StatusCode, removed.StatusCode, removedTwice.StatusCode, refilled.StatusCode));
+        Assert.StartsWith("Não encontrei essa informação", after);
+    }
+
+    [Fact]
     public async Task A_second_question_is_answered_even_while_the_offer_for_the_first_waits()
     {
         var (manager, phone) = await CondoWithResident("Edifício Duas Perguntas");
