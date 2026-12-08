@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ApiError } from '../api/client'
 import { AdminPage } from '../pages/AdminPage'
 import { AccountsPage } from '../pages/AccountsPage'
+import { AreasPage } from '../pages/AreasPage'
 import { CommitmentsPage } from '../pages/CommitmentsPage'
 import { ReportPage } from '../pages/ReportPage'
 import { SurveyPage } from '../pages/SurveyPage'
@@ -68,6 +69,7 @@ export function AppRoutes() {
         <Route path="notices" element={<NoticesPage />} />
         <Route path="obligations" element={<ObligationsPage />} />
         {features.documents && <Route path="documents" element={<DocumentsPage />} />}
+        <Route path="areas" element={<AreasPage />} />
         <Route path="commitments" element={<CommitmentsPage />} />
         <Route path="report" element={<ReportPage />} />
         <Route path="visits" element={<VisitsPage />} />

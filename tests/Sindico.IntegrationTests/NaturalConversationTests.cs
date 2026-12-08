@@ -167,6 +167,32 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
     }
 
     [Fact]
+    public async Task The_common_areas_the_team_registered_answer_questions_and_follow_their_changes()
+    {
+        var (manager, phone) = await CondoWithResident("Edifício Lazer");
+        Model(_ => Understood(Intent.OfferRequest, subject: "Question"));
+        api.Knowledge.Answer = (_, documents) => documents.Count == 1 && documents[0].Title == "Áreas comuns, cadastro da administração" ? documents[0].Text : null;
+
+        var created = await manager.PostAsJsonAsync("/building/areas", new { name = "Coliving", hours = "Todos os dias, das 8h às 22h", capacity = 20, needsBooking = false, rules = "Sem som alto." });
+        var id = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        var answer = Assert.Single(await Say(phone, "que horas fecha o coliving?"));
+        var changed = await manager.PutAsJsonAsync($"/building/areas/{id}", new { name = "Coliving", hours = "Das 9h às 21h", needsBooking = true, rules = "" });
+        var listed = await manager.GetFromJsonAsync<JsonElement>("/building/areas");
+        var nameless = await manager.PostAsJsonAsync("/building/areas", new { name = " ", hours = "" });
+        var removed = await manager.PutAsync($"/building/areas/{id}/remove", null);
+        var after = Assert.Single(await Say(phone, "que horas fecha o coliving?"));
+
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        Assert.StartsWith("Coliving\nHorário: Todos os dias, das 8h às 22h\nCapacidade: 20 pessoas\nNão precisa de reserva.\nRegras: Sem som alto.", answer);
+        Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
+        var area = Assert.Single(listed.EnumerateArray());
+        Assert.Equal(("Das 9h às 21h", true, JsonValueKind.Null), (area.GetProperty("hours").GetString(), area.GetProperty("needsBooking").GetBoolean(), area.GetProperty("capacity").ValueKind));
+        Assert.Equal(HttpStatusCode.BadRequest, nameless.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
+        Assert.DoesNotContain("Horário", after);
+    }
+
+    [Fact]
     public async Task A_second_question_is_answered_even_while_the_offer_for_the_first_waits()
     {
         var (manager, phone) = await CondoWithResident("Edifício Duas Perguntas");

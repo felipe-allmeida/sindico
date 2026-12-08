@@ -27,6 +27,13 @@ public static class BuildingErrors
     public static readonly Error DocumentNotFound = new("building.document_not_found", "Document not found.", ErrorKind.NotFound);
     public static readonly Error FileRequired = new("building.file_required", "Choose a file.");
     public static readonly Error FileTooLarge = new("building.file_too_large", "The file is larger than 10 MB.");
+    public static readonly Error AreaNotFound = new("building.area_not_found", "Common area not found.", ErrorKind.NotFound);
+    public static readonly Error AreaNameRequired = new("building.area_name_required", "Enter the name of the area.");
+    public static readonly Error AreaNameTooLong = new("building.area_name_too_long", "The name takes at most 80 characters.");
+    public static readonly Error AreaHoursTooLong = new("building.area_hours_too_long", "The hours take at most 200 characters.");
+    public static readonly Error AreaRulesTooLong = new("building.area_rules_too_long", "The rules take at most 2000 characters.");
+    public static readonly Error AreaCapacityInvalid = new("building.area_capacity_invalid", "The capacity is a number of people from 1 to 10000.");
+    public static readonly Error TooManyAreas = new("building.too_many_areas", "A building takes at most 60 common areas.");
     public static readonly Error DocumentTooLarge = new("building.document_too_large", "The document is larger than 60 MB.");
     public static readonly Error FileTypeNotAllowed = new("building.file_type_not_allowed", "Send a PDF or a JPG, PNG or WebP image.");
     public static readonly Error DocumentRemoved = new("building.document_removed", "This document was already removed.", ErrorKind.Conflict);

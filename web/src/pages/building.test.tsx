@@ -240,6 +240,41 @@ describe('notices', () => {
   })
 })
 
+describe('common areas', () => {
+  const area = { id: 'a1', name: 'Coliving', hours: 'Todos os dias, das 8h às 22h', capacity: 20, needsBooking: true, rules: 'Sem som alto.' }
+
+  it('a resident sees the areas and cannot change them', async () => {
+    signIn()
+    fakeApi({ 'GET /me': me('Resident'), 'GET /building/areas': [area] })
+    renderAt('/areas')
+
+    expect(await screen.findByText('Todos os dias, das 8h às 22h')).toBeInTheDocument()
+    expect(screen.getByText('20 pessoas')).toBeInTheDocument()
+    expect(screen.getByText('Precisa de reserva')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Adicionar área' })).not.toBeInTheDocument()
+  })
+
+  it('the team adds an area and is told when the name is missing', async () => {
+    signIn()
+    const calls = fakeApi({ 'GET /me': me('Staff'), 'GET /building/areas': [], 'POST /building/areas': () => ({ status: 201, body: area }) })
+    const user = userEvent.setup()
+    renderAt('/areas')
+
+    expect(await screen.findByText('Nenhuma área comum ainda.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Adicionar área' }))
+    await user.click(screen.getByRole('button', { name: 'Salvar' }))
+    expect(await screen.findByText('Informe o nome da área.')).toBeInTheDocument()
+    expect(calls.some((c) => c.method === 'POST')).toBe(false)
+
+    await user.type(screen.getByLabelText('Nome'), 'Coliving')
+    await user.type(screen.getByLabelText('Horário'), 'Das 8h às 22h')
+    await user.type(screen.getByLabelText('Capacidade'), '20')
+    await user.click(screen.getByRole('button', { name: 'Salvar' }))
+
+    await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ name: 'Coliving', hours: 'Das 8h às 22h', capacity: 20, needsBooking: false, rules: '' }))
+  })
+})
+
 describe('documents', () => {
   it('a resident sees the documents by category with what each file is', async () => {
     signIn()

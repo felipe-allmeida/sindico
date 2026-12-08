@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, upload, submitForm } from './client'
-import type { AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Entry, EntryCategory, Procurement, Statement, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
+import type { CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Entry, EntryCategory, Procurement, Statement, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
 
 // The panel reloads data every minute; there are no live updates.
 const everyMinute = 60_000
@@ -335,6 +335,24 @@ export function useAnswerFromDocument() {
     mutationFn: ({ id, use }: { id: string; use: boolean }) => api<BuildingDocument>(`/building/documents/${id}/answers`, { method: 'PUT', body: { use } }),
     onSuccess,
   })
+}
+
+export function useAreas() {
+  return useQuery({ queryKey: [...keys.building, 'areas'], queryFn: () => api<CommonArea[]>('/building/areas'), refetchInterval: everyMinute })
+}
+
+export function useSaveArea() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({
+    mutationFn: ({ id, body }: { id?: string; body: Omit<CommonArea, 'id'> }) =>
+      api<CommonArea>(id ? `/building/areas/${id}` : '/building/areas', { method: id ? 'PUT' : 'POST', body }),
+    onSuccess,
+  })
+}
+
+export function useRemoveArea() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({ mutationFn: (id: string) => api<void>(`/building/areas/${id}/remove`, { method: 'PUT' }), onSuccess })
 }
 
 export function useRemoveDocument() {

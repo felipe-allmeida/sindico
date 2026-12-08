@@ -259,6 +259,15 @@ export interface BuildingDocument {
   reading: 'NotRead' | 'Waiting' | 'Ready' | 'Failed'
 }
 
+export interface CommonArea {
+  id: string
+  name: string
+  hours: string
+  capacity: number | null
+  needsBooking: boolean
+  rules: string
+}
+
 export const Permission = {
   BuildingRead: 'building:read',
   BuildingWrite: 'building:write',

@@ -153,6 +153,10 @@ public sealed class DocumentReadingWorker(DocumentReadingQueue queue, IServiceSc
 /// </summary>
 public sealed class BuildingKnowledge(AppDbContext db) : IBuildingKnowledge
 {
+    public async Task<IReadOnlyList<AreaLine>> AreasAsync(CancellationToken ct) =>
+        await db.Set<CommonArea>().AsNoTracking().Where(a => a.RemovedAt == null).OrderBy(a => a.Name)
+            .Select(a => new AreaLine(a.Id, a.Name, a.Hours, a.Capacity, a.NeedsBooking, a.Rules)).ToListAsync(ct);
+
     /// <summary>
     ///     The most characters handed over at once, around a hundred and fifty pages of text.
     /// </summary>

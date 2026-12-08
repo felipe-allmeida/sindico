@@ -255,7 +255,7 @@ public sealed class ConversationEngine(
                 // A question is answered from the documents of the building when they hold the answer. It is asked
                 // as written now, even when an earlier question still waits for a yes or a no.
                 if (input.Length > 0 && person.Permissions.Contains(Permissions.BuildingRead)
-                    && await knowledge.AllAsync(ct) is { Count: > 0 } documents && await answerer.AnswerAsync(input, documents, ct) is { } answer)
+                    && await LibraryAsync(ct) is { Count: > 0 } documents && await answerer.AnswerAsync(input, documents, ct) is { } answer)
                 {
                     session.ToMenu();
                     replies.Add(answer + "\n\n" + T(Replies.AnswerNote));
@@ -386,6 +386,27 @@ public sealed class ConversationEngine(
         var blocks = notices.Select(n => T(Replies.NoticeHeading, Local(n.PublishedAt), n.Title) + "\n" + Shorten(n.Body, NoticeBodyLength));
         var files = notices.SelectMany(n => n.Files.Select(f => new ChatReply(n.Title, f)));
         return [string.Join("\n\n", [T(Replies.NoticesHeader), .. blocks, .. Hint()]), .. files];
+    }
+
+    /// <summary>
+    ///     Returns what a question is answered from: the common areas registered by the team, written out as one
+    ///     text, followed by the documents marked for answers.
+    /// </summary>
+    private async Task<IReadOnlyList<Sindico.Common.Knowledge.KnowledgeText>> LibraryAsync(CancellationToken ct)
+    {
+        var areas = await knowledge.AreasAsync(ct);
+        var documents = await knowledge.AllAsync(ct);
+        if (areas.Count == 0) return documents;
+
+        var lines = areas.Select(a => string.Join("\n", new[]
+        {
+            a.Name,
+            a.Hours.Length > 0 ? T(Replies.AreaHours, a.Hours) : null,
+            a.Capacity is { } capacity ? T(Replies.AreaCapacity, capacity) : null,
+            T(a.NeedsBooking ? Replies.AreaBooked : Replies.AreaFree),
+            a.Rules.Length > 0 ? T(Replies.AreaRules, a.Rules) : null,
+        }.Where(line => line is not null)));
+        return [new(T(Replies.AreasTitle), string.Join("\n\n", lines)), .. documents];
     }
 
     /// <summary>

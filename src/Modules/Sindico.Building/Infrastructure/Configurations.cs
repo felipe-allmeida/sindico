@@ -67,6 +67,17 @@ internal sealed class DocumentConfiguration : IEntityTypeConfiguration<Document>
     }
 }
 
+internal sealed class CommonAreaConfiguration : IEntityTypeConfiguration<CommonArea>
+{
+    public void Configure(EntityTypeBuilder<CommonArea> b)
+    {
+        b.ToTable("common_areas");
+        b.Property(x => x.Name).HasMaxLength(CommonArea.NameMaxLength);
+        b.Property(x => x.Hours).HasMaxLength(CommonArea.HoursMaxLength);
+        b.Property(x => x.Rules).HasMaxLength(CommonArea.RulesMaxLength);
+    }
+}
+
 internal sealed class DocumentTextConfiguration : IEntityTypeConfiguration<DocumentText>
 {
     public void Configure(EntityTypeBuilder<DocumentText> b)

@@ -14,7 +14,19 @@ public interface IBuildingKnowledge
     ///     Returns the texts already read, oldest document first, cut to a total size a model can take at once.
     /// </summary>
     Task<IReadOnlyList<KnowledgeText>> AllAsync(CancellationToken ct);
+
+    /// <summary>
+    ///     Returns the common areas of the current condo as the management team registered them, by name.
+    /// </summary>
+    Task<IReadOnlyList<AreaLine>> AreasAsync(CancellationToken ct);
 }
+
+/// <summary>
+///     Represents a common area of the building as registered by the management team.
+/// </summary>
+/// <param name="Hours">The opening hours as written by the team, or an empty text.</param>
+/// <param name="Capacity">How many people fit, when the team told it.</param>
+public sealed record AreaLine(Guid Id, string Name, string Hours, int? Capacity, bool NeedsBooking, string Rules);
 
 /// <summary>
 ///     Turns the pages of a file into text, including pages that are only a picture of the paper.

@@ -32,6 +32,12 @@ public static class Replies
     public const string Disclosure = "I am an artificial intelligence, the virtual assistant of your building's service. The management team reads the requests I open.";
     public const string GreetingFree = "Hello, {0}. I am the assistant of {1}. Tell me in your own words what you need: I can open a request for the management team, show your requests or the latest notices.";
     public const string AnswerNote = "If this does not settle it, tell me and I open a request for the management team.";
+    public const string AreasTitle = "Common areas, as registered by the management team";
+    public const string AreaHours = "Hours: {0}";
+    public const string AreaCapacity = "Capacity: {0} people";
+    public const string AreaBooked = "It has to be booked with the management team.";
+    public const string AreaFree = "It does not have to be booked.";
+    public const string AreaRules = "Rules: {0}";
     public const string ChangeFree = "To change building, reply 9.";
     public const string RequestOpenedAs = "I opened a request ({0}): \"{1}\". The team answers by {2:dd/MM} at {2:HH:mm}.";
     public const string FilesWent = "The files you sent went with it.";

@@ -69,6 +69,27 @@
   <data name="building.file_required" xml:space="preserve">
     <value>Escolha um arquivo.</value>
   </data>
+  <data name="building.area_not_found" xml:space="preserve">
+    <value>Área comum não encontrada.</value>
+  </data>
+  <data name="building.area_name_required" xml:space="preserve">
+    <value>Informe o nome da área.</value>
+  </data>
+  <data name="building.area_name_too_long" xml:space="preserve">
+    <value>O nome tem no máximo 80 caracteres.</value>
+  </data>
+  <data name="building.area_hours_too_long" xml:space="preserve">
+    <value>O horário tem no máximo 200 caracteres.</value>
+  </data>
+  <data name="building.area_rules_too_long" xml:space="preserve">
+    <value>As regras têm no máximo 2000 caracteres.</value>
+  </data>
+  <data name="building.area_capacity_invalid" xml:space="preserve">
+    <value>A capacidade é um número de pessoas de 1 a 10000.</value>
+  </data>
+  <data name="building.too_many_areas" xml:space="preserve">
+    <value>Um prédio tem no máximo 60 áreas comuns.</value>
+  </data>
   <data name="building.document_too_large" xml:space="preserve">
     <value>O documento tem mais de 60 MB.</value>
   </data>
