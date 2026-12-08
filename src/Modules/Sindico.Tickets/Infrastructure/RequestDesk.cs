@@ -28,7 +28,7 @@ public sealed class RequestDesk(AppDbContext db, IServiceTerms contract, TimePro
         db.Add(ticket);
         db.Add(message.Value!);
         await db.SaveChangesAsync(ct);
-        return new OpenedRequest(ticket.Id, ticket.ResponseDueAt);
+        return new OpenedRequest(ticket.Id, ticket.Number, ticket.ResponseDueAt);
     }
 
     public async Task<IReadOnlyList<RequestLine>> OpenedByAsync(Guid userId, int take, CancellationToken ct)

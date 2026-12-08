@@ -61,9 +61,9 @@ public class ConversationTests
     [Fact]
     public void The_deadline_of_a_new_request_reads_as_a_date_and_a_time()
     {
-        var text = InPortuguese(() => string.Format(CultureInfo.GetCultureInfo("pt-BR"), Texts[Replies.RequestOpened].Value, new DateTime(2026, 12, 9, 14, 30, 0)));
+        var text = InPortuguese(() => string.Format(CultureInfo.GetCultureInfo("pt-BR"), Texts[Replies.RequestOpened].Value, new DateTime(2026, 12, 9, 14, 30, 0), 1234L));
 
-        Assert.Equal("Chamado aberto. A equipe responde até 09/12 às 14:30.", text);
+        Assert.Equal("Chamado aberto. Protocolo: *1234*. A equipe responde até 09/12 às 14:30.", text);
     }
 
     [Theory]

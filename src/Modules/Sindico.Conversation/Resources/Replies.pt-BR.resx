@@ -60,8 +60,8 @@
   <data name="To change building, reply 9." xml:space="preserve">
     <value>Para trocar de prédio, responda 9.</value>
   </data>
-  <data name="I opened a request ({0}): &quot;{1}&quot;. The team answers by {2:dd/MM} at {2:HH:mm}." xml:space="preserve">
-    <value>Abri um chamado ({0}): &quot;{1}&quot;. A equipe responde até {2:dd/MM} às {2:HH:mm}.</value>
+  <data name="I opened a request ({0}): &quot;{1}&quot;. Protocol: *{3}*. The team answers by {2:dd/MM} at {2:HH:mm}." xml:space="preserve">
+    <value>Abri um chamado ({0}): &quot;{1}&quot;. Protocolo: *{3}*. A equipe responde até {2:dd/MM} às {2:HH:mm}.</value>
   </data>
   <data name="The files you sent went with it." xml:space="preserve">
     <value>Os arquivos que você mandou foram junto.</value>
@@ -78,8 +78,8 @@
   <data name="Can you tell me a bit more? What is the problem, and where?" xml:space="preserve">
     <value>Pode me contar um pouco mais? Qual é o problema e onde?</value>
   </data>
-  <data name="I cannot see that from here. Do you want me to open a request for the team to answer you? Reply yes or no." xml:space="preserve">
-    <value>Isso eu não consigo ver por aqui. Quer que eu abra um chamado para a equipe te responder? Responda sim ou não.</value>
+  <data name="I did not find that in what the building registered. If you need it, tell me and I open a request for the management team." xml:space="preserve">
+    <value>Não encontrei essa informação no que o prédio cadastrou. Se precisar, me diga que eu abro um chamado para a equipe.</value>
   </data>
   <data name="Here I take care of the things of {0}: requests and notices. Can I help with one of them?" xml:space="preserve">
     <value>Por aqui eu cuido das coisas do {0}: chamados e avisos. Posso ajudar com algum deles?</value>
@@ -117,8 +117,8 @@
   <data name="Describe the request in one message. Reply 0 to cancel." xml:space="preserve">
     <value>Descreva o chamado em uma mensagem. Responda 0 para cancelar.</value>
   </data>
-  <data name="Request opened. The team answers by {0:dd/MM} at {0:HH:mm}." xml:space="preserve">
-    <value>Chamado aberto. A equipe responde até {0:dd/MM} às {0:HH:mm}.</value>
+  <data name="Request opened. Protocol: *{1}*. The team answers by {0:dd/MM} at {0:HH:mm}." xml:space="preserve">
+    <value>Chamado aberto. Protocolo: *{1}*. A equipe responde até {0:dd/MM} às {0:HH:mm}.</value>
   </data>
   <data name="You have no requests yet." xml:space="preserve">
     <value>Você ainda não tem chamados.</value>

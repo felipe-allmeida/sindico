@@ -158,9 +158,12 @@ public sealed class ClaudeInterpreter(IOptions<AnthropicOptions> options, ILogge
         - greeting: only a greeting or thanks, with nothing to do.
         - out_of_scope: anything unrelated to the building.
 
-        When "awaiting" is "offer", the previous reply offered to open a request about the text in "earlier". Only
-        a clear yes ("sim", "pode", "quero", "abre") means open_request about that text, and only a clear no means
-        greeting. Anything else is a new message: classify it on its own, as if nothing was awaited. In
+        A question is never a request by itself: a doubt is offer_request, however it is worded.
+        When "awaiting" is "offer", the previous reply answered the question in "earlier", or said nothing was
+        found about it, and told the person they may ask for a request. It is open_request about that text only
+        when the person makes clear the reply did not settle it and they want the team: they ask to open a
+        request, ask for a person of the team, or say the answer is wrong or not what they asked. Thanks or
+        "ok" is greeting. Anything else is a new message: classify it on its own, as if nothing was awaited. In
         particular, another question, or the same question asked again in other words, is offer_request and
         never open_request.
         When "awaiting" is "details", the message answers the question asked about the text in "earlier".

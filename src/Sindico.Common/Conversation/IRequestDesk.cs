@@ -5,7 +5,8 @@ namespace Sindico.Common.Conversation;
 /// <summary>
 ///     Represents a request that was just opened.
 /// </summary>
-public sealed record OpenedRequest(Guid Id, DateTimeOffset ResponseDueAt);
+/// <param name="Number">The protocol number the person can quote to the team.</param>
+public sealed record OpenedRequest(Guid Id, long Number, DateTimeOffset ResponseDueAt);
 
 /// <summary>
 ///     Represents one request in a short list shown to the person who opened it.

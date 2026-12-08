@@ -147,7 +147,7 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
     public async Task A_question_is_answered_from_the_documents_marked_for_answers()
     {
         var (manager, phone) = await CondoWithResident("Edifício Biblioteca");
-        Model(read => Understood(read.Awaiting == Awaiting.Offer ? Intent.Greeting : Intent.OfferRequest, subject: "Pool hours"));
+        Model(read => Understood(read.Text == "não" ? Intent.Greeting : Intent.OfferRequest, subject: "Pool hours"));
         api.Knowledge.Answer = (_, documents) =>
             documents.Count == 1 && documents[0].Title == "Regimento interno" && documents[0].Text.Contains("piscina") ? "Das 8h às 22h. (Regimento interno, art. 1)" : null;
 
@@ -163,7 +163,8 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         Assert.DoesNotContain("Das 8h", before);
         Assert.StartsWith("Das 8h às 22h. (Regimento interno, art. 1)", after);
         Assert.EndsWith("Se não resolver, me diga que eu abro um chamado para a equipe.", after);
-        Assert.Equal(before, off);
+        Assert.EndsWith(off, before);
+        Assert.StartsWith("Não encontrei essa informação", off);
     }
 
     [Fact]
@@ -261,7 +262,7 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         var attachments = details.GetProperty("attachments").EnumerateArray().ToList();
         var file = await manager.GetAsync($"/tickets/{id}/attachments/{attachments[0].GetProperty("id").GetGuid()}/file");
 
-        Assert.Matches("^Abri um chamado \\(Manutenção\\): \"Portão da garagem travando\"\\. A equipe responde até \\d{2}/\\d{2} às \\d{2}:\\d{2}\\.\nOs arquivos que você mandou foram junto\\.$", opened);
+        Assert.Matches("^Abri um chamado \\(Manutenção\\): \"Portão da garagem travando\"\\. Protocolo: \\*\\d+\\*\\. A equipe responde até \\d{2}/\\d{2} às \\d{2}:\\d{2}\\.\nOs arquivos que você mandou foram junto\\.$", opened);
         Assert.Equal("Juntei o arquivo ao chamado \"Portão da garagem travando\".", joined);
         Assert.Equal(("Portão da garagem travando", "Maintenance"), (details.GetProperty("ticket").GetProperty("subject").GetString(), details.GetProperty("ticket").GetProperty("category").GetString()));
         Assert.Equal("o portão da garagem tá travando de novo", details.GetProperty("messages")[0].GetProperty("body").GetString());
@@ -306,21 +307,45 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
     }
 
     [Fact]
-    public async Task A_question_nobody_can_answer_becomes_a_request_only_when_the_person_accepts()
+    public async Task A_question_nobody_can_answer_becomes_a_request_only_when_the_person_asks_for_the_team()
     {
         var (manager, phone) = await CondoWithResident("Edifício Dúvida");
-        Model(input => input.Awaiting == Awaiting.Offer
+        Model(input => input.Awaiting == Awaiting.Offer && input.Text.Contains("chamado")
             ? Understood(Intent.OpenRequest, "Billing", "Dúvida sobre o valor do condomínio")
             : Understood(Intent.OfferRequest, "Billing", "Dúvida sobre o valor do condomínio"));
 
-        var offered = Assert.Single(await Say(phone, "quanto tá o condomínio esse mês?"));
+        var unanswered = Assert.Single(await Say(phone, "quanto tá o condomínio esse mês?"));
+        var again = Assert.Single(await Say(phone, "mas quanto é o condomínio?"));
         var nothingYet = (await manager.GetFromJsonAsync<JsonElement>("/tickets")).GetArrayLength();
-        var opened = Assert.Single(await Say(phone, "sim"));
+        var opened = Assert.Single(await Say(phone, "não era isso, abre um chamado"));
+        var ticket = (await OnlyTicket(manager)).GetProperty("ticket");
 
-        Assert.Equal("Isso eu não consigo ver por aqui. Quer que eu abra um chamado para a equipe te responder? Responda sim ou não.", offered);
+        Assert.Equal("Não encontrei essa informação no que o prédio cadastrou. Se precisar, me diga que eu abro um chamado para a equipe.", unanswered);
+        Assert.Equal(unanswered, again);
         Assert.Equal(0, nothingYet);
-        Assert.StartsWith("Abri um chamado (Cobrança): \"Dúvida sobre o valor do condomínio\".", opened);
-        Assert.Equal("quanto tá o condomínio esse mês?\nsim", (await OnlyTicket(manager)).GetProperty("messages")[0].GetProperty("body").GetString());
+        Assert.StartsWith($"Abri um chamado (Cobrança): \"Dúvida sobre o valor do condomínio\". Protocolo: *{ticket.GetProperty("number").GetInt64()}*.", opened);
+        Assert.True(ticket.GetProperty("number").GetInt64() > 0);
+        Assert.Equal("mas quanto é o condomínio?\nnão era isso, abre um chamado", (await OnlyTicket(manager)).GetProperty("messages")[0].GetProperty("body").GetString());
+    }
+
+    [Fact]
+    public async Task A_follow_up_saying_the_answer_did_not_settle_it_opens_a_request_about_the_question()
+    {
+        var (manager, phone) = await CondoWithResident("Edifício Insatisfeito");
+        Model(input => input.Awaiting == Awaiting.Offer
+            ? Understood(Intent.OpenRequest, "CommonAreas", "Horário da piscina")
+            : Understood(Intent.OfferRequest, "CommonAreas", "Horário da piscina"));
+        api.Knowledge.Answer = (_, _) => "Das 8h às 22h. (Regimento interno)";
+        await Library(manager, Scan, "regimento.jpg");
+
+        var answer = Assert.Single(await Say(phone, "até que horas vai a piscina?"));
+        var nothingYet = (await manager.GetFromJsonAsync<JsonElement>("/tickets")).GetArrayLength();
+        var opened = Assert.Single(await Say(phone, "isso tá errado, quero falar com a equipe"));
+
+        Assert.StartsWith("Das 8h às 22h.", answer);
+        Assert.Equal(0, nothingYet);
+        Assert.StartsWith("Abri um chamado (Áreas comuns): \"Horário da piscina\". Protocolo: *", opened);
+        Assert.Contains(api.Interpreter.Seen, s => s.Earlier == "até que horas vai a piscina?" && s.Awaiting == Awaiting.Offer);
     }
 
     [Fact]

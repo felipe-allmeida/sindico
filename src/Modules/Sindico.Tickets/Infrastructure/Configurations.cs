@@ -12,6 +12,8 @@ internal sealed class TicketConfiguration : IEntityTypeConfiguration<Ticket>
         b.Property(x => x.Subject).HasMaxLength(Ticket.SubjectMaxLength);
         b.Property(x => x.Category).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Number).UseIdentityAlwaysColumn();
+        b.HasIndex(x => x.Number).IsUnique();
         b.HasIndex(x => new { x.CondoId, x.Status, x.ResponseDueAt });
         b.HasIndex(x => new { x.CondoId, x.OpenedByUserId });
         b.HasIndex(x => new { x.CondoId, x.OpenedAt });

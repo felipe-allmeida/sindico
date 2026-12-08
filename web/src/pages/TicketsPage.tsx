@@ -65,12 +65,14 @@ export function TicketsPage() {
 }
 
 function TicketRow({ ticket, opener }: { ticket: Ticket; opener: string }) {
+  const { t } = useTranslation()
   return (
     <li className="py-3 first:pt-0 last:pb-0">
       <Link to={`/tickets/${ticket.id}`} className="-mx-2 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg px-2 py-1 hover:bg-accent-soft">
         <span className="min-w-0 flex-1 basis-56">
           <b className="block truncate font-semibold">{ticket.subject}</b>
           <span className="flex flex-wrap items-center gap-2 text-[13.5px] text-muted">
+            <span>{t('Protocol {{number}}', { number: ticket.number })}</span>
             <Tag>{categoryLabel(ticket.category)}</Tag>
             {opener && <span>{opener}</span>}
           </span>

@@ -1484,6 +1484,13 @@ namespace Sindico.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_activity_at");
 
+                    b.Property<long>("Number")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("number");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Number"));
+
                     b.Property<DateTimeOffset>("OpenedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("opened_at");
@@ -1517,6 +1524,10 @@ namespace Sindico.Persistence.Migrations
 
                     b.HasIndex("CondoId")
                         .HasDatabaseName("ix_tickets_condo_id");
+
+                    b.HasIndex("Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_tickets_number");
 
                     b.HasIndex("CondoId", "OpenedAt")
                         .HasDatabaseName("ix_tickets_condo_id_opened_at");

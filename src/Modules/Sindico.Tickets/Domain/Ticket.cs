@@ -71,6 +71,12 @@ public sealed class Ticket : ITenantOwned, IChangeTracked
 
     public Guid Id { get; private set; }
     public Guid CondoId { get; private set; }
+
+    /// <summary>
+    ///     Gets the protocol number, given by the database when the request is saved.
+    /// </summary>
+    public long Number { get; private set; }
+
     public Guid OpenedByUserId { get; private set; }
     public string Subject { get; private set; } = "";
     public TicketCategory Category { get; private set; }

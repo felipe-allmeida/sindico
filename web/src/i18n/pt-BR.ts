@@ -213,6 +213,7 @@ export const ptBR: Record<string, string> = {
     'Em emergência, como vazamento de gás ou elevador parado, ligue para o telefone de emergência.',
   'Send request': 'Enviar chamado',
   'Back to requests': 'Voltar aos chamados',
+  'Protocol {{number}}': 'Protocolo {{number}}',
   'Opened {{when}}': 'Aberto {{when}}',
   'Messages': 'Mensagens',
   'You': 'Você',

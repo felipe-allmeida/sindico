@@ -9,7 +9,7 @@ const iso = (offset: number) => new Date(Date.now() + offset).toISOString()
 
 function ticket(overrides: Partial<Ticket> = {}): Ticket {
   return {
-    id: 't1', subject: 'Vazamento na garagem', category: 'Maintenance', status: 'Open', openedByUserId: 'u2',
+    id: 't1', number: 41, subject: 'Vazamento na garagem', category: 'Maintenance', status: 'Open', openedByUserId: 'u2',
     openedAt: iso(-hour), responseDueAt: iso(3 * hour), firstResponseAt: null, resolvedAt: null, responseState: 'Running', ...overrides,
   }
 }

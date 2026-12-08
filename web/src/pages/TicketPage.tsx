@@ -47,6 +47,7 @@ export function TicketPage() {
       <header className="flex flex-col gap-2">
         <h1 className="text-[28px] leading-tight">{ticket.subject}</h1>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px] text-muted">
+          <span>{t('Protocol {{number}}', { number: ticket.number })}</span>
           <Tag>{categoryLabel(ticket.category)}</Tag>
           <span>{t('Opened {{when}}', { when: whenLabel(ticket.openedAt) })}</span>
           <span>{ticketStatusLabel(ticket.status)}</span>

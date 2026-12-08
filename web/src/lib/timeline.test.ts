@@ -4,7 +4,7 @@ import type { Notice, Ticket, Visit } from '../api/types'
 import { recentEvents } from './timeline'
 
 const ticket = (over: Partial<Ticket>): Ticket => ({
-  id: 't1', subject: 'Portão', category: 'Maintenance', status: 'Open', openedByUserId: 'u1', openedAt: '2026-12-01T10:00:00Z',
+  id: 't1', number: 1, subject: 'Portão', category: 'Maintenance', status: 'Open', openedByUserId: 'u1', openedAt: '2026-12-01T10:00:00Z',
   responseDueAt: '2026-12-01T14:00:00Z', firstResponseAt: null, resolvedAt: null, responseState: 'Running', ...over,
 })
 const visit = (over: Partial<Visit>): Visit => ({ id: 'v1', date: '2026-12-02', notes: 'Ronda.', recordedAt: '2026-12-02T12:00:00Z', voidReason: null, photos: [], ...over })

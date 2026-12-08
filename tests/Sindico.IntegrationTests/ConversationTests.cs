@@ -137,7 +137,7 @@ public class ConversationTests(ApiFixture api)
             ["Olá, Rita. Este é o atendimento do Edifício Conversa.\nResponda com um número:\n1. Abrir um chamado\n2. Meus chamados\n3. Avisos"], menu);
         Assert.StartsWith("Sobre o que é o chamado? Responda com um número, ou 0 para voltar:\n1. Manutenção\n2. Cobrança", Assert.Single(categories));
         Assert.Equal(["Descreva o chamado em uma mensagem. Responda 0 para cancelar."], describe);
-        Assert.Matches(@"^Chamado aberto\. A equipe responde até \d{2}/\d{2} às \d{2}:\d{2}\.\nResponda 0 para ver as opções de novo\.$", Assert.Single(opened));
+        Assert.Matches(@"^Chamado aberto\. Protocolo: \*\d+\*\. A equipe responde até \d{2}/\d{2} às \d{2}:\d{2}\.\nResponda 0 para ver as opções de novo\.$", Assert.Single(opened));
 
         var tickets = await manager.GetFromJsonAsync<JsonElement>("/tickets");
         var ticket = Assert.Single(tickets.EnumerateArray());

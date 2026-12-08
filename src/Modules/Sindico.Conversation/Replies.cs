@@ -18,7 +18,7 @@ public static class Replies
     public const string MenuChange = "9. Change building";
     public const string ChooseCategory = "What is the request about? Reply with a number, or 0 to go back:";
     public const string DescribeRequest = "Describe the request in one message. Reply 0 to cancel.";
-    public const string RequestOpened = "Request opened. The team answers by {0:dd/MM} at {0:HH:mm}.";
+    public const string RequestOpened = "Request opened. Protocol: *{1}*. The team answers by {0:dd/MM} at {0:HH:mm}.";
     public const string NoRequests = "You have no requests yet.";
     public const string RequestsHeader = "Your latest requests:";
     public const string RequestLine = "{0:dd/MM} - {1} ({2})";
@@ -39,13 +39,13 @@ public static class Replies
     public const string AreaFree = "It does not have to be booked.";
     public const string AreaRules = "Rules: {0}";
     public const string ChangeFree = "To change building, reply 9.";
-    public const string RequestOpenedAs = "I opened a request ({0}): \"{1}\". The team answers by {2:dd/MM} at {2:HH:mm}.";
+    public const string RequestOpenedAs = "I opened a request ({0}): \"{1}\". Protocol: *{3}*. The team answers by {2:dd/MM} at {2:HH:mm}.";
     public const string FilesWent = "The files you sent went with it.";
     public const string AddedToRequest = "I added this to the request \"{0}\".";
     public const string FileAdded = "I added the file to the request \"{0}\".";
     public const string AskAboutFile = "I got the file. What is it about?";
     public const string AskDetails = "Can you tell me a bit more? What is the problem, and where?";
-    public const string OfferRequest = "I cannot see that from here. Do you want me to open a request for the team to answer you? Reply yes or no.";
+    public const string NoAnswer = "I did not find that in what the building registered. If you need it, tell me and I open a request for the management team.";
     public const string OutOfScope = "Here I take care of the things of {0}: requests and notices. Can I help with one of them?";
     public const string EmergencyNote = "If there is danger right now, call 193 (fire department) or 190 (police).";
     public const string Unreadable = "I cannot listen to audio or watch videos yet. Please write a message, or send a photo or a PDF.";

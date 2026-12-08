@@ -226,7 +226,7 @@ public sealed class ConversationEngine(
                 var went = await AttachFilesAsync(person, key, opened.Value!.Id, ct);
                 session.ToMenu();
                 session.Remember(opened.Value.Id);
-                replies.Add(T(Replies.RequestOpenedAs, T(Replies.Category(read.Category)), subject, Local(opened.Value.ResponseDueAt))
+                replies.Add(T(Replies.RequestOpenedAs, T(Replies.Category(read.Category)), subject, Local(opened.Value.ResponseDueAt), opened.Value.Number)
                     + (went > 0 ? "\n" + T(Replies.FilesWent) : ""));
                 return replies;
 
@@ -252,18 +252,19 @@ public sealed class ConversationEngine(
                 return replies;
 
             case Intent.OfferRequest:
-                // A question is answered from the documents of the building when they hold the answer. It is asked
-                // as written now, even when an earlier question still waits for a yes or a no.
+                // A question never becomes a request by itself. It is answered from what the building registered,
+                // or the person hears that nothing was found, and the question is kept: only a follow-up saying
+                // the reply did not settle it opens a request about it.
                 if (input.Length > 0 && person.Permissions.Contains(Permissions.BuildingRead)
                     && await LibraryAsync(ct) is { Count: > 0 } documents && await answerer.AnswerAsync(input, documents, ct) is { } answer)
                 {
-                    session.ToMenu();
+                    session.Offer(input);
                     replies.Add(answer + "\n\n" + T(Replies.AnswerNote));
                     return replies;
                 }
 
-                session.Offer(full);
-                replies.Add(T(Replies.OfferRequest));
+                session.Offer(input.Length > 0 ? input : full);
+                replies.Add(T(Replies.NoAnswer));
                 return replies;
 
             case Intent.OutOfScope:
@@ -331,7 +332,7 @@ public sealed class ConversationEngine(
                 var joined = await AttachFilesAsync(person, key, written.Value!.Id, ct);
                 session.ToMenu();
                 session.Remember(written.Value.Id);
-                return [T(Replies.RequestOpened, Local(written.Value.ResponseDueAt)) + (joined > 0 ? "\n" + T(Replies.FilesWent) : "") + "\n" + T(Replies.BackHint)];
+                return [T(Replies.RequestOpened, Local(written.Value.ResponseDueAt), written.Value.Number) + (joined > 0 ? "\n" + T(Replies.FilesWent) : "") + "\n" + T(Replies.BackHint)];
 
             default:
                 switch (input)

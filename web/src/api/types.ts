@@ -80,6 +80,7 @@ export type ResponseState = 'Running' | 'Overdue' | 'OnTime' | 'Late'
 
 export interface Ticket {
   id: string
+  number: number
   subject: string
   category: TicketCategory
   status: TicketStatus
