@@ -108,7 +108,19 @@ public sealed class ConversationEngine(
         await db.SaveChangesAsync(ct);
         // Whoever is answered by the model is told so before anything else, at the start of every conversation:
         // the first message and again after the idle limit. It counts as told only when the channel accepts it.
-        return session.IntroducedAt is null && interpreter.IsConfigured ? [new ChatReply(T(Replies.Disclosure), Introduction: true), .. replies] : replies;
+        return OneMessage(session.IntroducedAt is null && interpreter.IsConfigured ? [new ChatReply(T(Replies.Disclosure), Introduction: true), .. replies] : replies);
+    }
+
+    /// <summary>
+    ///     Joins every text of an answer into a single message, so the person is never sent a burst of messages.
+    ///     Files cannot ride in a text, so each one still follows as its own message.
+    /// </summary>
+    public static IReadOnlyList<ChatReply> OneMessage(IReadOnlyList<ChatReply> replies)
+    {
+        var texts = replies.Where(r => r.File is null && r.Text.Length > 0).ToList();
+        if (texts.Count <= 1) return replies;
+        var joined = new ChatReply(string.Join("\n\n", texts.Select(r => r.Text)), Introduction: texts.Any(r => r.Introduction));
+        return [joined, .. replies.Where(r => r.File is not null)];
     }
 
     private async Task<IReadOnlyList<ChatReply>> WaitingNoticesAsync(PhonePerson person, string key, CancellationToken ct)

@@ -60,7 +60,8 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         request.Headers.Add(MetaSignature.Header, MetaSignature.Of(CapturingChatSender.AppSecret, Encoding.UTF8.GetBytes(body)));
         var before = api.Chat.SentTo(from).Count;
         Assert.Equal(HttpStatusCode.OK, (await api.Anonymous().SendAsync(request)).StatusCode);
-        return [.. api.Chat.SentTo(from).Skip(before).Where(reply => reply != Disclosure)];
+        // The introduction opens the first message of a conversation; the tests read what comes after it.
+        return [.. api.Chat.SentTo(from).Skip(before).Select(reply => reply.StartsWith(Disclosure + "\n\n", StringComparison.Ordinal) ? reply[(Disclosure.Length + 2)..] : reply)];
     }
 
     private const string Disclosure = "Sou uma inteligência artificial, a assistente virtual do atendimento do seu prédio. A equipe do síndico lê os chamados que eu abrir.";
@@ -77,10 +78,11 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         await Say(phone, "obrigada");
 
         var sent = api.Chat.SentTo(phone);
-        Assert.Equal(Disclosure, sent[0]);
-        Assert.StartsWith("Abri um chamado", sent[1]);
-        Assert.Single(sent, reply => reply == Disclosure);
-        Assert.DoesNotContain(Disclosure, api.Chat.SentTo(other));
+        Assert.Equal(2, sent.Count);
+        Assert.StartsWith(Disclosure, sent[0]);
+        Assert.Contains("Abri um chamado", sent[0]);
+        Assert.DoesNotContain(Disclosure, sent[1]);
+        Assert.DoesNotContain(api.Chat.SentTo(other), reply => reply.Contains(Disclosure));
     }
 
     [Fact]
@@ -111,9 +113,9 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         await Say(phone, "oi");
 
         var sent = api.Chat.SentTo(phone);
-        Assert.Equal(Disclosure, sent[0]);
-        Assert.Single(sent, reply => reply == Disclosure);
-        Assert.Equal(3, sent.Count);
+        Assert.Equal(2, sent.Count);
+        Assert.StartsWith(Disclosure, sent[0]);
+        Assert.DoesNotContain(Disclosure, sent[1]);
     }
 
     private static readonly byte[] Scan = [0xFF, 0xD8, 0xFF, 0xE0, 0, 16, 0x4A, 0x46, 0x49, 0x46, 0, 1, 1, 1, 0, 72, 0, 72, 0, 0];
@@ -160,7 +162,7 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         Assert.True(document.GetProperty("useInAnswers").GetBoolean());
         Assert.DoesNotContain("Das 8h", before);
         Assert.StartsWith("Das 8h às 22h. (Regimento interno, art. 1)", after);
-        Assert.EndsWith("Se não resolver, me diga e eu abro um chamado para a equipe do síndico.", after);
+        Assert.EndsWith("Se não resolver, me diga que eu abro um chamado para a equipe.", after);
         Assert.Equal(before, off);
     }
 
@@ -303,11 +305,10 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
             ? Understood(Intent.OpenRequest, "Maintenance", "Fumaça no quadro de luz do 3º andar", emergency: true)
             : Understood(Intent.OutOfScope));
 
-        var danger = await Say(phone, "tá saindo fumaça do quadro de luz do 3º andar");
+        var danger = Assert.Single(await Say(phone, "tá saindo fumaça do quadro de luz do 3º andar"));
         var other = Assert.Single(await Say(phone, "qual a previsão do tempo amanhã?"));
 
-        Assert.Equal("Se há perigo agora, ligue 193 (Bombeiros) ou 190 (Polícia).", danger[0]);
-        Assert.StartsWith("Abri um chamado (Manutenção): \"Fumaça no quadro de luz do 3º andar\".", danger[1]);
+        Assert.StartsWith("Se há perigo agora, ligue 193 (Bombeiros) ou 190 (Polícia).\n\nAbri um chamado (Manutenção): \"Fumaça no quadro de luz do 3º andar\".", danger);
         Assert.Equal("Por aqui eu cuido das coisas do Edifício Alerta: chamados e avisos. Posso ajudar com algum deles?", other);
     }
 

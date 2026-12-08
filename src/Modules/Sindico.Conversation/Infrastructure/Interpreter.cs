@@ -109,6 +109,12 @@ public sealed class AnthropicOptions
     /// </summary>
     public string ReadingModel { get; set; } = "claude-sonnet-5-5";
 
+    /// <summary>
+    ///     Gets or sets the model that answers questions from the documents of the building. Finding the right
+    ///     clause in a long convention takes more care than classifying a short message.
+    /// </summary>
+    public string AnswerModel { get; set; } = "claude-sonnet-5-5";
+
     public bool IsConfigured => ApiKey.Trim().Length > 0;
 }
 
@@ -152,8 +158,11 @@ public sealed class ClaudeInterpreter(IOptions<AnthropicOptions> options, ILogge
         - greeting: only a greeting or thanks, with nothing to do.
         - out_of_scope: anything unrelated to the building.
 
-        When "awaiting" is "offer", the previous reply offered to open a request about the text in "earlier": a yes
-        means open_request about that text; a no means greeting.
+        When "awaiting" is "offer", the previous reply offered to open a request about the text in "earlier". Only
+        a clear yes ("sim", "pode", "quero", "abre") means open_request about that text, and only a clear no means
+        greeting. Anything else is a new message: classify it on its own, as if nothing was awaited. In
+        particular, another question, or the same question asked again in other words, is offer_request and
+        never open_request.
         When "awaiting" is "details", the message answers the question asked about the text in "earlier".
         A message that has a file and almost no text is open_request when "earlier" explains it, add_to_request when
         "recent_request" is given, and ask_details otherwise.

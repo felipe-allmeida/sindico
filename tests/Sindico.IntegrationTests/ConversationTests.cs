@@ -367,7 +367,7 @@ public class ConversationTests(ApiFixture api)
         Assert.Equal((0, 1), (delivery.GetProperty("sent").GetInt32(), delivery.GetProperty("waiting").GetInt32()));
         Assert.Contains(api.Chat.Templates, t => t.Condo == "Edifício Espera" && t.Title == title);
         Assert.Empty(nothingYet);
-        Assert.Equal([$"Aviso do Edifício Espera\n*{title}*\n\nDia 20, no salão.", "[edital.pdf application/pdf]", "Responda 0 para ver as opções de novo."], first);
+        Assert.Equal([$"Aviso do Edifício Espera\n*{title}*\n\nDia 20, no salão.\n\nResponda 0 para ver as opções de novo.", "[edital.pdf application/pdf]"], first);
         Assert.StartsWith("Olá, Rita.", Assert.Single(second));
     }
 

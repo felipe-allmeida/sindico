@@ -36,8 +36,8 @@
   <data name="Hello, {0}. I am the assistant of {1}. Tell me in your own words what you need: I can open a request for the management team, show your requests or the latest notices." xml:space="preserve">
     <value>Olá, {0}. Sou a assistente do {1}. Me conte com as suas palavras o que você precisa: posso abrir um chamado para a equipe do síndico, mostrar os seus chamados ou os últimos avisos.</value>
   </data>
-  <data name="This answer comes from the documents of the building. If it does not settle it, tell me and I open a request for the management team." xml:space="preserve">
-    <value>Essa resposta vem dos documentos do prédio. Se não resolver, me diga e eu abro um chamado para a equipe do síndico.</value>
+  <data name="If this does not settle it, tell me and I open a request for the management team." xml:space="preserve">
+    <value>Se não resolver, me diga que eu abro um chamado para a equipe.</value>
   </data>
   <data name="To change building, reply 9." xml:space="preserve">
     <value>Para trocar de prédio, responda 9.</value>
