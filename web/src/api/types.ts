@@ -260,6 +260,27 @@ export interface BuildingDocument {
   reading: 'NotRead' | 'Waiting' | 'Ready' | 'Failed'
 }
 
+export interface ConversationSummary {
+  days: number
+  people: number
+  messages: number
+  answered: number
+  noAnswer: number
+  requestsOpened: number
+  unanswered: { userId: string; text: string; at: string }[]
+}
+
+export interface TicketOverview {
+  days: number
+  stalledDays: number
+  stalled: number
+  oldest: { id: string; number: number; subject: string; status: TicketStatus; openedAt: string }[]
+  opened: number
+  byCategory: { category: TicketCategory; count: number }[]
+  resolved: number
+  averageResolutionHours: number | null
+}
+
 export interface Conversation {
   userId: string
   lastAt: string

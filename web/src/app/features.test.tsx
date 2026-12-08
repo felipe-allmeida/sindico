@@ -112,9 +112,9 @@ describe('contract as the site shows it', () => {
     expect(shownContract(contractTerms({ quotesEnabled: false, receiptsEnabled: false }))).toMatchObject({ quotesEnabled: false, receiptsEnabled: false })
   })
 
-  it('accounts, hirings and the survey are off for the pilot, and documents are on', async () => {
+  it('accounts, hirings, the survey and visits are off for the pilot, and documents are on', async () => {
     vi.resetModules()
     const fresh = await import('./features')
-    expect(fresh.features).toEqual({ accounts: false, procurements: false, documents: true, survey: false })
+    expect(fresh.features).toEqual({ accounts: false, procurements: false, documents: true, survey: false, visits: false })
   })
 })

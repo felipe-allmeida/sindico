@@ -10,6 +10,7 @@ import { currentMonth, longToday, monthName, monthYear, whenLabel } from '../lib
 import { ReceiptLine } from './AccountsPage'
 import { ObligationsLine } from './ObligationsPage'
 import { VisitsLine } from './VisitsPage'
+import { ServicePanel } from './ServicePanel'
 import { ResponseBadge } from './TicketsPage'
 import { recentEvents, type BuildingEvent, type EventKind } from '../lib/timeline'
 import { visitsTitle } from '../lib/report'
@@ -28,7 +29,7 @@ export function HomePage() {
   const mine = useMyUnits()
   const summary = useTicketSummary()
   const statement = useStatement('', features.accounts && me.can(Permission.FinanceRead))
-  const visits = useVisits('', me.can(Permission.ServiceRead))
+  const visits = useVisits('', features.visits && me.can(Permission.ServiceRead))
   const tickets = useTickets('')
   const notices = useNotices(me.can(Permission.BuildingRead))
   const obligations = useObligations(me.can(Permission.BuildingRead))
@@ -72,6 +73,8 @@ export function HomePage() {
           </ul>
         </Card>
       )}
+
+      {me.can(Permission.TicketsHandle) && <ServicePanel />}
 
       {manages && dashboard.isPending && <Loading />}
       {dashboard.isError && <ErrorNote>{errorMessage(dashboard.error)}</ErrorNote>}

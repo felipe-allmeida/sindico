@@ -38,6 +38,9 @@ public sealed class ConversationEngine(
     // Whether the model could not read this message, so the numbered options take over.
     private bool _modelFailed;
 
+    // What became of this message, for the history the team reads.
+    private ChatOutcome _outcome;
+
     /// <summary>
     ///     Gets a value indicating whether the person is guided by the numbered options: always without the model,
     ///     and for the message the model failed to read. With the model working the options are never shown.
@@ -112,7 +115,7 @@ public sealed class ConversationEngine(
         // The team reads what was asked and answered. Nothing is kept before the person is inside a condo.
         if (keep && person is not null && tenant.CondoId == person.CondoId)
         {
-            db.Add(new ChatMessage(person.UserId, fromPerson: true, input, (files ?? []).Count, now));
+            db.Add(new ChatMessage(person.UserId, fromPerson: true, input, (files ?? []).Count, now, _outcome));
             for (var i = 0; i < answer.Count; i++)
                 db.Add(new ChatMessage(person.UserId, fromPerson: false, answer[i].Text, answer[i].File is null ? 0 : 1, now.AddMilliseconds(i + 1)));
         }
@@ -236,6 +239,7 @@ public sealed class ConversationEngine(
                 var went = await AttachFilesAsync(person, key, opened.Value!.Id, ct);
                 session.ToMenu();
                 session.Remember(opened.Value.Id);
+                _outcome = ChatOutcome.RequestOpened;
                 replies.Add(T(Replies.RequestOpenedAs, T(Replies.Category(read.Category)), subject, Local(opened.Value.ResponseDueAt), opened.Value.Number)
                     + (went > 0 ? "\n" + T(Replies.FilesWent) : ""));
                 return replies;
@@ -269,11 +273,13 @@ public sealed class ConversationEngine(
                     && await LibraryAsync(ct) is { Count: > 0 } documents && await answerer.AnswerAsync(input, documents, ct) is { } answer)
                 {
                     session.Offer(input);
+                    _outcome = ChatOutcome.Answered;
                     replies.Add(answer + "\n\n" + T(Replies.AnswerNote));
                     return replies;
                 }
 
                 session.Offer(input.Length > 0 ? input : full);
+                _outcome = ChatOutcome.NoAnswer;
                 replies.Add(T(Replies.NoAnswer));
                 return replies;
 
@@ -342,6 +348,7 @@ public sealed class ConversationEngine(
                 var joined = await AttachFilesAsync(person, key, written.Value!.Id, ct);
                 session.ToMenu();
                 session.Remember(written.Value.Id);
+                _outcome = ChatOutcome.RequestOpened;
                 return [T(Replies.RequestOpened, Local(written.Value.ResponseDueAt), written.Value.Number) + (joined > 0 ? "\n" + T(Replies.FilesWent) : "") + "\n" + T(Replies.BackHint)];
 
             default:

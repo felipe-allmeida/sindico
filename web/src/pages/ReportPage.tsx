@@ -18,13 +18,13 @@ export function ReportPage() {
   const summary = useTicketSummary(month)
   const terms = contract.data && shownContract(contract.data)
   const statement = useStatement(month, terms?.receiptsEnabled === true)
-  const visits = useVisits(month)
+  const visits = useVisits(month, features.visits)
   const procurements = useProcurements(terms?.quotesEnabled === true)
   const obligations = useObligations()
   const surveys = useSurveys(features.survey)
   const lastSurvey = surveys.data?.find((s) => s.closedAt !== null && s.result !== null)
 
-  const ready = terms && summary.data && visits.data && obligations.data && (!terms.receiptsEnabled || statement.data) && (!terms.quotesEnabled || procurements.data)
+  const ready = terms && summary.data && (!features.visits || visits.data) && obligations.data && (!terms.receiptsEnabled || statement.data) && (!terms.quotesEnabled || procurements.data)
   const rows = ready
     ? reportRows({ month, contract: terms, summary: summary.data!, visits: visits.data!, statement: statement.data, procurements: procurements.data, obligations: obligations.data! })
     : null

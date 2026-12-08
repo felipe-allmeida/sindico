@@ -7,13 +7,15 @@ import type { Contract } from '../api/types'
  *
  * Accounts, hirings and the survey are off for the pilot: the administradora already shows accounts, hirings are
  * few, and the survey will be asked over WhatsApp. Documents are on because the WhatsApp assistant answers residents
- * from the convention and the house rules kept there.
+ * from the convention and the house rules kept there. Visits are off because they measured the manager for the
+ * building, and the panel is now made to help the manager: use of the service, complaints and what is left unanswered.
  */
 export const features = {
   accounts: false,
   procurements: false,
   documents: true,
   survey: false,
+  visits: false,
 }
 
 export type Feature = keyof typeof features
@@ -25,6 +27,7 @@ export type Feature = keyof typeof features
 export function shownContract(contract: Contract): Contract {
   return {
     ...contract,
+    visitsEnabled: contract.visitsEnabled && features.visits,
     receiptsEnabled: contract.receiptsEnabled && features.accounts,
     quotesEnabled: contract.quotesEnabled && features.procurements,
   }

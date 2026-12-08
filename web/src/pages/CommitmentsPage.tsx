@@ -191,6 +191,7 @@ function ContractEditor({ contract, onClose }: { contract: Contract; onClose: ()
           </div>
         </div>
 
+        {features.visits && (
         <div className={row}>
           <label className={toggle}><input type="checkbox" className={check} {...form.register('visitsEnabled')} />{t('Visit the building')}</label>
           <div className="grid grid-cols-1 gap-3 sm:max-w-md sm:grid-cols-2">
@@ -205,6 +206,7 @@ function ContractEditor({ contract, onClose }: { contract: Contract; onClose: ()
             </Field>
           </div>
         </div>
+        )}
 
         {features.accounts && (
           <div className={row}>

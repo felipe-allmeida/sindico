@@ -24,6 +24,7 @@ internal sealed class ChatMessageConfiguration : IEntityTypeConfiguration<ChatMe
     {
         b.ToTable("chat_messages");
         b.Property(x => x.Text).HasMaxLength(ChatMessage.TextMaxLength);
+        b.Property(x => x.Outcome).HasConversion<string>().HasMaxLength(20);
         b.HasIndex(x => new { x.CondoId, x.UserId, x.At });
         b.HasIndex(x => new { x.CondoId, x.At });
     }

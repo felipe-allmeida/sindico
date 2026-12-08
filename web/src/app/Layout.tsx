@@ -47,7 +47,7 @@ export function Layout() {
     { to: '/accounts', label: t('Accounts'), icon: WalletIcon, end: false, show: features.accounts && value.can(Permission.FinanceRead) },
     { to: '/procurements', label: t('Hirings'), icon: QuotesIcon, end: false, show: features.procurements && value.can(Permission.FinanceRead) },
     { to: '/obligations', label: t('Obligations'), icon: CalendarIcon, end: false, show: value.can(Permission.BuildingRead) },
-    { to: '/visits', label: t('Visits'), icon: PinIcon, end: false, show: value.can(Permission.ServiceRead) },
+    { to: '/visits', label: t('Visits'), icon: PinIcon, end: false, show: features.visits && value.can(Permission.ServiceRead) },
     { to: '/survey', label: t('Survey'), icon: StarIcon, end: false, show: features.survey && value.can(Permission.ServiceRead) },
     { to: '/documents', label: t('Documents'), icon: FolderIcon, end: false, show: features.documents && value.can(Permission.BuildingRead) },
     { to: '/areas', label: t('Common areas'), icon: StarIcon, end: false, show: value.can(Permission.BuildingRead) },

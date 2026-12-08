@@ -75,7 +75,7 @@ export function AppRoutes() {
         <Route path="areas" element={<AreasPage />} />
         <Route path="commitments" element={<CommitmentsPage />} />
         <Route path="report" element={<ReportPage />} />
-        <Route path="visits" element={<VisitsPage />} />
+        {features.visits && <Route path="visits" element={<VisitsPage />} />}
         {features.survey && <Route path="survey" element={<SurveyPage />} />}
         <Route path="units" element={<UnitsPage />} />
         <Route path="people" element={<PeoplePage />} />

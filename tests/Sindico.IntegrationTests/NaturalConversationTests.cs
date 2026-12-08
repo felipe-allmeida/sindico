@@ -325,6 +325,9 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         Assert.Equal(0, nothingYet);
         Assert.StartsWith($"Abri um chamado (Cobrança): \"Dúvida sobre o valor do condomínio\". Protocolo: *{ticket.GetProperty("number").GetInt64()}*.", opened);
         Assert.True(ticket.GetProperty("number").GetInt64() > 0);
+        var overview = await manager.GetFromJsonAsync<JsonElement>("/tickets/overview");
+        Assert.Equal((1, 0, "Billing"), (overview.GetProperty("opened").GetInt32(), overview.GetProperty("stalled").GetInt32(), overview.GetProperty("byCategory")[0].GetProperty("category").GetString()));
+        Assert.Equal(1, (await manager.GetFromJsonAsync<JsonElement>("/conversations/summary")).GetProperty("requestsOpened").GetInt32());
         Assert.Equal("mas quanto é o condomínio?\nnão era isso, abre um chamado", (await OnlyTicket(manager)).GetProperty("messages")[0].GetProperty("body").GetString());
     }
 
@@ -353,6 +356,12 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         Assert.Equal(second, messages[3].GetProperty("text").GetString());
         Assert.Equal(HttpStatusCode.Forbidden, (await neighbor.GetAsync("/conversations")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await neighbor.GetAsync(address)).StatusCode);
+
+        var summary = await manager.GetFromJsonAsync<JsonElement>("/conversations/summary");
+        Assert.Equal((1, 2, 0, 2), (summary.GetProperty("people").GetInt32(), summary.GetProperty("messages").GetInt32(), summary.GetProperty("answered").GetInt32(), summary.GetProperty("noAnswer").GetInt32()));
+        Assert.Equal(["e bicicletário?", "tem vaga para visitante?"], summary.GetProperty("unanswered").EnumerateArray().Select(u => u.GetProperty("text").GetString()));
+        Assert.Equal(HttpStatusCode.Forbidden, (await neighbor.GetAsync("/conversations/summary")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await neighbor.GetAsync("/tickets/overview")).StatusCode);
     }
 
     [Fact]

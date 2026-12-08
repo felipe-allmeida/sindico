@@ -582,6 +582,12 @@ namespace Sindico.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("from_person");
 
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("outcome");
+
                     b.Property<string>("Text")
                         .IsRequired()
                         .HasMaxLength(4000)

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, upload, submitForm } from './client'
-import type { ChatMessage, Conversation, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Entry, EntryCategory, Procurement, Statement, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
+import type { ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Entry, EntryCategory, Procurement, Statement, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
 
 // The panel reloads data every minute; there are no live updates.
 const everyMinute = 60_000
@@ -330,6 +330,14 @@ export function useAnswerFromDocument() {
     mutationFn: ({ id, use }: { id: string; use: boolean }) => api<BuildingDocument>(`/building/documents/${id}/answers`, { method: 'PUT', body: { use } }),
     onSuccess,
   })
+}
+
+export function useConversationSummary(enabled = true) {
+  return useQuery({ enabled, queryKey: ['conversations', 'summary'], queryFn: () => api<ConversationSummary>('/conversations/summary'), refetchInterval: everyMinute })
+}
+
+export function useTicketOverview(enabled = true) {
+  return useQuery({ enabled, queryKey: [...keys.tickets, 'overview'], queryFn: () => api<TicketOverview>('/tickets/overview'), refetchInterval: everyMinute })
 }
 
 export function useConversations() {
