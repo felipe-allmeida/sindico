@@ -7,7 +7,7 @@ import { useNotices, usePublishNotice } from '../api/queries'
 import { errorMessage } from '../api/client'
 import { Permission, type Notice, type NoticeDelivery } from '../api/types'
 import { useCurrentUser } from '../app/me'
-import { Button, Card, ErrorNote, Field, Loading, inputClass } from '../components/ui'
+import { Button, Card, ErrorNote, Field, Loading, PageHeader, Input, Textarea, EmptyState } from '../components/ui'
 import { FileLink, acceptedFiles } from '../components/files'
 import { whenLabel } from '../lib/dates'
 import { newNoticeSchema, type NewNoticeForm } from '../lib/schemas'
@@ -21,19 +21,15 @@ export function NoticesPage() {
 
   return (
     <div className="flex max-w-[820px] flex-col gap-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-[32px] leading-tight">{t('Notices')}</h1>
-          <p className="text-muted">{t('What the management team has to tell the whole building.')}</p>
-        </div>
-        {writes && !writing && <Button onClick={() => setWriting(true)}>{t('Write notice')}</Button>}
-      </header>
+      <PageHeader title={t('Notices')} description={t('What the management team has to tell the whole building.')}>
+      {writes && !writing && <Button onClick={() => setWriting(true)}>{t('Write notice')}</Button>}
+      </PageHeader>
 
       {writing && <NewNotice onClose={() => setWriting(false)} />}
 
       {notices.isPending && <Loading />}
       {notices.isError && <ErrorNote>{errorMessage(notices.error)}</ErrorNote>}
-      {notices.data?.length === 0 && <p className="text-muted">{t('No notices at the moment.')}</p>}
+      {notices.data?.length === 0 && <EmptyState>{t('No notices at the moment.')}</EmptyState>}
       {notices.data?.map((notice) => <NoticeCard key={notice.id} notice={notice} writes={writes} />)}
     </div>
   )
@@ -45,8 +41,8 @@ function NoticeCard({ notice, writes }: { notice: Notice; writes: boolean }) {
   return (
     <Card>
       <article className="flex flex-col gap-2">
-        <h2 className="text-[19px] font-bold leading-snug">{notice.title}</h2>
-        <p className="text-[13.5px] text-muted">{t('Published {{when}}', { when: whenLabel(notice.publishedAt) })}</p>
+        <h2 className="text-title font-bold leading-snug">{notice.title}</h2>
+        <p className="text-caption text-muted">{t('Published {{when}}', { when: whenLabel(notice.publishedAt) })}</p>
         <p className="whitespace-pre-wrap break-words">{notice.body}</p>
         {!!notice.attachments?.length && (
           <ul className="flex flex-col gap-1" aria-label={t('Files of the notice')}>
@@ -55,7 +51,7 @@ function NoticeCard({ notice, writes }: { notice: Notice; writes: boolean }) {
             ))}
           </ul>
         )}
-        {writes && notice.delivery && <p className="text-[13.5px] text-muted">{deliveryLabel(notice.delivery, t)}</p>}
+        {writes && notice.delivery && <p className="text-caption text-muted">{deliveryLabel(notice.delivery, t)}</p>}
       </article>
     </Card>
   )
@@ -93,16 +89,16 @@ function NewNotice({ onClose }: { onClose: () => void }) {
     <Card title={t('Write notice')}>
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <Field label={t('Title')} htmlFor="notice-title" error={errors.title?.message}>
-          <input id="notice-title" className={inputClass} aria-invalid={!!errors.title} {...form.register('title')} />
+          <Input id="notice-title" aria-invalid={!!errors.title} {...form.register('title')} />
         </Field>
         <Field label={t('Notice')} htmlFor="notice-body" error={errors.body?.message}
           hint={t('A notice cannot be edited after it is published.')}>
-          <textarea id="notice-body" rows={5} className={inputClass} aria-invalid={!!errors.body} {...form.register('body')} />
+          <Textarea id="notice-body" rows={5} aria-invalid={!!errors.body} {...form.register('body')} />
         </Field>
         <Field label={t('Files (optional)')} htmlFor="notice-files" error={tooMany ? t('A notice takes at most 5 files.') : undefined}
           hint={t('Photos or PDF documents, up to 5. They go with the notice on WhatsApp.')}>
           <input id="notice-files" type="file" multiple accept={acceptedFiles} onChange={(e) => setFiles([...(e.target.files ?? [])])}
-            className="block w-full text-[14.5px] text-muted file:mr-3 file:rounded-full file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:font-semibold file:text-ink" />
+            className="block w-full text-small text-muted file:mr-3 file:rounded-full file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:font-semibold file:text-ink" />
         </Field>
         {publish.isError && <ErrorNote>{errorMessage(publish.error)}</ErrorNote>}
         <div className="flex gap-2">

@@ -7,7 +7,7 @@ import { api, errorMessage } from '../api/client'
 import { useSignInOptions } from '../api/queries'
 import type { Session } from '../api/types'
 import { session } from '../app/session'
-import { Button, ErrorNote, Field, inputClass } from '../components/ui'
+import { Button, ErrorNote, Field, Input } from '../components/ui'
 import { loadGoogle } from '../lib/google'
 import { codeSchema, emailSchema, type CodeForm, type EmailForm } from '../lib/schemas'
 
@@ -21,8 +21,8 @@ export function LoginPage() {
   return (
     <div className="grid min-h-full place-items-center px-4 py-10">
       <div className="w-full max-w-[400px] rounded-2xl border border-line bg-surface p-7">
-        <p className="font-display text-[15px] font-bold text-accent">{t('Condo panel')}</p>
-        <h1 className="mt-1 text-[28px] leading-tight">{t('Sign in to the panel')}</h1>
+        <p className="font-display text-body font-bold text-accent">{t('Condo panel')}</p>
+        <h1 className="mt-1 text-headline leading-tight">{t('Sign in to the panel')}</h1>
         {options.isPending ? (
           <p role="status" className="mt-5 text-muted">{t('Loading…')}</p>
         ) : email !== null ? (
@@ -31,7 +31,7 @@ export function LoginPage() {
           <>
             {googleClientId && <GoogleStep clientId={googleClientId} />}
             {googleClientId && emailCode && (
-              <p className="mt-5 flex items-center gap-3 text-[14px] text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+              <p className="mt-5 flex items-center gap-3 text-small text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
                 {t('or')}
               </p>
             )}
@@ -119,8 +119,8 @@ function EmailStep({ onSent, autoFocus }: { onSent: (email: string) => void; aut
     <form onSubmit={submit} noValidate className="mt-5 flex flex-col gap-4">
       <p className="text-muted">{t('We send a 6-digit code to your e-mail. There is no password.')}</p>
       <Field label={t('E-mail')} htmlFor="email" error={error}>
-        <input id="email" type="email" autoComplete="email" autoFocus={autoFocus} aria-invalid={!!error} aria-describedby={error ? 'email-error' : undefined}
-          className={inputClass} {...form.register('email')} />
+        <Input id="email" type="email" autoComplete="email" autoFocus={autoFocus} aria-invalid={!!error} aria-describedby={error ? 'email-error' : undefined}
+          {...form.register('email')} />
       </Field>
       {failure && <ErrorNote>{failure}</ErrorNote>}
       <Button type="submit" disabled={form.formState.isSubmitting}>{t('Get code')}</Button>
@@ -163,14 +163,14 @@ function CodeStep({ email, onBack }: { email: string; onBack: () => void }) {
       </p>
       <Field label={t('Code')} htmlFor="code" error={error}
         hint={import.meta.env.DEV ? t('In development the code appears in the API log.') : undefined}>
-        <input id="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus aria-invalid={!!error}
+        <Input id="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus aria-invalid={!!error}
           aria-describedby={error ? 'code-error' : undefined}
-          className={`${inputClass} text-center font-display text-2xl tracking-[0.35em]`} {...form.register('code')} />
+          className="text-center font-display text-heading tracking-[0.35em]" {...form.register('code')} />
       </Field>
       {failure && <ErrorNote>{failure}</ErrorNote>}
-      {resent && <p role="status" className="text-[14px] text-muted">{t('We sent a new code.')}</p>}
+      {resent && <p role="status" className="text-small text-muted">{t('We sent a new code.')}</p>}
       <Button type="submit" disabled={form.formState.isSubmitting}>{t('Sign in')}</Button>
-      <div className="flex justify-between text-[14px]">
+      <div className="flex justify-between text-small">
         <button type="button" className="underline underline-offset-4" onClick={onBack}>{t('Use another e-mail')}</button>
         <button type="button" className="underline underline-offset-4" onClick={resend}>{t('Resend code')}</button>
       </div>

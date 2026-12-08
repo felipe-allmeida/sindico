@@ -41,6 +41,15 @@
   --color-idle: var(--idle);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
+  /* The sizes of text. A screen picks one of these by name and never writes a size in pixels. */
+  --text-caption: 13px;
+  --text-small: 14px;
+  --text-body: 15px;
+  --text-title: 17px;
+  --text-heading: 22px;
+  --text-headline: 28px;
+  --text-display: 32px;
+  --text-hero: 40px;
   --font-display: 'Space Grotesk Variable', 'Segoe UI', system-ui, sans-serif;
   --font-body: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
 }

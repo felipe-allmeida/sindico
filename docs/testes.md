@@ -6,7 +6,7 @@
 | Por propriedade (FsCheck) | `tests/Sindico.UnitTests/Properties` | Uma regra para qualquer entrada gerada ao acaso | Todo envio |
 | Arquitetura | `tests/Sindico.ArchitectureTests` | Condomínio em toda tabela, módulos isolados, relógio só pelo `TimeProvider`, texto do código em inglês, campo `[Sensitive]` fora de log e de mensagem de erro, resumo XML que descreve em vez de mandar | Todo envio |
 | Integração | `tests/Sindico.IntegrationTests` | API real com Postgres em contêiner | Todo envio (precisa de Docker) |
-| Site (Vitest) | `web/src/**/*.test.ts(x)` | Telas com API falsa, regras de formatação; propriedades com fast-check; texto do código em inglês | Todo envio que mexe em `web/` |
+| Site (Vitest) | `web/src/**/*.test.ts(x)` | Telas com API falsa, regras de formatação; propriedades com fast-check; texto do código em inglês; telas montadas com os componentes compartilhados (`design.test.ts`) | Todo envio que mexe em `web/` |
 | Pacotes com falha de segurança | `scripts/api-dependency-audit.sh`, `pnpm audit --audit-level high` | Nenhum pacote NuGet com falha conhecida; nenhum pacote do site com falha alta ou crítica | Todo envio |
 | Mutação na API (Stryker.NET) | `stryker-config.json` | Se os testes percebem trocas no código de regra | Envio: só o que o envio mudou (mudança fora do código da API não conta). Segunda-feira: completo |
 | Mutação no site (StrykerJS) | `web/stryker.config.mjs` | O mesmo, na lógica do site (`lib`, `api`, sessão) | Todo envio que mexe em `web/` |
@@ -48,7 +48,7 @@
 
 ## Medições
 
-Em 08/12/2026, com a entrada pelo Google, a conversa pelo WhatsApp e o envio de avisos com arquivos: 698 testes de unidade e por propriedade, 10 de arquitetura, 110 de integração e 265 do site, todos passando. O modelo da Anthropic é trocado por um roteiro nos testes; a leitura de verdade só é exercitada com a chave configurada.
+Em 08/12/2026, com a entrada pelo Google, a conversa pelo WhatsApp e o envio de avisos com arquivos: 698 testes de unidade e por propriedade, 10 de arquitetura, 110 de integração e 271 do site, todos passando. O modelo da Anthropic é trocado por um roteiro nos testes; a leitura de verdade só é exercitada com a chave configurada.
 
 A mutação completa da API rodou no CI em 08/12/2026 e deu nota 90,63 (698 trocas testadas), acima da meta de 85. A cobertura da API é conferida a cada envio por `scripts/api-coverage.sh`, com mínimo de 95% de linhas e 90% de ramos; o número exato sai no resumo do CI e não está copiado aqui. Se um mínimo não fechar, escreve-se o teste que falta em vez de baixar o mínimo.
 

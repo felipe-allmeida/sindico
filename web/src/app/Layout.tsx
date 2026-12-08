@@ -66,7 +66,7 @@ export function Layout() {
       end={end}
       onClick={() => setOpen(false)}
       className={({ isActive }) =>
-        cx('flex min-h-[58px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-center text-[11.5px] font-medium leading-tight md:flex-none',
+        cx('flex min-h-[58px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-center text-caption font-medium leading-tight md:flex-none',
           isActive ? 'bg-accent-soft text-accent' : 'opacity-85 hover:bg-rail-soft hover:opacity-100')
       }
     >
@@ -83,7 +83,7 @@ export function Layout() {
             {shortcuts.map(link)}
             {others.length > 0 && (
               <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
-                className={cx('flex min-h-[58px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[11.5px] font-medium md:hidden', open ? 'bg-rail-soft' : 'opacity-85')}>
+                className={cx('flex min-h-[58px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-caption font-medium md:hidden', open ? 'bg-rail-soft' : 'opacity-85')}>
                 <MenuIcon width={22} height={22} />
                 {t('More')}
               </button>
@@ -97,7 +97,7 @@ export function Layout() {
 
         <div className="min-w-0">
           {session.cameFromAdmin() && (
-            <div role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 bg-rail px-4 py-2 print:hidden text-[13.5px] text-rail-ink md:px-8">
+            <div role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 bg-rail px-4 py-2 print:hidden text-caption text-rail-ink md:px-8">
               <span>{t('You are in this building as administrator, with the powers of the manager.')}</span>
               <button type="button" onClick={backToBuildings} className="min-h-[36px] rounded-full border border-rail-soft px-3 font-semibold hover:bg-rail-soft">
                 {t('Back to buildings')}
@@ -106,10 +106,10 @@ export function Layout() {
           )}
           <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line bg-surface px-4 py-3 print:hidden md:px-8">
             <div className="min-w-0">
-              <b className="block truncate font-display text-[18px] leading-tight">{value.condoName}</b>
-              <span className="text-[13px] text-muted">{t('Condo panel')}</span>
+              <b className="block truncate font-display text-title leading-tight">{value.condoName}</b>
+              <span className="text-caption text-muted">{t('Condo panel')}</span>
             </div>
-            <div className="flex items-center gap-3 text-[13.5px]">
+            <div className="flex items-center gap-3 text-caption">
               <span className="text-right leading-tight">
                 <b className="block font-semibold">{value.name}</b>
                 <span className="text-muted">{roleLabel(value.role)}</span>

@@ -7,7 +7,7 @@ import { useAssignResident, useCreateUnits, useMembers, useRemoveResident, useUn
 import { errorMessage } from '../api/client'
 import { Permission, type Member, type ResidentKind, type Unit } from '../api/types'
 import { useCurrentUser } from '../app/me'
-import { Button, Card, Done, ErrorNote, cx, Field, Loading, inputClass } from '../components/ui'
+import { Button, Card, Done, ErrorNote, Field, Loading, PageHeader, List, ListItem, Input, Textarea, Select, EmptyState, Page } from '../components/ui'
 import { kindLabel, kinds, unitLabel } from '../lib/labels'
 import { newUnitsSchema, type NewUnitsForm } from '../lib/schemas'
 import { parseUnitNumbers } from '../lib/units'
@@ -29,32 +29,28 @@ export function UnitsPage() {
   const names = new Map((members.data ?? []).map((m) => [m.userId, m.name]))
 
   return (
-    <div className="flex flex-col gap-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-[32px] leading-tight">{t('Units')}</h1>
-          {units.data && <p className="text-muted">{t('{{count}} units', { count: units.data.length })}</p>}
-        </div>
-        {canWrite && !adding && <Button onClick={() => { setAdding(true); setNotice(null) }}>{t('Add units')}</Button>}
-      </header>
+    <Page>
+      <PageHeader title={t('Units')} description={units.data && t('{{count}} units', { count: units.data.length })}>
+      {canWrite && !adding && <Button onClick={() => { setAdding(true); setNotice(null) }}>{t('Add units')}</Button>}
+      </PageHeader>
 
       {notice && <Done>{notice}</Done>}
       {adding && <NewUnits onClose={() => setAdding(false)} onDone={(text) => { setNotice(text); setAdding(false) }} />}
 
       {units.isPending && <Loading />}
       {units.isError && <ErrorNote>{errorMessage(units.error)}</ErrorNote>}
-      {units.data?.length === 0 && !adding && <p className="text-muted">{t('No units registered yet.')}</p>}
+      {units.data?.length === 0 && !adding && <EmptyState>{t('No units registered yet.')}</EmptyState>}
 
       {[...blocks.entries()].map(([block, list]) => (
         <Card key={block} title={block || undefined}>
-          <ul className="flex flex-col divide-y divide-line">
+          <List>
             {list.map((unit) => (
               <UnitRow key={unit.id} unit={unit} names={names} members={members.data ?? []} canWrite={canWrite} />
             ))}
-          </ul>
+          </List>
         </Card>
       ))}
-    </div>
+    </Page>
   )
 }
 
@@ -77,15 +73,15 @@ function NewUnits({ onClose, onDone }: { onClose: () => void; onDone: (notice: s
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <Field label={t('Part of the building (optional)')} htmlFor="part" error={errors.part?.message}
           hint={t('For a building with more than one condo: Residencial, Comercial, Estacionamento. Leave empty in a single condo.')}>
-          <input id="part" className={cx(inputClass, 'sm:max-w-[280px]')} aria-invalid={!!errors.part} {...form.register('part')} />
+          <Input id="part" className="sm:max-w-[280px]" aria-invalid={!!errors.part} {...form.register('part')} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-[180px_minmax(0,1fr)]">
           <Field label={t('Block (optional)')} htmlFor="block" error={errors.block?.message} hint={t('Leave empty in a single building.')}>
-            <input id="block" className={inputClass} aria-invalid={!!errors.block} {...form.register('block')} />
+            <Input id="block" aria-invalid={!!errors.block} {...form.register('block')} />
           </Field>
           <Field label={t('Unit numbers')} htmlFor="numbers" error={errors.numbers?.message}
             hint={t('Separate with commas. 101-104 creates 101, 102, 103 and 104.')}>
-            <textarea id="numbers" rows={2} className={inputClass} aria-invalid={!!errors.numbers}
+            <Textarea id="numbers" rows={2} aria-invalid={!!errors.numbers}
               aria-describedby={errors.numbers ? 'numbers-error' : undefined} {...form.register('numbers')} />
           </Field>
         </div>
@@ -118,15 +114,15 @@ function UnitRow({ unit, names, members, canWrite }: { unit: Unit; names: Map<st
   }
 
   return (
-    <li className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
+    <ListItem className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <b className="w-20 font-display text-[19px]">{unit.number}</b>
+        <b className="w-20 font-display text-title">{unit.number}</b>
         <ul className="flex min-w-0 flex-1 flex-wrap gap-2">
           {unit.residents.length === 0 && <li className="text-muted">{t('Nobody linked')}</li>}
           {unit.residents.map((r) => {
             const name = names.get(r.userId) ?? t('Person')
             return (
-              <li key={r.userId} className="inline-flex items-center gap-2 rounded-full border border-line py-1 pl-3 pr-1.5 text-[14.5px]">
+              <li key={r.userId} className="inline-flex items-center gap-2 rounded-full border border-line py-1 pl-3 pr-1.5 text-small">
                 <span><b className="font-semibold">{name}</b> <span className="text-muted">· {kindLabel(r.kind)}</span></span>
                 {canWrite && (
                   <button type="button" disabled={remove.isPending}
@@ -139,7 +135,7 @@ function UnitRow({ unit, names, members, canWrite }: { unit: Unit; names: Map<st
           })}
         </ul>
         {canWrite && !linking && (
-          <Button variant="ghost" className="!px-3 !py-1 !text-[14px]" onClick={() => setLinking(true)}
+          <Button variant="ghost" className="!px-3 !py-1 !text-small" onClick={() => setLinking(true)}
             aria-label={t('Link a person to unit {{unit}}', { unit: label })}>{t('Link person')}</Button>
         )}
       </div>
@@ -151,15 +147,15 @@ function UnitRow({ unit, names, members, canWrite }: { unit: Unit; names: Map<st
           ) : (
             <>
               <Field label={t('Person')} htmlFor={`person-${unit.id}`}>
-                <select id={`person-${unit.id}`} className={inputClass} value={userId} onChange={(e) => setUserId(e.target.value)}>
+                <Select id={`person-${unit.id}`} value={userId} onChange={(e) => setUserId(e.target.value)}>
                   <option value="">{t('Choose…')}</option>
                   {available.map((m) => <option key={m.userId} value={m.userId}>{m.name}</option>)}
-                </select>
+                </Select>
               </Field>
               <Field label={t('Relation to the unit')} htmlFor={`kind-${unit.id}`}>
-                <select id={`kind-${unit.id}`} className={inputClass} value={kind} onChange={(e) => setKind(e.target.value as ResidentKind)}>
+                <Select id={`kind-${unit.id}`} value={kind} onChange={(e) => setKind(e.target.value as ResidentKind)}>
                   {kinds.map((k) => <option key={k} value={k}>{kindLabel(k)}</option>)}
-                </select>
+                </Select>
               </Field>
               <Button onClick={link} disabled={!userId || assign.isPending}>{t('Link')}</Button>
             </>
@@ -168,6 +164,6 @@ function UnitRow({ unit, names, members, canWrite }: { unit: Unit; names: Map<st
         </div>
       )}
       {failure && <ErrorNote>{errorMessage(failure)}</ErrorNote>}
-    </li>
+    </ListItem>
   )
 }

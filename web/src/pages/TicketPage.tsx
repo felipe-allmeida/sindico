@@ -6,7 +6,7 @@ import { useMembers, usePostMessage, useResolveTicket, useTicket, useUnits } fro
 import { errorMessage } from '../api/client'
 import { Permission } from '../api/types'
 import { useCurrentUser } from '../app/me'
-import { Button, Card, ErrorNote, Field, Loading, Tag, cx, inputClass } from '../components/ui'
+import { Button, Card, ErrorNote, Field, Loading, Tag, cx, Textarea, Page, DetailHeader } from '../components/ui'
 import { FileLink } from '../components/files'
 import { whenLabel } from '../lib/dates'
 import { categoryLabel, ticketStatusLabel, unitLabel } from '../lib/labels'
@@ -42,12 +42,10 @@ export function TicketPage() {
   const answering = me.can(Permission.TicketsHandle) && !mine
 
   return (
-    <div className="flex flex-col gap-5">
-      <Link to="/tickets" className="text-[14.5px] text-muted underline underline-offset-4">‹ {t('Back to requests')}</Link>
-      <header className="flex flex-col gap-1">
-        <h1 className="text-[28px] leading-tight">{ticket.subject}</h1>
-        <p className="text-[14px] text-muted">{t('Protocol {{number}}', { number: ticket.number })}</p>
-      </header>
+    <Page>
+      <DetailHeader back="/tickets" backLabel={t('Back to requests')} title={ticket.subject}>
+        <p className="text-small text-muted">{t('Protocol {{number}}', { number: ticket.number })}</p>
+      </DetailHeader>
 
       {/* The conversation on one side, and what the request is and where it stands on the other. */}
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -55,7 +53,7 @@ export function TicketPage() {
       <ol className="flex flex-col gap-3" aria-label={t('Messages')}>
         {messages.map((m) => (
           <li key={m.id} className={cx('max-w-[85%] rounded-2xl border px-4 py-3', m.mine ? 'self-end border-accent bg-accent-soft' : 'self-start border-line bg-surface')}>
-            <p className="mb-1 text-[13px] font-semibold text-muted">
+            <p className="mb-1 text-caption font-semibold text-muted">
               {m.mine ? t('You') : m.fromTeam ? t('Management team') : t('Person who opened it')} · {whenLabel(m.at)}
             </p>
             <p className="whitespace-pre-wrap break-words">{m.body}</p>
@@ -65,10 +63,10 @@ export function TicketPage() {
 
       {attachments.length > 0 && (
         <section className="flex flex-col gap-1" aria-label={t('Files of the request')}>
-          <h2 className="text-[15px] font-bold">{t('Files of the request')}</h2>
+          <h2 className="text-body font-bold">{t('Files of the request')}</h2>
           <ul className="flex flex-col gap-1">
             {attachments.map((file) => (
-              <li key={file.id} className="text-[14.5px]">
+              <li key={file.id} className="text-small">
                 <FileLink path={`/tickets/${ticket.id}/attachments/${file.id}/file`}>{file.fileName}</FileLink>
                 <span className="text-muted"> · {whenLabel(file.at)}</span>
               </li>
@@ -81,7 +79,7 @@ export function TicketPage() {
         <form onSubmit={send} noValidate className="flex flex-col gap-3">
           <Field label={answering ? t('Answer') : t('New message')} htmlFor="reply" error={bodyError}
             hint={resolved && !answering ? t('Sending a message reopens the request.') : undefined}>
-            <textarea id="reply" rows={3} className={inputClass} aria-invalid={!!bodyError} {...form.register('body')} />
+            <Textarea id="reply" rows={3} aria-invalid={!!bodyError} {...form.register('body')} />
           </Field>
           {post.isError && <ErrorNote>{errorMessage(post.error)}</ErrorNote>}
           <Button type="submit" disabled={post.isPending} className="w-fit">{t('Send')}</Button>
@@ -99,11 +97,11 @@ export function TicketPage() {
           {!resolved && (
             <Button className="mt-3" disabled={resolve.isPending} onClick={() => resolve.mutate()}>{t('Close the request')}</Button>
           )}
-          {resolved && answering && <p className="mt-2 text-[14px] text-muted">{t('Sending a message reopens the request.')}</p>}
+          {resolved && answering && <p className="mt-2 text-small text-muted">{t('Sending a message reopens the request.')}</p>}
         </Card>
 
         <Card title={t('Details')}>
-          <dl className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-3 gap-y-2 text-[14.5px]">
+          <dl className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-3 gap-y-2 text-small">
             <dt className="text-muted">{t('Protocol')}</dt>
             <dd>{ticket.number}</dd>
             <dt className="text-muted">{t('Category')}</dt>
@@ -128,14 +126,14 @@ export function TicketPage() {
         </Card>
       </aside>
       </div>
-    </div>
+    </Page>
   )
 }
 
 /** One moment of the request: a filled dot when it happened, an empty one while it is still to come. */
 function Step({ done, label }: { done: boolean; label: string }) {
   return (
-    <li className={cx('flex items-start gap-3 text-[14.5px]', !done && 'text-muted')}>
+    <li className={cx('flex items-start gap-3 text-small', !done && 'text-muted')}>
       <span aria-hidden className={cx('mt-1.5 size-2.5 flex-none rounded-full border', done ? 'border-good bg-good' : 'border-line')} />
       <span>{label}</span>
     </li>
@@ -149,5 +147,5 @@ function Opener({ userId }: { userId: string }) {
   const units = useUnits()
   const name = members.data?.find((m) => m.userId === userId)?.name ?? t('Person of the building')
   const homes = (units.data ?? []).filter((u) => u.residents.some((r) => r.userId === userId)).map(unitLabel)
-  return <>{name}{homes.length > 0 && <span className="block text-[13.5px] text-muted">{homes.join(', ')}</span>}</>
+  return <>{name}{homes.length > 0 && <span className="block text-caption text-muted">{homes.join(', ')}</span>}</>
 }

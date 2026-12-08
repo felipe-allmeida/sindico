@@ -5,16 +5,11 @@ import { useAreas, useAskReservation, useDecideReservation, useDrawAction, useDr
 import { errorMessage } from '../api/client'
 import { Permission, type CommonArea, type Draw, type Reservation } from '../api/types'
 import { useCurrentUser } from '../app/me'
-import { Button, Card, Done, ErrorNote, Field, Loading, cx, inputClass } from '../components/ui'
+import { Button, Card, Done, ErrorNote, Field, Loading, cx, PageHeader, List, ListItem, StatusTag, Select, Input, Textarea, EmptyState, Page, Split } from '../components/ui'
 import { MonthCalendar, noMarks, type DayMarks } from '../components/calendar'
 import { fullDate, todayISO } from '../lib/dates'
 
-const tone: Record<Reservation['status'], string> = {
-  Confirmed: 'bg-good-soft text-good',
-  Pending: 'border border-warn text-warn',
-  Refused: 'bg-danger-soft text-danger',
-  Cancelled: 'bg-danger-soft text-danger',
-}
+const tone = { Confirmed: 'good', Pending: 'wait', Refused: 'bad', Cancelled: 'off' } as const
 
 /** The bookings of the common areas: asking for one, following your own, and the agenda the team decides on. */
 export function ReservationsPage() {
@@ -33,57 +28,51 @@ export function ReservationsPage() {
   const context = (r: Reservation) => ({ rivals: rivalsOf(r, all), draw: drawOf(r, openDraws) })
 
   return (
-    <div className="flex flex-col gap-5">
-      <header>
-        <h1 className="text-[32px] leading-tight">{t('Bookings')}</h1>
-        <p className="text-muted">{t('Book a common area and follow what was decided.')}</p>
-      </header>
+    <Page>
+      <PageHeader title={t('Bookings')} description={t('Book a common area and follow what was decided.')} />
 
       {(areas.isPending || reservations.isPending) && <Loading />}
       {areas.isError && <ErrorNote>{errorMessage(areas.error)}</ErrorNote>}
       {reservations.isError && <ErrorNote>{errorMessage(reservations.error)}</ErrorNote>}
 
       {areas.data && reservations.data && (
-        <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
+        <Split side="left" aside={
           <Card title={t('New booking')}>
             {bookable.length > 0 ? <AskForm areas={bookable} /> : <p className="text-muted">{t('No area is booked here yet.')}</p>}
             {elsewhere.length > 0 && (
               <div className="mt-4 border-t border-line pt-4">
-                <h3 className="mb-1 text-[15px] font-semibold">{t('Booked somewhere else')}</h3>
-                <ul className="flex flex-col gap-1 text-[15px]">
+                <h3 className="mb-1 text-body font-semibold">{t('Booked somewhere else')}</h3>
+                <ul className="flex flex-col gap-1 text-body">
                   {elsewhere.map((area) => (
                     <li key={area.id}>
                       {area.booking?.link
                         ? <a href={area.booking.link} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-4">{area.name}</a>
                         : <span className="font-semibold">{area.name}</span>}
-                      {area.booking?.notes && <span className="block text-[14px] text-muted">{area.booking.notes}</span>}
+                      {area.booking?.notes && <span className="block text-small text-muted">{area.booking.notes}</span>}
                     </li>
                   ))}
                 </ul>
               </div>
             )}
           </Card>
-
-          {/* The lists share the rest of the width, one under the other, so no card leaves a hole beside it. */}
-          <div className="flex flex-col gap-3">
+        }>
           {team && (
             <Card title={t('Waiting for approval')}>
               {waiting.length === 0
-                ? <p className="text-muted">{t('No booking is waiting.')}</p>
-                : <ul className="flex flex-col divide-y divide-line">{waiting.map((r) => <li key={r.id} className="py-3 first:pt-0 last:pb-0"><Line reservation={r} team {...context(r)} /></li>)}</ul>}
+                ? <EmptyState>{t('No booking is waiting.')}</EmptyState>
+                : <List>{waiting.map((r) => <ListItem key={r.id}><Line reservation={r} team {...context(r)} /></ListItem>)}</List>}
             </Card>
           )}
 
           {team && <Agenda areas={bookable} reservations={all} draws={draws.data ?? []} />}
           <Card title={t('My bookings')}>
             {mine.length === 0
-              ? <p className="text-muted">{t('You have no booking ahead.')}</p>
-              : <ul className="flex flex-col divide-y divide-line">{mine.map((r) => <li key={r.id} className="py-3 first:pt-0 last:pb-0"><Line reservation={r} draw={drawOf(r, openDraws)} /></li>)}</ul>}
+              ? <EmptyState>{t('You have no booking ahead.')}</EmptyState>
+              : <List>{mine.map((r) => <ListItem key={r.id}><Line reservation={r} draw={drawOf(r, openDraws)} /></ListItem>)}</List>}
           </Card>
-          </div>
-        </div>
+        </Split>
       )}
-    </div>
+    </Page>
   )
 }
 
@@ -125,21 +114,21 @@ function Agenda({ areas, reservations, draws }: { areas: CommonArea[]; reservati
 
   return (
     <Card title={t('Agenda')} action={areas.length > 1 ? (
-      <select className={cx(inputClass, 'w-auto py-1.5')} aria-label={t('Area of the agenda')} value={areaId} onChange={(e) => setAreaId(e.target.value)}>
+      <Select className="w-auto py-1.5" aria-label={t('Area of the agenda')} value={areaId} onChange={(e) => setAreaId(e.target.value)}>
         <option value="">{t('All areas')}</option>
         {areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-      </select>
+      </Select>
     ) : undefined}>
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
         <MonthCalendar month={month} onMonth={setMonth} marks={marks} selected={day} onSelect={setDay} today={today} />
         <section className="flex flex-col gap-3" aria-label={t('Day chosen')}>
-          <h3 className="text-[17px] font-semibold first-letter:uppercase">{fullDate(day)}</h3>
+          <h3 className="text-title font-semibold first-letter:uppercase">{fullDate(day)}</h3>
           {drawsOfDay.map((d) => <DrawLine key={d.id} draw={d} />)}
           {ofDay.length === 0 && drawsOfDay.length === 0 && <p className="text-muted">{day < today ? t('Nothing kept for this day.') : t('Free day: no booking and no request.')}</p>}
           {ofDay.length > 0 && (
-            <ul className="flex flex-col divide-y divide-line">
-              {ofDay.map((r) => <li key={r.id} className="py-3 first:pt-0 last:pb-0"><Line reservation={r} team rivals={rivalsOf(r, reservations)} draw={drawOf(r, openDraws)} /></li>)}
-            </ul>
+            <List>
+              {ofDay.map((r) => <ListItem key={r.id}><Line reservation={r} team rivals={rivalsOf(r, reservations)} draw={drawOf(r, openDraws)} /></ListItem>)}
+            </List>
           )}
           {day >= today && areas.length > 0 && <DrawForm key={`${day}-${areaId}`} areas={areas} areaId={areaId} day={day} />}
         </section>
@@ -158,7 +147,7 @@ function DrawLine({ draw }: { draw: Draw }) {
   return (
     <div className="flex flex-col gap-1.5 rounded-xl border border-line p-3">
       <h4 className="font-semibold">{t('Draw: {{title}}', { title: draw.title })}</h4>
-      <p className="text-[14px] text-muted">
+      <p className="text-small text-muted">
         {draw.areaName} · {draw.open ? t('{{count}} requests entered', { count: draw.entries ?? 0 }) : t('Draw already run.')}
       </p>
       {act.isError && <ErrorNote>{errorMessage(act.error)}</ErrorNote>}
@@ -170,7 +159,7 @@ function DrawLine({ draw }: { draw: Draw }) {
       )}
       {draw.open && sure && (
         <div className="mt-1 flex flex-col gap-2">
-          <p className="text-[14px]">{t('The draw picks one request for the day, or one for each shift, and refuses the others. Everyone is told on WhatsApp. It cannot be undone.')}</p>
+          <p className="text-small">{t('The draw picks one request for the day, or one for each shift, and refuses the others. Everyone is told on WhatsApp. It cannot be undone.')}</p>
           <div className="flex flex-wrap gap-2">
             <Button disabled={act.isPending} onClick={() => act.mutate({ id: draw.id, action: 'run' })}>{t('Run it now')}</Button>
             <Button variant="ghost" disabled={act.isPending} onClick={() => setSure(false)}>{t('Go back')}</Button>
@@ -202,16 +191,16 @@ function DrawForm({ areas, areaId, day }: { areas: CommonArea[]; areaId: string;
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-3 rounded-xl border border-line p-3">
-      <p className="text-[14px] text-muted">{t('Who asks for this day waits. When you run the draw, one request is picked and the others are refused.')}</p>
+      <p className="text-small text-muted">{t('Who asks for this day waits. When you run the draw, one request is picked and the others are refused.')}</p>
       {areas.length > 1 && (
         <Field label={t('Area of the draw')} htmlFor="draw-area">
-          <select id="draw-area" className={inputClass} value={area} onChange={(e) => setArea(e.target.value)}>
+          <Select id="draw-area" value={area} onChange={(e) => setArea(e.target.value)}>
             {areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-          </select>
+          </Select>
         </Field>
       )}
       <Field label={t('What the day is')} htmlFor="draw-title" hint={t('Example: the party of the New Year.')} error={missing ? t('Tell what the day is.') : undefined}>
-        <input id="draw-title" className={inputClass} maxLength={60} aria-invalid={missing} value={title} onChange={(e) => setTitle(e.target.value)} />
+        <Input id="draw-title" maxLength={60} aria-invalid={missing} value={title} onChange={(e) => setTitle(e.target.value)} />
       </Field>
       {save.isError && <ErrorNote>{errorMessage(save.error)}</ErrorNote>}
       <div className="flex flex-wrap gap-2">
@@ -241,21 +230,21 @@ function Line({ reservation: r, team = false, rivals = 0, draw }: { reservation:
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">{r.areaName}</h3>
-        <span className={cx('rounded-full px-2.5 py-0.5 text-[13px] font-semibold', tone[r.status])}>{statusLabel(t, r.status)}</span>
+        <StatusTag tone={tone[r.status]}>{statusLabel(t, r.status)}</StatusTag>
       </div>
-      <p className="text-[15px]">{when}</p>
-      {who && <p className="text-[14px] text-muted">{t('For {{name}}', { name: who })}</p>}
-      {r.note && <p className="whitespace-pre-line text-[14px] text-muted">{r.note}</p>}
-      {r.answer && <p className="text-[14px]">{t('Reason: {{reason}}', { reason: r.answer })}</p>}
-      {r.cause === 'OtherConfirmed' && <p className="text-[14px]">{t('Another booking was confirmed for it.')}</p>}
-      {r.cause === 'NotDrawn' && <p className="text-[14px]">{t('The day went to a draw and this request was not drawn.')}</p>}
-      {draw && <p className="text-[14px] font-semibold">{t('Waits for the draw: {{title}}', { title: draw.title })}</p>}
+      <p className="text-body">{when}</p>
+      {who && <p className="text-small text-muted">{t('For {{name}}', { name: who })}</p>}
+      {r.note && <p className="whitespace-pre-line text-small text-muted">{r.note}</p>}
+      {r.answer && <p className="text-small">{t('Reason: {{reason}}', { reason: r.answer })}</p>}
+      {r.cause === 'OtherConfirmed' && <p className="text-small">{t('Another booking was confirmed for it.')}</p>}
+      {r.cause === 'NotDrawn' && <p className="text-small">{t('The day went to a draw and this request was not drawn.')}</p>}
+      {draw && <p className="text-small font-semibold">{t('Waits for the draw: {{title}}', { title: draw.title })}</p>}
       {team && !draw && rivals > 0 && (
-        <p className="text-[14px] font-semibold text-danger">{t('{{count}} more requests for the same slot. Confirming one refuses the others.', { count: rivals })}</p>
+        <p className="text-small font-semibold text-danger">{t('{{count}} more requests for the same slot. Confirming one refuses the others.', { count: rivals })}</p>
       )}
       {decide.isError && <ErrorNote>{errorMessage(decide.error)}</ErrorNote>}
       {open && team && !r.mine && (
-        <input className={inputClass} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)}
+        <Input maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)}
           placeholder={t('Reason, if you refuse or cancel (optional)')} aria-label={t('Reason for {{name}}', { name })} />
       )}
       {open && (
@@ -311,35 +300,35 @@ function AskForm({ areas }: { areas: CommonArea[] }) {
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <Field label={t('Area')} htmlFor="booking-area">
-        <select id="booking-area" className={inputClass} value={area.id} onChange={(e) => { setAreaId(e.target.value); setShift('') }}>
+        <Select id="booking-area" value={area.id} onChange={(e) => { setAreaId(e.target.value); setShift('') }}>
           {areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-        </select>
+        </Select>
       </Field>
       <div className={cx('grid gap-4', byShift && 'sm:grid-cols-2')}>
         <Field label={t('Day')} htmlFor="booking-date" error={missing ? t('Choose the day and, when the area has shifts, the shift.') : dayTaken ? t('This day is already booked.') : undefined}>
-          <input id="booking-date" type="date" className={inputClass} min={todayISO()} value={date} onChange={(e) => setDate(e.target.value)} />
+          <Input id="booking-date" type="date" min={todayISO()} value={date} onChange={(e) => setDate(e.target.value)} />
         </Field>
         {byShift && (
           <Field label={t('Shift')} htmlFor="booking-shift">
-            <select id="booking-shift" className={inputClass} value={shift} onChange={(e) => setShift(e.target.value)}>
+            <Select id="booking-shift" value={shift} onChange={(e) => setShift(e.target.value)}>
               <option value="">{t('Choose')}</option>
               {area.booking!.shifts.map((s) => (
                 <option key={s.name} value={s.name} disabled={takenThatDay.includes(s.name)}>
                   {`${s.name} (${s.start}–${s.end})`}{takenThatDay.includes(s.name) ? ` · ${t('taken')}` : ''}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
         )}
       </div>
       <Field label={t('Note')} htmlFor="booking-note" hint={t('Optional. Something the management team should know.')}>
-        <textarea id="booking-note" rows={2} className={inputClass} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
+        <Textarea id="booking-note" rows={2} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
       </Field>
-      {area.booking?.notes && <p className="whitespace-pre-line text-[14px] text-muted">{area.booking.notes}</p>}
-      {draw && <p className="text-[14px] font-semibold">{t('This day is given by a draw ({{title}}). Your request enters the draw.', { title: draw.title })}</p>}
-      {!draw && askedThatDay && <p className="text-[14px] font-semibold">{t('Someone already asked for it. The management team chooses which request to confirm.')}</p>}
-      {limit !== null && <p className="text-[14px] text-muted">{t('Each person can have up to {{count}} bookings of this area in a month.', { count: limit })}</p>}
-      <p className="text-[14px] text-muted">
+      {area.booking?.notes && <p className="whitespace-pre-line text-small text-muted">{area.booking.notes}</p>}
+      {draw && <p className="text-small font-semibold">{t('This day is given by a draw ({{title}}). Your request enters the draw.', { title: draw.title })}</p>}
+      {!draw && askedThatDay && <p className="text-small font-semibold">{t('Someone already asked for it. The management team chooses which request to confirm.')}</p>}
+      {limit !== null && <p className="text-small text-muted">{t('Each person can have up to {{count}} bookings of this area in a month.', { count: limit })}</p>}
+      <p className="text-small text-muted">
         {area.booking?.needsApproval === false ? t('A free day or shift is confirmed at once.') : t('The management team confirms each booking.')}
       </p>
       {ask.isError && <ErrorNote>{errorMessage(ask.error)}</ErrorNote>}

@@ -7,7 +7,7 @@ import { errorMessage } from '../api/client'
 import { Permission, type Visit, type Visits } from '../api/types'
 import { useCurrentUser } from '../app/me'
 import { Photo, acceptedPhotos } from '../components/files'
-import { Button, Card, ErrorNote, Field, Loading, cx, inputClass } from '../components/ui'
+import { Button, Card, ErrorNote, Field, Loading, cx, PageHeader, StatusTag, Input, Textarea, EmptyState, List } from '../components/ui'
 import { currentMonth, fullDate, monthName, shiftMonth, todayISO, whenLabel } from '../lib/dates'
 import { shrinkPhoto } from '../lib/images'
 import { weekLabel, weekStateLabel, weekTone } from '../lib/labels'
@@ -26,19 +26,15 @@ export function VisitsPage() {
 
   return (
     <div className="flex max-w-[900px] flex-col gap-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-[32px] leading-tight">{t('Visits')}</h1>
-          <p className="text-muted">{t('The manager records here what was seen in each visit to the building. Everyone in the building sees this screen.')}</p>
-        </div>
-        {writes && !adding && <Button onClick={() => setAdding(true)}>{t('Record visit')}</Button>}
-      </header>
+      <PageHeader title={t('Visits')} description={t('The manager records here what was seen in each visit to the building. Everyone in the building sees this screen.')}>
+      {writes && !adding && <Button onClick={() => setAdding(true)}>{t('Record visit')}</Button>}
+      </PageHeader>
 
       {adding && <NewVisit onClose={() => setAdding(false)} />}
 
       <nav aria-label={t('Month')} className="flex items-center gap-3">
         <Button variant="ghost" aria-label={t('Previous month')} onClick={() => setMonth(shiftMonth(month, -1))}>‹</Button>
-        <b className="min-w-[11rem] text-center font-display text-[19px] first-letter:uppercase">{monthName(month)}</b>
+        <b className="min-w-[11rem] text-center font-display text-title first-letter:uppercase">{monthName(month)}</b>
         <Button variant="ghost" aria-label={t('Next month')} disabled={month >= currentMonth()} onClick={() => setMonth(shiftMonth(month, 1))}>›</Button>
       </nav>
 
@@ -48,10 +44,10 @@ export function VisitsPage() {
         <Card title={t('Weeks of the month')}>
           <VisitsLine visits={visits.data} />
           <Weeks weeks={visits.data.weeks} />
-          <p className="mt-3 text-[13px] text-muted">{t('A week runs from Monday to Sunday and counts in the month of its Monday.')}</p>
+          <p className="mt-3 text-caption text-muted">{t('A week runs from Monday to Sunday and counts in the month of its Monday.')}</p>
         </Card>
       )}
-      {visits.data?.items.length === 0 && <p className="text-muted">{t('No visits recorded in these weeks.')}</p>}
+      {visits.data?.items.length === 0 && <EmptyState>{t('No visits recorded in these weeks.')}</EmptyState>}
       {visits.data?.items.map((visit) => <VisitCard key={visit.id} visit={visit} writes={writes} />)}
     </div>
   )
@@ -83,25 +79,18 @@ export function VisitsLine({ visits }: { visits: Pick<Visits, 'kept' | 'missed' 
   )
 }
 
-const tone = {
-  good: 'bg-good-soft text-good',
-  wait: 'bg-flag-soft text-flag',
-  bad: 'bg-danger-soft text-danger',
-  off: 'border border-line text-muted',
-}
-
 function Weeks({ weeks }: { weeks: Visits['weeks'] }) {
   return (
-    <ul className="mt-3 flex flex-col divide-y divide-line">
+    <List className="mt-3">
       {weeks.map((week) => (
         <li key={week.start} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2 first:pt-0 last:pb-0">
           <span className="font-semibold tabular-nums">{weekLabel(week)}</span>
-          <span className={cx('whitespace-nowrap rounded-full px-2.5 py-0.5 text-[13.5px] font-semibold', tone[weekTone(week.state)])}>
+          <StatusTag tone={weekTone(week.state)}>
             {weekStateLabel(week.state)}
-          </span>
+          </StatusTag>
         </li>
       ))}
-    </ul>
+    </List>
   )
 }
 
@@ -114,8 +103,8 @@ function VisitCard({ visit, writes }: { visit: Visit; writes: boolean }) {
     <Card>
       <article className="flex flex-col gap-2">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h2 className={cx('text-[19px] font-bold leading-snug', voided && 'text-muted line-through')}>{t('Visit on {{date}}', { date: fullDate(visit.date) })}</h2>
-          <span className="text-[13.5px] text-muted">{t('Recorded {{when}}', { when: whenLabel(visit.recordedAt) })}</span>
+          <h2 className={cx('text-title font-bold leading-snug', voided && 'text-muted line-through')}>{t('Visit on {{date}}', { date: fullDate(visit.date) })}</h2>
+          <span className="text-caption text-muted">{t('Recorded {{when}}', { when: whenLabel(visit.recordedAt) })}</span>
         </div>
         {voided && <p className="font-semibold text-danger">{t('Cancelled: {{reason}}', { reason: visit.voidReason })}</p>}
         <p className={cx('whitespace-pre-wrap break-words', voided && 'text-muted')}>{visit.notes}</p>
@@ -131,7 +120,7 @@ function VisitCard({ visit, writes }: { visit: Visit; writes: boolean }) {
         )}
 
         {writes && !voided && action === 'none' && (
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-[14px]">
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-small">
             {visit.photos.length < maxPhotos && (
               <button type="button" onClick={() => setAction('photos')} className="font-semibold text-accent underline underline-offset-4">{t('Add photos')}</button>
             )}
@@ -160,7 +149,7 @@ function PhotosField({ id, room, onChange }: { id: string; room: number; onChang
           setCut(chosen.length > room)
           onChange(chosen.slice(0, room))
         }}
-        className="block w-full text-[14.5px] text-muted file:mr-3 file:rounded-full file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:font-semibold file:text-ink" />
+        className="block w-full text-small text-muted file:mr-3 file:rounded-full file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:font-semibold file:text-ink" />
     </Field>
   )
 }
@@ -212,7 +201,7 @@ function VoidForm({ visit, onClose }: { visit: Visit; onClose: () => void }) {
     <form onSubmit={submit} noValidate className="flex flex-col gap-2 rounded-lg border border-line p-3">
       <Field label={t('Why this visit is being cancelled')} htmlFor={id} error={error}
         hint={t('It stays in the list with this reason and stops counting for the week.')}>
-        <input id={id} className={inputClass} aria-invalid={!!error} {...form.register('reason')} />
+        <Input id={id} aria-invalid={!!error} {...form.register('reason')} />
       </Field>
       {cancel.isError && <ErrorNote>{errorMessage(cancel.error)}</ErrorNote>}
       <div className="flex gap-2">
@@ -254,12 +243,12 @@ function NewVisit({ onClose }: { onClose: () => void }) {
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <div className="max-w-[200px]">
           <Field label={t('Day of the visit')} htmlFor="visit-date" error={errors.date?.message}>
-            <input id="visit-date" type="date" max={todayISO()} className={inputClass} aria-invalid={!!errors.date} {...form.register('date')} />
+            <Input id="visit-date" type="date" max={todayISO()} aria-invalid={!!errors.date} {...form.register('date')} />
           </Field>
         </div>
         <Field label={t('What was seen')} htmlFor="visit-notes" error={errors.notes?.message}
           hint={t('The whole building reads this. A visit cannot be edited afterwards, only cancelled.')}>
-          <textarea id="visit-notes" rows={5} className={inputClass} aria-invalid={!!errors.notes} {...form.register('notes')} />
+          <Textarea id="visit-notes" rows={5} aria-invalid={!!errors.notes} {...form.register('notes')} />
         </Field>
         <PhotosField id="visit-photos" room={maxPhotos} onChange={setPhotos} />
         {record.isError && <ErrorNote>{errorMessage(record.error)}</ErrorNote>}

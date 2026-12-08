@@ -10,7 +10,7 @@ import { errorMessage } from '../api/client'
 import type { AdminCondo } from '../api/types'
 import { session } from '../app/session'
 import { LogoutIcon } from '../components/icons'
-import { Button, Card, Done, ErrorNote, Field, Loading, inputClass } from '../components/ui'
+import { Button, Card, Done, ErrorNote, Field, Loading, PageHeader, Input } from '../components/ui'
 import { fullDate } from '../lib/dates'
 import { newCondoSchema, type NewCondoForm } from '../lib/schemas'
 
@@ -42,22 +42,18 @@ export function AdminPage() {
     <div className="min-h-full">
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 bg-rail px-4 py-3 text-rail-ink md:px-8">
         <div>
-          <b className="block font-display text-[18px] leading-tight">{t('Service administration')}</b>
-          <span className="text-[13px] opacity-85">{t('Above every building')}</span>
+          <b className="block font-display text-title leading-tight">{t('Service administration')}</b>
+          <span className="text-caption opacity-85">{t('Above every building')}</span>
         </div>
-        <button type="button" onClick={logout} className="flex min-h-[40px] items-center gap-1.5 rounded-full border border-rail-soft px-3 text-[13.5px] font-semibold hover:bg-rail-soft">
+        <button type="button" onClick={logout} className="flex min-h-[40px] items-center gap-1.5 rounded-full border border-rail-soft px-3 text-caption font-semibold hover:bg-rail-soft">
           <LogoutIcon width={16} height={16} /> {t('Sign out')}
         </button>
       </header>
 
       <main className="mx-auto flex max-w-[980px] flex-col gap-5 px-4 py-6 md:px-8 md:py-8">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-[32px] leading-tight">{t('Buildings')}</h1>
-            {condos.data && <p className="text-muted">{t('{{count}} buildings', { count: condos.data.length })}</p>}
-          </div>
+        <PageHeader title={t('Buildings')} description={condos.data && t('{{count}} buildings', { count: condos.data.length })}>
           {!adding && <Button onClick={() => { setAdding(true); setNotice(null) }}>{t('New building')}</Button>}
-        </div>
+        </PageHeader>
 
         {notice && <Done>{notice}</Done>}
         {adding && <NewCondo onClose={() => setAdding(false)} onDone={(name) => { setNotice(t('{{name}} was created. The manager signs in with the e-mail given.', { name })); setAdding(false) }} />}
@@ -71,15 +67,15 @@ export function AdminPage() {
             {condos.data.map((condo) => (
               <li key={condo.id} className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border border-line bg-surface p-5">
                 <div className="min-w-[220px] flex-1">
-                  <h2 className="truncate text-[20px] leading-tight">{condo.name}</h2>
-                  <p className="text-[14px] text-muted">
+                  <h2 className="truncate text-heading leading-tight">{condo.name}</h2>
+                  <p className="text-small text-muted">
                     {condo.managers.length > 0 ? t('Manager: {{names}}', { names: condo.managers.join(', ') }) : t('No manager')}
                     {' · '}{t('since {{date}}', { date: fullDate(condo.createdAt.slice(0, 10)) })}
                   </p>
                 </div>
-                <dl className="flex gap-6 text-[14px]">
-                  <div><dt className="text-muted">{t('Units')}</dt><dd className="font-display text-[22px] font-bold leading-tight">{condo.units}</dd></div>
-                  <div><dt className="text-muted">{t('People')}</dt><dd className="font-display text-[22px] font-bold leading-tight">{condo.people}</dd></div>
+                <dl className="flex gap-6 text-small">
+                  <div><dt className="text-muted">{t('Units')}</dt><dd className="font-display text-heading font-bold leading-tight">{condo.units}</dd></div>
+                  <div><dt className="text-muted">{t('People')}</dt><dd className="font-display text-heading font-bold leading-tight">{condo.people}</dd></div>
                 </dl>
                 <Button variant="ghost" disabled={enter.isPending} onClick={() => open(condo)} aria-label={t('Enter {{name}}', { name: condo.name })}>
                   {t('Enter')}
@@ -88,7 +84,7 @@ export function AdminPage() {
             ))}
           </ul>
         )}
-        <p className="text-[13.5px] text-muted">{t('Entering a building gives you the powers of its manager. Each entry is written to the access log of that building.')}</p>
+        <p className="text-caption text-muted">{t('Entering a building gives you the powers of its manager. Each entry is written to the access log of that building.')}</p>
         <ChatSimulator />
       </main>
     </div>
@@ -113,15 +109,15 @@ function NewCondo({ onClose, onDone }: { onClose: () => void; onDone: (name: str
     <Card title={t('New building')}>
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <Field label={t('Name of the building')} htmlFor="condo-name" error={errors.condoName?.message}>
-          <input id="condo-name" className={inputClass} autoComplete="off" autoFocus aria-invalid={!!errors.condoName} {...form.register('condoName')} />
+          <Input id="condo-name" autoComplete="off" autoFocus aria-invalid={!!errors.condoName} {...form.register('condoName')} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t('Name of the manager')} htmlFor="manager-name" error={errors.managerName?.message}>
-            <input id="manager-name" className={inputClass} autoComplete="off" aria-invalid={!!errors.managerName} {...form.register('managerName')} />
+            <Input id="manager-name" autoComplete="off" aria-invalid={!!errors.managerName} {...form.register('managerName')} />
           </Field>
           <Field label={t('E-mail of the manager')} htmlFor="manager-email" error={errors.managerEmail?.message}
             hint={t('If this e-mail already has an account, the same person becomes the manager here too.')}>
-            <input id="manager-email" type="email" autoComplete="off" className={inputClass} aria-invalid={!!errors.managerEmail} {...form.register('managerEmail')} />
+            <Input id="manager-email" type="email" autoComplete="off" aria-invalid={!!errors.managerEmail} {...form.register('managerEmail')} />
           </Field>
         </div>
         {create.isError && <ErrorNote>{errorMessage(create.error)}</ErrorNote>}

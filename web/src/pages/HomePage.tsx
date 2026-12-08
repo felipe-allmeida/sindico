@@ -5,7 +5,7 @@ import { errorMessage } from '../api/client'
 import { Permission } from '../api/types'
 import { features } from '../app/features'
 import { useCurrentUser } from '../app/me'
-import { Card, ErrorNote, Loading, Ring, cx, toneClass } from '../components/ui'
+import { Card, ErrorNote, Loading, Ring, cx, toneClass, List, EmptyState, Page } from '../components/ui'
 import { currentMonth, longToday, monthName, monthYear, whenLabel } from '../lib/dates'
 import { ReceiptLine } from './AccountsPage'
 import { ObligationsLine } from './ObligationsPage'
@@ -48,9 +48,9 @@ export function HomePage() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <Page>
       <header className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <h1 className="text-[32px] leading-tight">{t('Hello, {{name}}', { name: greetingName(me.name) })}</h1>
+        <h1 className="text-display leading-tight">{t('Hello, {{name}}', { name: greetingName(me.name) })}</h1>
         <p className="text-muted">{longToday()}</p>
       </header>
 
@@ -62,15 +62,15 @@ export function HomePage() {
       )}
 
       {notices.data && notices.data.length > 0 && (
-        <Card title={t('Notices')} action={<Link to="/notices" className="text-[14.5px] underline underline-offset-4">{t('See all notices')}</Link>}>
-          <ul className="flex flex-col divide-y divide-line">
+        <Card title={t('Notices')} action={<Link to="/notices" className="text-small underline underline-offset-4">{t('See all notices')}</Link>}>
+          <List>
             {notices.data.slice(0, 3).map((notice) => (
               <li key={notice.id} className="py-2.5 first:pt-0 last:pb-0">
-                <b className="font-semibold">{notice.title}</b> <span className="text-[13.5px] text-muted">{whenLabel(notice.publishedAt)}</span>
+                <b className="font-semibold">{notice.title}</b> <span className="text-caption text-muted">{whenLabel(notice.publishedAt)}</span>
                 <p className="line-clamp-2 whitespace-pre-wrap text-muted">{notice.body}</p>
               </li>
             ))}
-          </ul>
+          </List>
         </Card>
       )}
 
@@ -100,22 +100,22 @@ export function HomePage() {
         const judged = onTime + late + overdue
         return (
           <Card title={t('Answers to requests in {{month}}', { month: monthYear(new Date().toISOString()) })}
-            action={<Link to="/tickets" className="text-[14.5px] underline underline-offset-4">{t('See requests')}</Link>}>
+            action={<Link to="/tickets" className="text-small underline underline-offset-4">{t('See requests')}</Link>}>
             <div className="flex items-center gap-4">
             <Ring percent={onTimePercent} />
-            <div className="min-w-0 text-[14.5px]">
+            <div className="min-w-0 text-small">
             <p className="text-muted">
               {judged === 0
                 ? t('No request has reached the deadline this month yet.')
                 : t('{{onTime}} of {{count}} requests answered within {{hours}} business hours.', { onTime, count: judged, hours: targetHours })}
             </p>
             {(overdue > 0 || running > 0) && (
-              <p className="mt-1 text-[14.5px]">
+              <p className="mt-1 text-small">
                 {overdue > 0 && <b className="font-semibold text-danger">{t('{{count}} late without an answer.', { count: overdue })} </b>}
                 {running > 0 && <span className="text-muted">{t('{{count}} waiting, still on time.', { count: running })}</span>}
               </p>
             )}
-            <p className="mt-2 text-[13px] text-muted">{t('Everyone in the building sees this number.')}</p>
+            <p className="mt-2 text-caption text-muted">{t('Everyone in the building sees this number.')}</p>
             </div>
             </div>
           </Card>
@@ -124,24 +124,24 @@ export function HomePage() {
 
       {statement.data && (
         <Card title={t('Accounts of {{month}}', { month: monthName(currentMonth()) })}
-          action={<Link to="/accounts" className="text-[14.5px] underline underline-offset-4">{t('See accounts')}</Link>}>
+          action={<Link to="/accounts" className="text-small underline underline-offset-4">{t('See accounts')}</Link>}>
           <div className="flex items-center gap-4">
             <Ring percent={statement.data.receiptPercent} />
-            <div className="min-w-0 text-[14.5px]"><ReceiptLine expenses={statement.data.expenses} withReceipt={statement.data.withReceipt} percent={statement.data.receiptPercent} /></div>
+            <div className="min-w-0 text-small"><ReceiptLine expenses={statement.data.expenses} withReceipt={statement.data.withReceipt} percent={statement.data.receiptPercent} /></div>
           </div>
         </Card>
       )}
 
       {visits.data && (
         <Card title={visitsTitle(visits.data.required, visits.data.period)}
-          action={<Link to="/visits" className="text-[14.5px] underline underline-offset-4">{t('See visits')}</Link>}>
+          action={<Link to="/visits" className="text-small underline underline-offset-4">{t('See visits')}</Link>}>
           <div className="flex items-center gap-4">
             <Ring percent={visits.data.keptPercent} />
-            <div className="min-w-0 text-[14.5px]"><VisitsLine visits={visits.data} /></div>
+            <div className="min-w-0 text-small"><VisitsLine visits={visits.data} /></div>
           </div>
           <ul aria-label={t('Weeks of the month')} className="mt-3 flex flex-wrap gap-1.5">
             {visits.data.weeks.map((week) => (
-              <li key={week.start} className={cx('rounded-lg px-2.5 py-1 text-[13px]', toneClass[weekTone(week.state)])}>
+              <li key={week.start} className={cx('rounded-lg px-2.5 py-1 text-caption', toneClass[weekTone(week.state)])}>
                 <span className="tabular-nums">{weekLabel(week)}</span> · <b className="font-semibold">{weekStateLabel(week.state)}</b>
               </li>
             ))}
@@ -151,7 +151,7 @@ export function HomePage() {
 
       {obligations.data && (
         <Card title={t('Obligations of the building')}
-          action={<Link to="/obligations" className="text-[14.5px] underline underline-offset-4">{t('See obligations')}</Link>}>
+          action={<Link to="/obligations" className="text-small underline underline-offset-4">{t('See obligations')}</Link>}>
           <ObligationsLine open={obligations.data.open} overdue={obligations.data.overdue} dueSoon={obligations.data.dueSoon} />
         </Card>
       )}
@@ -160,9 +160,9 @@ export function HomePage() {
       <div className={cx('grid grid-cols-1 gap-3', tickets.data && events.length > 0 && 'xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]')}>
         {tickets.data && (
           <Card title={me.can(Permission.TicketsHandle) ? t('Requests') : t('My requests')}
-            action={<Link to="/tickets" className="text-[14.5px] underline underline-offset-4">{t('See requests')}</Link>}>
-            {tickets.data.length === 0 ? <p className="text-muted">{t('No requests yet.')}</p> : (
-              <ul className="flex flex-col divide-y divide-line">
+            action={<Link to="/tickets" className="text-small underline underline-offset-4">{t('See requests')}</Link>}>
+            {tickets.data.length === 0 ? <EmptyState>{t('No requests yet.')}</EmptyState> : (
+              <List>
                 {tickets.data.slice(0, requestsShown).map((ticket) => (
                   <li key={ticket.id}>
                     <Link to={`/tickets/${ticket.id}`} className="-mx-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg px-2 py-2.5 hover:bg-accent-soft">
@@ -171,7 +171,7 @@ export function HomePage() {
                     </Link>
                   </li>
                 ))}
-              </ul>
+              </List>
             )}
           </Card>
         )}
@@ -183,7 +183,7 @@ export function HomePage() {
                   <span aria-hidden className={cx('mt-1.5 h-2.5 w-2.5 flex-none rounded-full', eventDot[event.kind])} />
                   <Link to={event.to} className="min-w-0 hover:underline">
                     <span className="line-clamp-2">{eventText(event)}</span>
-                    <span className="block text-[13px] text-muted">{whenLabel(event.at)}</span>
+                    <span className="block text-caption text-muted">{whenLabel(event.at)}</span>
                   </Link>
                 </li>
               ))}
@@ -195,19 +195,19 @@ export function HomePage() {
       <Card title={t('Your unit')}>
         {mine.isPending && <Loading />}
         {mine.isError && <ErrorNote>{errorMessage(mine.error)}</ErrorNote>}
-        {mine.data?.length === 0 && <p className="text-muted">{t('You are not linked to a unit of this condo.')}</p>}
+        {mine.data?.length === 0 && <EmptyState>{t('You are not linked to a unit of this condo.')}</EmptyState>}
         {mine.data && mine.data.length > 0 && (
           <ul className="flex flex-col gap-2">
             {mine.data.map((unit) => (
               <li key={unit.id} className="flex items-baseline gap-3">
-                <b className="font-display text-[22px]">{unitLabel(unit)}</b>
+                <b className="font-display text-heading">{unitLabel(unit)}</b>
                 <span className="text-muted">{kindLabel(unit.kind)}</span>
               </li>
             ))}
           </ul>
         )}
       </Card>
-    </div>
+    </Page>
   )
 }
 
@@ -215,10 +215,10 @@ function Tile({ to, value, label, hint }: { to: string; value: number; label: st
   const { t } = useTranslation()
   return (
     <Link to={to} className="flex flex-col rounded-2xl border border-line bg-surface p-4 hover:border-accent">
-      <span className="font-display text-[30px] font-bold leading-none">{value}</span>
+      <span className="font-display text-headline font-bold leading-none">{value}</span>
       <span className="mt-2 font-semibold">{label}</span>
-      {hint && value > 0 && <span className="text-[13px] text-muted">{hint}</span>}
-      <span className="mt-2 text-[13.5px] text-muted">{t('See list')} ›</span>
+      {hint && value > 0 && <span className="text-caption text-muted">{hint}</span>}
+      <span className="mt-2 text-caption text-muted">{t('See list')} ›</span>
     </Link>
   )
 }

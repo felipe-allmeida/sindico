@@ -43,10 +43,10 @@ export function MonthCalendar({ month, onMonth, marks, selected, onSelect, today
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
         <Button variant="ghost" onClick={() => onMonth(shiftMonth(month, -1))} aria-label={t('Previous month')}>‹</Button>
-        <h3 className="text-[17px] font-semibold first-letter:uppercase" aria-live="polite">{monthName(month)}</h3>
+        <h3 className="text-title font-semibold first-letter:uppercase" aria-live="polite">{monthName(month)}</h3>
         <Button variant="ghost" onClick={() => onMonth(shiftMonth(month, 1))} aria-label={t('Next month')}>›</Button>
       </div>
-      <div className="grid grid-cols-7 gap-1 text-center text-[13px] font-semibold text-muted" aria-hidden="true">
+      <div className="grid grid-cols-7 gap-1 text-center text-caption font-semibold text-muted" aria-hidden="true">
         {weekdays.map((d) => <span key={d}>{d}</span>)}
       </div>
       <div className="grid grid-cols-7 gap-1">
@@ -56,11 +56,11 @@ export function MonthCalendar({ month, onMonth, marks, selected, onSelect, today
           return (
             <button key={day} type="button" onClick={() => onSelect(day)} aria-pressed={day === selected} aria-label={describe(day, m)}
               className={cx(
-                'flex min-h-14 flex-col items-start gap-0.5 rounded-lg border p-1.5 text-left text-[12px] leading-tight transition sm:min-h-20',
+                'flex min-h-14 flex-col items-start gap-0.5 rounded-lg border p-1.5 text-left text-caption leading-tight transition sm:min-h-20',
                 day === selected ? 'border-ink ring-1 ring-ink' : 'border-line hover:border-muted',
                 day < today && 'opacity-50',
               )}>
-              <span className={cx('text-[14px] font-semibold', day === today && 'underline underline-offset-4')}>{Number(day.slice(8))}</span>
+              <span className={cx('text-small font-semibold', day === today && 'underline underline-offset-4')}>{Number(day.slice(8))}</span>
               {m.draw && <Mark dot="bg-ink" text={t('Draw')} />}
               {m.conflicts > 0 && <Mark dot="bg-danger" text={t('Conflict')} className="text-danger" />}
               {m.confirmed > 0 && <Mark dot="bg-good" text={t('{{count}} confirmed', { count: m.confirmed })} />}
@@ -69,7 +69,7 @@ export function MonthCalendar({ month, onMonth, marks, selected, onSelect, today
           )
         })}
       </div>
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted">
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-caption text-muted">
         <li><Mark dot="bg-good" text={t('Confirmed')} always /></li>
         <li><Mark dot="bg-warn" text={t('Waiting for approval')} always /></li>
         <li><Mark dot="bg-danger" text={t('More than one request for the same slot')} always /></li>

@@ -6,7 +6,7 @@ import { useAnswerSurvey, useCloseSurvey, useOpenSurvey, useSurveyComments, useS
 import { errorMessage } from '../api/client'
 import { Permission, type Survey, type SurveyResult } from '../api/types'
 import { useCurrentUser } from '../app/me'
-import { Button, Card, Done, ErrorNote, Field, Loading, cx, inputClass } from '../components/ui'
+import { Button, Card, Done, ErrorNote, Field, Loading, cx, PageHeader, List, Textarea, Input, EmptyState } from '../components/ui'
 import { fullDate, todayISO } from '../lib/dates'
 import { averageLabel, scoreLabel, scores } from '../lib/labels'
 import { answerSchema, newSurveySchema, type AnswerForm, type NewSurveyForm } from '../lib/schemas'
@@ -24,20 +24,16 @@ export function SurveyPage() {
 
   return (
     <div className="flex max-w-[820px] flex-col gap-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-[32px] leading-tight">{t('Satisfaction survey')}</h1>
-          <p className="text-muted">{t('What the residents think of the management of the building. The result of each survey is open to everyone.')}</p>
-        </div>
-        {team && surveys.data && !open && !opening && <Button onClick={() => setOpening(true)}>{t('Open survey')}</Button>}
-      </header>
+      <PageHeader title={t('Satisfaction survey')} description={t('What the residents think of the management of the building. The result of each survey is open to everyone.')}>
+      {team && surveys.data && !open && !opening && <Button onClick={() => setOpening(true)}>{t('Open survey')}</Button>}
+      </PageHeader>
 
       {opening && <NewSurvey onClose={() => setOpening(false)} />}
 
       {surveys.isPending && <Loading />}
       {surveys.isError && <ErrorNote>{errorMessage(surveys.error)}</ErrorNote>}
-      {surveys.data?.length === 0 && <p className="text-muted">{t('No survey has been opened yet.')}</p>}
-      {surveys.data && surveys.data.length > 0 && !open && !team && <p className="text-muted">{t('There is no open survey at the moment.')}</p>}
+      {surveys.data?.length === 0 && <EmptyState>{t('No survey has been opened yet.')}</EmptyState>}
+      {surveys.data && surveys.data.length > 0 && !open && !team && <EmptyState>{t('There is no open survey at the moment.')}</EmptyState>}
       {open && (team ? <OpenForTeam survey={open} /> : <AnswerCard survey={open} />)}
       {closed.map((survey) => <ClosedCard key={survey.id} survey={survey} team={team} />)}
     </div>
@@ -73,22 +69,22 @@ function AnswerCard({ survey }: { survey: Survey }) {
                   score === value ? 'border-accent bg-accent-soft' : 'border-line hover:border-accent')}>
                 <input type="radio" name="score" value={value} checked={score === value} className="sr-only"
                   onChange={() => { setScore(value); setMissing(false) }} />
-                <b className="font-display text-[22px] leading-none">{value}</b>
-                <span className="text-[13.5px] text-muted">{scoreLabel(value)}</span>
+                <b className="font-display text-heading leading-none">{value}</b>
+                <span className="text-caption text-muted">{scoreLabel(value)}</span>
               </label>
             ))}
           </div>
-          {missing && <p className="text-[13.5px] font-semibold text-danger">{t('Choose a score.')}</p>}
+          {missing && <p className="text-caption font-semibold text-danger">{t('Choose a score.')}</p>}
         </fieldset>
         <Field label={t('Comment (optional)')} htmlFor="survey-comment" error={error}
           hint={t('The management team reads the comments without seeing who wrote them.')}>
-          <textarea id="survey-comment" rows={3} className={inputClass} aria-invalid={!!error} {...form.register('comment')} />
+          <Textarea id="survey-comment" rows={3} aria-invalid={!!error} {...form.register('comment')} />
         </Field>
         {answer.isError && <ErrorNote>{errorMessage(answer.error)}</ErrorNote>}
         {answer.isSuccess && <Done>{t('Answer recorded. Thank you.')}</Done>}
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={answer.isPending}>{survey.myScore === null ? t('Send answer') : t('Change answer')}</Button>
-          <span className="text-[13.5px] text-muted">
+          <span className="text-caption text-muted">
             {survey.myScore === null
               ? t('You can change your answer while the survey is open.')
               : t('You answered {{score}}. You can change it while the survey is open.', { score: survey.myScore })}
@@ -114,7 +110,7 @@ function OpenForTeam({ survey }: { survey: Survey }) {
         {!confirming && <div><Button variant="ghost" onClick={() => setConfirming(true)}>{t('Close survey')}</Button></div>}
         {confirming && (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[14px] text-muted">{t('It stops taking answers and the result is shown to the whole building.')}</span>
+            <span className="text-small text-muted">{t('It stops taking answers and the result is shown to the whole building.')}</span>
             <Button variant="danger" disabled={close.isPending} onClick={() => close.mutate(survey.id)}>{t('Close now')}</Button>
             <Button variant="ghost" onClick={() => setConfirming(false)}>{t('Keep it open')}</Button>
           </div>
@@ -129,9 +125,9 @@ function ClosedCard({ survey, team }: { survey: Survey; team: boolean }) {
   return (
     <Card title={survey.title}>
       <div className="flex flex-col gap-3">
-        <p className="text-[13.5px] text-muted">{t('From {{start}} to {{end}}', { start: dayOf(survey.openedAt), end: dayOf(survey.closedAt!) })}</p>
+        <p className="text-caption text-muted">{t('From {{start}} to {{end}}', { start: dayOf(survey.openedAt), end: dayOf(survey.closedAt!) })}</p>
         {survey.result && <Result answers={survey.answers} result={survey.result} />}
-        {survey.myScore !== null && <p className="text-[14px] text-muted">{t('Your answer: {{score}}.', { score: survey.myScore })}</p>}
+        {survey.myScore !== null && <p className="text-small text-muted">{t('Your answer: {{score}}.', { score: survey.myScore })}</p>}
         {team && <Comments survey={survey} />}
       </div>
     </Card>
@@ -147,11 +143,11 @@ export function Result({ answers, result }: { answers: number; result: SurveyRes
   return (
     <div className="flex flex-col gap-3">
       <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <b className="font-display text-[40px] font-bold leading-none">{averageLabel(result)}</b>
+        <b className="font-display text-hero font-bold leading-none">{averageLabel(result)}</b>
         <span className="text-muted">{t('out of 5, with {{count}} answers', { count: answers })}</span>
       </p>
       <p>{t('{{percent}}% satisfied (score 4 or 5).', { percent: result.satisfiedPercent })}</p>
-      <table className="w-full max-w-[460px] border-separate border-spacing-y-1 text-[14px]">
+      <table className="w-full max-w-[460px] border-separate border-spacing-y-1 text-small">
         <caption className="sr-only">{t('Answers per score')}</caption>
         <tbody>
           {[...scores].reverse().map((score) => {
@@ -179,23 +175,23 @@ function Comments({ survey }: { survey: Survey }) {
 
   if (survey.answers === 0) return null
   if (!shown) {
-    return <div><button type="button" onClick={() => setShown(true)} className="text-[14px] font-semibold text-accent underline underline-offset-4">{t('See comments')}</button></div>
+    return <div><button type="button" onClick={() => setShown(true)} className="text-small font-semibold text-accent underline underline-offset-4">{t('See comments')}</button></div>
   }
   return (
     <section aria-label={t('Comments')} className="flex flex-col gap-2 rounded-lg border border-line p-3">
-      <h3 className="text-[14px] font-semibold text-muted">{t('Comments, without who wrote them')}</h3>
+      <h3 className="text-small font-semibold text-muted">{t('Comments, without who wrote them')}</h3>
       {comments.isPending && <Loading />}
       {comments.isError && <ErrorNote>{errorMessage(comments.error)}</ErrorNote>}
-      {comments.data?.length === 0 && <p className="text-muted">{t('Nobody wrote a comment.')}</p>}
+      {comments.data?.length === 0 && <EmptyState>{t('Nobody wrote a comment.')}</EmptyState>}
       {comments.data && comments.data.length > 0 && (
-        <ul className="flex flex-col divide-y divide-line">
+        <List>
           {comments.data.map((comment, index) => (
             <li key={index} className="flex gap-3 py-2 first:pt-0 last:pb-0">
-              <b className="w-5 flex-none font-display text-[17px]" aria-label={t('Score {{score}}', { score: comment.score })}>{comment.score}</b>
+              <b className="w-5 flex-none font-display text-title" aria-label={t('Score {{score}}', { score: comment.score })}>{comment.score}</b>
               <p className="whitespace-pre-wrap break-words">{comment.comment}</p>
             </li>
           ))}
-        </ul>
+        </List>
       )}
     </section>
   )
@@ -217,7 +213,7 @@ function NewSurvey({ onClose }: { onClose: () => void }) {
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <Field label={t('Title')} htmlFor="survey-title" error={error}
           hint={t('For example: December survey. The question is always the same: how satisfied the person is, from 1 to 5.')}>
-          <input id="survey-title" className={inputClass} aria-invalid={!!error} {...form.register('title')} />
+          <Input id="survey-title" aria-invalid={!!error} {...form.register('title')} />
         </Field>
         {open.isError && <ErrorNote>{errorMessage(open.error)}</ErrorNote>}
         <div className="flex gap-2">

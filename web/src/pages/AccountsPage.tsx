@@ -7,7 +7,7 @@ import { errorMessage } from '../api/client'
 import { Permission, type Entry, type EntryCategory, type Statement } from '../api/types'
 import { useCurrentUser } from '../app/me'
 import { FileField, FileLink, acceptedFiles } from '../components/files'
-import { Button, Card, ErrorNote, Field, Loading, Tag, cx, inputClass } from '../components/ui'
+import { Button, Card, ErrorNote, Field, Loading, Tag, cx, List, PageHeader, ListItem, Input, Select, EmptyState, Page } from '../components/ui'
 import { currentMonth, monthName, shiftMonth, shortDate, todayISO } from '../lib/dates'
 import { accountLabel, entryCategoryLabel, expenseCategories, incomeCategories, isExpense } from '../lib/labels'
 import { formatCents, parseMoney, totalsOf } from '../lib/money'
@@ -27,23 +27,19 @@ export function AccountsPage() {
   const entries = (statement.data?.entries ?? []).filter((entry) => chosen === null || entry.account === chosen)
 
   return (
-    <div className="flex flex-col gap-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-[32px] leading-tight">{t('Accounts')}</h1>
-          <p className="text-muted">
-            {t('What came in and what went out, with the receipt of each expense. Everyone in the building sees this screen.')}
-            {accounts.length > 0 && !writes && ' ' + t('You see the general account and the account of your part of the building.')}
-          </p>
-        </div>
+    <Page>
+      <PageHeader title={t('Accounts')} description={<>
+        {t('What came in and what went out, with the receipt of each expense. Everyone in the building sees this screen.')}
+        {accounts.length > 0 && !writes && ' ' + t('You see the general account and the account of your part of the building.')}
+      </>}>
         {writes && !adding && <Button onClick={() => setAdding(true)}>{t('Add entry')}</Button>}
-      </header>
+      </PageHeader>
 
       {adding && <NewEntry accounts={accounts} onClose={() => setAdding(false)} />}
 
       <nav aria-label={t('Month')} className="flex items-center gap-3">
         <Button variant="ghost" aria-label={t('Previous month')} onClick={() => setMonth(shiftMonth(month, -1))}>‹</Button>
-        <b className="min-w-[11rem] text-center font-display text-[19px] first-letter:uppercase">{monthName(month)}</b>
+        <b className="min-w-[11rem] text-center font-display text-title first-letter:uppercase">{monthName(month)}</b>
         <Button variant="ghost" aria-label={t('Next month')} disabled={month >= currentMonth()} onClick={() => setMonth(shiftMonth(month, 1))}>›</Button>
       </nav>
 
@@ -53,22 +49,22 @@ export function AccountsPage() {
         <div role="group" aria-label={t('Accounts')} className="flex flex-wrap gap-2">
           {[null, '', ...accounts].map((option) => (
             <button key={option ?? 'all'} type="button" aria-pressed={chosen === option} onClick={() => setAccount(option)}
-              className={cx('min-h-[40px] rounded-full border px-4 text-[14.5px] font-semibold', chosen === option ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-surface hover:bg-accent-soft')}>
+              className={cx('min-h-[40px] rounded-full border px-4 text-small font-semibold', chosen === option ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-surface hover:bg-accent-soft')}>
               {option === null ? t('All accounts') : accountLabel(option)}
             </button>
           ))}
         </div>
       )}
       {statement.data && <Totals statement={chosen === null ? statement.data : { ...statement.data, ...totalsOf(entries) }} />}
-      {statement.data && entries.length === 0 && <p className="text-muted">{t('No entries in this month.')}</p>}
+      {statement.data && entries.length === 0 && <EmptyState>{t('No entries in this month.')}</EmptyState>}
       {statement.data && entries.length > 0 && (
         <Card>
-          <ul className="flex flex-col divide-y divide-line">
+          <List>
             {entries.map((entry) => <EntryRow key={entry.id} entry={entry} writes={writes} parts={accounts.length > 0} />)}
-          </ul>
+          </List>
         </Card>
       )}
-    </div>
+    </Page>
   )
 }
 
@@ -90,8 +86,8 @@ function Totals({ statement }: { statement: Statement }) {
 function Total({ label, value, negative }: { label: string; value: string; negative?: boolean }) {
   return (
     <div className="rounded-2xl border border-line bg-surface p-4">
-      <dt className="text-[14px] font-semibold text-muted">{label}</dt>
-      <dd className={cx('mt-1 font-display text-[26px] font-bold leading-tight', negative && 'text-danger')}>{value}</dd>
+      <dt className="text-small font-semibold text-muted">{label}</dt>
+      <dd className={cx('mt-1 font-display text-headline font-bold leading-tight', negative && 'text-danger')}>{value}</dd>
     </div>
   )
 }
@@ -117,12 +113,12 @@ function EntryRow({ entry, writes, parts }: { entry: Entry; writes: boolean; par
   const inputId = `receipt-${entry.id}`
 
   return (
-    <li className="flex flex-col gap-1.5 py-3 first:pt-0 last:pb-0">
+    <ListItem className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <span className="w-12 flex-none text-[14px] text-muted">{shortDate(entry.date)}</span>
+        <span className="w-12 flex-none text-small text-muted">{shortDate(entry.date)}</span>
         <span className="min-w-0 flex-1 basis-56">
           <b className={cx('block font-semibold', entry.voided && 'line-through opacity-60')}>{entry.description}</b>
-          <span className="flex flex-wrap items-center gap-2 text-[13.5px] text-muted">
+          <span className="flex flex-wrap items-center gap-2 text-caption text-muted">
             {parts && <Tag>{accountLabel(entry.account)}</Tag>}
             <Tag>{entryCategoryLabel(entry.category)}</Tag>
             {entry.supplier && <span>{entry.supplier}</span>}
@@ -133,12 +129,12 @@ function EntryRow({ entry, writes, parts }: { entry: Entry; writes: boolean; par
         </span>
       </div>
 
-      {entry.voided && <p className="pl-16 text-[14px] text-muted">{t('Cancelled: {{reason}}', { reason: entry.voidReason })}</p>}
+      {entry.voided && <p className="pl-16 text-small text-muted">{t('Cancelled: {{reason}}', { reason: entry.voidReason })}</p>}
 
       {!entry.voided && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pl-16 text-[14px]">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pl-16 text-small">
           {entry.receiptFileId && <FileLink path={`/finance/files/${entry.receiptFileId}`}>{t('See receipt')}</FileLink>}
-          {expense && !entry.receiptFileId && <span className="rounded-full bg-danger-soft px-2.5 py-0.5 text-[13.5px] font-semibold text-danger">{t('No receipt')}</span>}
+          {expense && !entry.receiptFileId && <span className="rounded-full bg-danger-soft px-2.5 py-0.5 text-caption font-semibold text-danger">{t('No receipt')}</span>}
           {writes && expense && !entry.receiptFileId && (
             <label htmlFor={inputId} className={cx('cursor-pointer font-semibold text-accent underline underline-offset-4', attach.isPending && 'opacity-60')}>
               {attach.isPending ? t('Sending…') : t('Attach receipt')}
@@ -153,7 +149,7 @@ function EntryRow({ entry, writes, parts }: { entry: Entry; writes: boolean; par
       )}
       {attach.isError && <ErrorNote>{errorMessage(attach.error)}</ErrorNote>}
       {voiding && !entry.voided && <VoidForm entry={entry} onClose={() => setVoiding(false)} />}
-    </li>
+    </ListItem>
   )
 }
 
@@ -173,7 +169,7 @@ function VoidForm({ entry, onClose }: { entry: Entry; onClose: () => void }) {
     <form onSubmit={submit} noValidate className="ml-16 flex flex-col gap-2 rounded-lg border border-line p-3">
       <Field label={t('Why this entry is being cancelled')} htmlFor={id} error={error}
         hint={t('The entry stays in the list, crossed out, with this reason.')}>
-        <input id={id} className={inputClass} aria-invalid={!!error} {...form.register('reason')} />
+        <Input id={id} aria-invalid={!!error} {...form.register('reason')} />
       </Field>
       {cancel.isError && <ErrorNote>{errorMessage(cancel.error)}</ErrorNote>}
       <div className="flex gap-2">
@@ -208,36 +204,36 @@ function NewEntry({ accounts, onClose }: { accounts: string[]; onClose: () => vo
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         {accounts.length > 0 && (
           <Field label={t('Account')} htmlFor="entry-account" hint={t('General is what every part of the building shares.')}>
-            <select id="entry-account" className={cx(inputClass, 'sm:max-w-[280px]')} {...form.register('account')}>
+            <Select id="entry-account" className="sm:max-w-[280px]" {...form.register('account')}>
               {['', ...accounts].map((option) => <option key={option} value={option}>{accountLabel(option)}</option>)}
-            </select>
+            </Select>
           </Field>
         )}
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_170px_170px]">
           <Field label={t('Type')} htmlFor="entry-category">
-            <select id="entry-category" className={inputClass} {...form.register('category')}>
+            <Select id="entry-category" {...form.register('category')}>
               <optgroup label={t('Expenses')}>
                 {expenseCategories.map((c) => <option key={c} value={c}>{entryCategoryLabel(c)}</option>)}
               </optgroup>
               <optgroup label={t('Income')}>
                 {incomeCategories.map((c) => <option key={c} value={c}>{entryCategoryLabel(c)}</option>)}
               </optgroup>
-            </select>
+            </Select>
           </Field>
           <Field label={t('Date')} htmlFor="entry-date" error={errors.date?.message}>
-            <input id="entry-date" type="date" max={todayISO()} className={inputClass} aria-invalid={!!errors.date} {...form.register('date')} />
+            <Input id="entry-date" type="date" max={todayISO()} aria-invalid={!!errors.date} {...form.register('date')} />
           </Field>
           <Field label={t('Amount (R$)')} htmlFor="entry-amount" error={errors.amount?.message}>
-            <input id="entry-amount" inputMode="decimal" placeholder="0,00" className={inputClass} aria-invalid={!!errors.amount} {...form.register('amount')} />
+            <Input id="entry-amount" inputMode="decimal" placeholder="0,00" aria-invalid={!!errors.amount} {...form.register('amount')} />
           </Field>
         </div>
         <Field label={t('Description')} htmlFor="entry-description" error={errors.description?.message}>
-          <input id="entry-description" className={inputClass} aria-invalid={!!errors.description} {...form.register('description')} />
+          <Input id="entry-description" aria-invalid={!!errors.description} {...form.register('description')} />
         </Field>
         {expense && (
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={t('Supplier (optional)')} htmlFor="entry-supplier" error={errors.supplier?.message}>
-              <input id="entry-supplier" className={inputClass} aria-invalid={!!errors.supplier} {...form.register('supplier')} />
+              <Input id="entry-supplier" aria-invalid={!!errors.supplier} {...form.register('supplier')} />
             </Field>
             <Field label={t('Receipt')} htmlFor="entry-receipt" hint={t('PDF or photo, up to 10 MB. It can also be attached later.')}>
               <FileField id="entry-receipt" onChange={setReceipt} />

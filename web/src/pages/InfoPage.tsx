@@ -4,7 +4,7 @@ import { useInfo, useRemoveInfo, useSaveInfo, useSaveTopic } from '../api/querie
 import { errorMessage } from '../api/client'
 import { Permission, type BuildingInfo } from '../api/types'
 import { useCurrentUser } from '../app/me'
-import { Button, Card, ErrorNote, Field, Loading, cx, inputClass } from '../components/ui'
+import { Button, Card, ErrorNote, Field, Loading, PageHeader, List, StatusTag, Textarea, Input, EmptyState, Page } from '../components/ui'
 import { infoTopics, type InfoTopic } from '../lib/infoTopics'
 
 const groups = [...new Set(infoTopics.map((topic) => topic.group))]
@@ -23,18 +23,15 @@ export function InfoPage() {
   const filled = infoTopics.filter((topic) => byTopic.has(topic.key)).length
 
   return (
-    <div className="flex flex-col gap-5">
-      <header>
-        <h1 className="text-[32px] leading-tight">{t('Building information')}</h1>
-        <p className="text-muted">{t('What residents ask most about the building. The WhatsApp assistant answers from what is written here.')}</p>
-      </header>
+    <Page>
+      <PageHeader title={t('Building information')} description={t('What residents ask most about the building. The WhatsApp assistant answers from what is written here.')} />
 
       {info.isPending && <Loading />}
       {info.isError && <ErrorNote>{errorMessage(info.error)}</ErrorNote>}
 
       {info.data && writes && (
         <div className="flex flex-col gap-1.5">
-          <p className="text-[15px] font-semibold">{t('{{filled}} of {{total}} topics filled in', { filled, total: infoTopics.length })}</p>
+          <p className="text-body font-semibold">{t('{{filled}} of {{total}} topics filled in', { filled, total: infoTopics.length })}</p>
           <div className="h-2 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuemin={0} aria-valuemax={infoTopics.length} aria-valuenow={filled}
             aria-label={t('Topics filled in')}>
             <div className="h-full rounded-full bg-good" style={{ width: `${(filled / infoTopics.length) * 100}%` }} />
@@ -42,7 +39,7 @@ export function InfoPage() {
         </div>
       )}
 
-      {info.data && !writes && items.length === 0 && <p className="text-muted">{t('Nothing was registered about the building yet.')}</p>}
+      {info.data && !writes && items.length === 0 && <EmptyState>{t('Nothing was registered about the building yet.')}</EmptyState>}
 
       {info.data && (
         <div className={columns}>
@@ -51,33 +48,33 @@ export function InfoPage() {
             if (topics.length === 0) return null
             return (
               <div key={group}><Card title={t(group)}>
-                <ul className="flex flex-col divide-y divide-line">
+                <List>
                   {topics.map((topic) => (
                     <li key={topic.key} className="py-4 first:pt-0 last:pb-0">
                       {writes ? <TopicForm topic={topic} saved={byTopic.get(topic.key)} /> : <Shown title={t(topic.title)} text={byTopic.get(topic.key)?.text ?? ''} />}
                     </li>
                   ))}
-                </ul>
+                </List>
               </Card></div>
             )
           })}
 
           {(writes || own.length > 0) && (
             <div><Card title={t('Only in this building')}>
-              {writes && <p className="mb-3 text-[14px] text-muted">{t('Anything else residents ask that is not in the list.')}</p>}
-              <ul className="flex flex-col divide-y divide-line">
+              {writes && <p className="mb-3 text-small text-muted">{t('Anything else residents ask that is not in the list.')}</p>}
+              <List>
                 {own.map((item) => (
                   <li key={item.id} className="py-4 first:pt-0">
                     {writes ? <OwnItem item={item} /> : <Shown title={item.title} text={item.text} />}
                   </li>
                 ))}
                 {writes && <li className="py-4 first:pt-0 last:pb-0"><OwnForm /></li>}
-              </ul>
+              </List>
             </Card></div>
           )}
         </div>
       )}
-    </div>
+    </Page>
   )
 }
 
@@ -85,7 +82,7 @@ function Shown({ title, text }: { title: string; text: string }) {
   return (
     <>
       <h3 className="font-semibold">{title}</h3>
-      <p className="whitespace-pre-line text-[15px]">{text}</p>
+      <p className="whitespace-pre-line text-body">{text}</p>
     </>
   )
 }
@@ -103,12 +100,12 @@ function TopicForm({ topic, saved }: { topic: InfoTopic; saved?: BuildingInfo })
       onSubmit={(event) => { event.preventDefault(); save.mutate({ topic: topic.key, title: t(topic.title), text }) }}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label htmlFor={id} className="font-semibold">{t(topic.title)}</label>
-        <span className={cx('rounded-full px-2.5 py-0.5 text-[13px] font-semibold', saved ? 'bg-good-soft text-good' : 'border border-warn text-warn')}>
+        <StatusTag tone={saved ? 'good' : 'wait'}>
           {saved ? t('Filled in') : t('To fill in')}
-        </span>
+        </StatusTag>
       </div>
-      <p className="text-[14px] text-muted">{t(topic.question)}</p>
-      <textarea id={id} rows={2} maxLength={2000} className={inputClass} placeholder={t(topic.example)} value={text} onChange={(e) => setText(e.target.value)} />
+      <p className="text-small text-muted">{t(topic.question)}</p>
+      <Textarea id={id} rows={2} maxLength={2000} placeholder={t(topic.example)} value={text} onChange={(e) => setText(e.target.value)} />
       {save.isError && <ErrorNote>{errorMessage(save.error)}</ErrorNote>}
       {changed && (
         <Button type="submit" disabled={save.isPending} className="w-fit" aria-label={t('Save {{title}}', { title: t(topic.title) })}>
@@ -132,9 +129,9 @@ function OwnItem({ item }: { item: BuildingInfo }) {
       {remove.isError && <ErrorNote>{errorMessage(remove.error)}</ErrorNote>}
       <div className="mt-2 flex gap-4">
         <button type="button" onClick={() => setEditing(true)} aria-label={t('Edit {{name}}', { name: item.title })}
-          className="text-[14px] text-muted underline underline-offset-4">{t('Edit')}</button>
+          className="text-small text-muted underline underline-offset-4">{t('Edit')}</button>
         <button type="button" disabled={remove.isPending} onClick={() => remove.mutate(item.id)} aria-label={t('Remove {{title}}', { title: item.title })}
-          className="text-[14px] text-muted underline underline-offset-4 disabled:opacity-60">{t('Remove')}</button>
+          className="text-small text-muted underline underline-offset-4 disabled:opacity-60">{t('Remove')}</button>
       </div>
     </>
   )
@@ -162,10 +159,10 @@ function OwnForm({ item, onClose }: { item?: BuildingInfo; onClose?: () => void 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-3">
       <Field label={item ? t('Title') : t('New information')} htmlFor={`own-title-${id}`} error={missing ? t('Enter the title and the information.') : undefined}>
-        <input id={`own-title-${id}`} className={inputClass} maxLength={120} placeholder={t('Locksmith nearby')} value={title} onChange={(e) => setTitle(e.target.value)} />
+        <Input id={`own-title-${id}`} maxLength={120} placeholder={t('Locksmith nearby')} value={title} onChange={(e) => setTitle(e.target.value)} />
       </Field>
       <Field label={t('What to tell')} htmlFor={`own-text-${id}`}>
-        <textarea id={`own-text-${id}`} rows={2} maxLength={2000} className={inputClass} value={text} onChange={(e) => setText(e.target.value)} />
+        <Textarea id={`own-text-${id}`} rows={2} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} />
       </Field>
       {save.isError && <ErrorNote>{errorMessage(save.error)}</ErrorNote>}
       <div className="flex gap-2">

@@ -30,7 +30,7 @@ export function FileLink({ path, children }: { path: string; children: string })
       <button type="button" onClick={open} disabled={state === 'loading'} className="font-semibold text-accent underline underline-offset-4 disabled:opacity-60">
         {state === 'loading' ? t('Opening…') : children}
       </button>
-      {state !== 'idle' && state !== 'loading' && <span role="alert" className="text-[13.5px] font-semibold text-danger">{state}</span>}
+      {state !== 'idle' && state !== 'loading' && <span role="alert" className="text-caption font-semibold text-danger">{state}</span>}
     </span>
   )
 }
@@ -39,7 +39,7 @@ export function FileLink({ path, children }: { path: string; children: string })
 export function FileField({ id, onChange, className }: { id: string; onChange: (file: File | null) => void; className?: string }) {
   return (
     <input id={id} type="file" accept={acceptedFiles} onChange={(e) => onChange(e.target.files?.[0] ?? null)}
-      className={cx('block w-full text-[14.5px] text-muted file:mr-3 file:rounded-full file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:font-semibold file:text-ink', className)} />
+      className={cx('block w-full text-small text-muted file:mr-3 file:rounded-full file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:font-semibold file:text-ink', className)} />
   )
 }
 
@@ -56,7 +56,7 @@ export function Photo({ path, label }: { path: string; label: string }) {
     gcTime: Infinity,
     retry: false,
   })
-  const frame = 'grid h-24 w-24 flex-none place-items-center overflow-hidden rounded-lg border border-line bg-paper text-center text-[12.5px] text-muted'
+  const frame = 'grid h-24 w-24 flex-none place-items-center overflow-hidden rounded-lg border border-line bg-paper text-center text-caption text-muted'
 
   if (photo.isPending) return <span className={cx(frame, 'animate-pulse')} aria-label={t('Loading…')} />
   if (photo.isError) return <span className={frame}>{t('Photo unavailable')}</span>

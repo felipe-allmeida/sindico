@@ -8,7 +8,7 @@ import { errorMessage } from '../api/client'
 import { Permission, type Procurement, type Quote } from '../api/types'
 import { useCurrentUser } from '../app/me'
 import { FileField, FileLink } from '../components/files'
-import { Button, Card, ErrorNote, Field, Loading, Tag, cx, inputClass } from '../components/ui'
+import { Button, Card, ErrorNote, Field, Loading, Tag, cx, List, Textarea, Input, EmptyState, DetailHeader, ListItem } from '../components/ui'
 import { whenLabel } from '../lib/dates'
 import { needsJustification } from '../lib/labels'
 import { formatCents, parseMoney } from '../lib/money'
@@ -37,15 +37,13 @@ export function ProcurementPage() {
 
   return (
     <div className="flex max-w-[820px] flex-col gap-5">
-      <Link to="/procurements" className="text-[14.5px] text-muted underline underline-offset-4">‹ {t('Back to hirings')}</Link>
-      <header className="flex flex-col gap-2">
-        <h1 className="text-[28px] leading-tight">{procurement.title}</h1>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px] text-muted">
+      <DetailHeader back="/procurements" backLabel={t('Back to hirings')} title={procurement.title}>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-small text-muted">
           <span>{decided ? t('Decided {{when}}', { when: whenLabel(procurement.decidedAt!) }) : t('Gathering quotes')}</span>
           <QuotesBadge procurement={procurement} />
         </div>
         {procurement.description && <p className="whitespace-pre-wrap">{procurement.description}</p>}
-      </header>
+      </DetailHeader>
 
       {!decided && missing > 0 && (
         <p className="text-muted">{t('{{count}} more quotes are needed to reach three.', { count: missing })}</p>
@@ -57,15 +55,15 @@ export function ProcurementPage() {
       )}
 
       <Card title={t('Quotes')}>
-        {procurement.quotes.length === 0 && <p className="text-muted">{t('No quotes yet.')}</p>}
-        <ul className="flex flex-col divide-y divide-line">
+        {procurement.quotes.length === 0 && <EmptyState>{t('No quotes yet.')}</EmptyState>}
+        <List>
           {procurement.quotes.map((quote, index) => (
             <QuoteRow key={quote.id} quote={quote} cheapest={index === 0 && procurement.quotes.length > 1}
               chosen={quote.id === procurement.chosenQuoteId} onChoose={writes && choosing !== quote.id ? () => setChoosing(quote.id) : undefined}>
               {writes && choosing === quote.id && <Decision procurement={procurement} quote={quote} onClose={() => setChoosing(null)} />}
             </QuoteRow>
           ))}
-        </ul>
+        </List>
       </Card>
 
       {writes && <NewQuote id={procurement.id} />}
@@ -78,23 +76,23 @@ function QuoteRow({ quote, cheapest, chosen, onChoose, children }: {
 }) {
   const { t } = useTranslation()
   return (
-    <li className={cx('flex flex-col gap-2 py-3 first:pt-0 last:pb-0', chosen && '-mx-2 rounded-lg bg-accent-soft px-2')}>
+    <ListItem className={cx('flex flex-col gap-2', chosen && '-mx-2 rounded-lg bg-accent-soft px-2')}>
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <span className="min-w-0 flex-1 basis-56">
           <b className="font-semibold">{quote.supplier}</b>{' '}
           {chosen && <Tag>{t('Chosen')}</Tag>} {cheapest && <Tag>{t('Lowest price')}</Tag>}
-          {quote.notes && <span className="block whitespace-pre-wrap text-[14px] text-muted">{quote.notes}</span>}
+          {quote.notes && <span className="block whitespace-pre-wrap text-small text-muted">{quote.notes}</span>}
         </span>
         <span className="whitespace-nowrap font-semibold tabular-nums">{formatCents(quote.amountCents)}</span>
       </div>
       {(quote.fileId || onChoose) && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px]">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-small">
           {quote.fileId && <FileLink path={`/finance/files/${quote.fileId}`}>{t('See quote document')}</FileLink>}
           {onChoose && <button type="button" onClick={onChoose} className="font-semibold text-accent underline underline-offset-4">{t('Choose this quote')}</button>}
         </div>
       )}
       {children}
-    </li>
+    </ListItem>
   )
 }
 
@@ -119,7 +117,7 @@ function Decision({ procurement, quote, onClose }: { procurement: Procurement; q
         hint={required
           ? t('There are fewer than three quotes or this is not the lowest price, so the reason is shown to everyone.')
           : t('The decision cannot be changed afterwards.')}>
-        <textarea id={fieldId} rows={2} maxLength={1000} className={inputClass} aria-invalid={missing} value={justification}
+        <Textarea id={fieldId} rows={2} maxLength={1000} aria-invalid={missing} value={justification}
           onChange={(e) => { setJustification(e.target.value); setMissing(false) }} />
       </Field>
       {decide.isError && <ErrorNote>{errorMessage(decide.error)}</ErrorNote>}
@@ -154,14 +152,14 @@ function NewQuote({ id }: { id: string }) {
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_170px]">
           <Field label={t('Supplier')} htmlFor="quote-supplier" error={errors.supplier?.message}>
-            <input id="quote-supplier" className={inputClass} aria-invalid={!!errors.supplier} {...form.register('supplier')} />
+            <Input id="quote-supplier" aria-invalid={!!errors.supplier} {...form.register('supplier')} />
           </Field>
           <Field label={t('Amount (R$)')} htmlFor="quote-amount" error={errors.amount?.message}>
-            <input id="quote-amount" inputMode="decimal" placeholder="0,00" className={inputClass} aria-invalid={!!errors.amount} {...form.register('amount')} />
+            <Input id="quote-amount" inputMode="decimal" placeholder="0,00" aria-invalid={!!errors.amount} {...form.register('amount')} />
           </Field>
         </div>
         <Field label={t('What is included, term and warranty (optional)')} htmlFor="quote-notes" error={errors.notes?.message}>
-          <textarea id="quote-notes" rows={2} className={inputClass} aria-invalid={!!errors.notes} {...form.register('notes')} />
+          <Textarea id="quote-notes" rows={2} aria-invalid={!!errors.notes} {...form.register('notes')} />
         </Field>
         <Field label={t('Quote document (optional)')} htmlFor="quote-file" hint={t('PDF or photo, up to 10 MB.')}>
           <FileField key={round} id="quote-file" onChange={setFile} />
