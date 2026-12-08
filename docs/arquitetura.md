@@ -187,12 +187,12 @@ O contrato é uma lista por prédio, com dois tipos de compromisso.
 
 ## Partes desligadas no piloto
 
-Contas, contratações, documentos e pesquisa de satisfação estão desligadas no site, por uma chave única em `web/src/app/features.ts`.
+Contas, contratações, visitas e pesquisa de satisfação estão desligadas no site, por uma chave única em `web/src/app/features.ts`. Documentos ficam ligados, porque a assistente do WhatsApp responde com a convenção e o regimento guardados ali.
 
-- Uma parte desligada perde a entrada no menu, as telas (o endereço volta para o início), os cartões nas outras telas e os compromissos medidos com ela: comprovante em toda despesa depende de contas, e número de orçamentos depende de contratações.
+- Uma parte desligada perde a entrada no menu, as telas (o endereço volta para o início), os cartões nas outras telas e os compromissos medidos com ela: comprovante em toda despesa depende de contas, número de orçamentos depende de contratações e visita semanal depende de visitas.
 - O contrato gravado não muda. O editor esconde esses compromissos e, ao salvar, mantém o que o contrato tinha.
 - A API continua servindo tudo, com as mesmas permissões. Religar é trocar o valor na chave; nada foi apagado.
-- O comprovante de uma obrigação continua sendo guardado como documento, mesmo com a tela de documentos desligada.
+- O comprovante de uma obrigação é guardado como documento.
 - Os testes do site ligam todas as partes antes de cada caso; `features.test.tsx` cobre o site com elas desligadas.
 
 ## Painel de compromissos

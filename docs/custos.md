@@ -1,6 +1,8 @@
 # Custo de infraestrutura
 
-Estimativa de 07/12/2026. Preço de tabela em dólar vezes hipóteses de uso. Nada foi contratado nem medido, e não inclui impostos.
+Estimativa de 07/12/2026. Preço de tabela em dólar vezes hipóteses de uso. Nada foi medido, e não inclui impostos.
+
+A primeira hospedagem não é esta: o painel está no servidor da Hetzner que já existia (ver [deploy-hetzner.md](deploy-hetzner.md)), então a coluna do Azure só vale depois do piloto. As contas da Meta e da Anthropic já estão em uso.
 
 A versão com gráfico e a tabela item por item está na aba "Custo de infraestrutura" do artefato [Mapa de dados públicos: condomínios e síndicos](https://claude.ai/artifact/FF2SS1aNbcSK7ESUop8Knj#infra).
 
@@ -51,7 +53,7 @@ Todas supostas, nenhuma medida.
 | Pessoas no WhatsApp por prédio | 150 |
 | Notificações por pessoa por mês | 6 |
 | Respostas na conversa por pessoa por mês | 10 |
-| Tokens lidos pelo modelo por mensagem | 3.000 |
+| Tokens lidos pelo modelo por mensagem | 3.000. Suposto antes de a assistente responder com os documentos do prédio: uma pergunta respondida assim lê bem mais do que isso, e a linha do modelo de IA precisa ser refeita com uso medido |
 | Tokens escritos pelo modelo por mensagem | 300 |
 | Arquivos guardados por prédio | 5 GB |
 

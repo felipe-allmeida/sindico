@@ -8,7 +8,7 @@
 | Integração | `tests/Sindico.IntegrationTests` | API real com Postgres em contêiner | Todo envio (precisa de Docker) |
 | Site (Vitest) | `web/src/**/*.test.ts(x)` | Telas com API falsa, regras de formatação; propriedades com fast-check; texto do código em inglês | Todo envio que mexe em `web/` |
 | Pacotes com falha de segurança | `scripts/api-dependency-audit.sh`, `pnpm audit --audit-level high` | Nenhum pacote NuGet com falha conhecida; nenhum pacote do site com falha alta ou crítica | Todo envio |
-| Mutação na API (Stryker.NET) | `stryker-config.json` | Se os testes percebem trocas no código de regra | Envio: arquivos alterados. Semanal: completo |
+| Mutação na API (Stryker.NET) | `stryker-config.json` | Se os testes percebem trocas no código de regra | Envio: só o que o envio mudou (mudança fora do código da API não conta). Segunda-feira: completo |
 | Mutação no site (StrykerJS) | `web/stryker.config.mjs` | O mesmo, na lógica do site (`lib`, `api`, sessão) | Todo envio que mexe em `web/` |
 
 ## Propriedades já afirmadas
@@ -50,7 +50,7 @@
 
 Em 08/12/2026, com a entrada pelo Google, a conversa pelo WhatsApp e o envio de avisos com arquivos: 666 testes de unidade e por propriedade, 10 de arquitetura, 109 de integração e 259 do site, todos passando. O modelo da Anthropic é trocado por um roteiro nos testes; a leitura de verdade só é exercitada com a chave configurada.
 
-Cobertura e mutação ainda não foram medidas neste repositório. Os mínimos do CI (`scripts/api-coverage.sh`, `web/vite.config.ts`, nota de mutação 70) vieram do Elo e precisam ser conferidos na primeira medição: se algum não fechar, escreve-se o teste que falta em vez de baixar o mínimo.
+A mutação completa da API rodou no CI em 08/12/2026 e deu nota 90,63 (698 trocas testadas), acima da meta de 85. A cobertura da API é conferida a cada envio por `scripts/api-coverage.sh`, com mínimo de 95% de linhas e 90% de ramos; o número exato sai no resumo do CI e não está copiado aqui. Se um mínimo não fechar, escreve-se o teste que falta em vez de baixar o mínimo.
 
 ## Mutação
 

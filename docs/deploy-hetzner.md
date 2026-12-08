@@ -129,7 +129,7 @@ Depois de aprovado, ponha o nome em `META_NOTICE_TEMPLATE` e atualize a pilha. S
 
 ### 5. Testar
 
-Mande "Oi" do seu WhatsApp para o número de teste. A resposta é o menu do prédio. Antes disso dá para testar tudo sem a Meta, no *Simulador de conversa* da tela do administrador.
+Mande "Oi" do seu WhatsApp para o número de teste. Com a chave da Anthropic, a assistente se apresenta como inteligência artificial e pergunta como ajudar; sem a chave, a resposta é o menu numerado do prédio. Antes disso dá para testar tudo sem a Meta, no *Simulador de conversa* da tela do administrador.
 
 Se a mensagem não chega no painel com o app "Não publicado", publique o app (pede uma URL de política de privacidade em *Configurações do app → Básico*).
 
@@ -142,7 +142,7 @@ O `migrate` roda de novo antes da API. Para voltar a uma versão anterior, ponha
 
 ## Cópia de segurança
 
-São dois volumes, e os dois importam: o banco (`sindico_pg_data`) e os arquivos enviados (`sindico_files`: comprovantes, orçamentos, documentos e fotos das visitas).
+São dois volumes, e os dois importam: o banco (`sindico_pg_data`) e os arquivos enviados (`sindico_files`: comprovantes, orçamentos, documentos, fotos das visitas e das áreas comuns, e os arquivos de chamados e avisos).
 
 ```bash
 # banco

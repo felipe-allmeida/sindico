@@ -1,6 +1,6 @@
 # Sindico
 
-Sistema de gestão de condomínio. O site é para o síndico, a equipe, o conselho e o administrador do serviço; o morador vai usar o WhatsApp (ainda não construído). O nome "Sindico" é provisório.
+Sistema de gestão de condomínio. O site é para o síndico, a equipe, o conselho e o administrador do serviço; o morador usa o WhatsApp, onde uma assistente abre chamados, responde perguntas sobre o prédio e entrega avisos. O nome "Sindico" é provisório.
 
 É a ferramenta de um serviço de sindicatura, não um software de administradora: cada tela existe para cumprir e medir um compromisso do contrato. Boleto, folha e contabilidade continuam com a administradora do prédio, e o sistema nunca movimenta dinheiro.
 
@@ -13,8 +13,9 @@ Sistema de gestão de condomínio. O site é para o síndico, a equipe, o consel
 | 3. Contas | Entradas e saídas do mês, comprovante de cada despesa e os três orçamentos de cada contratação, tudo visível a todos | Pronta |
 | 4. Prédio | Obrigações do prédio com vencimento (alvará, laudo, seguro, manutenções), avisos e documentos, tudo visível a todos | Pronta |
 | 5. Compromissos | Visita semanal com fotos, pesquisa de satisfação e painel dos compromissos, tudo visível a todos | Pronta |
+| 6. Áreas e reservas | Áreas comuns com fotos e regras, informações do prédio (assuntos padrão e próprios) e reserva de área com aprovação e agenda | Pronta |
 
-Além das etapas, cada prédio tem um contrato montado pelo síndico (compromissos que o sistema mede, ligados ou não e com seus números, mais compromissos escritos que ele marca mês a mês) e um relatório do mês, para imprimir, com cada compromisso e se foi cumprido. No piloto, contas, contratações, documentos e pesquisa estão desligados no site (`web/src/app/features.ts`); o motivo e como religar estão em [docs/arquitetura.md](docs/arquitetura.md). Dá para entrar com a conta Google do e-mail cadastrado, além do código por e-mail. Quem tem o celular cadastrado fala com o prédio pelo WhatsApp: abre chamado, vê os próprios chamados e lê os avisos, por um menu; o administrador testa a conversa num simulador, sem depender da Meta. O prédio pode ter partes (residencial, comercial, estacionamento) com contas separadas, e existe a visão de administrador do serviço, acima de todos os prédios.
+Além das etapas, cada prédio tem um contrato montado pelo síndico (compromissos que o sistema mede, ligados ou não e com seus números, mais compromissos escritos que ele marca mês a mês) e um relatório do mês, para imprimir, com cada compromisso e se foi cumprido. No piloto, contas, contratações, visitas e pesquisa estão desligados no site (`web/src/app/features.ts`); o motivo e como religar estão em [docs/arquitetura.md](docs/arquitetura.md). Dá para entrar com a conta Google do e-mail cadastrado, além do código por e-mail. Quem tem o celular cadastrado fala com o prédio pelo WhatsApp: abre chamado, vê os próprios chamados, lê os avisos e pergunta sobre o prédio com as próprias palavras, lidas por um modelo de IA (sem a chave do modelo, por um menu numerado); a equipe lê o histórico em Conversas, e quem pediu recebe ali o retorno de chamado e de reserva; o administrador testa a conversa num simulador, sem depender da Meta. O prédio pode ter partes (residencial, comercial, estacionamento) com contas separadas, e existe a visão de administrador do serviço, acima de todos os prédios.
 
 O sistema registra o que foi pago e recebido; ele não emite boleto nem movimenta dinheiro. As cinco etapas do primeiro corte estão prontas. O que cada uma mede ainda pode mudar depois da conversa com o primeiro prédio.
 
@@ -40,9 +41,9 @@ Fora do repositório, em artefatos:
 
 | Papel | O que faz |
 |---|---|
-| Morador | Vê a própria unidade, abre chamados e acompanha os seus, lê as contas, os comprovantes e as contratações, os avisos, as obrigações do prédio, os documentos, as visitas e o painel de compromissos. Responde a pesquisa de satisfação. Não vê nome nem e-mail dos vizinhos nem os chamados deles |
+| Morador | Vê a própria unidade, abre chamados e acompanha os seus, reserva áreas comuns e cancela as suas reservas, lê as contas, os comprovantes e as contratações, os avisos, as obrigações do prédio, os documentos, as visitas e o painel de compromissos. Responde a pesquisa de satisfação. Não vê nome nem e-mail dos vizinhos nem os chamados deles |
 | Conselheiro | Lê unidades e pessoas, sem alterar. Abre chamados como morador |
-| Equipe do síndico | Cadastra unidades, moradores e conselheiros. Vê e responde todos os chamados. Lança entradas e saídas, anexa comprovantes e registra orçamentos. Cadastra obrigações e marca como feitas, publica avisos e guarda documentos. Registra visitas com fotos, abre e encerra pesquisas e lê os comentários sem ver quem escreveu. Não responde a pesquisa |
+| Equipe do síndico | Cadastra unidades, moradores e conselheiros. Vê e responde todos os chamados. Lança entradas e saídas, anexa comprovantes e registra orçamentos. Cadastra obrigações e marca como feitas, publica avisos e guarda documentos. Cadastra as áreas comuns e as informações do prédio, e confirma, recusa ou cancela reservas. Lê o histórico das conversas do WhatsApp. Registra visitas com fotos, abre e encerra pesquisas e lê os comentários sem ver quem escreveu. Não responde a pesquisa |
 | Síndico | Tudo, inclusive dar os papéis de equipe e de síndico e ler o registro de acessos |
 
 ## Como rodar na sua máquina
@@ -89,7 +90,7 @@ Depois entre no site com esse e-mail. Em desenvolvimento nenhum e-mail é enviad
 | `src/Sindico.Api` | O programa: API, Worker (`--worker`) e migração (`--migrate`) |
 | `src/Sindico.Common` | O que todo módulo usa: endpoint, erro, permissão, condomínio, auditoria, calendário |
 | `src/Sindico.Persistence` | Banco: `AppDbContext`, filtro do condomínio, migrações |
-| `src/Modules` | `Sindico.Identity` (condomínios, pessoas, login), `Sindico.Units` (unidades e vínculos), `Sindico.Tickets` (chamados e prazo de resposta), `Sindico.Finance` (contas, comprovantes e contratações), `Sindico.Building` (obrigações, avisos e documentos), `Sindico.Service` (visitas e pesquisa de satisfação), `Sindico.Conversation` (conversa pelo WhatsApp), `Sindico.Audit` (registros) |
+| `src/Modules` | `Sindico.Identity` (condomínios, pessoas, login), `Sindico.Units` (unidades e vínculos), `Sindico.Tickets` (chamados e prazo de resposta), `Sindico.Finance` (contas, comprovantes e contratações), `Sindico.Building` (obrigações, avisos, documentos, áreas comuns, informações do prédio e reservas), `Sindico.Service` (visitas e pesquisa de satisfação), `Sindico.Conversation` (conversa pelo WhatsApp), `Sindico.Audit` (registros) |
 | `web` | Site em React |
 | `tests` | Testes de unidade, por propriedade, de arquitetura e de integração |
 | `deploy` | Arquivo da pilha de produção para o Portainer e a lista das variáveis |
