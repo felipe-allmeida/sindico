@@ -94,6 +94,7 @@ Na pilha, preencha e atualize:
 | `META_ACCESS_TOKEN` | Token de um usuário do sistema (*Configurações do negócio → Usuários do sistema*), com `whatsapp_business_messaging` e `whatsapp_business_management`. O token da tela de Configuração da API vence em 24 horas |
 | `META_APP_SECRET` | *Configurações do app → Básico*, "Chave secreta do app" |
 | `META_VERIFY_TOKEN` | Um texto aleatório inventado por você |
+| `ANTHROPIC_API_KEY` | Opcional. Chave da API da Anthropic, criada no console da Anthropic. Com ela a pessoa escreve com as próprias palavras; sem ela a conversa é só o menu numerado |
 
 Sem a chave secreta e o token de verificação, o painel recusa toda chamada no endereço do webhook. Sem o número e o token de acesso, ele recebe a mensagem e não responde (fica um aviso no registro da API).
 
@@ -177,6 +178,7 @@ Ainda não há cópia automática. Antes de ter dado de prédio de verdade, agen
 | A Meta recusa o webhook ao salvar | Pilha sem `META_APP_SECRET` ou `META_VERIFY_TOKEN`, ou token diferente do digitado na Meta | Confira as duas variáveis e atualize a pilha |
 | Mensagem chega e ninguém responde | `META_ACCESS_TOKEN` vencido (o de 24 horas) ou sem permissão; o registro da API diz "Meta refused a WhatsApp message" com o código de erro da Meta (131005 foi token sem acesso) | Gere o token do usuário do sistema |
 | Aviso publicado e a tela mostra "falharam" | A Meta recusou o modelo: nome errado em `META_NOTICE_TEMPLATE`, modelo ainda não aprovado ou conta sem forma de pagamento | Veja o código de erro no registro da API |
+| Texto livre cai sempre no menu | `ANTHROPIC_API_KEY` vazia ou inválida, ou conta sem crédito; o registro da API diz "The interpreter could not read a message" | Confira a chave e o saldo no console da Anthropic |
 | "Este número não está cadastrado em nenhum prédio" | O celular não está no cadastro da pessoa | Cadastre em *Pessoas* |
 | "Este e-mail não está ligado a nenhum condomínio" | A conta Google não está cadastrada em nenhum prédio | O síndico cadastra a pessoa com esse e-mail |
 

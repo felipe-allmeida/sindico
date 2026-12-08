@@ -52,6 +52,8 @@ services:
       Meta__AccessToken: ${META_ACCESS_TOKEN:-}
       Meta__AppSecret: ${META_APP_SECRET:-}
       Meta__VerifyToken: ${META_VERIFY_TOKEN:-}
+      # Claude API key. With it people can write in their own words; without it the conversation is the numbered menu only.
+      Anthropic__ApiKey: ${ANTHROPIC_API_KEY:-}
       Meta__ApiVersion: ${META_API_VERSION:-}
       # Name of the approved template that tells people there is a new notice. Empty sends no template.
       Meta__NoticeTemplate: ${META_NOTICE_TEMPLATE:-}

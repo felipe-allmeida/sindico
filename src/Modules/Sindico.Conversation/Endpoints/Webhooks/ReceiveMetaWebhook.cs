@@ -34,7 +34,7 @@ public sealed class ReceiveMetaWebhook : IEndpoint
     ///     </para>
     /// </remarks>
     private static async Task<IResult> Handle(
-        HttpContext http, IOptions<MetaOptions> options, AppDbContext db, IConversation conversation, IChatSender sender,
+        HttpContext http, IOptions<MetaOptions> options, AppDbContext db, IConversation conversation, IChatSender sender, IChatMedia media,
         TimeProvider clock, ILogger<ReceiveMetaWebhook> logger, CancellationToken ct)
     {
         var meta = options.Value;
@@ -54,7 +54,12 @@ public sealed class ReceiveMetaWebhook : IEndpoint
             try
             {
                 // WhatsApp reports the number with its country code and no plus sign.
-                foreach (var reply in await conversation.HandleAsync("+" + message.From, message.Text, ct))
+                // A file that cannot be downloaded goes on as an empty file, which the conversation refuses like any
+                // file it cannot use.
+                IReadOnlyList<IncomingFile> files = message.Media is null
+                    ? []
+                    : [new IncomingFile(message.Media.Name, await media.DownloadAsync(message.Media.Id, ct) ?? [])];
+                foreach (var reply in await conversation.HandleAsync("+" + message.From, message.Text, ct, files, message.Unreadable))
                 {
                     if (reply.File is null) await sender.SendAsync(message.From, reply.Text, ct);
                     else await sender.SendFileAsync(message.From, reply.File, reply.Text, ct);

@@ -374,6 +374,7 @@ export const ptBR: Record<string, string> = {
   'A notice cannot be edited after it is published, only withdrawn.': 'Um aviso não pode ser editado depois de publicado, só retirado.',
   'Publish to the building': 'Publicar para o prédio',
   'Files of the notice': 'Arquivos do aviso',
+  'Files of the request': 'Arquivos do chamado',
   'Files (optional)': 'Arquivos (opcional)',
   'A notice takes at most 5 files.': 'Um aviso leva no máximo 5 arquivos.',
   'Photos or PDF documents, up to 5. They go with the notice on WhatsApp.': 'Fotos ou documentos em PDF, até 5. Vão junto com o aviso no WhatsApp.',

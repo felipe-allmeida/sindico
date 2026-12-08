@@ -37,8 +37,34 @@ public sealed class RequestDesk(AppDbContext db, IServiceTerms contract, TimePro
             .Where(t => t.OpenedByUserId == userId)
             .OrderByDescending(t => t.OpenedAt)
             .Take(take)
-            .Select(t => new { t.Subject, t.Status, t.OpenedAt })
+            .Select(t => new { t.Id, t.Subject, t.Status, t.OpenedAt })
             .ToListAsync(ct);
-        return [.. tickets.Select(t => new RequestLine(t.Subject, t.Status.ToString(), t.OpenedAt))];
+        return [.. tickets.Select(t => new RequestLine(t.Id, t.Subject, t.Status.ToString(), t.OpenedAt))];
+    }
+
+    public async Task<Result<string>> AddMessageAsync(Guid userId, Guid requestId, string? body, CancellationToken ct)
+    {
+        var ticket = await db.Set<Ticket>().FirstOrDefaultAsync(t => t.Id == requestId && t.OpenedByUserId == userId, ct);
+        if (ticket is null) return TicketErrors.NotFound;
+        var now = clock.GetUtcNow();
+        var message = TicketMessage.Create(ticket.Id, userId, fromTeam: false, body, now);
+        if (!message.IsSuccess) return message.Error!;
+        ticket.RegisterMessage(fromTeam: false, now);
+        db.Add(message.Value!);
+        await db.SaveChangesAsync(ct);
+        return ticket.Subject;
+    }
+
+    public async Task<Result<string>> AttachAsync(Guid userId, Guid requestId, IReadOnlyList<StoredFile> files, CancellationToken ct)
+    {
+        var ticket = await db.Set<Ticket>().FirstOrDefaultAsync(t => t.Id == requestId && t.OpenedByUserId == userId, ct);
+        if (ticket is null) return TicketErrors.NotFound;
+        var held = await db.Set<TicketAttachment>().CountAsync(a => a.TicketId == ticket.Id, ct);
+        if (held + files.Count > TicketAttachment.MaxPerTicket) return TicketErrors.TooManyFiles;
+
+        var now = clock.GetUtcNow();
+        db.AddRange(files.Select(f => new TicketAttachment(f.Id, ticket.Id, userId, f.Name, f.ContentType, f.Size, now)));
+        await db.SaveChangesAsync(ct);
+        return ticket.Subject;
     }
 }

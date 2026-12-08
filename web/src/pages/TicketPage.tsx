@@ -7,6 +7,7 @@ import { errorMessage } from '../api/client'
 import { Permission } from '../api/types'
 import { useCurrentUser } from '../app/me'
 import { Button, Card, ErrorNote, Field, Loading, Tag, cx, inputClass } from '../components/ui'
+import { FileLink } from '../components/files'
 import { whenLabel } from '../lib/dates'
 import { categoryLabel, ticketStatusLabel } from '../lib/labels'
 import { messageSchema, type MessageForm } from '../lib/schemas'
@@ -35,7 +36,7 @@ export function TicketPage() {
     </div>
   )
 
-  const { ticket, messages } = details.data
+  const { ticket, messages, attachments = [] } = details.data
   const resolved = ticket.status === 'Resolved'
   const mine = ticket.openedByUserId === me.userId
   const answering = me.can(Permission.TicketsHandle) && !mine
@@ -63,6 +64,20 @@ export function TicketPage() {
           </li>
         ))}
       </ol>
+
+      {attachments.length > 0 && (
+        <section className="flex flex-col gap-1" aria-label={t('Files of the request')}>
+          <h2 className="text-[15px] font-bold">{t('Files of the request')}</h2>
+          <ul className="flex flex-col gap-1">
+            {attachments.map((file) => (
+              <li key={file.id} className="text-[14.5px]">
+                <FileLink path={`/tickets/${ticket.id}/attachments/${file.id}/file`}>{file.fileName}</FileLink>
+                <span className="text-muted"> · {whenLabel(file.at)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <Card>
         <form onSubmit={send} noValidate className="flex flex-col gap-3">

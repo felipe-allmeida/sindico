@@ -174,6 +174,37 @@ public sealed class TicketMessage : ITenantOwned
 }
 
 /// <summary>
+///     Represents a file of a request, such as a photo or a document sent by the person.
+/// </summary>
+/// <remarks>
+///     Files are only added, never changed or removed. The bytes are in the file store, under the identifier of
+///     the attachment.
+/// </remarks>
+public sealed class TicketAttachment : ITenantOwned
+{
+    /// <summary>
+    ///     The most files one request holds.
+    /// </summary>
+    public const int MaxPerTicket = 10;
+
+    private TicketAttachment() { }
+
+    public TicketAttachment(Guid id, Guid ticketId, Guid addedBy, string fileName, string contentType, long size, DateTimeOffset now)
+    {
+        (Id, TicketId, AddedByUserId, FileName, ContentType, Size, At) = (id, ticketId, addedBy, fileName, contentType, size, now);
+    }
+
+    public Guid Id { get; private set; }
+    public Guid CondoId { get; private set; }
+    public Guid TicketId { get; private set; }
+    public Guid AddedByUserId { get; private set; }
+    public string FileName { get; private set; } = "";
+    public string ContentType { get; private set; } = "";
+    public long Size { get; private set; }
+    public DateTimeOffset At { get; private set; }
+}
+
+/// <summary>
 ///     Represents how the response commitment was kept over a set of requests.
 /// </summary>
 /// <param name="Opened">How many requests were opened.</param>

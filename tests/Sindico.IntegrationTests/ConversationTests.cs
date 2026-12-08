@@ -163,8 +163,7 @@ public class ConversationTests(ApiFixture api)
 
         Assert.StartsWith("Sobre o que é o chamado?", Assert.Single(wrongCategory));
         Assert.StartsWith("Olá, Rita.", Assert.Single(back));
-        Assert.Equal(2, photo.Count);
-        Assert.Equal("Descreva o chamado em uma mensagem. Responda 0 para cancelar.", photo[1]);
+        Assert.StartsWith("Ainda não consigo ouvir áudio nem ver vídeo.", Assert.Single(photo));
         Assert.StartsWith("Olá, Rita.", Assert.Single(cancelled));
         Assert.Empty((await manager.GetFromJsonAsync<JsonElement>("/tickets")).EnumerateArray());
     }

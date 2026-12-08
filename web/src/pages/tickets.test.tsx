@@ -192,4 +192,17 @@ describe('requests', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('A mensagem está longa demais.')
     expect(screen.getByLabelText('Resposta')).toHaveValue('Texto')
   })
+
+  it('shows the files a person sent with the request', async () => {
+    signIn()
+    fakeApi({
+      'GET /me': me('Manager'),
+      'GET /tickets/t1': { ticket: ticket(), messages: [firstMessage], attachments: [{ id: 'a1', fileName: 'foto.png', contentType: 'image/png', size: 10, at: new Date().toISOString() }] },
+    })
+    renderAt('/tickets/t1')
+
+    expect(await screen.findByRole('heading', { name: 'Arquivos do chamado' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'foto.png' })).toBeInTheDocument()
+  })
 })
+

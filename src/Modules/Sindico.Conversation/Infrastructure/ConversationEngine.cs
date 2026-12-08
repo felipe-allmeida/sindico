@@ -1,6 +1,7 @@
 using System.Globalization;
 using Sindico.Common.Audit;
 using Sindico.Common.Conversation;
+using Sindico.Common.Files;
 using Sindico.Common.Results;
 using Sindico.Common.Security;
 using Sindico.Common.Tenancy;
@@ -27,8 +28,12 @@ namespace Sindico.Conversation.Infrastructure;
 /// </remarks>
 public sealed class ConversationEngine(
     AppDbContext db, IPhoneDirectory phones, IRequestDesk desk, INoticeBoard board, TenantContext tenant,
-    AuditContext audit, TimeProvider clock, IStringLocalizerFactory localization, ErrorLocalizer errors)
+    AuditContext audit, TimeProvider clock, IStringLocalizerFactory localization, ErrorLocalizer errors,
+    IMessageInterpreter interpreter, Sindico.Common.Files.IFileStore store)
 {
+    // The files that came with this message and have not joined a request yet.
+    private readonly List<StoredFile> _incoming = [];
+
     public const int ListedRequests = 5;
     public const int ListedNotices = 3;
     public const int NoticeBodyLength = 500;
@@ -37,7 +42,8 @@ public sealed class ConversationEngine(
 
     private readonly IStringLocalizer _texts = localization.Create(typeof(Replies));
 
-    public async Task<IReadOnlyList<ChatReply>> HandleAsync(string? phone, string? text, CancellationToken ct)
+    public async Task<IReadOnlyList<ChatReply>> HandleAsync(
+        string? phone, string? text, CancellationToken ct, IReadOnlyList<IncomingFile>? files = null, bool unreadable = false)
     {
         var people = await phones.FindAsync(phone, ct);
         if (people.Count == 0) return [T(Replies.Unknown)];
@@ -79,9 +85,14 @@ public sealed class ConversationEngine(
             // A notice that waited for the person comes first. When they were at the options, what they wrote
             // only woke the conversation up, so it is not read as a choice.
             var waiting = await WaitingNoticesAsync(person, key, ct);
-            replies = waiting.Count > 0 && session.Step == ChatStep.Menu
+            var refused = await StoreAsync(person.CondoId, files ?? [], ct);
+            var woke = waiting.Count > 0 && session.Step == ChatStep.Menu && _incoming.Count == 0;
+            replies = woke
                 ? [.. waiting, T(Replies.BackHint)]
-                : [.. waiting, .. await StepAsync(session, person, people, input, ct)];
+                : [.. waiting, .. await StepAsync(session, person, people, input, key, unreadable, refused, ct)];
+
+            // A file that joined no request waits for the request the person is about to describe.
+            db.AddRange(_incoming.Select(f => new DraftFile(f.Id, key, f.Name, f.ContentType, f.Size, now)));
         }
 
         await db.SaveChangesAsync(ct);
@@ -108,12 +119,148 @@ public sealed class ConversationEngine(
         foreach (var file in notice.Files) yield return new ChatReply("", file);
     }
 
-    private async Task<IReadOnlyList<ChatReply>> StepAsync(
-        ChatSession session, PhonePerson person, IReadOnlyList<PhonePerson> people, string input, CancellationToken ct)
+    /// <summary>
+    ///     Saves the files of the message in the file store and returns whether any was refused.
+    /// </summary>
+    /// <remarks>
+    ///     The same rules of every uploaded file apply: PDF, JPEG, PNG or WebP by the first bytes, up to the size limit.
+    /// </remarks>
+    private async Task<bool> StoreAsync(Guid condoId, IReadOnlyList<IncomingFile> files, CancellationToken ct)
+    {
+        var refused = false;
+        foreach (var file in files)
+        {
+            var header = file.Content.AsSpan(0, Math.Min(file.Content.Length, FileRules.HeaderLength));
+            if (file.Content.Length == 0 || file.Content.LongLength > FileRules.MaxSize || FileRules.DetectType(header) is not { } type)
+            {
+                refused = true;
+                continue;
+            }
+
+            var id = Guid.CreateVersion7();
+            using var content = new MemoryStream(file.Content, writable: false);
+            await store.SaveAsync(FileRules.StorageKey(condoId, id), content, ct);
+            var name = file.Name.Trim().Length > 0
+                ? FileRules.CleanName(file.Name)
+                : type == "application/pdf" ? T(Replies.DocumentName) + ".pdf" : T(Replies.PhotoName) + "." + type[(type.IndexOf('/') + 1)..];
+            _incoming.Add(new StoredFile(id, name, type, file.Content.LongLength));
+        }
+
+        return refused;
+    }
+
+    /// <summary>
+    ///     Joins to a request the files of this message and the recent ones that were waiting, and returns how many.
+    /// </summary>
+    private async Task<int> AttachFilesAsync(PhonePerson person, string key, Guid requestId, CancellationToken ct)
+    {
+        var limit = clock.GetUtcNow() - ChatSession.IdleLimit;
+        var drafts = await db.Set<DraftFile>().Where(d => d.PhoneKey == key).ToListAsync(ct);
+        db.RemoveRange(drafts);
+        List<StoredFile> files = [.. drafts.Where(d => d.At >= limit).Select(d => new StoredFile(d.Id, d.FileName, d.ContentType, d.Size)), .. _incoming];
+        _incoming.Clear();
+        if (files.Count == 0) return 0;
+        return (await desk.AttachAsync(person.UserId, requestId, files, ct)).IsSuccess ? files.Count : 0;
+    }
+
+    private async Task<IReadOnlyList<ChatReply>> NaturalAsync(
+        ChatSession session, PhonePerson person, IReadOnlyList<PhonePerson> people, string input, string key, CancellationToken ct)
     {
         var many = people.Count > 1;
+        var awaiting = session.Step switch { ChatStep.Clarifying => Awaiting.Details, ChatStep.Offering => Awaiting.Offer, _ => Awaiting.Nothing };
+        var earlier = session.Draft ?? "";
+        var recent = session.LastRequestId is { } last
+            ? (await desk.OpenedByAsync(person.UserId, ListedRequests, ct)).FirstOrDefault(r => r.Id == last)
+            : null;
+
+        // A file alone needs no reading: it joins the request just opened, or waits for the person to say what it is.
+        if (input.Length == 0 && awaiting == Awaiting.Nothing)
+        {
+            if (recent is not null && await AttachFilesAsync(person, key, recent.Id, ct) > 0) return [T(Replies.FileAdded, recent.Subject)];
+            session.Clarify("");
+            return [T(Replies.AskAboutFile)];
+        }
+
+        var read = await interpreter.InterpretAsync(new InterpreterInput(input, earlier, awaiting, _incoming.Count > 0, recent?.Subject, desk.Categories), ct);
+        if (read is null)
+        {
+            session.ToMenu();
+            return [Menu(person, many)];
+        }
+
+        var full = earlier.Length > 0 && input.Length > 0 ? earlier + "\n" + input : earlier + input;
+        List<ChatReply> replies = read.Emergency ? [T(Replies.EmergencyNote)] : [];
+        var intent = read.Intent == Intent.AddToRequest && recent is null ? Intent.OpenRequest : read.Intent;
+        switch (intent)
+        {
+            case Intent.OpenRequest:
+                if (!person.Permissions.Contains(Permissions.TicketsOpen)) return [T(Replies.NotAllowed)];
+                var subject = read.Subject.Length > 0 ? read.Subject : Subject(full);
+                var opened = await desk.OpenAsync(person.UserId, subject, read.Category, Shorten(full, 4000), ct);
+                if (!opened.IsSuccess) return [.. replies, errors.Localize(opened.Error!)];
+                var went = await AttachFilesAsync(person, key, opened.Value!.Id, ct);
+                session.ToMenu();
+                session.Remember(opened.Value.Id);
+                replies.Add(T(Replies.RequestOpenedAs, T(Replies.Category(read.Category)), subject, Local(opened.Value.ResponseDueAt))
+                    + (went > 0 ? "\n" + T(Replies.FilesWent) : ""));
+                return replies;
+
+            case Intent.AddToRequest:
+                var added = await desk.AddMessageAsync(person.UserId, recent!.Id, input, ct);
+                if (!added.IsSuccess) return [.. replies, errors.Localize(added.Error!)];
+                await AttachFilesAsync(person, key, recent.Id, ct);
+                session.ToMenu();
+                replies.Add(T(Replies.AddedToRequest, recent.Subject));
+                return replies;
+
+            case Intent.MyRequests:
+                session.ToMenu();
+                return person.Permissions.Contains(Permissions.TicketsOpen) ? [.. replies, await RequestsAsync(person, ct)] : [T(Replies.NotAllowed)];
+
+            case Intent.Notices:
+                session.ToMenu();
+                return person.Permissions.Contains(Permissions.BuildingRead) ? [.. replies, .. await NoticesAsync(ct)] : [T(Replies.NotAllowed)];
+
+            case Intent.AskDetails:
+                session.Clarify(full);
+                replies.Add(read.Question.Length > 0 ? read.Question : T(Replies.AskDetails));
+                return replies;
+
+            case Intent.OfferRequest:
+                session.Offer(full);
+                replies.Add(T(Replies.OfferRequest));
+                return replies;
+
+            case Intent.OutOfScope:
+                session.ToMenu();
+                replies.Add(T(Replies.OutOfScope, person.CondoName));
+                return replies;
+
+            default:
+                session.ToMenu();
+                return [.. replies, Menu(person, many)];
+        }
+    }
+
+    private async Task<IReadOnlyList<ChatReply>> StepAsync(
+        ChatSession session, PhonePerson person, IReadOnlyList<PhonePerson> people, string input, string key, bool unreadable, bool refused,
+        CancellationToken ct)
+    {
+        var many = people.Count > 1;
+        if (input.Length == 0 && _incoming.Count == 0 && (unreadable || refused))
+            return [T(refused ? Replies.FileRefused : Replies.Unreadable)];
+
         switch (session.Step)
         {
+            case ChatStep.Clarifying or ChatStep.Offering:
+                if (input == "0" || !interpreter.IsConfigured)
+                {
+                    session.ToMenu();
+                    return [Menu(person, many)];
+                }
+
+                return await NaturalAsync(session, person, people, input, key, ct);
+
             case ChatStep.ChoosingCategory:
                 if (input == "0")
                 {
@@ -142,10 +289,14 @@ public sealed class ConversationEngine(
                     return [T(Replies.NotAllowed)];
                 }
 
-                var opened = await desk.OpenAsync(person.UserId, Subject(input), session.Category, input, ct);
-                if (!opened.IsSuccess) return [errors.Localize(opened.Error!), T(Replies.DescribeRequest)];
+                // A file without a caption waits for the description that comes next.
+                if (input.Length == 0 && _incoming.Count > 0) return [T(Replies.DescribeRequest)];
+                var written = await desk.OpenAsync(person.UserId, Subject(input), session.Category, input, ct);
+                if (!written.IsSuccess) return [errors.Localize(written.Error!), T(Replies.DescribeRequest)];
+                var joined = await AttachFilesAsync(person, key, written.Value!.Id, ct);
                 session.ToMenu();
-                return [T(Replies.RequestOpened, Local(opened.Value!.ResponseDueAt)) + "\n" + T(Replies.BackHint)];
+                session.Remember(written.Value.Id);
+                return [T(Replies.RequestOpened, Local(written.Value.ResponseDueAt)) + (joined > 0 ? "\n" + T(Replies.FilesWent) : "") + "\n" + T(Replies.BackHint)];
 
             default:
                 switch (input)
@@ -163,7 +314,22 @@ public sealed class ConversationEngine(
                     case "9" when many:
                         session.AskCondo();
                         return [CondoList(people)];
+                    case "0":
+                        session.ToMenu();
+                        return [Menu(person, many)];
                     default:
+                        if (interpreter.IsConfigured && (input.Length > 0 || _incoming.Count > 0))
+                            return await NaturalAsync(session, person, people, input, key, ct);
+                        if (_incoming.Count > 0)
+                        {
+                            var latest = session.LastRequestId is { } id
+                                ? (await desk.OpenedByAsync(person.UserId, ListedRequests, ct)).FirstOrDefault(r => r.Id == id)
+                                : null;
+                            return latest is not null && await AttachFilesAsync(person, key, latest.Id, ct) > 0
+                                ? [T(Replies.FileAdded, latest.Subject)]
+                                : [T(Replies.FileNeedsRequest)];
+                        }
+
                         session.ToMenu();
                         return [Menu(person, many)];
                 }
@@ -195,6 +361,7 @@ public sealed class ConversationEngine(
             T(Replies.MenuOpen), T(Replies.MenuMine), T(Replies.MenuNotices),
         ];
         if (many) lines.Add(T(Replies.MenuChange));
+        if (interpreter.IsConfigured) lines.Add(T(Replies.MenuFree));
         return string.Join("\n", lines);
     }
 
@@ -236,10 +403,11 @@ public sealed class ConversationEngine(
 /// </summary>
 public sealed class ConversationGateway(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory scopes) : IConversation
 {
-    public async Task<IReadOnlyList<ChatReply>> HandleAsync(string? phone, string? text, CancellationToken ct)
+    public async Task<IReadOnlyList<ChatReply>> HandleAsync(
+        string? phone, string? text, CancellationToken ct, IReadOnlyList<IncomingFile>? files = null, bool unreadable = false)
     {
         await using var scope = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.CreateAsyncScope(scopes);
         var engine = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<ConversationEngine>(scope.ServiceProvider);
-        return await engine.HandleAsync(phone, text, ct);
+        return await engine.HandleAsync(phone, text, ct, files, unreadable);
     }
 }

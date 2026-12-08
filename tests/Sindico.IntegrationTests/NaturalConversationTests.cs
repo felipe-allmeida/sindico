@@ -1,0 +1,205 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using Sindico.Conversation.Infrastructure;
+
+namespace Sindico.IntegrationTests;
+
+/// <summary>
+///     Covers the conversation in free text and the files a person sends, with the model scripted by each test.
+/// </summary>
+[Collection(ApiCollection.Name)]
+public class NaturalConversationTests(ApiFixture api) : IDisposable
+{
+    private static int _next = Random.Shared.Next(100_000_000, 190_000_000);
+    private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 9, 8, 7, 6];
+    private static readonly byte[] Pdf = Encoding.ASCII.GetBytes("%PDF-1.7\nfake document for tests\n%%EOF");
+
+    public void Dispose()
+    {
+        api.Interpreter.IsConfigured = false;
+        api.Interpreter.Read = _ => null;
+    }
+
+    private static string Mail(string prefix) => $"{prefix}-{Guid.NewGuid():N}@exemplo.test";
+
+    private static Interpretation Understood(Intent intent, string category = "Other", string subject = "", string question = "", bool emergency = false) =>
+        new(intent, category, subject, question, emergency);
+
+    private void Model(Func<InterpreterInput, Interpretation?> read)
+    {
+        api.Interpreter.IsConfigured = true;
+        api.Interpreter.Read = read;
+    }
+
+    private async Task<(HttpClient Manager, string Phone)> CondoWithResident(string condo)
+    {
+        var managerEmail = Mail("sindico");
+        await api.RegisterCondoAsync(condo, managerEmail);
+        var manager = await api.LoginAsync(managerEmail);
+        var rest = Interlocked.Increment(ref _next).ToString("D9")[1..];
+        (await manager.PostAsJsonAsync("/members", new { name = "Rita Moradora", email = Mail("morador"), role = "Resident", phone = $"(51) 9{rest[..4]}-{rest[4..]}" }))
+            .EnsureSuccessStatusCode();
+        return (manager, $"5551{rest}");
+    }
+
+    /// <summary>
+    ///     Delivers one message as Meta would and returns the replies it caused.
+    /// </summary>
+    private async Task<IReadOnlyList<string>> Send(string from, object content)
+    {
+        var message = new Dictionary<string, object> { ["from"] = from, ["id"] = $"wamid.{Guid.NewGuid():N}" };
+        foreach (var property in content.GetType().GetProperties()) message[property.Name] = property.GetValue(content)!;
+        var body = JsonSerializer.Serialize(new
+        {
+            @object = "whatsapp_business_account",
+            entry = new[] { new { changes = new[] { new { field = "messages", value = new { metadata = new { phone_number_id = CapturingChatSender.PhoneNumberId }, messages = new[] { message } } } } } },
+        });
+        var request = new HttpRequestMessage(HttpMethod.Post, "/webhooks/meta") { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+        request.Headers.Add(MetaSignature.Header, MetaSignature.Of(CapturingChatSender.AppSecret, Encoding.UTF8.GetBytes(body)));
+        var before = api.Chat.SentTo(from).Count;
+        Assert.Equal(HttpStatusCode.OK, (await api.Anonymous().SendAsync(request)).StatusCode);
+        return [.. api.Chat.SentTo(from).Skip(before)];
+    }
+
+    private Task<IReadOnlyList<string>> Say(string from, string text) => Send(from, new { type = "text", text = new { body = text } });
+
+    private Task<IReadOnlyList<string>> Photo(string from, string? caption = null) =>
+        Send(from, new { type = "image", image = new { id = api.Media.Add(Png), mime_type = "image/png", caption = caption ?? "" } });
+
+    private Task<IReadOnlyList<string>> Document(string from, string name) =>
+        Send(from, new { type = "document", document = new { id = api.Media.Add(Pdf), mime_type = "application/pdf", filename = name } });
+
+    private static async Task<JsonElement> OnlyTicket(HttpClient manager)
+    {
+        var id = (await manager.GetFromJsonAsync<JsonElement>("/tickets")).EnumerateArray().Single().GetProperty("id").GetGuid();
+        return await manager.GetFromJsonAsync<JsonElement>($"/tickets/{id}");
+    }
+
+    [Fact]
+    public async Task A_photo_with_a_few_words_opens_a_request_and_a_file_sent_next_joins_it()
+    {
+        var (manager, phone) = await CondoWithResident("Edifício Livre");
+        Model(_ => Understood(Intent.OpenRequest, "Maintenance", "Portão da garagem travando"));
+
+        var opened = Assert.Single(await Photo(phone, "o portão da garagem tá travando de novo"));
+        var joined = Assert.Single(await Document(phone, "laudo.pdf"));
+        var details = await OnlyTicket(manager);
+        var id = details.GetProperty("ticket").GetProperty("id").GetGuid();
+        var attachments = details.GetProperty("attachments").EnumerateArray().ToList();
+        var file = await manager.GetAsync($"/tickets/{id}/attachments/{attachments[0].GetProperty("id").GetGuid()}/file");
+
+        Assert.Matches("^Abri um chamado \\(Manutenção\\): \"Portão da garagem travando\"\\. A equipe responde até \\d{2}/\\d{2} às \\d{2}:\\d{2}\\.\nOs arquivos que você mandou foram junto\\.$", opened);
+        Assert.Equal("Juntei o arquivo ao chamado \"Portão da garagem travando\".", joined);
+        Assert.Equal(("Portão da garagem travando", "Maintenance"), (details.GetProperty("ticket").GetProperty("subject").GetString(), details.GetProperty("ticket").GetProperty("category").GetString()));
+        Assert.Equal("o portão da garagem tá travando de novo", details.GetProperty("messages")[0].GetProperty("body").GetString());
+        Assert.Equal(["foto.png", "laudo.pdf"], attachments.Select(a => a.GetProperty("fileName").GetString()));
+        Assert.Equal(Png, await file.Content.ReadAsByteArrayAsync());
+        Assert.Single(api.Interpreter.Seen, s => s.Text == "o portão da garagem tá travando de novo" && s.HasFile);
+    }
+
+    [Fact]
+    public async Task A_file_of_a_request_is_hidden_from_another_resident()
+    {
+        var (manager, phone) = await CondoWithResident("Edifício Reservado");
+        var neighborEmail = Mail("vizinho");
+        (await manager.PostAsJsonAsync("/members", new { name = "Nei Vizinho", email = neighborEmail, role = "Resident" })).EnsureSuccessStatusCode();
+        Model(_ => Understood(Intent.OpenRequest, "Neighbors", "Barulho recorrente à noite"));
+        await Photo(phone, "barulho toda sexta");
+        var details = await OnlyTicket(manager);
+        var address = $"/tickets/{details.GetProperty("ticket").GetProperty("id").GetGuid()}/attachments/{details.GetProperty("attachments")[0].GetProperty("id").GetGuid()}/file";
+
+        var neighbor = await api.LoginAsync(neighborEmail);
+
+        Assert.Equal(HttpStatusCode.OK, (await manager.GetAsync(address)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await neighbor.GetAsync(address)).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_request_missing_a_detail_is_asked_once_and_opened_with_both_messages()
+    {
+        var (manager, phone) = await CondoWithResident("Edifício Detalhe");
+        Model(input => input.Awaiting == Awaiting.Details
+            ? Understood(Intent.OpenRequest, "Maintenance", "Vazamento no teto da garagem, vaga 12")
+            : Understood(Intent.AskDetails, "Maintenance", question: "Onde é o vazamento?"));
+
+        var asked = Assert.Single(await Say(phone, "tem um vazamento"));
+        var opened = Assert.Single(await Say(phone, "no teto da garagem, vaga 12"));
+        var details = await OnlyTicket(manager);
+
+        Assert.Equal("Onde é o vazamento?", asked);
+        Assert.StartsWith("Abri um chamado (Manutenção): \"Vazamento no teto da garagem, vaga 12\".", opened);
+        Assert.Equal("tem um vazamento\nno teto da garagem, vaga 12", details.GetProperty("messages")[0].GetProperty("body").GetString());
+        Assert.Contains(api.Interpreter.Seen, s => s.Text == "no teto da garagem, vaga 12" && s.Earlier == "tem um vazamento");
+    }
+
+    [Fact]
+    public async Task A_question_nobody_can_answer_becomes_a_request_only_when_the_person_accepts()
+    {
+        var (manager, phone) = await CondoWithResident("Edifício Dúvida");
+        Model(input => input.Awaiting == Awaiting.Offer
+            ? Understood(Intent.OpenRequest, "Billing", "Dúvida sobre o valor do condomínio")
+            : Understood(Intent.OfferRequest, "Billing", "Dúvida sobre o valor do condomínio"));
+
+        var offered = Assert.Single(await Say(phone, "quanto tá o condomínio esse mês?"));
+        var nothingYet = (await manager.GetFromJsonAsync<JsonElement>("/tickets")).GetArrayLength();
+        var opened = Assert.Single(await Say(phone, "sim"));
+
+        Assert.Equal("Isso eu não consigo ver por aqui. Quer que eu abra um chamado para a equipe te responder? Responda sim ou não.", offered);
+        Assert.Equal(0, nothingYet);
+        Assert.StartsWith("Abri um chamado (Cobrança): \"Dúvida sobre o valor do condomínio\".", opened);
+        Assert.Equal("quanto tá o condomínio esse mês?\nsim", (await OnlyTicket(manager)).GetProperty("messages")[0].GetProperty("body").GetString());
+    }
+
+    [Fact]
+    public async Task Danger_comes_with_the_emergency_numbers_and_another_subject_is_turned_away()
+    {
+        var (_, phone) = await CondoWithResident("Edifício Alerta");
+        Model(input => input.Text.Contains("fumaça")
+            ? Understood(Intent.OpenRequest, "Maintenance", "Fumaça no quadro de luz do 3º andar", emergency: true)
+            : Understood(Intent.OutOfScope));
+
+        var danger = await Say(phone, "tá saindo fumaça do quadro de luz do 3º andar");
+        var other = Assert.Single(await Say(phone, "qual a previsão do tempo amanhã?"));
+
+        Assert.Equal("Se há perigo agora, ligue 193 (Bombeiros) ou 190 (Polícia).", danger[0]);
+        Assert.StartsWith("Abri um chamado (Manutenção): \"Fumaça no quadro de luz do 3º andar\".", danger[1]);
+        Assert.Equal("Por aqui eu cuido das coisas do Edifício Alerta: chamados e avisos. Posso ajudar com algum deles?", other);
+    }
+
+    [Fact]
+    public async Task The_numbers_still_work_and_a_model_that_fails_falls_back_to_the_options()
+    {
+        var (_, phone) = await CondoWithResident("Edifício Reserva");
+        Model(_ => null);
+        var seenBefore = api.Interpreter.Seen.Count(s => s.Text == "2");
+
+        var options = Assert.Single(await Say(phone, "meu chuveiro queimou"));
+        var mine = Assert.Single(await Say(phone, "2"));
+
+        Assert.StartsWith("Olá, Rita. Este é o atendimento do Edifício Reserva.", options);
+        Assert.EndsWith("Ou escreva com as suas palavras o que você precisa.", options);
+        Assert.StartsWith("Você ainda não tem chamados.", mine);
+        Assert.Equal(seenBefore, api.Interpreter.Seen.Count(s => s.Text == "2"));
+    }
+
+    [Fact]
+    public async Task Without_the_model_a_photo_waits_for_the_request_opened_by_the_numbers()
+    {
+        var (manager, phone) = await CondoWithResident("Edifício Menu");
+
+        var kept = Assert.Single(await Photo(phone));
+        await Say(phone, "1");
+        await Say(phone, "1");
+        var opened = Assert.Single(await Say(phone, "Lâmpada queimada no corredor"));
+        var audio = Assert.Single(await Send(phone, new { type = "audio", audio = new { id = "a1" } }));
+        var bad = Assert.Single(await Send(phone, new { type = "document", document = new { id = api.Media.Add(Encoding.ASCII.GetBytes("PK planilha")), filename = "contas.xlsx" } }));
+
+        Assert.Equal("Recebi o arquivo. Responda 1 para abrir um chamado e ele vai junto.", kept);
+        Assert.Contains("Os arquivos que você mandou foram junto.", opened);
+        Assert.Single((await OnlyTicket(manager)).GetProperty("attachments").EnumerateArray());
+        Assert.Equal("Ainda não consigo ouvir áudio nem ver vídeo. Escreva uma mensagem, ou mande foto ou PDF.", audio);
+        Assert.Equal("Não consegui usar o arquivo. Mande uma foto (JPG ou PNG) ou um PDF de até 10 MB.", bad);
+    }
+}

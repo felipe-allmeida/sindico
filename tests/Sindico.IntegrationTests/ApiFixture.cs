@@ -41,6 +41,16 @@ public sealed class ApiFixture : IAsyncLifetime
     /// </summary>
     public CapturingChatSender Chat { get; } = new();
 
+    /// <summary>
+    ///     Stands in for the model that reads free text. It is off unless a test turns it on.
+    /// </summary>
+    public ScriptedInterpreter Interpreter { get; } = new();
+
+    /// <summary>
+    ///     The files Meta would hold for the messages of a test, by their identifier.
+    /// </summary>
+    public FakeChatMedia Media { get; } = new();
+
     public async Task InitializeAsync()
     {
         await _postgres.StartAsync();
@@ -63,6 +73,10 @@ public sealed class ApiFixture : IAsyncLifetime
                 services.AddSingleton<IGoogleTokenValidator>(new FakeGoogle());
                 services.RemoveAll<Sindico.Conversation.Infrastructure.IChatSender>();
                 services.AddSingleton<Sindico.Conversation.Infrastructure.IChatSender>(Chat);
+                services.RemoveAll<Sindico.Conversation.Infrastructure.IMessageInterpreter>();
+                services.AddSingleton<Sindico.Conversation.Infrastructure.IMessageInterpreter>(Interpreter);
+                services.RemoveAll<Sindico.Conversation.Infrastructure.IChatMedia>();
+                services.AddSingleton<Sindico.Conversation.Infrastructure.IChatMedia>(Media);
             });
         });
 
@@ -244,4 +258,40 @@ public static class Notices
 
         throw new TimeoutException("The notice was not sent in time.");
     }
+}
+
+/// <summary>
+///     Stands in for the model: answers what the test scripted and keeps what it was shown.
+/// </summary>
+public sealed class ScriptedInterpreter : Sindico.Conversation.Infrastructure.IMessageInterpreter
+{
+    public bool IsConfigured { get; set; }
+
+    public Func<Sindico.Conversation.Infrastructure.InterpreterInput, Sindico.Conversation.Infrastructure.Interpretation?> Read { get; set; } = _ => null;
+
+    public ConcurrentQueue<Sindico.Conversation.Infrastructure.InterpreterInput> Seen { get; } = new();
+
+    public Task<Sindico.Conversation.Infrastructure.Interpretation?> InterpretAsync(
+        Sindico.Conversation.Infrastructure.InterpreterInput input, CancellationToken ct)
+    {
+        Seen.Enqueue(input);
+        return Task.FromResult(Read(input));
+    }
+}
+
+/// <summary>
+///     Stands in for Meta on the way in: gives the bytes of the files a test registered.
+/// </summary>
+public sealed class FakeChatMedia : Sindico.Conversation.Infrastructure.IChatMedia
+{
+    private readonly ConcurrentDictionary<string, byte[]> _files = new();
+
+    public string Add(byte[] content)
+    {
+        var id = Guid.NewGuid().ToString("N");
+        _files[id] = content;
+        return id;
+    }
+
+    public Task<byte[]?> DownloadAsync(string mediaId, CancellationToken ct) => Task.FromResult(_files.GetValueOrDefault(mediaId));
 }

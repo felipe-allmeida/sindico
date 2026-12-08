@@ -216,7 +216,7 @@ public class MetaTests
     {
         var messages = MetaPayload.Messages(Body(Call), "111");
 
-        Assert.Equal([new MetaMessage("wamid.A", "555199990000", "Oi"), new MetaMessage("wamid.B", "555199990000", "")], messages);
+        Assert.Equal([new MetaMessage("wamid.A", "555199990000", "Oi"), new MetaMessage("wamid.B", "555199990000", "", new MetaMediaRef("9", ""))], messages);
     }
 
     [Fact]

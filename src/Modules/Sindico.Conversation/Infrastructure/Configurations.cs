@@ -13,6 +13,7 @@ internal sealed class ChatSessionConfiguration : IEntityTypeConfiguration<ChatSe
         b.Property(x => x.Step).HasConversion<string>().HasMaxLength(30);
         b.Property(x => x.Category).HasMaxLength(30);
         b.Property(x => x.Address).HasMaxLength(15);
+        b.Property(x => x.Draft).HasMaxLength(ChatSession.DraftMaxLength);
         b.HasIndex(x => x.PhoneKey).IsUnique();
     }
 }
@@ -42,6 +43,18 @@ internal sealed class PendingNoticeConfiguration : IEntityTypeConfiguration<Pend
     {
         b.ToTable("chat_pending_notices");
         b.Property(x => x.PhoneKey).HasMaxLength(15);
+        b.HasIndex(x => new { x.CondoId, x.PhoneKey });
+    }
+}
+
+internal sealed class DraftFileConfiguration : IEntityTypeConfiguration<DraftFile>
+{
+    public void Configure(EntityTypeBuilder<DraftFile> b)
+    {
+        b.ToTable("chat_draft_files");
+        b.Property(x => x.PhoneKey).HasMaxLength(15);
+        b.Property(x => x.FileName).HasMaxLength(Sindico.Common.Files.FileRules.NameMaxLength);
+        b.Property(x => x.ContentType).HasMaxLength(100);
         b.HasIndex(x => new { x.CondoId, x.PhoneKey });
     }
 }

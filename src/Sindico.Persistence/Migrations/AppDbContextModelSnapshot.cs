@@ -492,6 +492,15 @@ namespace Sindico.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("condo_id");
 
+                    b.Property<string>("Draft")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("draft");
+
+                    b.Property<Guid?>("LastRequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("last_request_id");
+
                     b.Property<string>("PhoneKey")
                         .IsRequired()
                         .HasMaxLength(15)
@@ -516,6 +525,55 @@ namespace Sindico.Persistence.Migrations
                         .HasDatabaseName("ix_chat_sessions_phone_key");
 
                     b.ToTable("chat_sessions", (string)null);
+                });
+
+            modelBuilder.Entity("Sindico.Conversation.Domain.DraftFile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<Guid>("CondoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("condo_id");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("content_type");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("file_name");
+
+                    b.Property<string>("PhoneKey")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)")
+                        .HasColumnName("phone_key");
+
+                    b.Property<long>("Size")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size");
+
+                    b.HasKey("Id")
+                        .HasName("pk_chat_draft_files");
+
+                    b.HasIndex("CondoId")
+                        .HasDatabaseName("ix_chat_draft_files_condo_id");
+
+                    b.HasIndex("CondoId", "PhoneKey")
+                        .HasDatabaseName("ix_chat_draft_files_condo_id_phone_key");
+
+                    b.ToTable("chat_draft_files", (string)null);
                 });
 
             modelBuilder.Entity("Sindico.Conversation.Domain.InboundMessage", b =>
@@ -1380,6 +1438,57 @@ namespace Sindico.Persistence.Migrations
                     b.ToTable("tickets", (string)null);
                 });
 
+            modelBuilder.Entity("Sindico.Tickets.Domain.TicketAttachment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AddedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("added_by_user_id");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<Guid>("CondoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("condo_id");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("content_type");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("file_name");
+
+                    b.Property<long>("Size")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size");
+
+                    b.Property<Guid>("TicketId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ticket_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ticket_attachments");
+
+                    b.HasIndex("CondoId")
+                        .HasDatabaseName("ix_ticket_attachments_condo_id");
+
+                    b.HasIndex("TicketId", "At")
+                        .HasDatabaseName("ix_ticket_attachments_ticket_id_at");
+
+                    b.ToTable("ticket_attachments", (string)null);
+                });
+
             modelBuilder.Entity("Sindico.Tickets.Domain.TicketMessage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1597,6 +1706,16 @@ namespace Sindico.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_visit_photos_visits_visit_id");
+                });
+
+            modelBuilder.Entity("Sindico.Tickets.Domain.TicketAttachment", b =>
+                {
+                    b.HasOne("Sindico.Tickets.Domain.Ticket", null)
+                        .WithMany()
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_ticket_attachments_ticket_ticket_id");
                 });
 
             modelBuilder.Entity("Sindico.Tickets.Domain.TicketMessage", b =>

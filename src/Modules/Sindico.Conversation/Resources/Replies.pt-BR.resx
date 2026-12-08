@@ -33,6 +33,51 @@
   <data name="Notice from {0}" xml:space="preserve">
     <value>Aviso do {0}</value>
   </data>
+  <data name="Or just write what you need, in your own words." xml:space="preserve">
+    <value>Ou escreva com as suas palavras o que você precisa.</value>
+  </data>
+  <data name="I opened a request ({0}): &quot;{1}&quot;. The team answers by {2:dd/MM} at {2:HH:mm}." xml:space="preserve">
+    <value>Abri um chamado ({0}): &quot;{1}&quot;. A equipe responde até {2:dd/MM} às {2:HH:mm}.</value>
+  </data>
+  <data name="The files you sent went with it." xml:space="preserve">
+    <value>Os arquivos que você mandou foram junto.</value>
+  </data>
+  <data name="I added this to the request &quot;{0}&quot;." xml:space="preserve">
+    <value>Juntei isso ao chamado &quot;{0}&quot;.</value>
+  </data>
+  <data name="I added the file to the request &quot;{0}&quot;." xml:space="preserve">
+    <value>Juntei o arquivo ao chamado &quot;{0}&quot;.</value>
+  </data>
+  <data name="I got the file. What is it about?" xml:space="preserve">
+    <value>Recebi o arquivo. Sobre o que é?</value>
+  </data>
+  <data name="Can you tell me a bit more? What is the problem, and where?" xml:space="preserve">
+    <value>Pode me contar um pouco mais? Qual é o problema e onde?</value>
+  </data>
+  <data name="I cannot see that from here. Do you want me to open a request for the team to answer you? Reply yes or no." xml:space="preserve">
+    <value>Isso eu não consigo ver por aqui. Quer que eu abra um chamado para a equipe te responder? Responda sim ou não.</value>
+  </data>
+  <data name="Here I take care of the things of {0}: requests and notices. Can I help with one of them?" xml:space="preserve">
+    <value>Por aqui eu cuido das coisas do {0}: chamados e avisos. Posso ajudar com algum deles?</value>
+  </data>
+  <data name="If there is danger right now, call 193 (fire department) or 190 (police)." xml:space="preserve">
+    <value>Se há perigo agora, ligue 193 (Bombeiros) ou 190 (Polícia).</value>
+  </data>
+  <data name="I cannot listen to audio or watch videos yet. Please write a message, or send a photo or a PDF." xml:space="preserve">
+    <value>Ainda não consigo ouvir áudio nem ver vídeo. Escreva uma mensagem, ou mande foto ou PDF.</value>
+  </data>
+  <data name="I could not use the file. Send a photo (JPG or PNG) or a PDF of up to 10 MB." xml:space="preserve">
+    <value>Não consegui usar o arquivo. Mande uma foto (JPG ou PNG) ou um PDF de até 10 MB.</value>
+  </data>
+  <data name="I got the file. Reply 1 to open a request and it goes along." xml:space="preserve">
+    <value>Recebi o arquivo. Responda 1 para abrir um chamado e ele vai junto.</value>
+  </data>
+  <data name="photo" xml:space="preserve">
+    <value>foto</value>
+  </data>
+  <data name="document" xml:space="preserve">
+    <value>documento</value>
+  </data>
   <data name="3. Notices" xml:space="preserve">
     <value>3. Avisos</value>
   </data>

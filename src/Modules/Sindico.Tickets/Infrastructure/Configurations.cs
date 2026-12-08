@@ -28,3 +28,15 @@ internal sealed class TicketMessageConfiguration : IEntityTypeConfiguration<Tick
         b.HasOne<Ticket>().WithMany().HasForeignKey(x => x.TicketId).OnDelete(DeleteBehavior.Cascade);
     }
 }
+
+internal sealed class TicketAttachmentConfiguration : IEntityTypeConfiguration<TicketAttachment>
+{
+    public void Configure(EntityTypeBuilder<TicketAttachment> b)
+    {
+        b.ToTable("ticket_attachments");
+        b.Property(x => x.FileName).HasMaxLength(Sindico.Common.Files.FileRules.NameMaxLength);
+        b.Property(x => x.ContentType).HasMaxLength(100);
+        b.HasOne<Ticket>().WithMany().HasForeignKey(x => x.TicketId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => new { x.TicketId, x.At });
+    }
+}

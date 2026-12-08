@@ -39,4 +39,10 @@
   <data name="tickets.already_resolved" xml:space="preserve">
     <value>Este chamado já foi resolvido.</value>
   </data>
+  <data name="tickets.too_many_files" xml:space="preserve">
+    <value>Este chamado já tem o máximo de arquivos.</value>
+  </data>
+  <data name="tickets.attachment_not_found" xml:space="preserve">
+    <value>Arquivo não encontrado.</value>
+  </data>
 </root>

@@ -1,6 +1,6 @@
 # Sindico.Conversation
 
-**Propósito.** A conversa com as pessoas fora do site. Hoje o canal é o WhatsApp (Cloud API da Meta) e a conversa é um menu numerado: abrir chamado, meus chamados e avisos. O módulo também envia os avisos publicados, com os arquivos.
+**Propósito.** A conversa com as pessoas fora do site. Hoje o canal é o WhatsApp (Cloud API da Meta) e a conversa aceita texto livre (quando há chave da Anthropic) sobre um menu numerado: abrir chamado, meus chamados e avisos. O módulo também envia os avisos publicados, com os arquivos.
 
 **Limites.**
 - O motor (`Infrastructure/ConversationEngine.cs`) não conhece o canal: recebe um número e um texto e devolve as respostas. O webhook da Meta e o simulador do administrador chamam a mesma coisa (`IConversation`).
@@ -8,7 +8,9 @@
 - Este módulo não lê tabelas de outros módulos. Pede por interfaces de `Sindico.Common`: `IPhoneDirectory` (quem é o número), `IRequestDesk` (chamados), `INoticeBoard` (avisos). Cada ação confere a permissão do papel da pessoa.
 - Cada mensagem roda no próprio escopo, porque o motor define o prédio daquele escopo.
 - O `POST /webhooks/meta` é anônimo e só aceita corpo assinado com a chave secreta do app. Sem a chave configurada, recusa tudo. Depois da assinatura válida responde sempre 200, para a Meta não reenviar a chamada inteira.
-- Não se guarda nem se escreve no registro o texto das mensagens nem o número. `ChatSession` guarda só o passo, o prédio escolhido e a categoria; `InboundMessage` guarda só o identificador da mensagem.
+- Não se escreve no registro o texto das mensagens nem o número. `ChatSession` guarda o passo, o prédio escolhido, a categoria e, como única exceção de texto, o rascunho de um pedido ainda não aberto (`Draft`), apagado ao abrir o chamado, ao voltar ao menu e depois de 30 minutos parado. `InboundMessage` guarda só o identificador da mensagem.
+- Texto livre é lido por `IMessageInterpreter` (`Infrastructure/Interpreter.cs`, Claude). Ele só classifica: nada do que o modelo escreve vai para a pessoa como fato, e categoria, assunto e pergunta são cortados e conferidos antes de usar. Ao modelo vão só o texto, o rascunho, o assunto do chamado recente e as categorias; nunca nome, telefone ou prédio. Qualquer falha devolve a conversa ao menu numerado, que continua valendo sempre.
+- Arquivo recebido passa pelas regras de `FileRules` antes de ser guardado. O que chega antes do chamado fica em `DraftFile` e entra no chamado com o mesmo identificador.
 - `ChatSession` e `InboundMessage` não pertencem a um prédio (estão em `GlobalEntities` do teste de arquitetura): a conversa existe antes da escolha do prédio.
 - Os textos enviados ficam em `Replies.cs`, em inglês, com a tradução em `Resources/Replies.pt-BR.resx`. Um teste falha se faltar ou sobrar tradução.
 

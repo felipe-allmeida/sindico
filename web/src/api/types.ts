@@ -102,6 +102,16 @@ export interface TicketMessage {
 export interface TicketDetails {
   ticket: Ticket
   messages: TicketMessage[]
+  /** Photos and documents the person sent, for instance by WhatsApp. */
+  attachments?: TicketAttachment[]
+}
+
+export interface TicketAttachment {
+  id: string
+  fileName: string
+  contentType: string
+  size: number
+  at: string
 }
 
 export interface TicketSummary {

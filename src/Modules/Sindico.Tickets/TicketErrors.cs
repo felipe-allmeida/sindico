@@ -12,5 +12,7 @@ public static class TicketErrors
     public static readonly Error InvalidCategory = new("tickets.invalid_category", "Unknown category.");
     public static readonly Error InvalidStatus = new("tickets.invalid_status", "Unknown status.");
     public static readonly Error InvalidMonth = new("tickets.invalid_month", "Invalid month. Use YYYY-MM.");
+    public static readonly Error TooManyFiles = new("tickets.too_many_files", "This request already has the most files it can hold.");
+    public static readonly Error AttachmentNotFound = new("tickets.attachment_not_found", "File not found.", ErrorKind.NotFound);
     public static readonly Error AlreadyResolved = new("tickets.already_resolved", "This request is already resolved.", ErrorKind.Conflict);
 }

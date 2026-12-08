@@ -83,7 +83,16 @@ public static class MetaSignature
 ///     Represents a message a person sent, as read from a webhook call.
 /// </summary>
 /// <param name="Text">The text typed or the text of the button pressed, or an empty text for a message of another kind, such as a photo.</param>
-public sealed record MetaMessage(string Id, string From, string Text);
+/// <param name="Media">The photo or document that came in the message, still to be downloaded from Meta.</param>
+/// <param name="Unreadable">Whether the message is of a kind the conversation does not read, such as audio or video.</param>
+public sealed record MetaMessage(string Id, string From, string Text, MetaMediaRef? Media = null, bool Unreadable = false);
+
+/// <summary>
+///     Represents a file Meta holds for a message that was received.
+/// </summary>
+/// <param name="Id">The identifier Meta gave the file.</param>
+/// <param name="Name">The name of the file, when the person sent a document.</param>
+public sealed record MetaMediaRef(string Id, string Name);
 
 /// <summary>
 ///     Reads the messages of a webhook call of the WhatsApp Cloud API.
@@ -121,13 +130,21 @@ public static class MetaPayload
                 {
                     var (id, from) = (Text(message, "id"), Text(message, "from"));
                     if (id.Length == 0 || from.Length == 0) continue;
-                    var text = Text(message, "type") switch
+                    var kind = Text(message, "type");
+                    var text = kind switch
                     {
                         "text" when message.TryGetProperty("text", out var content) => Text(content, "body"),
                         "button" when message.TryGetProperty("button", out var button) => Text(button, "text"),
                         _ => "",
                     };
-                    found.Add(new MetaMessage(id, from, text));
+                    MetaMediaRef? media = null;
+                    if (kind is "image" or "document" && message.TryGetProperty(kind, out var file) && Text(file, "id") is { Length: > 0 } mediaId)
+                    {
+                        media = new MetaMediaRef(mediaId, Text(file, "filename"));
+                        text = Text(file, "caption");
+                    }
+
+                    found.Add(new MetaMessage(id, from, text, media, Unreadable: kind is not ("text" or "button") && media is null));
                 }
             }
         }
@@ -333,5 +350,65 @@ public sealed class MetaSender(
             logger.LogError("Meta refused a WhatsApp message with status {Status} and error code {Code}.",
                 (int)response.StatusCode, ErrorCode(await response.Content.ReadAsStringAsync(ct)));
         return response;
+    }
+}
+
+/// <summary>
+///     Downloads a file a person sent, from the channel.
+/// </summary>
+public interface IChatMedia
+{
+    /// <summary>
+    ///     Returns the bytes of the file, or <see langword="null" /> when it cannot be read or is larger than the
+    ///     limit of an uploaded file.
+    /// </summary>
+    Task<byte[]?> DownloadAsync(string mediaId, CancellationToken ct);
+}
+
+/// <summary>
+///     Downloads from the WhatsApp Cloud API a file a person sent.
+/// </summary>
+/// <remarks>
+///     Meta first answers with a short-lived address of the file, which is then read with the same access token.
+///     Only addresses of Meta are followed.
+/// </remarks>
+public sealed class MetaMedia(HttpClient http, IOptions<MetaOptions> options, ILogger<MetaMedia> logger) : IChatMedia
+{
+    private readonly MetaOptions _options = options.Value;
+
+    public async Task<byte[]?> DownloadAsync(string mediaId, CancellationToken ct)
+    {
+        if (!_options.CanSend || !mediaId.All(char.IsAsciiLetterOrDigit)) return null;
+        var version = _options.ApiVersion.Trim().Trim('/');
+        using var found = await GetAsync(new Uri($"https://graph.facebook.com/{(version.Length > 0 ? version + "/" : "")}{mediaId}"), ct);
+        if (found is null) return null;
+
+        using var document = JsonDocument.Parse(await found.Content.ReadAsStringAsync(ct));
+        var address = document.RootElement.TryGetProperty("url", out var url) ? url.GetString() : null;
+        if (!IsFromMeta(address)) return null;
+
+        using var file = await GetAsync(new Uri(address!), ct);
+        if (file is null || file.Content.Headers.ContentLength > FileRules.MaxSize) return null;
+        var bytes = await file.Content.ReadAsByteArrayAsync(ct);
+        return bytes.LongLength > FileRules.MaxSize ? null : bytes;
+    }
+
+    /// <summary>
+    ///     Returns whether an address is a secure address of Meta, the only kind the access token is sent to.
+    /// </summary>
+    public static bool IsFromMeta(string? address) =>
+        Uri.TryCreate(address, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps
+        && (uri.Host.EndsWith(".fbsbx.com", StringComparison.OrdinalIgnoreCase) || uri.Host.EndsWith(".facebook.com", StringComparison.OrdinalIgnoreCase)
+            || uri.Host.EndsWith(".whatsapp.net", StringComparison.OrdinalIgnoreCase) || uri.Host.EndsWith(".fbcdn.net", StringComparison.OrdinalIgnoreCase));
+
+    private async Task<HttpResponseMessage?> GetAsync(Uri address, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, address);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.AccessToken.Trim());
+        var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+        if (response.IsSuccessStatusCode) return response;
+        logger.LogError("Meta refused a file download with status {Status}.", (int)response.StatusCode);
+        response.Dispose();
+        return null;
     }
 }

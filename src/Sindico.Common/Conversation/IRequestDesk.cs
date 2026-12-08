@@ -11,14 +11,19 @@ public sealed record OpenedRequest(Guid Id, DateTimeOffset ResponseDueAt);
 ///     Represents one request in a short list shown to the person who opened it.
 /// </summary>
 /// <param name="Status">The name of the status: <c>Open</c>, <c>Answered</c> or <c>Resolved</c>.</param>
-public sealed record RequestLine(string Subject, string Status, DateTimeOffset OpenedAt);
+public sealed record RequestLine(Guid Id, string Subject, string Status, DateTimeOffset OpenedAt);
 
 /// <summary>
-///     Opens and lists requests on behalf of a person, for channels other than the site.
+///     Represents a file already saved in the file store, under its identifier, that is about to join a request.
+/// </summary>
+public sealed record StoredFile(Guid Id, string Name, string ContentType, long Size);
+
+/// <summary>
+///     Opens, lists and adds to requests on behalf of a person, for channels other than the site.
 /// </summary>
 /// <remarks>
 ///     Declared here and implemented by the tickets module, with the same rules as its endpoints: the deadline
-///     comes from the contract and the server clock, and a person only lists their own requests.
+///     comes from the contract and the server clock, and a person only reaches their own requests.
 /// </remarks>
 public interface IRequestDesk
 {
@@ -30,4 +35,16 @@ public interface IRequestDesk
     Task<Result<OpenedRequest>> OpenAsync(Guid userId, string? subject, string? category, string? body, CancellationToken ct);
 
     Task<IReadOnlyList<RequestLine>> OpenedByAsync(Guid userId, int take, CancellationToken ct);
+
+    /// <summary>
+    ///     Adds a message of the person to one of their own requests, which reopens a resolved one.
+    /// </summary>
+    /// <returns>The subject of the request, or the error.</returns>
+    Task<Result<string>> AddMessageAsync(Guid userId, Guid requestId, string? body, CancellationToken ct);
+
+    /// <summary>
+    ///     Joins stored files to one of the requests of the person.
+    /// </summary>
+    /// <returns>The subject of the request, or the error.</returns>
+    Task<Result<string>> AttachAsync(Guid userId, Guid requestId, IReadOnlyList<StoredFile> files, CancellationToken ct);
 }

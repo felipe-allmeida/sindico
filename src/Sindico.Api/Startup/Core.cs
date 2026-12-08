@@ -60,6 +60,9 @@ public static class Core
         services.AddHostedService<Sindico.Conversation.Infrastructure.AnnouncementWorker>();
         services.AddScoped<Sindico.Conversation.Infrastructure.NoticeBroadcast>();
         services.AddScoped<Sindico.Common.Conversation.IAnnouncementLog, Sindico.Conversation.Infrastructure.AnnouncementLog>();
+        services.AddHttpClient<Sindico.Conversation.Infrastructure.IChatMedia, Sindico.Conversation.Infrastructure.MetaMedia>();
+        services.Configure<Sindico.Conversation.Infrastructure.AnthropicOptions>(config.GetSection("Anthropic"));
+        services.AddSingleton<Sindico.Conversation.Infrastructure.IMessageInterpreter, Sindico.Conversation.Infrastructure.ClaudeInterpreter>();
         services.AddScoped<Sindico.Conversation.Infrastructure.ConversationEngine>();
         services.AddSingleton<Sindico.Common.Conversation.IConversation, Sindico.Conversation.Infrastructure.ConversationGateway>();
 

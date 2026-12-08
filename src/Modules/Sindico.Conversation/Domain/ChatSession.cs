@@ -12,14 +12,24 @@ public enum ChatStep
     ChoosingCondo = 1,
     ChoosingCategory = 2,
     WritingRequest = 3,
+    /// <summary>
+    ///     The conversation asked for a missing detail of a request written in free text.
+    /// </summary>
+    Clarifying = 4,
+    /// <summary>
+    ///     The conversation offered to open a request for the team to answer a question.
+    /// </summary>
+    Offering = 5,
 }
 
 /// <summary>
 ///     Represents where the conversation with one phone stands.
 /// </summary>
 /// <remarks>
-///     It belongs to no condo, because it exists before the person chooses one. It holds no message text: only the
-///     step, the condo chosen and the category of the request being written.
+///     It belongs to no condo, because it exists before the person chooses one. It holds the step, the condo
+///     chosen and the category of the request being written. The only message text it holds is the draft of a
+///     request the person has not finished describing, which is erased when the request is opened, when the
+///     person goes back to the options and after the idle limit.
 /// </remarks>
 public sealed class ChatSession
 {
@@ -65,11 +75,42 @@ public sealed class ChatSession
     public void Touch(DateTimeOffset now, string? address = null)
     {
         if (address is { Length: > 0 and <= 15 }) Address = address;
-        if (now - UpdatedAt > IdleLimit) ToMenu();
+        if (now - UpdatedAt > IdleLimit)
+        {
+            ToMenu();
+            LastRequestId = null;
+        }
+
         UpdatedAt = now;
     }
 
-    public void ToMenu() => (Step, Category) = (ChatStep.Menu, null);
+    public const int DraftMaxLength = 2000;
+
+    /// <summary>
+    ///     Gets what the person wrote so far about a request that is not open yet.
+    /// </summary>
+    public string? Draft { get; private set; }
+
+    /// <summary>
+    ///     Gets the request opened a moment ago in this conversation, which a file or a complement sent next joins.
+    /// </summary>
+    public Guid? LastRequestId { get; private set; }
+
+    public void ToMenu() => (Step, Category, Draft) = (ChatStep.Menu, null, null);
+
+    /// <summary>
+    ///     Keeps what the person wrote and waits for the missing detail.
+    /// </summary>
+    public void Clarify(string draft) => (Step, Category, Draft) = (ChatStep.Clarifying, null, Cut(draft));
+
+    /// <summary>
+    ///     Keeps the question of the person and waits for them to accept a request about it.
+    /// </summary>
+    public void Offer(string draft) => (Step, Category, Draft) = (ChatStep.Offering, null, Cut(draft));
+
+    public void Remember(Guid requestId) => LastRequestId = requestId;
+
+    private static string Cut(string text) => text.Length <= DraftMaxLength ? text : text[..DraftMaxLength];
 
     public void AskCondo() => (Step, Category, CondoId) = (ChatStep.ChoosingCondo, null, null);
 
@@ -150,4 +191,29 @@ public sealed class PendingNotice : Sindico.Common.Tenancy.ITenantOwned
     public string PhoneKey { get; private set; } = "";
     public Guid NoticeId { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
+}
+
+/// <summary>
+///     Represents a file a person sent before the request it belongs to was open.
+/// </summary>
+/// <remarks>
+///     The bytes are already in the file store, under the identifier of the draft. When the request is opened the
+///     file joins it under the same identifier and this row is removed.
+/// </remarks>
+public sealed class DraftFile : Sindico.Common.Tenancy.ITenantOwned
+{
+    private DraftFile() { }
+
+    public DraftFile(Guid id, string phoneKey, string fileName, string contentType, long size, DateTimeOffset now)
+    {
+        (Id, PhoneKey, FileName, ContentType, Size, At) = (id, phoneKey, fileName, contentType, size, now);
+    }
+
+    public Guid Id { get; private set; }
+    public Guid CondoId { get; private set; }
+    public string PhoneKey { get; private set; } = "";
+    public string FileName { get; private set; } = "";
+    public string ContentType { get; private set; } = "";
+    public long Size { get; private set; }
+    public DateTimeOffset At { get; private set; }
 }
