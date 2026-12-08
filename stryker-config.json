@@ -11,6 +11,7 @@
       "!**/Sindico.Common/Security/PermissionFilter.cs"
     ],
     "test-case-filter": "Category!=Integration",
+    "since": { "ignore-changes-in": [".github/**", "docs/**", "deploy/**", "web/**", "scripts/**", "**/*.md"] },
     "ignore-mutations": ["string"],
     "thresholds": { "high": 85, "low": 70, "break": 70 },
     "reporters": ["progress", "html", "json"]
