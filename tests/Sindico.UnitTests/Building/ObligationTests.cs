@@ -190,7 +190,7 @@ public class NoticeAndDocumentTests
         Assert.Equal(BuildingErrors.InvalidCategory, Of("x", "minutes", Pdf, 10));
         Assert.Equal(BuildingErrors.InvalidCategory, Of("x", "2", Pdf, 10));
         Assert.Equal(BuildingErrors.FileRequired, Of("x", "Minutes", Pdf, 0));
-        Assert.Equal(BuildingErrors.FileTooLarge, Of("x", "Minutes", Pdf, 10 * 1024 * 1024 + 1));
+        Assert.Equal(BuildingErrors.DocumentTooLarge, Of("x", "Minutes", Pdf, Document.MaxSize + 1));
         Assert.Null(Of("x", "Minutes", Pdf, 10 * 1024 * 1024));
         Assert.Equal(BuildingErrors.FileTypeNotAllowed, Of("x", "Minutes", "<html>"u8.ToArray(), 10));
     }

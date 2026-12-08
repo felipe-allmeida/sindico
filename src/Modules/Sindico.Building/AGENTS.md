@@ -14,3 +14,5 @@
 - O módulo não envia e-mail nem mensagem.
 
 **Arquivos-chave.** `Domain/Obligation.cs`, `Domain/Notice.cs`, `Domain/Document.cs`, `Endpoints/BuildingResponses.cs`, `Endpoints/{Obligations,Notices,Documents}/*`, `Sindico.Common/Files/FileRules.cs`.
+
+**Documentos que respondem perguntas.** Um documento marcado com `UseInAnswers` tem o texto lido em segundo plano (`Infrastructure/DocumentReading.cs`): página de PDF que já traz texto é lida direto; página escaneada vai ao `IDocumentTranscriber` de quatro em quatro. O texto fica em `DocumentText`, separado, para a lista de documentos nunca carregá-lo. A fila é em memória: documento que ficou em `Waiting` depois de uma reinicialização volta à fila por `PUT /building/documents/{id}/answers`. Documentos aceitam até 60 MB (`Document.MaxSize`); os outros arquivos seguem em 10 MB.

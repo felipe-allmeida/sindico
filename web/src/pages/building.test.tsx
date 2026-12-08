@@ -22,7 +22,7 @@ function obligations(items: Obligation[], counts: Partial<Obligations> = {}): Ob
 const notice = (id: string, title: string, body = 'Quinta, das 9h às 12h.'): Notice => ({ id, title, body, publishedAt: new Date().toISOString() })
 
 function document(overrides: Partial<BuildingDocument> = {}): BuildingDocument {
-  return { id: 'd1', title: 'Convenção do condomínio', category: 'Rules', fileName: 'convencao.pdf', contentType: 'application/pdf', size: 1_240_000, uploadedAt: `${today}T15:00:00Z`, ...overrides }
+  return { id: 'd1', title: 'Convenção do condomínio', category: 'Rules', fileName: 'convencao.pdf', contentType: 'application/pdf', size: 1_240_000, uploadedAt: `${today}T15:00:00Z`, useInAnswers: false, reading: 'NotRead', ...overrides }
 }
 
 const pdf = (name = 'laudo.pdf') => new File(['%PDF-1.7'], name, { type: 'application/pdf' })
@@ -279,6 +279,22 @@ describe('documents', () => {
 
     await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ file: 'convencao.pdf' }))
     await waitFor(() => expect(screen.queryByLabelText('Título')).not.toBeInTheDocument())
+  })
+
+  it('the team sees how the reading went and lets the assistant answer from a document', async () => {
+    signIn()
+    const calls = fakeApi({
+      'GET /me': me('Staff'),
+      'GET /building/documents': [document({ useInAnswers: true, reading: 'Ready' }), document({ id: 'd2', title: 'Regimento interno' })],
+      'PUT /building/documents/d2/answers': () => ({ status: 200, body: document({ id: 'd2', useInAnswers: true, reading: 'Waiting' }) }),
+    })
+    const user = userEvent.setup()
+    renderAt('/documents')
+
+    expect(await screen.findByText('A assistente responde moradores com este documento.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Deixar a assistente responder com ele' }))
+
+    await waitFor(() => expect(calls.find((c) => c.path === '/building/documents/d2/answers')?.body).toEqual({ use: true }))
   })
 
   it('the team removes a document only after confirming', async () => {

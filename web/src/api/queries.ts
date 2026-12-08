@@ -259,7 +259,11 @@ export function useNotices(enabled = true) {
 }
 
 export function useDocuments() {
-  return useQuery({ queryKey: [...keys.building, 'documents'], queryFn: () => api<BuildingDocument[]>('/building/documents'), refetchInterval: everyMinute })
+  // While the text of a document is being read the list is asked again every few seconds.
+  return useQuery({
+    queryKey: [...keys.building, 'documents'], queryFn: () => api<BuildingDocument[]>('/building/documents'),
+    refetchInterval: (query) => (query.state.data?.some((d) => d.reading === 'Waiting') ? 5_000 : everyMinute),
+  })
 }
 
 /** Every change to obligations, notices or documents invalidates the three lists. */
@@ -319,8 +323,16 @@ export function useWithdrawNotice() {
 export function useUploadDocument() {
   const onSuccess = useRefreshBuilding()
   return useMutation({
-    mutationFn: ({ file, title, category }: { file: File; title: string; category: DocumentCategory }) =>
-      upload<BuildingDocument>('/building/documents', file, { title, category }),
+    mutationFn: ({ file, title, category, useInAnswers }: { file: File; title: string; category: DocumentCategory; useInAnswers: boolean }) =>
+      upload<BuildingDocument>('/building/documents', file, { title, category, useInAnswers: useInAnswers ? 'true' : 'false' }),
+    onSuccess,
+  })
+}
+
+export function useAnswerFromDocument() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({
+    mutationFn: ({ id, use }: { id: string; use: boolean }) => api<BuildingDocument>(`/building/documents/${id}/answers`, { method: 'PUT', body: { use } }),
     onSuccess,
   })
 }

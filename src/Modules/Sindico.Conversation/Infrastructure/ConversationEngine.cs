@@ -29,7 +29,8 @@ namespace Sindico.Conversation.Infrastructure;
 public sealed class ConversationEngine(
     AppDbContext db, IPhoneDirectory phones, IRequestDesk desk, INoticeBoard board, TenantContext tenant,
     AuditContext audit, TimeProvider clock, IStringLocalizerFactory localization, ErrorLocalizer errors,
-    IMessageInterpreter interpreter, Sindico.Common.Files.IFileStore store)
+    IMessageInterpreter interpreter, Sindico.Common.Files.IFileStore store,
+    Sindico.Common.Knowledge.IBuildingKnowledge knowledge, IQuestionAnswerer answerer)
 {
     // The files that came with this message and have not joined a request yet.
     private readonly List<StoredFile> _incoming = [];
@@ -239,6 +240,15 @@ public sealed class ConversationEngine(
                 return replies;
 
             case Intent.OfferRequest:
+                // A question is answered from the documents of the building when they hold the answer.
+                if (awaiting == Awaiting.Nothing && input.Length > 0 && person.Permissions.Contains(Permissions.BuildingRead)
+                    && await knowledge.AllAsync(ct) is { Count: > 0 } documents && await answerer.AnswerAsync(input, documents, ct) is { } answer)
+                {
+                    session.ToMenu();
+                    replies.Add(answer + "\n\n" + T(Replies.AnswerNote));
+                    return replies;
+                }
+
                 session.Offer(full);
                 replies.Add(T(Replies.OfferRequest));
                 return replies;

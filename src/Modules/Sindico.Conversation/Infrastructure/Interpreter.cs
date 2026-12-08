@@ -103,6 +103,12 @@ public sealed class AnthropicOptions
     /// </summary>
     public string Model { get; set; } = "claude-haiku-5-5";
 
+    /// <summary>
+    ///     Gets or sets the model that transcribes scanned documents. It runs once per document, so a more careful
+    ///     model is worth its cost here.
+    /// </summary>
+    public string ReadingModel { get; set; } = "claude-sonnet-5-5";
+
     public bool IsConfigured => ApiKey.Trim().Length > 0;
 }
 

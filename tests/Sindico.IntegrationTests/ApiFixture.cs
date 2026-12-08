@@ -51,6 +51,8 @@ public sealed class ApiFixture : IAsyncLifetime
     /// </summary>
     public FakeChatMedia Media { get; } = new();
 
+    public ScriptedKnowledge Knowledge { get; } = new();
+
     public async Task InitializeAsync()
     {
         await _postgres.StartAsync();
@@ -75,6 +77,10 @@ public sealed class ApiFixture : IAsyncLifetime
                 services.AddSingleton<Sindico.Conversation.Infrastructure.IChatSender>(Chat);
                 services.RemoveAll<Sindico.Conversation.Infrastructure.IMessageInterpreter>();
                 services.AddSingleton<Sindico.Conversation.Infrastructure.IMessageInterpreter>(Interpreter);
+                services.RemoveAll<Sindico.Conversation.Infrastructure.IQuestionAnswerer>();
+                services.AddSingleton<Sindico.Conversation.Infrastructure.IQuestionAnswerer>(Knowledge);
+                services.RemoveAll<Sindico.Common.Knowledge.IDocumentTranscriber>();
+                services.AddSingleton<Sindico.Common.Knowledge.IDocumentTranscriber>(Knowledge);
                 services.RemoveAll<Sindico.Conversation.Infrastructure.IChatMedia>();
                 services.AddSingleton<Sindico.Conversation.Infrastructure.IChatMedia>(Media);
             });
@@ -283,6 +289,24 @@ public sealed class ScriptedInterpreter : Sindico.Conversation.Infrastructure.IM
         Seen.Enqueue(input);
         return Task.FromResult(Read(input));
     }
+}
+
+/// <summary>
+///     Stands in for the model that transcribes documents and answers from them: the transcription is a fixed text
+///     and the answer is whatever the test scripted from the documents it was given.
+/// </summary>
+public sealed class ScriptedKnowledge : Sindico.Conversation.Infrastructure.IQuestionAnswerer, Sindico.Common.Knowledge.IDocumentTranscriber
+{
+    public bool IsConfigured => true;
+
+    public string? Transcription { get; set; } = "Art. 1. A piscina abre das 8h as 22h.";
+
+    public Func<string, IReadOnlyList<Sindico.Common.Knowledge.KnowledgeText>, string?> Answer { get; set; } = (_, _) => null;
+
+    public Task<string?> TranscribeAsync(byte[] content, string contentType, CancellationToken ct) => Task.FromResult(Transcription);
+
+    public Task<string?> AnswerAsync(string question, IReadOnlyList<Sindico.Common.Knowledge.KnowledgeText> documents, CancellationToken ct) =>
+        Task.FromResult(Answer(question, documents));
 }
 
 /// <summary>

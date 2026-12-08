@@ -52,6 +52,13 @@ public static class Core
         services.AddScoped<Sindico.Common.Security.IPhoneDirectory, Sindico.Identity.Infrastructure.PhoneDirectory>();
         services.AddScoped<Sindico.Common.Conversation.IRequestDesk, Sindico.Tickets.Infrastructure.RequestDesk>();
         services.AddScoped<Sindico.Common.Conversation.INoticeBoard, Sindico.Building.Infrastructure.NoticeBoard>();
+        services.AddScoped<Sindico.Common.Knowledge.IBuildingKnowledge, Sindico.Building.Infrastructure.BuildingKnowledge>();
+        services.AddSingleton<Sindico.Building.Infrastructure.DocumentReadingQueue>();
+        services.AddSingleton<Sindico.Common.Knowledge.IDocumentReadingQueue>(sp => sp.GetRequiredService<Sindico.Building.Infrastructure.DocumentReadingQueue>());
+        services.AddHostedService<Sindico.Building.Infrastructure.DocumentReadingWorker>();
+        services.AddScoped<Sindico.Building.Infrastructure.DocumentReader>();
+        services.AddSingleton<Sindico.Common.Knowledge.IDocumentTranscriber, Sindico.Conversation.Infrastructure.ClaudeTranscriber>();
+        services.AddSingleton<Sindico.Conversation.Infrastructure.IQuestionAnswerer, Sindico.Conversation.Infrastructure.ClaudeAnswerer>();
         services.Configure<Sindico.Conversation.Infrastructure.MetaOptions>(config.GetSection("Meta"));
         services.AddHttpClient<Sindico.Conversation.Infrastructure.IChatSender, Sindico.Conversation.Infrastructure.MetaSender>();
         services.AddSingleton<Sindico.Conversation.Infrastructure.MetaMediaCache>();

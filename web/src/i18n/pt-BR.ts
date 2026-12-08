@@ -320,6 +320,15 @@ export const ptBR: Record<string, string> = {
   'What is included, term and warranty (optional)': 'O que está incluído, prazo e garantia (opcional)',
   'Quote document (optional)': 'Documento do orçamento (opcional)',
   'PDF or photo, up to 10 MB.': 'PDF ou foto, até 10 MB.',
+  'PDF or photo, up to 60 MB.': 'PDF ou foto, até 60 MB.',
+  'The WhatsApp assistant may answer residents from this document': 'A assistente do WhatsApp pode responder moradores com este documento',
+  'The text is read once, by artificial intelligence, including scanned pages. Leave it off for documents with personal data.': 'O texto é lido uma vez, por inteligência artificial, inclusive páginas escaneadas. Deixe desmarcado em documentos com dados pessoais.',
+  'The assistant answers residents from this document.': 'A assistente responde moradores com este documento.',
+  'The text of this document could not be read.': 'Não foi possível ler o texto deste documento.',
+  'Reading the text of the document. A long scanned document takes a few minutes.': 'Lendo o texto do documento. Um documento escaneado longo leva alguns minutos.',
+  'Try to read it again': 'Tentar ler de novo',
+  'Let the assistant answer from it': 'Deixar a assistente responder com ele',
+  'Stop answering from it': 'Parar de responder com ele',
 
   // Building: obligations, notices and documents
   'Notices': 'Avisos',

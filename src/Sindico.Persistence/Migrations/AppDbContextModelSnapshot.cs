@@ -167,6 +167,12 @@ namespace Sindico.Persistence.Migrations
                         .HasColumnType("character varying(120)")
                         .HasColumnName("file_name");
 
+                    b.Property<string>("Reading")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("reading");
+
                     b.Property<DateTimeOffset?>("RemovedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("removed_at");
@@ -189,6 +195,10 @@ namespace Sindico.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("uploaded_by_user_id");
 
+                    b.Property<bool>("UseInAnswers")
+                        .HasColumnType("boolean")
+                        .HasColumnName("use_in_answers");
+
                     b.HasKey("Id")
                         .HasName("pk_documents");
 
@@ -199,6 +209,30 @@ namespace Sindico.Persistence.Migrations
                         .HasDatabaseName("ix_documents_condo_id_category_uploaded_at");
 
                     b.ToTable("documents", (string)null);
+                });
+
+            modelBuilder.Entity("Sindico.Building.Domain.DocumentText", b =>
+                {
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
+                    b.Property<Guid>("CondoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("condo_id");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("text");
+
+                    b.HasKey("DocumentId")
+                        .HasName("pk_document_texts");
+
+                    b.HasIndex("CondoId")
+                        .HasDatabaseName("ix_document_texts_condo_id");
+
+                    b.ToTable("document_texts", (string)null);
                 });
 
             modelBuilder.Entity("Sindico.Building.Domain.Notice", b =>
@@ -1629,6 +1663,16 @@ namespace Sindico.Persistence.Migrations
                         .HasDatabaseName("ix_units_condo_id_part_block_number");
 
                     b.ToTable("units", (string)null);
+                });
+
+            modelBuilder.Entity("Sindico.Building.Domain.DocumentText", b =>
+                {
+                    b.HasOne("Sindico.Building.Domain.Document", null)
+                        .WithOne()
+                        .HasForeignKey("Sindico.Building.Domain.DocumentText", "DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_document_texts_documents_document_id");
                 });
 
             modelBuilder.Entity("Sindico.Building.Domain.NoticeAttachment", b =>

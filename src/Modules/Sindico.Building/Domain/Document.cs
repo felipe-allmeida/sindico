@@ -29,6 +29,40 @@ public enum DocumentCategory
 }
 
 /// <summary>
+///     Specifies how far the reading of the text of a document went.
+/// </summary>
+public enum DocumentReading
+{
+    /// <summary>
+    ///     Nobody asked for the text of this document.
+    /// </summary>
+    NotRead = 0,
+    Waiting = 1,
+    Ready = 2,
+    Failed = 3,
+}
+
+/// <summary>
+///     Represents the text read from a document, kept apart so that listing documents never carries it.
+/// </summary>
+public sealed class DocumentText : ITenantOwned
+{
+    private DocumentText() { }
+
+    public DocumentText(Guid documentId, string text)
+    {
+        DocumentId = documentId;
+        Text = text;
+    }
+
+    public Guid DocumentId { get; private set; }
+    public Guid CondoId { get; private set; }
+    public string Text { get; private set; } = "";
+
+    public void Replace(string text) => Text = text;
+}
+
+/// <summary>
 ///     Represents a document of the building that every person of the condo can read.
 /// </summary>
 /// <remarks>
@@ -38,6 +72,11 @@ public enum DocumentCategory
 public sealed class Document : ITenantOwned, IChangeTracked
 {
     public const int TitleMaxLength = 120;
+
+    /// <summary>
+    ///     The largest document accepted. A scanned convention of dozens of pages goes well past the limit of other files.
+    /// </summary>
+    public const long MaxSize = 60 * 1024 * 1024;
 
     private Document() { }
 
@@ -52,10 +91,18 @@ public sealed class Document : ITenantOwned, IChangeTracked
     public DateTimeOffset UploadedAt { get; private set; }
     public DateTimeOffset? RemovedAt { get; private set; }
 
+    /// <summary>
+    ///     Gets a value indicating whether the conversation may answer questions of residents from this document.
+    /// </summary>
+    public bool UseInAnswers { get; private set; }
+
+    public DocumentReading Reading { get; private set; }
+
     public bool IsRemoved => RemovedAt is not null;
 
     public static Result<Document> Create(
-        string? title, string? category, string? fileName, ReadOnlySpan<byte> header, long size, Guid uploadedBy, DateTimeOffset now)
+        string? title, string? category, string? fileName, ReadOnlySpan<byte> header, long size, Guid uploadedBy, DateTimeOffset now,
+        bool useInAnswers = false)
     {
         var t = (title ?? "").Trim();
         if (t.Length == 0) return BuildingErrors.TitleRequired;
@@ -63,15 +110,32 @@ public sealed class Document : ITenantOwned, IChangeTracked
         if (!EnumName.TryParse<DocumentCategory>(category, out var c))
             return BuildingErrors.InvalidCategory;
         if (size <= 0) return BuildingErrors.FileRequired;
-        if (size > FileRules.MaxSize) return BuildingErrors.FileTooLarge;
+        if (size > MaxSize) return BuildingErrors.DocumentTooLarge;
         if (FileRules.DetectType(header) is not { } type) return BuildingErrors.FileTypeNotAllowed;
 
         return new Document
         {
             Id = Guid.CreateVersion7(), Title = t, Category = c, FileName = FileRules.CleanName(fileName), ContentType = type,
-            Size = size, UploadedByUserId = uploadedBy, UploadedAt = now,
+            Size = size, UploadedByUserId = uploadedBy, UploadedAt = now, UseInAnswers = useInAnswers,
+            Reading = useInAnswers ? DocumentReading.Waiting : DocumentReading.NotRead,
         };
     }
+
+    /// <summary>
+    ///     Marks the document to answer questions or stops using it. Marking a document that has no text yet puts
+    ///     it to wait for the reading, and returns <see langword="true" /> when it has to go to the line.
+    /// </summary>
+    public bool Answer(bool use)
+    {
+        UseInAnswers = use;
+        if (!use || Reading == DocumentReading.Ready) return false;
+        Reading = DocumentReading.Waiting;
+        return true;
+    }
+
+    public void FinishReading() => Reading = DocumentReading.Ready;
+
+    public void FailReading() => Reading = DocumentReading.Failed;
 
     public Error? Remove(DateTimeOffset now)
     {

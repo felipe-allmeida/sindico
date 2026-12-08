@@ -254,6 +254,9 @@ export interface BuildingDocument {
   contentType: string
   size: number
   uploadedAt: string
+  /** Whether the WhatsApp assistant may answer residents from this document. */
+  useInAnswers: boolean
+  reading: 'NotRead' | 'Waiting' | 'Ready' | 'Failed'
 }
 
 export const Permission = {

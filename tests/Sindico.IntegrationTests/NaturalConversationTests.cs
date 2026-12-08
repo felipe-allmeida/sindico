@@ -116,6 +116,81 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         Assert.Equal(3, sent.Count);
     }
 
+    private static readonly byte[] Scan = [0xFF, 0xD8, 0xFF, 0xE0, 0, 16, 0x4A, 0x46, 0x49, 0x46, 0, 1, 1, 1, 0, 72, 0, 72, 0, 0];
+
+    /// <summary>
+    ///     Sends a document of the building and waits for the reading of its text to end.
+    /// </summary>
+    private static async Task<JsonElement> Library(HttpClient manager, byte[] file, string name, bool answers = true)
+    {
+        var form = new MultipartFormDataContent
+        {
+            { new StringContent("Regimento interno"), "title" }, { new StringContent("Rules"), "category" },
+            { new StringContent(answers ? "true" : "false"), "useInAnswers" }, { new ByteArrayContent(file), "file", name },
+        };
+        var sent = await manager.PostAsync("/building/documents", form);
+        sent.EnsureSuccessStatusCode();
+        var id = (await sent.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        for (var i = 0; i < 100; i++)
+        {
+            var listed = (await manager.GetFromJsonAsync<JsonElement>("/building/documents")).EnumerateArray().Single(d => d.GetProperty("id").GetGuid() == id);
+            if (listed.GetProperty("reading").GetString() != "Waiting") return listed;
+            await Task.Delay(50);
+        }
+
+        throw new TimeoutException("The document was not read.");
+    }
+
+    [Fact]
+    public async Task A_question_is_answered_from_the_documents_marked_for_answers()
+    {
+        var (manager, phone) = await CondoWithResident("Edifício Biblioteca");
+        Model(read => Understood(read.Awaiting == Awaiting.Offer ? Intent.Greeting : Intent.OfferRequest, subject: "Pool hours"));
+        api.Knowledge.Answer = (_, documents) =>
+            documents.Count == 1 && documents[0].Title == "Regimento interno" && documents[0].Text.Contains("piscina") ? "Das 8h às 22h. (Regimento interno, art. 1)" : null;
+
+        var before = Assert.Single(await Say(phone, "até que horas vai a piscina?"));
+        await Say(phone, "não");
+        var document = await Library(manager, Scan, "regimento.jpg");
+        var after = Assert.Single(await Say(phone, "até que horas vai a piscina?"));
+        (await manager.PutAsJsonAsync($"/building/documents/{document.GetProperty("id").GetGuid()}/answers", new { use = false })).EnsureSuccessStatusCode();
+        var off = Assert.Single(await Say(phone, "até que horas vai a piscina?"));
+
+        Assert.Equal("Ready", document.GetProperty("reading").GetString());
+        Assert.True(document.GetProperty("useInAnswers").GetBoolean());
+        Assert.DoesNotContain("Das 8h", before);
+        Assert.StartsWith("Das 8h às 22h. (Regimento interno, art. 1)", after);
+        Assert.EndsWith("Se não resolver, me diga e eu abro um chamado para a equipe do síndico.", after);
+        Assert.Equal(before, off);
+    }
+
+    [Fact]
+    public async Task A_question_the_documents_do_not_answer_gets_the_offer_of_a_request()
+    {
+        var (manager, phone) = await CondoWithResident("Edifício Sem Resposta");
+        Model(_ => Understood(Intent.OfferRequest, subject: "Vaga de visitante"));
+        api.Knowledge.Answer = (_, _) => null;
+        await Library(manager, Scan, "regimento.jpg");
+
+        var offer = Assert.Single(await Say(phone, "tem vaga para visitante?"));
+
+        Assert.DoesNotContain("documentos do prédio", offer);
+        Assert.Contains("chamado", offer);
+    }
+
+    [Fact]
+    public async Task A_document_that_cannot_be_read_says_so_and_one_not_marked_is_left_alone()
+    {
+        var (manager, _) = await CondoWithResident("Edifício Ilegível");
+
+        var broken = await Library(manager, Pdf, "convencao.pdf");
+        var plain = await Library(manager, Scan, "foto.jpg", answers: false);
+
+        Assert.Equal("Failed", broken.GetProperty("reading").GetString());
+        Assert.Equal("NotRead", plain.GetProperty("reading").GetString());
+        Assert.False(plain.GetProperty("useInAnswers").GetBoolean());
+    }
+
     private Task<IReadOnlyList<string>> Say(string from, string text) => Send(from, new { type = "text", text = new { body = text } });
 
     private Task<IReadOnlyList<string>> Photo(string from, string? caption = null) =>

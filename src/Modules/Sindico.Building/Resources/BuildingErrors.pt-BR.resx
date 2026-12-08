@@ -69,6 +69,9 @@
   <data name="building.file_required" xml:space="preserve">
     <value>Escolha um arquivo.</value>
   </data>
+  <data name="building.document_too_large" xml:space="preserve">
+    <value>O documento tem mais de 60 MB.</value>
+  </data>
   <data name="building.file_too_large" xml:space="preserve">
     <value>O arquivo tem mais de 10 MB.</value>
   </data>

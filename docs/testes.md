@@ -48,7 +48,7 @@
 
 ## Medições
 
-Em 08/12/2026, com a entrada pelo Google, a conversa pelo WhatsApp e o envio de avisos com arquivos: 575 testes de unidade e por propriedade, 10 de arquitetura, 97 de integração e 244 do site, todos passando. O modelo da Anthropic é trocado por um roteiro nos testes; a leitura de verdade só é exercitada com a chave configurada.
+Em 08/12/2026, com a entrada pelo Google, a conversa pelo WhatsApp e o envio de avisos com arquivos: 577 testes de unidade e por propriedade, 10 de arquitetura, 100 de integração e 245 do site, todos passando. O modelo da Anthropic é trocado por um roteiro nos testes; a leitura de verdade só é exercitada com a chave configurada.
 
 Cobertura e mutação ainda não foram medidas neste repositório. Os mínimos do CI (`scripts/api-coverage.sh`, `web/vite.config.ts`, nota de mutação 70) vieram do Elo e precisam ser conferidos na primeira medição: se algum não fechar, escreve-se o teste que falta em vez de baixar o mínimo.
 

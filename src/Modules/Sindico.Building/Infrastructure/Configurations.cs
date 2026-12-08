@@ -62,6 +62,17 @@ internal sealed class DocumentConfiguration : IEntityTypeConfiguration<Document>
         b.Property(x => x.Category).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.FileName).HasMaxLength(FileRules.NameMaxLength);
         b.Property(x => x.ContentType).HasMaxLength(40);
+        b.Property(x => x.Reading).HasConversion<string>().HasMaxLength(20);
         b.HasIndex(x => new { x.CondoId, x.Category, x.UploadedAt });
+    }
+}
+
+internal sealed class DocumentTextConfiguration : IEntityTypeConfiguration<DocumentText>
+{
+    public void Configure(EntityTypeBuilder<DocumentText> b)
+    {
+        b.ToTable("document_texts");
+        b.HasKey(x => x.DocumentId);
+        b.HasOne<Document>().WithOne().HasForeignKey<DocumentText>(x => x.DocumentId).OnDelete(DeleteBehavior.Cascade);
     }
 }

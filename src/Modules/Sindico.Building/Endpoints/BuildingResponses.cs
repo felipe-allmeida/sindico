@@ -40,7 +40,11 @@ public sealed record NoticeResponse(
             delivery);
 }
 
-public sealed record DocumentResponse(Guid Id, string Title, string Category, string FileName, string ContentType, long Size, DateTimeOffset UploadedAt)
+/// <param name="Reading">How far the reading of the text went: <c>NotRead</c>, <c>Waiting</c>, <c>Ready</c> or <c>Failed</c>.</param>
+public sealed record DocumentResponse(
+    Guid Id, string Title, string Category, string FileName, string ContentType, long Size, DateTimeOffset UploadedAt,
+    bool UseInAnswers, string Reading)
 {
-    public static DocumentResponse From(Document d) => new(d.Id, d.Title, d.Category.ToString(), d.FileName, d.ContentType, d.Size, d.UploadedAt);
+    public static DocumentResponse From(Document d) =>
+        new(d.Id, d.Title, d.Category.ToString(), d.FileName, d.ContentType, d.Size, d.UploadedAt, d.UseInAnswers, d.Reading.ToString());
 }

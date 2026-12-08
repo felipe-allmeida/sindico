@@ -27,6 +27,7 @@ public static class BuildingErrors
     public static readonly Error DocumentNotFound = new("building.document_not_found", "Document not found.", ErrorKind.NotFound);
     public static readonly Error FileRequired = new("building.file_required", "Choose a file.");
     public static readonly Error FileTooLarge = new("building.file_too_large", "The file is larger than 10 MB.");
+    public static readonly Error DocumentTooLarge = new("building.document_too_large", "The document is larger than 60 MB.");
     public static readonly Error FileTypeNotAllowed = new("building.file_type_not_allowed", "Send a PDF or a JPG, PNG or WebP image.");
     public static readonly Error DocumentRemoved = new("building.document_removed", "This document was already removed.", ErrorKind.Conflict);
 }

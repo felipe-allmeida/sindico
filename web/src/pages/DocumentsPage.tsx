@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslation } from 'react-i18next'
-import { useDocuments, useRemoveDocument, useUploadDocument } from '../api/queries'
+import { useAnswerFromDocument, useDocuments, useRemoveDocument, useUploadDocument } from '../api/queries'
 import { errorMessage } from '../api/client'
 import { Permission, type BuildingDocument, type DocumentCategory } from '../api/types'
 import { useCurrentUser } from '../app/me'
@@ -51,7 +51,12 @@ export function DocumentsPage() {
 function DocumentRow({ document, writes }: { document: BuildingDocument; writes: boolean }) {
   const { t } = useTranslation()
   const remove = useRemoveDocument()
+  const answer = useAnswerFromDocument()
   const [confirming, setConfirming] = useState(false)
+  const reading = !document.useInAnswers ? null
+    : document.reading === 'Ready' ? { tone: 'text-good', text: t('The assistant answers residents from this document.') }
+    : document.reading === 'Failed' ? { tone: 'text-danger', text: t('The text of this document could not be read.') }
+    : { tone: 'text-muted', text: t('Reading the text of the document. A long scanned document takes a few minutes.') }
 
   return (
     <li className="flex flex-col gap-1.5 py-3 first:pt-0 last:pb-0">
@@ -67,9 +72,21 @@ function DocumentRow({ document, writes }: { document: BuildingDocument; writes:
           })}
         </span>
       </div>
+      {writes && reading && <p className={`text-[14px] ${reading.tone}`}>{reading.text}</p>}
       {remove.isError && <ErrorNote>{errorMessage(remove.error)}</ErrorNote>}
+      {answer.isError && <ErrorNote>{errorMessage(answer.error)}</ErrorNote>}
       {writes && !confirming && (
-        <div>
+        <div className="flex flex-wrap gap-x-4 gap-y-1">
+          {(!document.useInAnswers || document.reading === 'Failed') && (
+            <button type="button" disabled={answer.isPending} onClick={() => answer.mutate({ id: document.id, use: true })}
+              className="text-[14px] text-muted underline underline-offset-4">
+              {document.useInAnswers ? t('Try to read it again') : t('Let the assistant answer from it')}
+            </button>
+          )}
+          {document.useInAnswers && (
+            <button type="button" disabled={answer.isPending} onClick={() => answer.mutate({ id: document.id, use: false })}
+              className="text-[14px] text-muted underline underline-offset-4">{t('Stop answering from it')}</button>
+          )}
           <button type="button" onClick={() => setConfirming(true)} aria-label={t('Remove {{title}}', { title: document.title })}
             className="text-[14px] text-muted underline underline-offset-4">{t('Remove')}</button>
         </div>
@@ -90,12 +107,13 @@ function NewDocument({ onClose }: { onClose: () => void }) {
   const upload = useUploadDocument()
   const [file, setFile] = useState<File | null>(null)
   const [missing, setMissing] = useState(false)
+  const [useInAnswers, setUseInAnswers] = useState(true)
   const form = useForm<NewDocumentForm>({ resolver: zodResolver(newDocumentSchema), defaultValues: { title: '', category: 'Minutes' } })
   const errors = form.formState.errors
 
   const send = form.handleSubmit(async (values) => {
     if (!file) return
-    const ok = await upload.mutateAsync({ file, title: values.title, category: values.category as DocumentCategory }).then(() => true, () => false)
+    const ok = await upload.mutateAsync({ file, title: values.title, category: values.category as DocumentCategory, useInAnswers }).then(() => true, () => false)
     if (ok) onClose()
   })
 
@@ -117,9 +135,16 @@ function NewDocument({ onClose }: { onClose: () => void }) {
             </select>
           </Field>
         </div>
-        <Field label={t('File')} htmlFor="document-file" error={missing ? t('Choose a file.') : undefined} hint={t('PDF or photo, up to 10 MB.')}>
+        <Field label={t('File')} htmlFor="document-file" error={missing ? t('Choose a file.') : undefined} hint={t('PDF or photo, up to 60 MB.')}>
           <FileField id="document-file" onChange={(chosen) => { setFile(chosen); setMissing(false) }} />
         </Field>
+        <div className="flex flex-col gap-1">
+          <label className="flex items-center gap-2 text-[15px] font-semibold">
+            <input type="checkbox" className="size-4 accent-accent" checked={useInAnswers} onChange={(event) => setUseInAnswers(event.target.checked)} />
+            {t('The WhatsApp assistant may answer residents from this document')}
+          </label>
+          <p className="text-[14px] text-muted">{t('The text is read once, by artificial intelligence, including scanned pages. Leave it off for documents with personal data.')}</p>
+        </div>
         {upload.isError && <ErrorNote>{errorMessage(upload.error)}</ErrorNote>}
         <div className="flex gap-2">
           <Button type="submit" disabled={upload.isPending}>{upload.isPending ? t('Sending…') : t('Add document')}</Button>

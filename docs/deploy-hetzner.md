@@ -94,7 +94,7 @@ Na pilha, preencha e atualize:
 | `META_ACCESS_TOKEN` | Token de um usuário do sistema (*Configurações do negócio → Usuários do sistema*), com `whatsapp_business_messaging` e `whatsapp_business_management`. O token da tela de Configuração da API vence em 24 horas |
 | `META_APP_SECRET` | *Configurações do app → Básico*, "Chave secreta do app" |
 | `META_VERIFY_TOKEN` | Um texto aleatório inventado por você |
-| `ANTHROPIC_API_KEY` | Opcional. Chave da API da Anthropic, criada no console da Anthropic. Com ela a pessoa escreve com as próprias palavras e o menu numerado não aparece; sem ela (ou se a chamada falhar, por falta de crédito por exemplo) a conversa é só o menu numerado |
+| `ANTHROPIC_API_KEY` | Opcional. Chave da API da Anthropic, criada no console da Anthropic. Com ela a pessoa escreve com as próprias palavras e o menu numerado não aparece; sem ela (ou se a chamada falhar, por falta de crédito por exemplo) a conversa é só o menu numerado. A mesma chave lê os documentos escaneados e responde perguntas com eles |
 
 Sem a chave secreta e o token de verificação, o painel recusa toda chamada no endereço do webhook. Sem o número e o token de acesso, ele recebe a mensagem e não responde (fica um aviso no registro da API).
 
