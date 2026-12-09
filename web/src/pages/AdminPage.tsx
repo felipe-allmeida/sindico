@@ -10,7 +10,7 @@ import { errorMessage } from '../api/client'
 import type { AdminCondo } from '../api/types'
 import { session } from '../app/session'
 import { LogoutIcon } from '../components/icons'
-import { Button, Card, Done, ErrorNote, Field, Loading, PageHeader, Input } from '../components/ui'
+import { Button, Card, Done, useDone, ErrorNote, Field, Loading, PageHeader, Input } from '../components/ui'
 import { fullDate } from '../lib/dates'
 import { newCondoSchema, type NewCondoForm } from '../lib/schemas'
 
@@ -22,7 +22,7 @@ export function AdminPage() {
   const condos = useAdminCondos()
   const enter = useEnterCondo()
   const [adding, setAdding] = useState(false)
-  const [notice, setNotice] = useState<string | null>(null)
+  const [notice, setNotice] = useDone(10000)
 
   function logout() {
     session.clear()
@@ -52,10 +52,12 @@ export function AdminPage() {
 
       <main className="mx-auto flex max-w-[980px] flex-col gap-5 px-4 py-6 md:px-8 md:py-8">
         <PageHeader title={t('Buildings')} description={condos.data && t('{{count}} buildings', { count: condos.data.length })}>
-          {!adding && <Button onClick={() => { setAdding(true); setNotice(null) }}>{t('New building')}</Button>}
+          <div className="flex flex-wrap items-center gap-3">
+            {notice && <Done>{notice}</Done>}
+            {!adding && <Button onClick={() => { setAdding(true); setNotice(null) }}>{t('New building')}</Button>}
+          </div>
         </PageHeader>
 
-        {notice && <Done>{notice}</Done>}
         {adding && <NewCondo onClose={() => setAdding(false)} onDone={(name) => { setNotice(t('{{name}} was created. The manager signs in with the e-mail given.', { name })); setAdding(false) }} />}
         {enter.isError && <ErrorNote>{errorMessage(enter.error)}</ErrorNote>}
 

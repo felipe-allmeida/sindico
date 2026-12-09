@@ -6,7 +6,7 @@ import { useAddMember, useAssignResident, useMembers, useUnits } from '../api/qu
 import { errorMessage } from '../api/client'
 import { Permission, type ResidentKind, type Role } from '../api/types'
 import { useCurrentUser } from '../app/me'
-import { Avatar, Button, Card, Done, ErrorNote, Field, Loading, Tag, PageHeader, List, ListItem, Input, Select, Page } from '../components/ui'
+import { Avatar, Button, Card, Done, useDone, ErrorNote, Field, Loading, Tag, PageHeader, List, ListItem, Input, Select, Page } from '../components/ui'
 import { grantableRoles, kindLabel, kinds, roleLabel, unitLabel } from '../lib/labels'
 import { phoneLabel } from '../lib/phone'
 import { newPersonSchema, phoneSchema, type NewPersonForm, type PhoneForm } from '../lib/schemas'
@@ -19,7 +19,7 @@ export function PeoplePage() {
   const members = useMembers()
   const units = useUnits(me.can(Permission.UnitsRead))
   const [adding, setAdding] = useState(false)
-  const [notice, setNotice] = useState<string | null>(null)
+  const [notice, setNotice] = useDone()
 
   const unitsOf = new Map<string, string[]>()
   for (const unit of units.data ?? [])
@@ -28,10 +28,12 @@ export function PeoplePage() {
   return (
     <Page>
       <PageHeader title={t('People')} description={members.data && t('{{count}} people', { count: members.data.length })}>
-      {canManage && !adding && <Button onClick={() => { setAdding(true); setNotice(null) }}>{t('Add person')}</Button>}
+        <div className="flex flex-wrap items-center gap-3">
+          {notice && <Done>{notice}</Done>}
+          {canManage && !adding && <Button onClick={() => { setAdding(true); setNotice(null) }}>{t('Add person')}</Button>}
+        </div>
       </PageHeader>
 
-      {notice && <Done>{notice}</Done>}
       {adding && <NewPerson onClose={() => setAdding(false)} onDone={(name) => { setNotice(t('{{name}} was registered.', { name })); setAdding(false) }} />}
 
       {members.isPending && <Loading />}

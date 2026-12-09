@@ -5,7 +5,7 @@ import { useAreas, useAskReservation, useDecideReservation, useDrawAction, useDr
 import { errorMessage } from '../api/client'
 import { Permission, type CommonArea, type Draw, type Reservation } from '../api/types'
 import { useCurrentUser } from '../app/me'
-import { Button, Card, Done, ErrorNote, Field, Loading, cx, PageHeader, List, ListItem, StatusTag, Select, Input, Textarea, EmptyState, Page, Split } from '../components/ui'
+import { Button, Card, Confirm, Done, useDone, ErrorNote, Field, Loading, cx, PageHeader, List, ListItem, StatusTag, Select, Input, Textarea, EmptyState, Page, Split } from '../components/ui'
 import { MonthCalendar, noMarks, type DayMarks } from '../components/calendar'
 import { fullDate, todayISO } from '../lib/dates'
 
@@ -141,7 +141,6 @@ function Agenda({ areas, reservations, draws }: { areas: CommonArea[]; reservati
 function DrawLine({ draw }: { draw: Draw }) {
   const { t } = useTranslation()
   const act = useDrawAction()
-  const [sure, setSure] = useState(false)
   const name = `${draw.title}, ${draw.areaName}`
 
   return (
@@ -151,19 +150,14 @@ function DrawLine({ draw }: { draw: Draw }) {
         {draw.areaName} · {draw.open ? t('{{count}} requests entered', { count: draw.entries ?? 0 }) : t('Draw already run.')}
       </p>
       {act.isError && <ErrorNote>{errorMessage(act.error)}</ErrorNote>}
-      {draw.open && !sure && (
+      {draw.open && (
         <div className="mt-1 flex flex-wrap gap-2">
-          <Button disabled={act.isPending} onClick={() => setSure(true)} aria-label={t('Run the draw of {{name}}', { name })}>{t('Run the draw')}</Button>
-          <Button variant="ghost" disabled={act.isPending} onClick={() => act.mutate({ id: draw.id, action: 'remove' })} aria-label={t('Take back the draw of {{name}}', { name })}>{t('Take back the draw')}</Button>
-        </div>
-      )}
-      {draw.open && sure && (
-        <div className="mt-1 flex flex-col gap-2">
-          <p className="text-small">{t('The draw picks one request for the day, or one for each shift, and refuses the others. Everyone is told on WhatsApp. It cannot be undone.')}</p>
-          <div className="flex flex-wrap gap-2">
-            <Button disabled={act.isPending} onClick={() => act.mutate({ id: draw.id, action: 'run' })}>{t('Run it now')}</Button>
-            <Button variant="ghost" disabled={act.isPending} onClick={() => setSure(false)}>{t('Go back')}</Button>
-          </div>
+          <Confirm as="primary" label={t('Run the draw')} name={t('Run the draw of {{name}}', { name })} yes={t('Run it now')} pending={act.isPending}
+            question={t('The draw picks one request for the day, or one for each shift, and refuses the others. Everyone is told on WhatsApp. It cannot be undone.')}
+            onConfirm={() => act.mutate({ id: draw.id, action: 'run' })} />
+          <Confirm as="ghost" label={t('Take back the draw')} name={t('Take back the draw of {{name}}', { name })} yes={t('Yes, take it back')} pending={act.isPending}
+            question={t('The day goes back to the usual rule. The requests already made are kept.')}
+            onConfirm={() => act.mutate({ id: draw.id, action: 'remove' })} />
         </div>
       )}
     </div>
@@ -271,7 +265,7 @@ function AskForm({ areas }: { areas: CommonArea[] }) {
   const [shift, setShift] = useState('')
   const [note, setNote] = useState('')
   const [missing, setMissing] = useState(false)
-  const [done, setDone] = useState<{ status: Reservation['status']; draw: boolean } | null>(null)
+  const [done, setDone] = useDone(10000)
   const draws = useDraws()
   const area = areas.find((a) => a.id === areaId) ?? areas[0]!
   const byShift = area.booking?.period === 'Shift'
@@ -293,7 +287,7 @@ function AskForm({ areas }: { areas: CommonArea[] }) {
     if (incomplete || dayTaken) return
     const saved = await ask.mutateAsync({ areaId: area.id, date, shift: byShift ? shift : null, note }).catch(() => null)
     if (!saved) return
-    setDone({ status: saved.status, draw: draw !== undefined })
+    setDone(saved.status === 'Confirmed' ? t('Booking confirmed.') : draw ? t('Request kept. You will be told the result of the draw.') : t('Booking asked for. The management team will confirm it.'))
     setDate(''); setShift(''); setNote('')
   }
 
@@ -332,8 +326,10 @@ function AskForm({ areas }: { areas: CommonArea[] }) {
         {area.booking?.needsApproval === false ? t('A free day or shift is confirmed at once.') : t('The management team confirms each booking.')}
       </p>
       {ask.isError && <ErrorNote>{errorMessage(ask.error)}</ErrorNote>}
-      {done && <Done>{done.status === 'Confirmed' ? t('Booking confirmed.') : done.draw ? t('Request kept. You will be told the result of the draw.') : t('Booking asked for. The management team will confirm it.')}</Done>}
-      <Button type="submit" disabled={ask.isPending} className="w-fit">{ask.isPending ? t('Sending…') : t('Book')}</Button>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" disabled={ask.isPending}>{ask.isPending ? t('Sending…') : t('Book')}</Button>
+        {done && <Done>{done}</Done>}
+      </div>
     </form>
   )
 }

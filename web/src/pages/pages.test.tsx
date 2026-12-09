@@ -158,6 +158,8 @@ describe('units', () => {
     await waitFor(() => expect(calls.find((c) => c.method === 'PUT')).toMatchObject({ path: '/units/un2/residents/u2', body: { kind: 'Dweller' } }))
 
     await user.click(screen.getByRole('button', { name: 'Tirar Marina Dias da unidade 101' }))
+    expect(calls.some((c) => c.method === 'DELETE')).toBe(false)
+    await user.click(screen.getByRole('button', { name: 'Sim, tirar' }))
     await waitFor(() => expect(calls.some((c) => c.method === 'DELETE' && c.path === '/units/un1/residents/u2')).toBe(true))
   })
 

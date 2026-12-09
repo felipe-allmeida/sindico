@@ -310,6 +310,8 @@ describe('common areas', () => {
     await user.upload(screen.getByLabelText('Adicionar fotos de Coliving'), new File(['x'], 'mesa.jpg', { type: 'image/jpeg' }))
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/building/areas/a1/photos')).toBe(true))
     await user.click(screen.getByRole('button', { name: 'Remover foto sala.png' }))
+    expect(calls.some((c) => c.method === 'DELETE')).toBe(false)
+    await user.click(screen.getByRole('button', { name: 'Sim, remover' }))
     await waitFor(() => expect(calls.some((c) => c.method === 'DELETE' && c.path === '/building/areas/a1/photos/p1')).toBe(true))
 
     await user.click(screen.getByRole('button', { name: 'Remover Coliving' }))
@@ -593,6 +595,8 @@ describe('building information', () => {
     await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ title: 'Farmácia', text: 'Na quadra ao lado.' }))
 
     await user.click(screen.getByRole('button', { name: 'Remover Chaveiro' }))
+    expect(calls.some((c) => c.path === '/building/info/i2/remove')).toBe(false)
+    await user.click(screen.getByRole('button', { name: 'Sim, remover' }))
     await waitFor(() => expect(calls.some((c) => c.path === '/building/info/i2/remove')).toBe(true))
   })
 })

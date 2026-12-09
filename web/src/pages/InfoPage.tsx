@@ -4,7 +4,7 @@ import { useInfo, useRemoveInfo, useSaveInfo, useSaveTopic } from '../api/querie
 import { errorMessage } from '../api/client'
 import { Permission, type BuildingInfo } from '../api/types'
 import { useCurrentUser } from '../app/me'
-import { Button, Card, ErrorNote, Field, Loading, PageHeader, List, StatusTag, Textarea, Input, EmptyState, Page } from '../components/ui'
+import { Button, Card, ErrorNote, Field, Loading, PageHeader, List, StatusTag, Textarea, Input, EmptyState, Page, Confirm, Done, useDone } from '../components/ui'
 import { infoTopics, type InfoTopic } from '../lib/infoTopics'
 
 const groups = [...new Set(infoTopics.map((topic) => topic.group))]
@@ -92,12 +92,13 @@ function TopicForm({ topic, saved }: { topic: InfoTopic; saved?: BuildingInfo })
   const { t } = useTranslation()
   const save = useSaveTopic()
   const [text, setText] = useState(saved?.text ?? '')
+  const [done, setDone] = useDone()
   const changed = text.trim() !== (saved?.text ?? '')
   const id = `info-${topic.key}`
 
   return (
     <form className="flex flex-col gap-2" noValidate
-      onSubmit={(event) => { event.preventDefault(); save.mutate({ topic: topic.key, title: t(topic.title), text }) }}>
+      onSubmit={(event) => { event.preventDefault(); save.mutate({ topic: topic.key, title: t(topic.title), text }, { onSuccess: () => setDone(t('Saved')) }) }}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label htmlFor={id} className="font-semibold">{t(topic.title)}</label>
         <StatusTag tone={saved ? 'good' : 'wait'}>
@@ -112,6 +113,7 @@ function TopicForm({ topic, saved }: { topic: InfoTopic; saved?: BuildingInfo })
           {save.isPending ? t('Sending…') : t('Save')}
         </Button>
       )}
+      {!changed && done && <Done>{done}</Done>}
     </form>
   )
 }
@@ -127,11 +129,12 @@ function OwnItem({ item }: { item: BuildingInfo }) {
     <>
       <Shown title={item.title} text={item.text} />
       {remove.isError && <ErrorNote>{errorMessage(remove.error)}</ErrorNote>}
-      <div className="mt-2 flex gap-4">
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
         <button type="button" onClick={() => setEditing(true)} aria-label={t('Edit {{name}}', { name: item.title })}
           className="text-small text-muted underline underline-offset-4">{t('Edit')}</button>
-        <button type="button" disabled={remove.isPending} onClick={() => remove.mutate(item.id)} aria-label={t('Remove {{title}}', { title: item.title })}
-          className="text-small text-muted underline underline-offset-4 disabled:opacity-60">{t('Remove')}</button>
+        <Confirm as="link" label={t('Remove')} name={t('Remove {{title}}', { title: item.title })}
+          question={t('The assistant will stop answering with it.')} yes={t('Yes, remove it')}
+          pending={remove.isPending} onConfirm={() => remove.mutate(item.id)} />
       </div>
     </>
   )

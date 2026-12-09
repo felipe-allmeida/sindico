@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from 'react'
+import { useEffect, useState, type ButtonHTMLAttributes, type ComponentProps, type ReactNode } from 'react'
 import { Link, type LinkProps } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { initials, percentTone } from '../lib/labels'
@@ -128,8 +128,69 @@ export function ErrorNote({ children }: { children: ReactNode }) {
   return <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-small font-semibold text-danger">{children}</p>
 }
 
+/** A few words beside the button just pressed, saying that it worked. */
 export function Done({ children }: { children: ReactNode }) {
-  return <p role="status" className="text-small font-semibold text-good">{children}</p>
+  return <span role="status" className="text-small font-semibold text-good">{children}</span>
+}
+
+/** The words of a Done, which leave by themselves after a while. */
+export function useDone(lasts = 6000) {
+  const [text, setText] = useState<string | null>(null)
+  useEffect(() => {
+    if (text === null) return
+    const timer = setTimeout(() => setText(null), lasts)
+    return () => clearTimeout(timer)
+  }, [text, lasts])
+  return [text, setText] as const
+}
+
+const smallAction = 'text-small underline underline-offset-4 disabled:opacity-60'
+
+/**
+ * Something that is not taken back asks once more in the place of its own button: the button gives way
+ * to the yes and the way back, and no window opens. As a link or an icon it stays small, inside a line.
+ */
+export function Confirm({ label, name, question, yes, as = 'danger', pending, onConfirm, className }: {
+  label: ReactNode
+  /** What a screen reader says for the button, when the label alone does not say what it acts on. */
+  name?: string
+  /** What happens after the yes, in one sentence. */
+  question?: ReactNode
+  yes: string
+  as?: Variant | 'link' | 'icon'
+  pending?: boolean
+  onConfirm: () => void
+  className?: string
+}) {
+  const { t } = useTranslation()
+  const [state, setState] = useState<'still' | 'asking' | 'back'>('still')
+  const small = as === 'link' || as === 'icon'
+
+  if (state !== 'asking') {
+    const ask = { 'aria-label': name, disabled: pending, autoFocus: state === 'back', onClick: () => setState('asking') }
+    if (as === 'link') return <button type="button" {...ask} className={cx(smallAction, 'text-muted', className)}>{label}</button>
+    if (as === 'icon') return <button type="button" {...ask} className={cx('grid h-6 w-6 place-items-center rounded-full text-muted hover:bg-danger-soft hover:text-danger', className)}>{label}</button>
+    return <Button variant={as} {...ask} className={className}>{label}</Button>
+  }
+
+  const confirm = () => { setState('still'); onConfirm() }
+  return (
+    <span role="group" aria-label={name} className={cx('inline-flex flex-wrap items-center', small ? 'gap-x-3 gap-y-1' : 'gap-2', className)}
+      onKeyDown={(event) => { if (event.key === 'Escape') setState('back') }}>
+      {question && <span className={cx('text-small', small && 'text-muted')}>{question}</span>}
+      {small ? (
+        <span className="inline-flex items-center gap-3 whitespace-nowrap">
+          <button type="button" onClick={confirm} className={cx(smallAction, 'font-semibold text-danger')}>{yes}</button>
+          <button type="button" autoFocus onClick={() => setState('back')} className={cx(smallAction, 'text-muted')}>{t('Go back')}</button>
+        </span>
+      ) : (
+        <span className="inline-flex items-center gap-2 whitespace-nowrap">
+          <Button variant={as === 'primary' ? 'primary' : 'danger'} onClick={confirm}>{yes}</Button>
+          <Button variant="ghost" autoFocus onClick={() => setState('back')}>{t('Go back')}</Button>
+        </span>
+      )}
+    </span>
+  )
 }
 
 /** What a list or a card says when it has nothing to show, with what to do about it when there is something. */

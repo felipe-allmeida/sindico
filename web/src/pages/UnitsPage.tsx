@@ -7,7 +7,7 @@ import { useAssignResident, useCreateUnits, useMembers, useRemoveResident, useUn
 import { errorMessage } from '../api/client'
 import { Permission, type Member, type ResidentKind, type Unit } from '../api/types'
 import { useCurrentUser } from '../app/me'
-import { Button, Card, Done, ErrorNote, Field, Loading, PageHeader, List, ListItem, Input, Textarea, Select, EmptyState, Page } from '../components/ui'
+import { Button, Card, Confirm, Done, useDone, ErrorNote, Field, Loading, PageHeader, List, ListItem, Input, Textarea, Select, EmptyState, Page } from '../components/ui'
 import { kindLabel, kinds, unitLabel } from '../lib/labels'
 import { newUnitsSchema, type NewUnitsForm } from '../lib/schemas'
 import { parseUnitNumbers } from '../lib/units'
@@ -19,7 +19,7 @@ export function UnitsPage() {
   const units = useUnits()
   const members = useMembers(me.can(Permission.MembersRead))
   const [adding, setAdding] = useState(false)
-  const [notice, setNotice] = useState<string | null>(null)
+  const [notice, setNotice] = useDone()
 
   const blocks = new Map<string, Unit[]>()
   for (const unit of units.data ?? []) {
@@ -31,10 +31,12 @@ export function UnitsPage() {
   return (
     <Page>
       <PageHeader title={t('Units')} description={units.data && t('{{count}} units', { count: units.data.length })}>
-      {canWrite && !adding && <Button onClick={() => { setAdding(true); setNotice(null) }}>{t('Add units')}</Button>}
+        <div className="flex flex-wrap items-center gap-3">
+          {notice && <Done>{notice}</Done>}
+          {canWrite && !adding && <Button onClick={() => { setAdding(true); setNotice(null) }}>{t('Add units')}</Button>}
+        </div>
       </PageHeader>
 
-      {notice && <Done>{notice}</Done>}
       {adding && <NewUnits onClose={() => setAdding(false)} onDone={(text) => { setNotice(text); setAdding(false) }} />}
 
       {units.isPending && <Loading />}
@@ -125,10 +127,8 @@ function UnitRow({ unit, names, members, canWrite }: { unit: Unit; names: Map<st
               <li key={r.userId} className="inline-flex items-center gap-2 rounded-full border border-line py-1 pl-3 pr-1.5 text-small">
                 <span><b className="font-semibold">{name}</b> <span className="text-muted">· {kindLabel(r.kind)}</span></span>
                 {canWrite && (
-                  <button type="button" disabled={remove.isPending}
-                    aria-label={t('Remove {{name}} from unit {{unit}}', { name, unit: label })}
-                    onClick={() => remove.mutate({ unitId: unit.id, userId: r.userId })}
-                    className="grid h-6 w-6 place-items-center rounded-full text-muted hover:bg-danger-soft hover:text-danger">×</button>
+                  <Confirm as="icon" label="×" name={t('Remove {{name}} from unit {{unit}}', { name, unit: label })} yes={t('Yes, take it back')}
+                    pending={remove.isPending} onConfirm={() => remove.mutate({ unitId: unit.id, userId: r.userId })} className="pr-1.5" />
                 )}
               </li>
             )

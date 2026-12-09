@@ -48,7 +48,7 @@
 
 ## Medições
 
-Em 08/12/2026, com a entrada pelo Google, a conversa pelo WhatsApp e o envio de avisos com arquivos: 698 testes de unidade e por propriedade, 10 de arquitetura, 110 de integração e 271 do site, todos passando. O modelo da Anthropic é trocado por um roteiro nos testes; a leitura de verdade só é exercitada com a chave configurada.
+Em 08/12/2026, com a entrada pelo Google, a conversa pelo WhatsApp e o envio de avisos com arquivos: 698 testes de unidade e por propriedade, 10 de arquitetura, 110 de integração e 277 do site, todos passando. O modelo da Anthropic é trocado por um roteiro nos testes; a leitura de verdade só é exercitada com a chave configurada.
 
 A mutação completa da API rodou no CI em 08/12/2026 e deu nota 90,63 (698 trocas testadas), acima da meta de 85. A cobertura da API é conferida a cada envio por `scripts/api-coverage.sh`, com mínimo de 95% de linhas e 90% de ramos; o número exato sai no resumo do CI e não está copiado aqui. Se um mínimo não fechar, escreve-se o teste que falta em vez de baixar o mínimo.
 

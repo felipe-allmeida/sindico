@@ -6,7 +6,7 @@ import { useAnswerSurvey, useCloseSurvey, useOpenSurvey, useSurveyComments, useS
 import { errorMessage } from '../api/client'
 import { Permission, type Survey, type SurveyResult } from '../api/types'
 import { useCurrentUser } from '../app/me'
-import { Button, Card, Done, ErrorNote, Field, Loading, cx, PageHeader, List, Textarea, Input, EmptyState } from '../components/ui'
+import { Button, Card, Confirm, Done, useDone, ErrorNote, Field, Loading, cx, PageHeader, List, Textarea, Input, EmptyState } from '../components/ui'
 import { fullDate, todayISO } from '../lib/dates'
 import { averageLabel, scoreLabel, scores } from '../lib/labels'
 import { answerSchema, newSurveySchema, type AnswerForm, type NewSurveyForm } from '../lib/schemas'
@@ -45,11 +45,12 @@ function AnswerCard({ survey }: { survey: Survey }) {
   const answer = useAnswerSurvey()
   const [score, setScore] = useState<number | null>(survey.myScore)
   const [missing, setMissing] = useState(false)
+  const [done, setDone] = useDone()
   const form = useForm<AnswerForm>({ resolver: zodResolver(answerSchema), defaultValues: { comment: survey.myComment ?? '' } })
   const error = form.formState.errors.comment?.message
 
   const send = form.handleSubmit(({ comment }) => {
-    if (score !== null) answer.mutate({ id: survey.id, score, comment })
+    if (score !== null) answer.mutate({ id: survey.id, score, comment }, { onSuccess: () => setDone(t('Answer recorded. Thank you.')) })
   })
 
   function submit(event: React.FormEvent) {
@@ -81,9 +82,9 @@ function AnswerCard({ survey }: { survey: Survey }) {
           <Textarea id="survey-comment" rows={3} aria-invalid={!!error} {...form.register('comment')} />
         </Field>
         {answer.isError && <ErrorNote>{errorMessage(answer.error)}</ErrorNote>}
-        {answer.isSuccess && <Done>{t('Answer recorded. Thank you.')}</Done>}
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={answer.isPending}>{survey.myScore === null ? t('Send answer') : t('Change answer')}</Button>
+          {done && <Done>{done}</Done>}
           <span className="text-caption text-muted">
             {survey.myScore === null
               ? t('You can change your answer while the survey is open.')
@@ -98,7 +99,6 @@ function AnswerCard({ survey }: { survey: Survey }) {
 function OpenForTeam({ survey }: { survey: Survey }) {
   const { t } = useTranslation()
   const close = useCloseSurvey()
-  const [confirming, setConfirming] = useState(false)
 
   return (
     <Card title={survey.title}>
@@ -107,14 +107,10 @@ function OpenForTeam({ survey }: { survey: Survey }) {
         {survey.result && <Result answers={survey.answers} result={survey.result} />}
         <Comments survey={survey} />
         {close.isError && <ErrorNote>{errorMessage(close.error)}</ErrorNote>}
-        {!confirming && <div><Button variant="ghost" onClick={() => setConfirming(true)}>{t('Close survey')}</Button></div>}
-        {confirming && (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-small text-muted">{t('It stops taking answers and the result is shown to the whole building.')}</span>
-            <Button variant="danger" disabled={close.isPending} onClick={() => close.mutate(survey.id)}>{t('Close now')}</Button>
-            <Button variant="ghost" onClick={() => setConfirming(false)}>{t('Keep it open')}</Button>
-          </div>
-        )}
+        <div>
+          <Confirm as="ghost" label={t('Close survey')} question={t('It stops taking answers and the result is shown to the whole building.')}
+            yes={t('Close now')} pending={close.isPending} onConfirm={() => close.mutate(survey.id)} />
+        </div>
       </div>
     </Card>
   )

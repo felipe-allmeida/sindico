@@ -7,7 +7,7 @@ import { errorMessage } from '../api/client'
 import { Permission, type BuildingDocument, type DocumentCategory } from '../api/types'
 import { useCurrentUser } from '../app/me'
 import { FileField, FileLink } from '../components/files'
-import { Button, Card, ErrorNote, Field, Loading, PageHeader, List, ListItem, Input, Select, Checkbox, EmptyState } from '../components/ui'
+import { Button, Card, ErrorNote, Field, Loading, PageHeader, List, ListItem, Input, Select, Checkbox, EmptyState, Confirm } from '../components/ui'
 import { fullDate, todayISO } from '../lib/dates'
 import { documentCategories, documentCategoryLabel, fileSize } from '../lib/labels'
 import { newDocumentSchema, type NewDocumentForm } from '../lib/schemas'
@@ -48,7 +48,6 @@ function DocumentRow({ document, writes }: { document: BuildingDocument; writes:
   const { t } = useTranslation()
   const remove = useRemoveDocument()
   const answer = useAnswerFromDocument()
-  const [confirming, setConfirming] = useState(false)
   const reading = !document.useInAnswers ? null
     : document.reading === 'Ready' ? { tone: 'text-good', text: t('The assistant answers residents from this document.') }
     : document.reading === 'Failed' ? { tone: 'text-danger', text: t('The text of this document could not be read.') }
@@ -71,7 +70,7 @@ function DocumentRow({ document, writes }: { document: BuildingDocument; writes:
       {writes && reading && <p className={`text-small ${reading.tone}`}>{reading.text}</p>}
       {remove.isError && <ErrorNote>{errorMessage(remove.error)}</ErrorNote>}
       {answer.isError && <ErrorNote>{errorMessage(answer.error)}</ErrorNote>}
-      {writes && !confirming && (
+      {writes && (
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           {(!document.useInAnswers || document.reading === 'Failed') && (
             <button type="button" disabled={answer.isPending} onClick={() => answer.mutate({ id: document.id, use: true })}
@@ -83,15 +82,9 @@ function DocumentRow({ document, writes }: { document: BuildingDocument; writes:
             <button type="button" disabled={answer.isPending} onClick={() => answer.mutate({ id: document.id, use: false })}
               className="text-small text-muted underline underline-offset-4">{t('Stop answering from it')}</button>
           )}
-          <button type="button" onClick={() => setConfirming(true)} aria-label={t('Remove {{title}}', { title: document.title })}
-            className="text-small text-muted underline underline-offset-4">{t('Remove')}</button>
-        </div>
-      )}
-      {writes && confirming && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-small text-muted">{t('Residents will stop seeing this document.')}</span>
-          <Button variant="danger" disabled={remove.isPending} onClick={() => remove.mutate(document.id)}>{t('Remove document')}</Button>
-          <Button variant="ghost" onClick={() => setConfirming(false)}>{t('Keep it')}</Button>
+          <Confirm as="link" label={t('Remove')} name={t('Remove {{title}}', { title: document.title })}
+            question={t('Residents will stop seeing this document.')} yes={t('Remove document')}
+            pending={remove.isPending} onConfirm={() => remove.mutate(document.id)} />
         </div>
       )}
     </ListItem>

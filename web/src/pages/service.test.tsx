@@ -316,7 +316,7 @@ describe('survey', () => {
 
     await user.click(screen.getByRole('button', { name: 'Encerrar pesquisa' }))
     expect(calls.some((c) => c.method === 'PUT')).toBe(false)
-    await user.click(screen.getByRole('button', { name: 'Manter aberta' }))
+    await user.click(screen.getByRole('button', { name: 'Voltar' }))
     await user.click(screen.getByRole('button', { name: 'Encerrar pesquisa' }))
     await user.click(screen.getByRole('button', { name: 'Encerrar agora' }))
     await waitFor(() => expect(calls.some((c) => c.method === 'PUT' && c.path === '/service/surveys/s1/close')).toBe(true))

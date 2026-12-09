@@ -7,7 +7,7 @@ import { download, errorMessage } from '../api/client'
 import { Permission, type CommonArea, type AreaBooking, type AreaShift } from '../api/types'
 import { useCurrentUser } from '../app/me'
 import { Photo, acceptedPhotos } from '../components/files'
-import { Button, Card, ErrorNote, Field, Loading, cx, PageHeader, Input, Textarea, Checkbox, EmptyState, LinkButton, RadioGroup, Page } from '../components/ui'
+import { Button, Card, ErrorNote, Field, Loading, cx, PageHeader, Input, Textarea, Checkbox, EmptyState, LinkButton, RadioGroup, Page, Confirm } from '../components/ui'
 
 /** How many photos an area takes, as the API enforces. */
 const maxPhotos = 6
@@ -128,7 +128,6 @@ export function AreaPage() {
   const me = useCurrentUser()
   const areas = useAreas()
   const remove = useRemoveArea()
-  const [confirming, setConfirming] = useState(false)
   const area = areas.data?.find((a) => a.id === id)
   const back = <Link to="/areas" className="w-fit text-small underline underline-offset-4">‹ {t('Back to common areas')}</Link>
 
@@ -158,12 +157,9 @@ export function AreaPage() {
           <Card title={t('Remove area')}>
             <p className="text-body text-muted">{t('The assistant will stop telling residents about this area.')}</p>
             {remove.isError && <ErrorNote>{errorMessage(remove.error)}</ErrorNote>}
-            <div className="mt-3 flex flex-wrap gap-2">
-              {!confirming && <Button variant="danger" onClick={() => setConfirming(true)}>{t('Remove {{title}}', { title: area.name })}</Button>}
-              {confirming && <>
-                <Button variant="danger" disabled={remove.isPending} onClick={() => remove.mutate(area.id, { onSuccess: () => navigate('/areas') })}>{t('Yes, remove it')}</Button>
-                <Button variant="ghost" onClick={() => setConfirming(false)}>{t('Keep it')}</Button>
-              </>}
+            <div className="mt-3">
+              <Confirm label={t('Remove {{title}}', { title: area.name })} yes={t('Yes, remove it')} pending={remove.isPending}
+                onConfirm={() => remove.mutate(area.id, { onSuccess: () => navigate('/areas') })} />
             </div>
           </Card>
         </>
@@ -188,10 +184,8 @@ function AreaPhotos({ area, writes }: { area: CommonArea; writes: boolean }) {
             <li key={photo.id} className="flex flex-col items-center gap-1">
               <Photo path={photoPath(area.id, photo.id)} label={t('Photo of {{name}}', { name: area.name })} />
               {writes && (
-                <button type="button" disabled={remove.isPending} onClick={() => remove.mutate({ id: area.id, photoId: photo.id })}
-                  aria-label={t('Remove photo {{file}}', { file: photo.fileName })} className="text-caption text-muted underline underline-offset-4 disabled:opacity-60">
-                  {t('Remove')}
-                </button>
+                <Confirm as="link" label={t('Remove')} name={t('Remove photo {{file}}', { file: photo.fileName })} yes={t('Yes, remove it')}
+                  pending={remove.isPending} onConfirm={() => remove.mutate({ id: area.id, photoId: photo.id })} className="max-w-28 justify-center" />
               )}
             </li>
           ))}
