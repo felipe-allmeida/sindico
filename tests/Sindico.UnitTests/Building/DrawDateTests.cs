@@ -81,7 +81,7 @@ public class DrawDateTests
         var area = Area(period: BookingPeriod.Shift);
         var draw = DrawDate.Create(area, Eve, "Réveillon", Today, Now).Value!;
         var (night1, night2, morning, gone) = (Entry(area, 0, "Noite"), Entry(area, 1, "Noite"), Entry(area, 2, "Manhã"), Entry(area, 3, "Manhã"));
-        gone.Cancel(null, Now);
+        gone.Cancel(null, Now, gone.Date.AddDays(-1), false);
 
         var results = draw.Run([night1, night2, morning, gone], size => size - 1, Now).Value!;
 

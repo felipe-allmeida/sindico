@@ -201,4 +201,7 @@
   <data name="building.document_removed" xml:space="preserve">
     <value>Este documento já foi removido.</value>
   </data>
+  <data name="building.reservation_cancel_too_late" xml:space="preserve">
+    <value>A reserva pode ser cancelada até a véspera. Fale com a administração.</value>
+  </data>
 </root>

@@ -40,8 +40,92 @@ public class InterpreterTests
         var shown = ClaudeInterpreter.Describe(new InterpreterInput("tem um vazamento", "", Awaiting.Details, true, "Elevador", Categories));
 
         Assert.Equal(
-            """{"message":"tem um vazamento","earlier":"","awaiting":"details","has_file":true,"recent_request":"Elevador","categories":["Maintenance","Billing","Other"]}""",
+            """{"message":"tem um vazamento","earlier":"","awaiting":"details","has_file":true,"recent_request":"Elevador","categories":["Maintenance","Billing","Other"],"today":"","bookable_areas":[],"documents":[]}""",
             shown);
+    }
+
+    private static readonly BookableArea[] Areas = [new("Bar 1", []), new("Salão", ["Tarde", "Noite"])];
+
+    [Fact]
+    public void The_model_is_shown_the_day_it_is_and_the_areas_that_can_be_booked()
+    {
+        var shown = ClaudeInterpreter.Describe(new InterpreterInput("quero o bar dia 12", "", Awaiting.Nothing, false, null, ["Other"], new DateOnly(2026, 12, 9), Areas, ["Convenção"]));
+
+        Assert.EndsWith(
+            ""","today":"2026-12-09 (Wednesday)","bookable_areas":[{"name":"Bar 1","shifts":[]},{"name":"Sal\u00E3o","shifts":["Tarde","Noite"]}],"documents":["Conven\u00E7\u00E3o"]}""",
+            shown);
+    }
+
+    [Fact]
+    public void A_booking_is_read_with_its_area_day_and_shift()
+    {
+        var read = ClaudeInterpreter.Parse(
+            """{"intent":"book_area","category":"Other","subject":"","question":"","emergency":false,"area":" salão ","date":"2026-12-12","shift":" Noite "}""", Categories, Areas)!;
+
+        Assert.Equal((Intent.BookArea, "Salão", new DateOnly(2026, 12, 12), "Noite"), (read.Intent, read.Area, read.Date, read.Shift));
+    }
+
+    [Theory]
+    [InlineData("Piscina", "2026-12-12")]
+    [InlineData("", "12/12/2026")]
+    [InlineData("Bar 2", "2026-02-30")]
+    [InlineData("Bar 2", "")]
+    public void An_area_that_was_not_offered_is_no_area_and_a_date_that_is_not_a_date_is_no_date(string area, string date)
+    {
+        var read = ClaudeInterpreter.Parse(
+            $$"""{"intent":"area_day","category":"Other","subject":"","question":"","emergency":false,"area":"{{area}}","date":"{{date}}","shift":"{{new string('n', 80)}}"}""", Categories, Areas)!;
+
+        Assert.Equal(Intent.AreaDay, read.Intent);
+        Assert.Equal("", read.Area);
+        Assert.Equal(area == "Piscina" ? new DateOnly(2026, 12, 12) : null, read.Date);
+        Assert.Equal(ClaudeInterpreter.ShiftMaxLength, read.Shift.Length);
+    }
+
+    [Fact]
+    public void An_answer_without_the_booking_fields_is_still_read()
+    {
+        var read = ClaudeInterpreter.Parse("""{"intent":"greeting","category":"Other","subject":"","question":"","emergency":false}""", Categories, Areas)!;
+
+        Assert.Equal(("", (DateOnly?)null, ""), (read.Area, read.Date, read.Shift));
+    }
+
+    [Theory]
+    [InlineData(" convenção ", "Convenção")]
+    [InlineData("Ata secreta", "")]
+    [InlineData("", "")]
+    public void A_document_that_was_not_offered_is_no_document(string told, string expected)
+    {
+        var read = ClaudeInterpreter.Parse(
+            $$"""{"intent":"send_document","category":"Other","subject":"","question":"","emergency":false,"area":"","date":"","shift":"","document":"{{told}}"}""",
+            Categories, Areas, ["Convenção", "Regimento"])!;
+
+        Assert.Equal((Intent.SendDocument, expected), (read.Intent, read.Document));
+        Assert.Equal(["", "Convenção", "Regimento"], ClaudeInterpreter.Schema(Categories, Areas, ["Convenção", "Regimento", "Convenção"])["properties"]
+            .GetProperty("document").GetProperty("enum").EnumerateArray().Select(d => d.GetString()));
+    }
+
+    [Fact]
+    public void The_shape_offers_only_the_areas_that_can_be_booked()
+    {
+        var properties = ClaudeInterpreter.Schema(Categories, Areas)["properties"];
+
+        Assert.Equal(["", "Bar 1", "Salão"], properties.GetProperty("area").GetProperty("enum").EnumerateArray().Select(a => a.GetString()));
+        Assert.Equal([""], ClaudeInterpreter.Schema(Categories)["properties"].GetProperty("area").GetProperty("enum").EnumerateArray().Select(a => a.GetString()));
+    }
+
+    [Theory]
+    [InlineData("Noite (19:00-23:00)", "Noite")]
+    [InlineData("Manhã (cedo) (08:00-12:00)", "Manhã (cedo)")]
+    [InlineData("Noite", "Noite")]
+    public void The_name_of_a_shift_is_what_comes_before_its_hours(string told, string name) =>
+        Assert.Equal(name, ConversationEngine.ShiftName(told));
+
+    [Fact]
+    public void What_is_known_of_a_booking_follows_what_the_person_said()
+    {
+        Assert.Equal("o bar\n[booking wanted: area=Bar 1; date=2026-12-12; shift=]", ConversationEngine.Known("o bar", "Bar 1", new DateOnly(2026, 12, 12), "", true));
+        Assert.Equal("livre?\n[asked whether it is free: area=; date=; shift=Noite]", ConversationEngine.Known("livre?", "", null, "Noite", false));
+        Assert.True(ConversationEngine.Known(new string('a', 5000), "Bar 1", null, "", true).Length <= Sindico.Conversation.Domain.ChatSession.DraftMaxLength);
     }
 
     [Fact]
@@ -51,7 +135,7 @@ public class InterpreterTests
         var properties = schema["properties"];
 
         Assert.Equal(Categories, properties.GetProperty("category").GetProperty("enum").EnumerateArray().Select(c => c.GetString()));
-        Assert.Equal(8, properties.GetProperty("intent").GetProperty("enum").GetArrayLength());
+        Assert.Equal(12, properties.GetProperty("intent").GetProperty("enum").GetArrayLength());
         Assert.False(schema["additionalProperties"].GetBoolean());
     }
 

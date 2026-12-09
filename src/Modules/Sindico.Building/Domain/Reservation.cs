@@ -141,9 +141,12 @@ public sealed class Reservation : ITenantOwned, IChangeTracked
         return null;
     }
 
-    public Error? Cancel(string? reason, DateTimeOffset now)
+    /// <param name="today">The day it is at the building.</param>
+    /// <param name="byTeam">Whether the team cancels it. Who booked cancels only until the day before.</param>
+    public Error? Cancel(string? reason, DateTimeOffset now, DateOnly today, bool byTeam)
     {
         if (!IsOpen) return BuildingErrors.ReservationClosed;
+        if (!byTeam && Date <= today) return BuildingErrors.ReservationCancelTooLate;
         return Close(ReservationStatus.Cancelled, reason, now);
     }
 

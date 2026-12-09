@@ -29,6 +29,22 @@ public enum Intent
     ///     A question about the building that the conversation cannot answer and the team can.
     /// </summary>
     OfferRequest,
+    /// <summary>
+    ///     The person asks to book a common area that is booked with the team.
+    /// </summary>
+    BookArea,
+    /// <summary>
+    ///     The person asks whether a common area is free on a day.
+    /// </summary>
+    AreaDay,
+    /// <summary>
+    ///     The person asks to cancel a booking of theirs.
+    /// </summary>
+    CancelBooking,
+    /// <summary>
+    ///     The person asks to be sent the file of a document of the building.
+    /// </summary>
+    SendDocument,
     OutOfScope,
     Greeting,
 }
@@ -58,8 +74,18 @@ public enum Awaiting
 /// </remarks>
 /// <param name="Earlier">What the person wrote before in the same request being built, or an empty text.</param>
 /// <param name="RecentRequest">The subject of the request opened a moment ago in this conversation, when there is one.</param>
+/// <param name="Today">The day it is at the building, so that "the 12th" or "next Saturday" can be turned into a date.</param>
+/// <param name="Documents">The titles of the documents whose file can be sent to the person.</param>
+/// <param name="Areas">The common areas that are booked with the team, each with the names of its shifts.</param>
 public sealed record InterpreterInput(
-    string Text, string Earlier, Awaiting Awaiting, bool HasFile, string? RecentRequest, IReadOnlyList<string> Categories);
+    string Text, string Earlier, Awaiting Awaiting, bool HasFile, string? RecentRequest, IReadOnlyList<string> Categories,
+    DateOnly Today = default, IReadOnlyList<BookableArea>? Areas = null, IReadOnlyList<string>? Documents = null);
+
+/// <summary>
+///     Represents a common area a person can ask to book in the conversation.
+/// </summary>
+/// <param name="Shifts">The names of the shifts a booking can take, or none when it takes the whole day.</param>
+public sealed record BookableArea(string Name, IReadOnlyList<string> Shifts);
 
 /// <summary>
 ///     Represents what the interpreter understood.
@@ -68,7 +94,12 @@ public sealed record InterpreterInput(
 /// <param name="Subject">A short subject for the request, in the language of the person.</param>
 /// <param name="Question">The question to ask the person when a detail is missing.</param>
 /// <param name="Emergency">Whether the message describes immediate danger to people.</param>
-public sealed record Interpretation(Intent Intent, string Category, string Subject, string Question, bool Emergency);
+/// <param name="Document">The document the person wants the file of, one of the titles it was given, or an empty text.</param>
+/// <param name="Area">The area a booking is about, one of the names it was given, or an empty text.</param>
+/// <param name="Date">The day a booking is about, when the person told it.</param>
+/// <param name="Shift">The shift a booking is about, as the person named it, or an empty text.</param>
+public sealed record Interpretation(
+    Intent Intent, string Category, string Subject, string Question, bool Emergency, string Area = "", DateOnly? Date = null, string Shift = "", string Document = "");
 
 /// <summary>
 ///     Reads what a person wants from a message written in their own words.
@@ -129,6 +160,7 @@ public sealed class ClaudeInterpreter(IOptions<AnthropicOptions> options, ILogge
 {
     public const int SubjectMaxLength = 120;
     public const int QuestionMaxLength = 300;
+    public const int ShiftMaxLength = 30;
 
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(20);
     private readonly AnthropicOptions _options = options.Value;
@@ -153,22 +185,47 @@ public sealed class ClaudeInterpreter(IOptions<AnthropicOptions> options, ILogge
         - add_to_request: "recent_request" is given and the message only adds information to that same request.
         - my_requests: the person asks about the state of requests they already opened.
         - notices: the person asks about notices or announcements from the management team.
-        - offer_request: the person asks a question about the building, its rules, fees, bookings or anything else
-          the team would know, and it is not a request yet.
+        - book_area: the person asks to book or reserve one of the areas in "bookable_areas", or says yes to an
+          offer to book it. Give "area", "date" and "shift" as far as the message and "earlier" tell them, and
+          leave empty what they do not tell: the system asks for what is missing.
+        - area_day: the person asks whether one of the areas in "bookable_areas" is free or available on a day,
+          without asking to book it. Give "area", "date" and "shift" in the same way.
+        - cancel_booking: the person asks to cancel or give up a booking of an area they made. Give "area",
+          "date" and "shift" as far as the message and "earlier" tell them, and leave empty what they do not
+          tell: the system finds the booking or asks which one.
+        - send_document: the person asks to receive, see or be sent a document itself (the file), such as the
+          convention, the internal rules or the minutes of an assembly. Give "document": the title from
+          "documents" the person means, exactly as listed, or "" when none of them clearly is it. A question
+          about what a document says is offer_request, not send_document.
+        - offer_request: the person asks a question about the building, its rules, fees, how bookings work or
+          anything else the team would know, and it is not a request yet. A question about an area that is not in
+          "bookable_areas" is offer_request too.
         - greeting: only a greeting or thanks, with nothing to do.
         - out_of_scope: anything unrelated to the building.
 
         A question is never a request by itself: a doubt is offer_request, however it is worded.
         When "awaiting" is "offer", the previous reply answered the question in "earlier", or said nothing was
-        found about it, and told the person they may ask for a request. It is open_request about that text only
-        when the person makes clear the reply did not settle it and they want the team: they ask to open a
-        request, ask for a person of the team, or say the answer is wrong or not what they asked. Thanks or
+        found about it. An answer does not offer a request, so the person does not have to ask for one: it is
+        open_request about that text when the person makes clear the reply did not settle it. They say they did
+        not understand it, that it is wrong, not what they asked or not enough, or they ask to open a request or
+        for a person of the team. Thanks or
         "ok" is greeting. Anything else is a new message: classify it on its own, as if nothing was awaited. In
         particular, another question, or the same question asked again in other words, is offer_request and
         never open_request.
         When "awaiting" is "details", the message answers the question asked about the text in "earlier".
         A message that has a file and almost no text is open_request when "earlier" explains it, add_to_request when
         "recent_request" is given, and ask_details otherwise.
+
+        For book_area, area_day and cancel_booking:
+        - "area": the name from "bookable_areas" the person means, exactly as listed, or "" when none is clear.
+        - "date": the day as YYYY-MM-DD, or "" when the person told none. "today" is the current date. A day of
+          the month alone ("the 12th") is the next such day from today on; a weekday alone is the next one.
+        - "shift": the shift the person named, as listed for that area, or "".
+        When "awaiting" is "details" and "earlier" is about a booking, the message completes it: keep what
+        "earlier" told and add what the message tells. "earlier" may end with a line in square brackets holding
+        what the system already knows of the booking (area, date, shift): trust it. When that line says
+        "booking wanted", or the previous reply offered to book and the person agrees ("yes", "please", "can
+        be"), it is book_area. When the person declines or only thanks, it is greeting.
 
         For open_request, ask_details and offer_request also give:
         - "category": the one from "categories" that fits best ("Other" when none does).
@@ -195,12 +252,12 @@ public sealed class ClaudeInterpreter(IOptions<AnthropicOptions> options, ILogge
                 Model = _options.Model.Trim(),
                 MaxTokens = 2000,
                 System = new List<TextBlockParam> { new() { Text = Instructions, CacheControl = new CacheControlEphemeral() } },
-                OutputConfig = new OutputConfig { Effort = Effort.Low, Format = new JsonOutputFormat { Schema = Schema(input.Categories) } },
+                OutputConfig = new OutputConfig { Effort = Effort.Low, Format = new JsonOutputFormat { Schema = Schema(input.Categories, input.Areas, input.Documents) } },
                 Messages = [new UserMessageParam { Content = Describe(input) }],
             }, cancellationToken: limit.Token);
 
             var text = string.Concat(response.Content.Select(b => b.Value).OfType<TextBlock>().Select(b => b.Text));
-            var read = Parse(text, input.Categories);
+            var read = Parse(text, input.Categories, input.Areas, input.Documents);
             if (read is null) logger.LogWarning("The interpreter answered outside the expected shape, with stop reason {Reason}.", response.StopReason);
             return read;
         }
@@ -222,12 +279,15 @@ public sealed class ClaudeInterpreter(IOptions<AnthropicOptions> options, ILogge
         has_file = input.HasFile,
         recent_request = input.RecentRequest,
         categories = input.Categories,
+        today = input.Today == default ? "" : input.Today.ToString("yyyy-MM-dd (dddd)", System.Globalization.CultureInfo.InvariantCulture),
+        bookable_areas = (input.Areas ?? []).Select(a => new { name = a.Name, shifts = a.Shifts }),
+        documents = input.Documents ?? [],
     });
 
     /// <summary>
     ///     Returns the JSON shape the model must answer in.
     /// </summary>
-    public static Dictionary<string, JsonElement> Schema(IReadOnlyList<string> categories) => new()
+    public static Dictionary<string, JsonElement> Schema(IReadOnlyList<string> categories, IReadOnlyList<BookableArea>? areas = null, IReadOnlyList<string>? documents = null) => new()
     {
         ["type"] = JsonSerializer.SerializeToElement("object"),
         ["properties"] = JsonSerializer.SerializeToElement(new
@@ -237,8 +297,12 @@ public sealed class ClaudeInterpreter(IOptions<AnthropicOptions> options, ILogge
             subject = new { type = "string" },
             question = new { type = "string" },
             emergency = new { type = "boolean" },
+            area = new { type = "string", @enum = (string[])["", .. (areas ?? []).Select(a => a.Name)] },
+            date = new { type = "string" },
+            shift = new { type = "string" },
+            document = new { type = "string", @enum = (string[])["", .. (documents ?? []).Distinct()] },
         }),
-        ["required"] = JsonSerializer.SerializeToElement(new[] { "intent", "category", "subject", "question", "emergency" }),
+        ["required"] = JsonSerializer.SerializeToElement(new[] { "intent", "category", "subject", "question", "emergency", "area", "date", "shift", "document" }),
         ["additionalProperties"] = JsonSerializer.SerializeToElement(false),
     };
 
@@ -246,6 +310,7 @@ public sealed class ClaudeInterpreter(IOptions<AnthropicOptions> options, ILogge
     {
         ["open_request"] = Intent.OpenRequest, ["add_to_request"] = Intent.AddToRequest, ["my_requests"] = Intent.MyRequests,
         ["notices"] = Intent.Notices, ["ask_details"] = Intent.AskDetails, ["offer_request"] = Intent.OfferRequest,
+        ["book_area"] = Intent.BookArea, ["area_day"] = Intent.AreaDay, ["cancel_booking"] = Intent.CancelBooking, ["send_document"] = Intent.SendDocument,
         ["out_of_scope"] = Intent.OutOfScope, ["greeting"] = Intent.Greeting,
     };
 
@@ -253,10 +318,11 @@ public sealed class ClaudeInterpreter(IOptions<AnthropicOptions> options, ILogge
     ///     Reads the answer of the model, or returns <see langword="null" /> when it is not in the expected shape.
     /// </summary>
     /// <remarks>
-    ///     Nothing the model wrote is trusted as it is: an unknown category becomes the last one, and the subject
-    ///     and the question are cut to one line of a limited length.
+    ///     Nothing the model wrote is trusted as it is: an unknown category becomes the last one, the subject and
+    ///     the question are cut to one line of a limited length, an area that was not offered is no area, and a
+    ///     date that is not a date is no date.
     /// </remarks>
-    public static Interpretation? Parse(string answer, IReadOnlyList<string> categories)
+    public static Interpretation? Parse(string answer, IReadOnlyList<string> categories, IReadOnlyList<BookableArea>? areas = null, IReadOnlyList<string>? documents = null)
     {
         try
         {
@@ -265,7 +331,11 @@ public sealed class ClaudeInterpreter(IOptions<AnthropicOptions> options, ILogge
             if (root.ValueKind != JsonValueKind.Object || !IntentNames.TryGetValue(Text(root, "intent"), out var intent)) return null;
             var category = categories.FirstOrDefault(c => c == Text(root, "category")) ?? categories.LastOrDefault() ?? "";
             var emergency = root.TryGetProperty("emergency", out var e) && e.ValueKind == JsonValueKind.True;
-            return new Interpretation(intent, category, OneLine(Text(root, "subject"), SubjectMaxLength), OneLine(Text(root, "question"), QuestionMaxLength), emergency);
+            var area = (areas ?? []).FirstOrDefault(a => string.Equals(a.Name, Text(root, "area").Trim(), StringComparison.OrdinalIgnoreCase))?.Name ?? "";
+            DateOnly? date = DateOnly.TryParseExact(Text(root, "date").Trim(), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var day) ? day : null;
+            return new Interpretation(intent, category, OneLine(Text(root, "subject"), SubjectMaxLength), OneLine(Text(root, "question"), QuestionMaxLength), emergency,
+                area, date, OneLine(Text(root, "shift"), ShiftMaxLength),
+                (documents ?? []).FirstOrDefault(d => string.Equals(d, Text(root, "document").Trim(), StringComparison.OrdinalIgnoreCase)) ?? "");
         }
         catch (JsonException)
         {

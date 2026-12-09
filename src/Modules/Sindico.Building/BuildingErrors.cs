@@ -58,6 +58,7 @@ public static class BuildingErrors
     public static readonly Error ReservationSlotTaken = new("building.reservation_slot_taken", "Someone already booked this.", ErrorKind.Conflict);
     public static readonly Error ReservationClosed = new("building.reservation_closed", "This booking was already decided or cancelled.", ErrorKind.Conflict);
     public static readonly Error BookingLimitInvalid = new("building.booking_limit_invalid", "The limit of bookings in a month goes from 1 to 31.");
+    public static readonly Error ReservationCancelTooLate = new("building.reservation_cancel_too_late", "A booking can be cancelled until the day before. Talk to the management team.", ErrorKind.Conflict);
     public static readonly Error ReservationMonthLimit = new("building.reservation_month_limit", "You already reached the limit of bookings of this area in that month.", ErrorKind.Conflict);
     public static readonly Error ReservationDuplicate = new("building.reservation_duplicate", "You already asked for this.", ErrorKind.Conflict);
     public static readonly Error ReservationInDraw = new("building.reservation_in_draw", "This day is given by a draw. Run the draw to confirm.", ErrorKind.Conflict);

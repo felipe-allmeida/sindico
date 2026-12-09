@@ -25,7 +25,17 @@ public interface IBuildingKnowledge
     ///     Returns the common areas of the current condo as the management team registered them, by name.
     /// </summary>
     Task<IReadOnlyList<AreaLine>> AreasAsync(CancellationToken ct);
+
+    /// <summary>
+    ///     Returns the documents of the building a member can read, newest first, each with its stored file.
+    /// </summary>
+    Task<IReadOnlyList<DocumentFile>> DocumentsAsync(CancellationToken ct);
 }
+
+/// <summary>
+///     Represents a document of the building and the file that can be handed to a member.
+/// </summary>
+public sealed record DocumentFile(string Title, Sindico.Common.Conversation.ChatFile File);
 
 /// <summary>
 ///     Represents a common area of the building as registered by the management team.

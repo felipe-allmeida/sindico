@@ -157,6 +157,15 @@ public sealed class BuildingKnowledge(AppDbContext db) : IBuildingKnowledge
         await db.Set<BuildingInfo>().AsNoTracking().Where(i => i.RemovedAt == null).OrderBy(i => i.Title)
             .Select(i => new KnowledgeText(i.Title, i.Text)).ToListAsync(ct);
 
+    /// <summary>
+    ///     The most documents offered to a conversation.
+    /// </summary>
+    public const int MaxDocuments = 100;
+
+    public async Task<IReadOnlyList<DocumentFile>> DocumentsAsync(CancellationToken ct) =>
+        [.. (await db.Set<Document>().AsNoTracking().Where(d => d.RemovedAt == null).OrderByDescending(d => d.UploadedAt).Take(MaxDocuments).ToListAsync(ct))
+            .Select(d => new DocumentFile(d.Title, new Sindico.Common.Conversation.ChatFile(FileRules.StorageKey(d.CondoId, d.Id), d.FileName, d.ContentType)))];
+
     public async Task<IReadOnlyList<AreaLine>> AreasAsync(CancellationToken ct)
     {
         var areas = await db.Set<CommonArea>().AsNoTracking().Where(a => a.RemovedAt == null).OrderBy(a => a.Name).ToListAsync(ct);

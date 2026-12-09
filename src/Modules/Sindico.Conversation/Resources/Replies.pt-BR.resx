@@ -36,9 +36,6 @@
   <data name="Hello, {0}. I am the assistant of {1}. Tell me in your own words what you need: I can open a request for the management team, show your requests or the latest notices." xml:space="preserve">
     <value>Olá, {0}. Sou a assistente do {1}. Me conte com as suas palavras o que você precisa: posso abrir um chamado para a equipe do síndico, mostrar os seus chamados ou os últimos avisos.</value>
   </data>
-  <data name="If this does not settle it, tell me and I open a request for the management team." xml:space="preserve">
-    <value>Se não resolver, me diga que eu abro um chamado para a equipe.</value>
-  </data>
   <data name="Common areas, as registered by the management team" xml:space="preserve">
     <value>Áreas comuns, cadastro da administração</value>
   </data>
@@ -101,9 +98,6 @@
   </data>
   <data name="document" xml:space="preserve">
     <value>documento</value>
-  </data>
-  <data name="I am an artificial intelligence, the virtual assistant of your building's service. The management team reads the requests I open." xml:space="preserve">
-    <value>Sou uma inteligência artificial, a assistente virtual do atendimento do seu prédio. A equipe do síndico lê os chamados que eu abrir.</value>
   </data>
   <data name="3. Notices" xml:space="preserve">
     <value>3. Avisos</value>
@@ -192,9 +186,6 @@
   <data name="A booking takes one shift: {0}" xml:space="preserve">
     <value>A reserva vale por um turno: {0}</value>
   </data>
-  <data name="The booking is asked for on the site, under Bookings." xml:space="preserve">
-    <value>A reserva é pedida pelo site, em Reservas.</value>
-  </data>
   <data name="The management team confirms each booking." xml:space="preserve">
     <value>A administração confirma cada reserva.</value>
   </data>
@@ -221,5 +212,95 @@
   </data>
   <data name="Each person books it at most {0} times a month." xml:space="preserve">
     <value>Cada pessoa reserva no máximo {0} vez(es) por mês.</value>
+  </data>
+  <data name="The booking is asked for here in this conversation or on the site, under Bookings." xml:space="preserve">
+    <value>A reserva é pedida aqui nesta conversa ou pelo site, em Reservas.</value>
+  </data>
+  <data name="Which area do you want to book? {0}." xml:space="preserve">
+    <value>Qual área você quer reservar? {0}.</value>
+  </data>
+  <data name="For which day do you want *{0}*?" xml:space="preserve">
+    <value>Para que dia você quer *{0}*?</value>
+  </data>
+  <data name="Which shift of *{0}* on {1:dddd, dd/MM}? {2}." xml:space="preserve">
+    <value>Qual turno de *{0}* em {1:dddd, dd/MM}? {2}.</value>
+  </data>
+  <data name="I asked for the booking of *{0}* for *{1:dddd, dd/MM/yyyy}*{2}. The management team confirms it and I tell you here." xml:space="preserve">
+    <value>Pedi a reserva de *{0}* para *{1:dddd, dd/MM/yyyy}*{2}. A administração confirma e eu aviso aqui.</value>
+  </data>
+  <data name="Booking confirmed: *{0}* on *{1:dddd, dd/MM/yyyy}*{2}." xml:space="preserve">
+    <value>Reserva confirmada: *{0}* em *{1:dddd, dd/MM/yyyy}*{2}.</value>
+  </data>
+  <data name="This day is given by a draw. I put your request for *{0}* on *{1:dddd, dd/MM/yyyy}*{2} in the draw, and I tell you the result here." xml:space="preserve">
+    <value>Esse dia é por sorteio. Coloquei seu pedido de *{0}* em *{1:dddd, dd/MM/yyyy}*{2} no sorteio, e aviso o resultado aqui.</value>
+  </data>
+  <data name="About the booking: {0}" xml:space="preserve">
+    <value>Sobre a reserva: {0}</value>
+  </data>
+  <data name="I could not ask for *{0}* on {1:dddd, dd/MM}: {2}" xml:space="preserve">
+    <value>Não consegui pedir *{0}* em {1:dddd, dd/MM}: {2}</value>
+  </data>
+  <data name="*{0}* is *free* on {1:dddd, dd/MM}{2}. Do you want me to ask for the booking?" xml:space="preserve">
+    <value>*{0}* está *livre* em {1:dddd, dd/MM}{2}. Quer que eu peça a reserva?</value>
+  </data>
+  <data name="Someone already asked for *{0}* on {1:dddd, dd/MM}{2}, and the management team chooses which request to confirm. Do you want me to ask for you too?" xml:space="preserve">
+    <value>Alguém já pediu *{0}* em {1:dddd, dd/MM}{2}, e a administração escolhe qual pedido confirmar. Quer que eu peça para você também?</value>
+  </data>
+  <data name="*{0}* on {1:dddd, dd/MM}{2} is given by a draw ({3}). Do you want me to put your request in it?" xml:space="preserve">
+    <value>*{0}* em {1:dddd, dd/MM}{2} é por sorteio ({3}). Quer que eu coloque seu pedido nele?</value>
+  </data>
+  <data name="*{0}* is *already booked* on {1:dddd, dd/MM}{2}." xml:space="preserve">
+    <value>*{0}* *já está reservado* em {1:dddd, dd/MM}{2}.</value>
+  </data>
+  <data name="*{0}* on {1:dddd, dd/MM}, by shift:" xml:space="preserve">
+    <value>*{0}* em {1:dddd, dd/MM}, por turno:</value>
+  </data>
+  <data name="{0}: *free*" xml:space="preserve">
+    <value>{0}: *livre*</value>
+  </data>
+  <data name="{0}: asked for, waiting for the team" xml:space="preserve">
+    <value>{0}: pedido, aguardando a administração</value>
+  </data>
+  <data name="{0}: given by a draw" xml:space="preserve">
+    <value>{0}: por sorteio</value>
+  </data>
+  <data name="{0}: already booked" xml:space="preserve">
+    <value>{0}: já reservado</value>
+  </data>
+  <data name="Tell me the shift and I ask for the booking." xml:space="preserve">
+    <value>Me diga o turno e eu peço a reserva.</value>
+  </data>
+  <data name="That day has already passed. For which day do you want *{0}*?" xml:space="preserve">
+    <value>Esse dia já passou. Para que dia você quer *{0}*?</value>
+  </data>
+  <data name="Here is the document: {0}" xml:space="preserve">
+    <value>Segue o documento: {0}</value>
+  </data>
+  <data name="Which document do you want? These are the ones I have:" xml:space="preserve">
+    <value>Qual documento você quer? Tenho estes:</value>
+  </data>
+  <data name="The building has no documents registered here yet. If you need one, tell me and I open a request for the management team." xml:space="preserve">
+    <value>O prédio ainda não tem documentos cadastrados aqui. Se precisar de um, me diga que eu abro um chamado para a equipe.</value>
+  </data>
+  <data name="*Virtual assistant*" xml:space="preserve">
+    <value>*Assistente virtual*</value>
+  </data>
+  <data name="*Virtual assistant · {0}*" xml:space="preserve">
+    <value>*Assistente virtual · {0}*</value>
+  </data>
+  <data name="To cancel, ask me here until the day before." xml:space="preserve">
+    <value>Para cancelar, é só me pedir aqui, até a véspera.</value>
+  </data>
+  <data name="I cancelled your booking of *{0}* on *{1:dddd, dd/MM/yyyy}*{2}." xml:space="preserve">
+    <value>Cancelei a sua reserva de *{0}* em *{1:dddd, dd/MM/yyyy}*{2}.</value>
+  </data>
+  <data name="I found no booking of yours to cancel." xml:space="preserve">
+    <value>Não encontrei reserva sua para cancelar.</value>
+  </data>
+  <data name="Which booking do you want to cancel?" xml:space="preserve">
+    <value>Qual reserva você quer cancelar?</value>
+  </data>
+  <data name="I could not cancel *{0}* on {1:dddd, dd/MM}: {2}" xml:space="preserve">
+    <value>Não consegui cancelar *{0}* em {1:dddd, dd/MM}: {2}</value>
   </data>
 </root>

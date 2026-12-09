@@ -29,12 +29,12 @@ public static class Replies
     public const string NoticesHeader = "Latest notices:";
     public const string NoticeHeading = "{0:dd/MM} - {1}";
     public const string NoticeAnnouncement = "Notice from {0}";
-    public const string Disclosure = "I am an artificial intelligence, the virtual assistant of your building's service. The management team reads the requests I open.";
+    public const string Label = "*Virtual assistant*";
+    public const string LabelOf = "*Virtual assistant · {0}*";
     public const string GreetingFree = "Hello, {0}. I am the assistant of {1}. Tell me in your own words what you need: I can open a request for the management team, show your requests or the latest notices.";
     public const string RequestAnswered = "The team answered your request {0} (\"{1}\"):\n\n{2}";
     public const string RequestResolved = "Your request {0} (\"{1}\") was marked as resolved. If the problem goes on, just write to me.";
     public const string PhotosOf = "Here are the photos registered for {0}.";
-    public const string AnswerNote = "If this does not settle it, tell me and I open a request for the management team.";
     public const string InfoTitle = "About the building, as registered by the management team";
     public const string AreasTitle = "Common areas, as registered by the management team";
     public const string AreaHours = "Hours: {0}";
@@ -45,9 +45,38 @@ public static class Replies
     public const string AreaBookingNotes = "How to book: {0}";
     public const string AreaByDay = "A booking takes the whole day.";
     public const string AreaByShift = "A booking takes one shift: {0}";
-    public const string AreaBookOnSite = "The booking is asked for on the site, under Bookings.";
     public const string AreaApproved = "The management team confirms each booking.";
     public const string AreaAtOnce = "A free day or shift is confirmed at once.";
+    public const string DocumentSent = "Here is the document: {0}";
+    public const string DocumentWhich = "Which document do you want? These are the ones I have:";
+    public const string DocumentNone = "The building has no documents registered here yet. If you need one, tell me and I open a request for the management team.";
+    public const string AreaBookHere = "The booking is asked for here in this conversation or on the site, under Bookings.";
+    public const string BookWhichArea = "Which area do you want to book? {0}.";
+    public const string BookWhichDay = "For which day do you want *{0}*?";
+    public const string BookWhichShift = "Which shift of *{0}* on {1:dddd, dd/MM}? {2}.";
+    public const string BookAsked = "I asked for the booking of *{0}* for *{1:dddd, dd/MM/yyyy}*{2}. The management team confirms it and I tell you here.";
+    public const string BookConfirmed = "Booking confirmed: *{0}* on *{1:dddd, dd/MM/yyyy}*{2}.";
+    public const string BookInDraw = "This day is given by a draw. I put your request for *{0}* on *{1:dddd, dd/MM/yyyy}*{2} in the draw, and I tell you the result here.";
+    public const string BookShiftPart = ", {0}";
+    public const string BookNotes = "About the booking: {0}";
+    public const string BookCancelHint = "To cancel, ask me here until the day before.";
+    public const string CancelDone = "I cancelled your booking of *{0}* on *{1:dddd, dd/MM/yyyy}*{2}.";
+    public const string CancelNone = "I found no booking of yours to cancel.";
+    public const string CancelWhich = "Which booking do you want to cancel?";
+    public const string CancelLine = "- {0}, {1:dddd, dd/MM}{2}";
+    public const string CancelRefused = "I could not cancel *{0}* on {1:dddd, dd/MM}: {2}";
+    public const string BookRefused = "I could not ask for *{0}* on {1:dddd, dd/MM}: {2}";
+    public const string DayFree = "*{0}* is *free* on {1:dddd, dd/MM}{2}. Do you want me to ask for the booking?";
+    public const string DayAsked = "Someone already asked for *{0}* on {1:dddd, dd/MM}{2}, and the management team chooses which request to confirm. Do you want me to ask for you too?";
+    public const string DayInDraw = "*{0}* on {1:dddd, dd/MM}{2} is given by a draw ({3}). Do you want me to put your request in it?";
+    public const string DayTaken = "*{0}* is *already booked* on {1:dddd, dd/MM}{2}.";
+    public const string DayByShift = "*{0}* on {1:dddd, dd/MM}, by shift:";
+    public const string ShiftFree = "{0}: *free*";
+    public const string ShiftAsked = "{0}: asked for, waiting for the team";
+    public const string ShiftInDraw = "{0}: given by a draw";
+    public const string ShiftTaken = "{0}: already booked";
+    public const string DayOfferShift = "Tell me the shift and I ask for the booking.";
+    public const string DayPast = "That day has already passed. For which day do you want *{0}*?";
     public const string BookingConfirmed = "Your booking of {0} for {1} was confirmed.";
     public const string BookingRefused = "Your booking of {0} for {1} was not approved.";
     public const string BookingCancelled = "Your booking of {0} for {1} was cancelled by the management team.";
@@ -84,7 +113,7 @@ public static class Replies
     /// <summary>
     ///     Gets the texts that read the same in every language and so have no translation.
     /// </summary>
-    public static readonly IReadOnlySet<string> Untranslated = new HashSet<string> { RequestLine, NoticeHeading };
+    public static readonly IReadOnlySet<string> Untranslated = new HashSet<string> { RequestLine, NoticeHeading, BookShiftPart, CancelLine };
 
     /// <summary>
     ///     Returns the text of a request category, by the name of the category.

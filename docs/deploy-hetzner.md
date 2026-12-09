@@ -129,7 +129,7 @@ Depois de aprovado, ponha o nome em `META_NOTICE_TEMPLATE` e atualize a pilha. S
 
 ### 5. Testar
 
-Mande "Oi" do seu WhatsApp para o número de teste. Com a chave da Anthropic, a assistente se apresenta como inteligência artificial e pergunta como ajudar; sem a chave, a resposta é o menu numerado do prédio. Antes disso dá para testar tudo sem a Meta, no *Simulador de conversa* da tela do administrador.
+Mande "Oi" do seu WhatsApp para o número de teste. Com a chave da Anthropic, a resposta abre com a linha "Assistente virtual · nome do prédio" e pergunta como ajudar; sem a chave, a resposta é o menu numerado do prédio. Antes disso dá para testar tudo sem a Meta, no *Simulador de conversa* da tela do administrador.
 
 Se a mensagem não chega no painel com o app "Não publicado", publique o app (pede uma URL de política de privacidade em *Configurações do app → Básico*).
 

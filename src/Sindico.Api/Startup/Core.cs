@@ -53,6 +53,8 @@ public static class Core
         services.AddScoped<Sindico.Common.Conversation.IRequestDesk, Sindico.Tickets.Infrastructure.RequestDesk>();
         services.AddScoped<Sindico.Common.Conversation.INoticeBoard, Sindico.Building.Infrastructure.NoticeBoard>();
         services.AddScoped<Sindico.Common.Knowledge.IBuildingKnowledge, Sindico.Building.Infrastructure.BuildingKnowledge>();
+        services.AddScoped<Sindico.Building.Infrastructure.BookingDesk>();
+        services.AddScoped<Sindico.Common.Conversation.IBookingDesk>(sp => sp.GetRequiredService<Sindico.Building.Infrastructure.BookingDesk>());
         services.AddSingleton<Sindico.Building.Infrastructure.DocumentReadingQueue>();
         services.AddSingleton<Sindico.Common.Knowledge.IDocumentReadingQueue>(sp => sp.GetRequiredService<Sindico.Building.Infrastructure.DocumentReadingQueue>());
         services.AddHostedService<Sindico.Building.Infrastructure.DocumentReadingWorker>();

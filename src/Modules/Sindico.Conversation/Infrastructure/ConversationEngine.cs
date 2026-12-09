@@ -30,7 +30,7 @@ public sealed class ConversationEngine(
     AppDbContext db, IPhoneDirectory phones, IRequestDesk desk, INoticeBoard board, TenantContext tenant,
     AuditContext audit, TimeProvider clock, IStringLocalizerFactory localization, ErrorLocalizer errors,
     IMessageInterpreter interpreter, Sindico.Common.Files.IFileStore store,
-    Sindico.Common.Knowledge.IBuildingKnowledge knowledge, IQuestionAnswerer answerer)
+    Sindico.Common.Knowledge.IBuildingKnowledge knowledge, IQuestionAnswerer answerer, IBookingDesk bookings)
 {
     // The files that came with this message and have not joined a request yet.
     private readonly List<StoredFile> _incoming = [];
@@ -111,9 +111,7 @@ public sealed class ConversationEngine(
             db.AddRange(_incoming.Select(f => new DraftFile(f.Id, key, f.Name, f.ContentType, f.Size, now)));
         }
 
-        // Whoever is answered by the model is told so before anything else, at the start of every conversation:
-        // the first message and again after the idle limit. It counts as told only when the channel accepts it.
-        var answer = OneMessage(session.IntroducedAt is null && interpreter.IsConfigured ? [new ChatReply(T(Replies.Disclosure), Introduction: true), .. replies] : replies);
+        var answer = OneMessage(replies);
 
         // The team reads what was asked and answered. Nothing is kept before the person is inside a condo.
         if (keep && person is not null && tenant.CondoId == person.CondoId)
@@ -124,7 +122,13 @@ public sealed class ConversationEngine(
         }
 
         await db.SaveChangesAsync(ct);
-        return answer;
+
+        // Whoever is answered by the model reads who is talking at the top of every answer: the virtual assistant,
+        // with the name of the building once it is known. The history keeps the answer without it.
+        if (!interpreter.IsConfigured) return answer;
+        var label = person is null ? T(Replies.Label) : T(Replies.LabelOf, person.CondoName);
+        var first = answer.FirstOrDefault(r => r.File is null && r.Text.Length > 0);
+        return [.. answer.Select(r => ReferenceEquals(r, first) ? r with { Text = label + "\n" + r.Text } : r)];
     }
 
     /// <summary>
@@ -221,7 +225,15 @@ public sealed class ConversationEngine(
             return [T(Replies.AskAboutFile)];
         }
 
-        var read = await interpreter.InterpretAsync(new InterpreterInput(input, earlier, awaiting, _incoming.Count > 0, recent?.Subject, desk.Categories), ct);
+        // Only the areas booked with the team can be booked here; the others are answered as any other question.
+        IReadOnlyList<Sindico.Common.Knowledge.AreaLine> bookable = person.Permissions.Contains(Permissions.BuildingRead)
+            ? [.. (await knowledge.AreasAsync(ct)).Where(a => a is { NeedsBooking: true, Booking.Elsewhere: false })]
+            : [];
+        // The same documents a member downloads on the site can be sent here.
+        var library = person.Permissions.Contains(Permissions.BuildingRead) ? await knowledge.DocumentsAsync(ct) : [];
+        var read = await interpreter.InterpretAsync(new InterpreterInput(input, earlier, awaiting, _incoming.Count > 0, recent?.Subject, desk.Categories,
+            CondoCalendar.Today(clock), [.. bookable.Select(a => new BookableArea(a.Name, [.. a.Booking!.Shifts.Select(ShiftName)]))],
+            [.. library.Select(d => d.Title).Distinct()]), ct);
         if (read is null)
         {
             _modelFailed = true;
@@ -283,12 +295,44 @@ public sealed class ConversationEngine(
                         _outcome = ChatOutcome.Answered;
                         replies.Add(answer is null
                             ? T(Replies.PhotosOf, string.Join(", ", photos.Select(p => p.Text).Distinct()))
-                            : answer + "\n\n" + T(Replies.AnswerNote));
+                            : answer);
                         replies.AddRange(photos);
                         return replies;
                     }
                 }
 
+                session.Offer(input.Length > 0 ? input : full);
+                _outcome = ChatOutcome.NoAnswer;
+                replies.Add(T(Replies.NoAnswer));
+                return replies;
+
+            case Intent.SendDocument when library.FirstOrDefault(d => d.Title == read.Document) is { } wanted:
+                session.ToMenu();
+                _outcome = ChatOutcome.Answered;
+                replies.Add(new ChatReply(T(Replies.DocumentSent, wanted.Title), wanted.File));
+                return replies;
+
+            case Intent.SendDocument when library.Count > 0:
+                session.Clarify(full);
+                _outcome = ChatOutcome.Answered;
+                replies.Add(T(Replies.DocumentWhich) + "\n" + string.Join("\n", library.Select(d => d.Title).Distinct().Take(DocumentsListed).Select(t => "- " + t)));
+                return replies;
+
+            case Intent.SendDocument:
+                session.Offer(input.Length > 0 ? input : full);
+                _outcome = ChatOutcome.NoAnswer;
+                replies.Add(T(Replies.DocumentNone));
+                return replies;
+
+            case Intent.CancelBooking when person.Permissions.Contains(Permissions.BuildingRead):
+                replies.Add(await CancelBookingAsync(session, person, read, full, ct));
+                return replies;
+
+            case Intent.BookArea or Intent.AreaDay when bookable.Count > 0:
+                replies.Add(await BookingAsync(session, person, bookable, read, intent == Intent.BookArea, full, ct));
+                return replies;
+
+            case Intent.BookArea or Intent.AreaDay or Intent.CancelBooking:
                 session.Offer(input.Length > 0 ? input : full);
                 _outcome = ChatOutcome.NoAnswer;
                 replies.Add(T(Replies.NoAnswer));
@@ -400,6 +444,133 @@ public sealed class ConversationEngine(
         }
     }
 
+    /// <summary>
+    ///     Tells how a day of an area stands, or asks for its booking, and asks for what is still missing.
+    /// </summary>
+    /// <remarks>
+    ///     What is already known goes on in the draft of the session, so the next message only has to complete it.
+    ///     The booking follows the same rules as on the site, and nobody is told who holds or asked for a day.
+    /// </remarks>
+    private async Task<string> BookingAsync(
+        ChatSession session, PhonePerson person, IReadOnlyList<Sindico.Common.Knowledge.AreaLine> bookable, Interpretation read, bool book, string said, CancellationToken ct)
+    {
+        var area = bookable.FirstOrDefault(a => a.Name == read.Area) ?? (bookable.Count == 1 ? bookable[0] : null);
+        if (area is null)
+        {
+            session.Clarify(Known(said, "", read.Date, read.Shift, book));
+            return T(Replies.BookWhichArea, string.Join(", ", bookable.Select(a => a.Name)));
+        }
+
+        if (read.Date is not { } date)
+        {
+            session.Clarify(Known(said, area.Name, null, read.Shift, book));
+            return T(Replies.BookWhichDay, area.Name);
+        }
+
+        if (date < CondoCalendar.Today(clock))
+        {
+            session.Clarify(Known(said, area.Name, null, read.Shift, book));
+            return T(Replies.DayPast, area.Name);
+        }
+
+        var day = date.ToDateTime(TimeOnly.MinValue);
+        var shifts = area.Booking!.Shifts.Select(ShiftName).ToList();
+        var shift = shifts.FirstOrDefault(s => string.Equals(s, read.Shift.Trim(), StringComparison.OrdinalIgnoreCase)) ?? "";
+        var slots = await bookings.DayAsync(area.Id, date, ct);
+
+        if (shifts.Count > 0 && shift.Length == 0)
+        {
+            // The day is shown shift by shift, and the person picks one while any can still be asked for.
+            var open = slots.Any(s => s.State != SlotState.Taken);
+            if (open) session.Clarify(Known(said, area.Name, date, "", true));
+            else session.ToMenu();
+            _outcome = ChatOutcome.Answered;
+            return string.Join("\n", [
+                T(Replies.DayByShift, area.Name, day),
+                .. slots.Select(s => T(s.State switch
+                {
+                    SlotState.Free => Replies.ShiftFree, SlotState.Asked => Replies.ShiftAsked, SlotState.InDraw => Replies.ShiftInDraw, _ => Replies.ShiftTaken,
+                }, s.Shift)),
+                .. open ? [T(Replies.DayOfferShift)] : Array.Empty<string>(),
+            ]);
+        }
+
+        var part = shift.Length == 0 ? "" : T(Replies.BookShiftPart, shift);
+        if (!book)
+        {
+            var slot = slots.FirstOrDefault(s => s.Shift == shift);
+            _outcome = ChatOutcome.Answered;
+            if (slot is null || slot.State == SlotState.Taken)
+            {
+                session.ToMenu();
+                return T(Replies.DayTaken, area.Name, day, part);
+            }
+
+            session.Clarify(Known(said, area.Name, date, shift, true));
+            return slot.State switch
+            {
+                SlotState.Asked => T(Replies.DayAsked, area.Name, day, part),
+                SlotState.InDraw => T(Replies.DayInDraw, area.Name, day, part, slot.Draw),
+                _ => T(Replies.DayFree, area.Name, day, part),
+            };
+        }
+
+        var asked = await bookings.AskAsync(person.UserId, person.Permissions.Contains(Permissions.BuildingWrite), area.Id, date, shift, null, ct);
+        session.ToMenu();
+        if (!asked.IsSuccess) return T(Replies.BookRefused, area.Name, day, errors.Localize(asked.Error!));
+        var made = T(asked.Value!.Confirmed ? Replies.BookConfirmed : asked.Value.InDraw ? Replies.BookInDraw : Replies.BookAsked, area.Name, day, part);
+        return string.Join("\n", [made, .. area.Booking.Notes.Length > 0 ? [T(Replies.BookNotes, area.Booking.Notes)] : Array.Empty<string>(), T(Replies.BookCancelHint)]);
+    }
+
+    /// <summary>
+    ///     Returns what the person said followed by one line with what is already known of the booking, which the
+    ///     interpreter reads as part of the earlier text.
+    /// </summary>
+    /// <summary>
+    ///     Cancels the booking the person means, or lists their bookings when it is not clear which one.
+    /// </summary>
+    private async Task<string> CancelBookingAsync(ChatSession session, PhonePerson person, Interpretation read, string said, CancellationToken ct)
+    {
+        var mine = await bookings.MineAsync(person.UserId, ct);
+        var shift = read.Shift.Trim();
+        var meant = mine.Where(b => (read.Area.Length == 0 || b.AreaName == read.Area) && (read.Date is null || b.Date == read.Date)
+            && (shift.Length == 0 || string.Equals(b.Shift, shift, StringComparison.OrdinalIgnoreCase))).ToList();
+        _outcome = ChatOutcome.Answered;
+        if (mine.Count == 0)
+        {
+            session.ToMenu();
+            return T(Replies.CancelNone);
+        }
+
+        string Part(HeldBooking b) => b.Shift.Length == 0 ? "" : T(Replies.BookShiftPart, b.Shift);
+        if (meant.Count != 1)
+        {
+            session.Clarify(said);
+            return string.Join("\n", [T(Replies.CancelWhich), .. (meant.Count == 0 ? mine : meant).Select(b => T(Replies.CancelLine, b.AreaName, b.Date.ToDateTime(TimeOnly.MinValue), Part(b)))]);
+        }
+
+        var booking = meant[0];
+        var day = booking.Date.ToDateTime(TimeOnly.MinValue);
+        session.ToMenu();
+        return await bookings.CancelAsync(person.UserId, person.Permissions.Contains(Permissions.BuildingWrite), booking.Id, ct) is { } error
+            ? T(Replies.CancelRefused, booking.AreaName, day, errors.Localize(error))
+            : T(Replies.CancelDone, booking.AreaName, day, Part(booking));
+    }
+
+    /// <summary>
+    ///     The most titles listed when the person did not say which document they want.
+    /// </summary>
+    public const int DocumentsListed = 20;
+
+    public static string Known(string said, string area, DateOnly? date, string shift, bool book) =>
+        Shorten(said, ChatSession.DraftMaxLength - 200) + "\n"
+        + $"[{(book ? "booking wanted" : "asked whether it is free")}: area={area}; date={date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}; shift={shift}]";
+
+    /// <summary>
+    ///     Returns the name of a shift from the way the building tells it, which carries its hours after the name.
+    /// </summary>
+    public static string ShiftName(string shift) => shift.LastIndexOf(" (", StringComparison.Ordinal) is var at and > 0 ? shift[..at] : shift;
+
     private async Task<string> RequestsAsync(PhonePerson person, CancellationToken ct)
     {
         var requests = await desk.OpenedByAsync(person.UserId, ListedRequests, ct);
@@ -437,7 +608,7 @@ public sealed class ConversationEngine(
             a.Capacity is { } capacity ? T(Replies.AreaCapacity, capacity) : null,
             T(!a.NeedsBooking ? Replies.AreaFree : a.Booking is { Elsewhere: true } ? Replies.AreaBookedElsewhere : Replies.AreaBooked),
             a is { NeedsBooking: true, Booking: { Elsewhere: false } team } ? team.Shifts.Count > 0 ? T(Replies.AreaByShift, string.Join(", ", team.Shifts)) : T(Replies.AreaByDay) : null,
-            a is { NeedsBooking: true, Booking: { Elsewhere: false } here } ? T(Replies.AreaBookOnSite) + " " + T(here.NeedsApproval ? Replies.AreaApproved : Replies.AreaAtOnce) + (here.MaxPerMonth is { } limit ? " " + T(Replies.AreaMonthLimit, limit) : "") : null,
+            a is { NeedsBooking: true, Booking: { Elsewhere: false } here } ? T(Replies.AreaBookHere) + " " + T(here.NeedsApproval ? Replies.AreaApproved : Replies.AreaAtOnce) + (here.MaxPerMonth is { } limit ? " " + T(Replies.AreaMonthLimit, limit) : "") : null,
             a is { NeedsBooking: true, Booking.Link.Length: > 0 } ? T(Replies.AreaBookingLink, a.Booking.Link) : null,
             a is { NeedsBooking: true, Booking.Notes.Length: > 0 } ? T(Replies.AreaBookingNotes, a.Booking.Notes) : null,
             a.Rules.Length > 0 ? T(Replies.AreaRules, a.Rules) : null,

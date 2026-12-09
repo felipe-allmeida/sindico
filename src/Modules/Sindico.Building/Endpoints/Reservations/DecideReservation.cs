@@ -67,7 +67,7 @@ public sealed class DecideReservation : IEndpoint
     ///     Cancels a booking, by who asked for it or by the team, which may tell why.
     /// </summary>
     private static Task<IResult> Cancel(Guid id, ReservationReason? body, AppDbContext db, TimeProvider clock, ClaimsPrincipal session, IBookingUpdates updates, HttpContext http, CancellationToken ct) =>
-        DecideAsync(id, db, session, updates, http, BookingOutcome.Cancelled, r => r.Cancel(session.IsTeam() ? body?.Reason : null, clock.GetUtcNow()), ct);
+        DecideAsync(id, db, session, updates, http, BookingOutcome.Cancelled, r => r.Cancel(session.IsTeam() ? body?.Reason : null, clock.GetUtcNow(), Sindico.Common.Time.CondoCalendar.Today(clock), session.IsTeam()), ct);
 
     private static async Task<IResult> DecideAsync(
         Guid id, AppDbContext db, ClaimsPrincipal session, IBookingUpdates updates, HttpContext http, BookingOutcome outcome,

@@ -60,14 +60,14 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         request.Headers.Add(MetaSignature.Header, MetaSignature.Of(CapturingChatSender.AppSecret, Encoding.UTF8.GetBytes(body)));
         var before = api.Chat.SentTo(from).Count;
         Assert.Equal(HttpStatusCode.OK, (await api.Anonymous().SendAsync(request)).StatusCode);
-        // The introduction opens the first message of a conversation; the tests read what comes after it.
-        return [.. api.Chat.SentTo(from).Skip(before).Select(reply => reply.StartsWith(Disclosure + "\n\n", StringComparison.Ordinal) ? reply[(Disclosure.Length + 2)..] : reply)];
+        // Who is talking opens every answer read by the model; the tests read what comes after it.
+        return [.. api.Chat.SentTo(from).Skip(before).Select(reply => reply.StartsWith(Label, StringComparison.Ordinal) ? reply[(reply.IndexOf('\n') + 1)..] : reply)];
     }
 
-    private const string Disclosure = "Sou uma inteligência artificial, a assistente virtual do atendimento do seu prédio. A equipe do síndico lê os chamados que eu abrir.";
+    private const string Label = "*Assistente virtual";
 
     [Fact]
-    public async Task A_conversation_read_by_the_model_starts_by_saying_it_is_an_artificial_intelligence()
+    public async Task Every_answer_read_by_the_model_says_at_the_top_that_the_virtual_assistant_is_talking()
     {
         var (_, phone) = await CondoWithResident("Edifício Franco");
         var (_, other) = await CondoWithResident("Edifício Sem Modelo");
@@ -79,10 +79,9 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
 
         var sent = api.Chat.SentTo(phone);
         Assert.Equal(2, sent.Count);
-        Assert.StartsWith(Disclosure, sent[0]);
-        Assert.Contains("Abri um chamado", sent[0]);
-        Assert.DoesNotContain(Disclosure, sent[1]);
-        Assert.DoesNotContain(api.Chat.SentTo(other), reply => reply.Contains(Disclosure));
+        Assert.StartsWith("*Assistente virtual · Edifício Franco*\nAbri um chamado", sent[0]);
+        Assert.StartsWith("*Assistente virtual · Edifício Franco*\n", sent[1]);
+        Assert.DoesNotContain(api.Chat.SentTo(other), reply => reply.Contains(Label));
     }
 
     [Fact]
@@ -98,24 +97,6 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         Assert.StartsWith("Olá, Rita. Sou a assistente do Edifício Livre. Me conte com as suas palavras", greeting);
         Assert.DoesNotContain("1.", greeting);
         Assert.Equal("Você ainda não tem chamados.", mine);
-    }
-
-    [Fact]
-    public async Task The_introduction_is_repeated_until_the_channel_accepts_it()
-    {
-        var (_, phone) = await CondoWithResident("Edifício Recusa");
-        Model(_ => new Interpretation(Intent.Greeting, "", "", "", false));
-
-        api.Chat.Refusing[phone] = true;
-        await Say(phone, "oi");
-        api.Chat.Refusing.TryRemove(phone, out _);
-        await Say(phone, "oi");
-        await Say(phone, "oi");
-
-        var sent = api.Chat.SentTo(phone);
-        Assert.Equal(2, sent.Count);
-        Assert.StartsWith(Disclosure, sent[0]);
-        Assert.DoesNotContain(Disclosure, sent[1]);
     }
 
     private static readonly byte[] Scan = [0xFF, 0xD8, 0xFF, 0xE0, 0, 16, 0x4A, 0x46, 0x49, 0x46, 0, 1, 1, 1, 0, 72, 0, 72, 0, 0];
@@ -161,8 +142,7 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         Assert.Equal("Ready", document.GetProperty("reading").GetString());
         Assert.True(document.GetProperty("useInAnswers").GetBoolean());
         Assert.DoesNotContain("Das 8h", before);
-        Assert.StartsWith("Das 8h às 22h. (Regimento interno, art. 1)", after);
-        Assert.EndsWith("Se não resolver, me diga que eu abro um chamado para a equipe.", after);
+        Assert.Equal("Das 8h às 22h. (Regimento interno, art. 1)", after);
         Assert.EndsWith(off, before);
         Assert.StartsWith("Não encontrei essa informação", off);
     }
@@ -221,7 +201,7 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         Assert.Equal(("Team", "Shift", true), (hallBooking.GetProperty("mode").GetString(), hallBooking.GetProperty("period").GetString(), listed[1].GetProperty("needsBooking").GetBoolean()));
         Assert.Equal([("Tarde", "13:00", "18:00"), ("Noite", "19:00", "23:00")], hallBooking.GetProperty("shifts").EnumerateArray().Select(s => (s.GetProperty("name").GetString()!, s.GetProperty("start").GetString()!, s.GetProperty("end").GetString()!)));
         Assert.StartsWith("Quadra\nPrecisa de reserva, feita fora deste atendimento.\nOnde reservar: https://portal.exemplo.test/reservas\nComo reservar: Entre com o seu CPF.\n\n"
-            + "Salão\nPrecisa de reserva com a administração.\nA reserva vale por um turno: Tarde (13:00-18:00), Noite (19:00-23:00)\nA reserva é pedida pelo site, em Reservas. A administração confirma cada reserva.\nComo reservar: Com 3 dias de antecedência.", answer);
+            + "Salão\nPrecisa de reserva com a administração.\nA reserva vale por um turno: Tarde (13:00-18:00), Noite (19:00-23:00)\nA reserva é pedida aqui nesta conversa ou pelo site, em Reservas. A administração confirma cada reserva.\nComo reservar: Com 3 dias de antecedência.", answer);
         Assert.Equal(HttpStatusCode.OK, byDay.StatusCode);
         Assert.Contains("Salão\nPrecisa de reserva com a administração.\nA reserva vale pelo dia inteiro.", after);
         Assert.DoesNotContain("Com 3 dias", after);
@@ -478,11 +458,10 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         var neighbor = await api.LoginAsync(neighborEmail);
 
         Assert.Equal(2, person.GetProperty("asked").GetInt32());
-        // The first answer is kept as it was sent, with the opening that says an artificial intelligence answers.
+        // The history keeps each answer without the line that says the virtual assistant is talking.
         Assert.Equal([true, false, true, false], messages.Select(m => m.GetProperty("fromPerson").GetBoolean()));
         Assert.Equal(["tem vaga para visitante?", "e bicicletário?"], messages.Where((_, i) => i % 2 == 0).Select(m => m.GetProperty("text").GetString()));
-        Assert.StartsWith("Sou uma inteligência artificial", messages[1].GetProperty("text").GetString());
-        Assert.EndsWith(first, messages[1].GetProperty("text").GetString());
+        Assert.Equal(first, messages[1].GetProperty("text").GetString());
         Assert.Equal(second, messages[3].GetProperty("text").GetString());
         Assert.Equal(HttpStatusCode.Forbidden, (await neighbor.GetAsync("/conversations")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await neighbor.GetAsync(address)).StatusCode);
@@ -759,5 +738,142 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         Assert.Single((await OnlyTicket(manager)).GetProperty("attachments").EnumerateArray());
         Assert.Equal("Ainda não consigo ouvir áudio nem ver vídeo. Escreva uma mensagem, ou mande foto ou PDF.", audio);
         Assert.Equal("Não consegui usar o arquivo. Mande uma foto (JPG ou PNG) ou um PDF de até 10 MB.", bad);
+    }
+
+    [Fact]
+    public async Task A_resident_asks_whether_a_day_is_free_and_books_it_in_the_conversation()
+    {
+        var (manager, phone) = await CondoWithResident("Edifício Reserva na Conversa");
+        var (_, stranger) = await CondoWithResident("Edifício Sem Áreas");
+        var culture = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var (day, other) = (today.AddDays(10), today.AddDays(11));
+        string Short(DateOnly d) => d.ToString("dddd, dd/MM", culture);
+        string Long(DateOnly d) => d.ToString("dddd, dd/MM/yyyy", culture);
+        (await manager.PostAsJsonAsync("/building/areas", new { name = "Bar 1", booking = new { mode = "Team", period = "Day", notes = "Taxa de R$ 350,00 por reserva." } })).EnsureSuccessStatusCode();
+        (await manager.PostAsJsonAsync("/building/areas", new
+        {
+            name = "Salão",
+            booking = new { mode = "Team", period = "Shift", needsApproval = false, shifts = new[] { new { name = "Tarde", start = "13:00", end = "18:00" }, new { name = "Noite", start = "19:00", end = "23:00" } } },
+        })).EnsureSuccessStatusCode();
+        (await manager.PostAsJsonAsync("/building/areas", new { name = "Piscina", booking = new { mode = "Elsewhere", link = "https://portal.exemplo.test" } })).EnsureSuccessStatusCode();
+        Interpretation Booking(Intent intent, string area, DateOnly? date, string shift = "") => Understood(intent) with { Area = area, Date = date, Shift = shift };
+
+        Model(_ => Booking(Intent.AreaDay, "Bar 1", day));
+        var free = Assert.Single(await Say(phone, "o bar 1 está livre nesse dia?"));
+        InterpreterInput? seen = null;
+        Model(input => { seen ??= input; return Booking(Intent.BookArea, "Bar 1", day); });
+        var asked = Assert.Single(await Say(phone, "quero sim"));
+        var twice = Assert.Single(await Say(phone, "reserva o bar 1 nesse dia"));
+        Model(_ => Booking(Intent.AreaDay, "Bar 1", day));
+        var waited = Assert.Single(await Say(phone, "e o bar, está livre?"));
+        Model(_ => Booking(Intent.BookArea, "Bar 1", null));
+        var noDay = Assert.Single(await Say(phone, "quero reservar o bar 1"));
+        Model(_ => Booking(Intent.BookArea, "", day));
+        var noArea = Assert.Single(await Say(phone, "quero reservar nesse dia"));
+        Model(_ => Booking(Intent.BookArea, "Bar 1", today.AddDays(-2)));
+        var past = Assert.Single(await Say(phone, "reserva o bar anteontem"));
+        Model(_ => Booking(Intent.AreaDay, "Salão", other));
+        var byShift = Assert.Single(await Say(phone, "o salão está livre?"));
+        Model(_ => Booking(Intent.BookArea, "Salão", other, "noite"));
+        var atOnce = Assert.Single(await Say(phone, "noite"));
+        Model(_ => Booking(Intent.AreaDay, "Salão", other, "Noite"));
+        var taken = Assert.Single(await Say(phone, "e à noite?"));
+        Model(_ => Booking(Intent.AreaDay, "Salão", other));
+        var oneLeft = Assert.Single(await Say(phone, "e o salão nesse dia?"));
+        Model(_ => Booking(Intent.BookArea, "Bar 1", day));
+        var nothingToBook = Assert.Single(await Say(stranger, "quero reservar o bar"));
+        var bookings = (await manager.GetFromJsonAsync<JsonElement>("/building/reservations")).EnumerateArray()
+            .Select(r => (r.GetProperty("areaName").GetString(), r.GetProperty("date").GetString(), r.GetProperty("shift").GetString(), r.GetProperty("status").GetString())).ToList();
+
+        Assert.Equal($"*Bar 1* está *livre* em {Short(day)}. Quer que eu peça a reserva?", free);
+        Assert.Equal(Awaiting.Details, seen!.Awaiting);
+        Assert.EndsWith($"[booking wanted: area=Bar 1; date={day:yyyy-MM-dd}; shift=]", seen.Earlier);
+        Assert.Equal([("Bar 1", 0), ("Salão", 2)], seen.Areas!.Select(a => (a.Name, a.Shifts.Count)));
+        Assert.Equal(["Tarde", "Noite"], seen.Areas![1].Shifts);
+        Assert.Equal($"Pedi a reserva de *Bar 1* para *{Long(day)}*. A administração confirma e eu aviso aqui.\nSobre a reserva: Taxa de R$ 350,00 por reserva.\nPara cancelar, é só me pedir aqui, até a véspera.", asked);
+        Assert.StartsWith($"Não consegui pedir *Bar 1* em {Short(day)}: ", twice);
+        Assert.Equal($"Alguém já pediu *Bar 1* em {Short(day)}, e a administração escolhe qual pedido confirmar. Quer que eu peça para você também?", waited);
+        Assert.Equal("Para que dia você quer *Bar 1*?", noDay);
+        Assert.Equal("Qual área você quer reservar? Bar 1, Salão.", noArea);
+        Assert.Equal("Esse dia já passou. Para que dia você quer *Bar 1*?", past);
+        Assert.Equal($"*Salão* em {Short(other)}, por turno:\nTarde: *livre*\nNoite: *livre*\nMe diga o turno e eu peço a reserva.", byShift);
+        Assert.Equal($"Reserva confirmada: *Salão* em *{Long(other)}*, Noite.\nPara cancelar, é só me pedir aqui, até a véspera.", atOnce);
+        Assert.Equal($"*Salão* *já está reservado* em {Short(other)}, Noite.", taken);
+        Assert.Equal($"*Salão* em {Short(other)}, por turno:\nTarde: *livre*\nNoite: já reservado\nMe diga o turno e eu peço a reserva.", oneLeft);
+        Assert.StartsWith("Não encontrei essa informação", nothingToBook);
+        Assert.Equal(2, bookings.Count);
+        Assert.Contains(("Bar 1", day.ToString("yyyy-MM-dd"), "", "Pending"), bookings);
+        Assert.Contains(("Salão", other.ToString("yyyy-MM-dd"), "Noite", "Confirmed"), bookings);
+    }
+
+    [Fact]
+    public async Task A_resident_asks_for_a_document_and_receives_its_file_in_the_conversation()
+    {
+        var (manager, phone) = await CondoWithResident("Edifício Documento na Conversa");
+        var (_, stranger) = await CondoWithResident("Edifício Sem Documentos");
+        Model(_ => Understood(Intent.SendDocument) with { Document = "Regimento interno" });
+        var none = Assert.Single(await Say(phone, "me manda o regimento?"));
+        await Library(manager, Scan, "regimento.jpg", answers: false);
+        InterpreterInput? seen = null;
+        Model(input => { seen = input; return Understood(Intent.SendDocument) with { Document = "Regimento interno" }; });
+        var sent = Assert.Single(await Say(phone, "me manda o regimento?"));
+        Model(_ => Understood(Intent.SendDocument));
+        var which = Assert.Single(await Say(phone, "me manda a convenção?"));
+        InterpreterInput? elsewhere = null;
+        Model(input => { elsewhere = input; return Understood(Intent.SendDocument) with { Document = "Regimento interno" }; });
+        var other = Assert.Single(await Say(stranger, "me manda o regimento?"));
+
+        Assert.StartsWith("O prédio ainda não tem documentos cadastrados aqui.", none);
+        Assert.Equal(["Regimento interno"], seen!.Documents);
+        Assert.Equal("[regimento.jpg image/jpeg] Segue o documento: Regimento interno", sent);
+        Assert.Equal("Qual documento você quer? Tenho estes:\n- Regimento interno", which);
+        Assert.Empty(elsewhere!.Documents!);
+        Assert.StartsWith("O prédio ainda não tem documentos cadastrados aqui.", other);
+    }
+
+    [Fact]
+    public async Task A_resident_cancels_a_booking_in_the_conversation_until_the_day_before()
+    {
+        var (manager, phone) = await CondoWithResident("Edifício Cancela na Conversa");
+        var (_, stranger) = await CondoWithResident("Edifício Sem Reserva");
+        var resident = await api.LoginAsync((await manager.GetFromJsonAsync<JsonElement>("/members")).EnumerateArray()
+            .First(m => m.GetProperty("role").GetString() == "Resident").GetProperty("email").GetString()!);
+        var culture = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+        var today = Sindico.Common.Time.CondoCalendar.DateOf(DateTimeOffset.UtcNow);
+        var (near, far) = (today.AddDays(8), today.AddDays(9));
+        string Short(DateOnly d) => d.ToString("dddd, dd/MM", culture);
+        string Long(DateOnly d) => d.ToString("dddd, dd/MM/yyyy", culture);
+        var bar = (await (await manager.PostAsJsonAsync("/building/areas", new { name = "Bar 1", booking = new { mode = "Team", period = "Day", needsApproval = false } })).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        Interpretation Cancel(DateOnly? date = null) => Understood(Intent.CancelBooking) with { Area = date is null ? "" : "Bar 1", Date = date };
+        async Task<Guid> Book(DateOnly date) =>
+            (await (await resident.PostAsJsonAsync("/building/reservations", new { areaId = bar, date })).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+
+        Model(_ => Cancel());
+        var nothing = Assert.Single(await Say(phone, "cancela minha reserva"));
+        var onTheDay = await Book(today);
+        var tooLate = Assert.Single(await Say(phone, "cancela minha reserva"));
+        var onTheSite = await resident.PutAsJsonAsync($"/building/reservations/{onTheDay}/cancel", new { });
+        var byTeam = await manager.PutAsJsonAsync($"/building/reservations/{onTheDay}/cancel", new { reason = "Pedido do morador." });
+        await Book(near);
+        await Book(far);
+        var which = Assert.Single(await Say(phone, "cancela minha reserva"));
+        Model(_ => Cancel(far));
+        var done = Assert.Single(await Say(phone, "a segunda"));
+        Model(_ => Cancel());
+        var last = Assert.Single(await Say(phone, "cancela a outra também"));
+        var elsewhere = Assert.Single(await Say(stranger, "cancela minha reserva"));
+        var left = (await manager.GetFromJsonAsync<JsonElement>("/building/reservations")).EnumerateArray().Select(r => r.GetProperty("status").GetString()).ToList();
+
+        Assert.Equal("Não encontrei reserva sua para cancelar.", nothing);
+        Assert.Equal($"Não consegui cancelar *Bar 1* em {Short(today)}: A reserva pode ser cancelada até a véspera. Fale com a administração.", tooLate);
+        Assert.Equal(HttpStatusCode.Conflict, onTheSite.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, byTeam.StatusCode);
+        Assert.Equal($"Qual reserva você quer cancelar?\n- Bar 1, {Short(near)}\n- Bar 1, {Short(far)}", which);
+        Assert.Equal($"Cancelei a sua reserva de *Bar 1* em *{Long(far)}*.", done);
+        Assert.Equal($"Cancelei a sua reserva de *Bar 1* em *{Long(near)}*.", last);
+        Assert.Equal("Não encontrei reserva sua para cancelar.", elsewhere);
+        Assert.All(left, status => Assert.Equal("Cancelled", status));
+        Assert.Equal(3, left.Count);
     }
 }

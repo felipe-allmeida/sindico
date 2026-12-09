@@ -94,8 +94,20 @@ public class ReservationTests
         Assert.Null(booking.Refuse("  Dia de manutenção. ", Now.AddHours(1)));
 
         Assert.Equal((ReservationStatus.Refused, "Dia de manutenção.", Now.AddHours(1), false), (booking.Status, booking.Answer, booking.DecidedAt, booking.IsOpen));
-        Assert.Equal(BuildingErrors.ReservationClosed, booking.Cancel(null, Now.AddHours(2)));
+        Assert.Equal(BuildingErrors.ReservationClosed, booking.Cancel(null, Now.AddHours(2), Today, false));
         Assert.Equal(BuildingErrors.ReservationClosed, booking.Confirm(Now.AddHours(2)));
+    }
+
+    [Fact]
+    public void Who_booked_cancels_until_the_day_before_and_the_team_on_any_day()
+    {
+        var (onTheDay, late, byTeam) = (Pending(), Pending(), Pending());
+
+        Assert.Equal(BuildingErrors.ReservationCancelTooLate, onTheDay.Cancel(null, Now, onTheDay.Date, false));
+        Assert.Equal(BuildingErrors.ReservationCancelTooLate, late.Cancel(null, Now, late.Date.AddDays(1), false));
+        Assert.True(onTheDay.IsOpen);
+        Assert.Null(onTheDay.Cancel(null, Now, onTheDay.Date.AddDays(-1), false));
+        Assert.Null(byTeam.Cancel(null, Now, byTeam.Date, true));
     }
 
     [Fact]
@@ -104,12 +116,12 @@ public class ReservationTests
         var (waiting, confirmed) = (Pending(), Pending());
         confirmed.Confirm(Now);
 
-        Assert.Null(waiting.Cancel(null, Now.AddHours(1)));
-        Assert.Null(confirmed.Cancel(" Obra. ", Now.AddHours(1)));
+        Assert.Null(waiting.Cancel(null, Now.AddHours(1), Today, false));
+        Assert.Null(confirmed.Cancel(" Obra. ", Now.AddHours(1), Today, true));
 
         Assert.Equal((ReservationStatus.Cancelled, "", false, Now.AddHours(1)), (waiting.Status, waiting.Answer, waiting.IsOpen, waiting.DecidedAt));
         Assert.Equal((ReservationStatus.Cancelled, "Obra."), (confirmed.Status, confirmed.Answer));
-        Assert.Equal(BuildingErrors.ReservationClosed, waiting.Cancel(null, Now.AddHours(2)));
+        Assert.Equal(BuildingErrors.ReservationClosed, waiting.Cancel(null, Now.AddHours(2), Today, false));
     }
 
     [Fact]
@@ -153,7 +165,7 @@ public class ReservationTests
         var confirmed = Pending();
         confirmed.Confirm(Now);
         var cancelled = Pending();
-        cancelled.Cancel(null, Now);
+        cancelled.Cancel(null, Now, Today, false);
 
         Assert.Equal(BuildingErrors.ReservationClosed, confirmed.GiveWay(ReservationCause.OtherConfirmed, Now.AddHours(1)));
         Assert.Equal(BuildingErrors.ReservationClosed, cancelled.GiveWay(ReservationCause.NotDrawn, Now.AddHours(1)));
