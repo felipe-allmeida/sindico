@@ -47,13 +47,13 @@ export function ReportPage() {
 
       {!rows ? <Loading /> : (
         <>
-          <p className="rounded-2xl border border-line bg-surface p-5 text-title">
+          <p className="rounded-card border border-line bg-surface p-5 text-title">
             {judged === 0
               ? t('There was nothing to measure in this month yet.')
               : <b className="font-semibold">{t('{{kept}} of {{count}} promises kept in the month.', { kept, count: judged })}</b>}
           </p>
 
-          <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
+          <div className="overflow-x-auto rounded-card border border-line bg-surface">
             <table className="w-full min-w-[620px] border-collapse text-left text-small">
               <thead>
                 <tr className="border-b border-line text-caption text-muted">
@@ -78,7 +78,7 @@ export function ReportPage() {
             </table>
           </div>
 
-          {features.survey && <section className="rounded-2xl border border-line bg-surface p-5">
+          {features.survey && <section className="rounded-card border border-line bg-surface p-5">
             <h2 className="text-body font-semibold text-muted">{t('Satisfaction of the residents')}</h2>
             <p className="mt-1">
               {lastSurvey?.result

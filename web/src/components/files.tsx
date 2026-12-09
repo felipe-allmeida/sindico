@@ -56,7 +56,7 @@ export function Photo({ path, label }: { path: string; label: string }) {
     gcTime: Infinity,
     retry: false,
   })
-  const frame = 'grid h-24 w-24 flex-none place-items-center overflow-hidden rounded-lg border border-line bg-paper text-center text-caption text-muted'
+  const frame = 'grid h-24 w-24 flex-none place-items-center overflow-hidden rounded-field border border-line bg-paper text-center text-caption text-muted'
 
   if (photo.isPending) return <span className={cx(frame, 'animate-pulse')} aria-label={t('Loading…')} />
   if (photo.isError) return <span className={frame}>{t('Photo unavailable')}</span>

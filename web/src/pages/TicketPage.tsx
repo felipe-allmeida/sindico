@@ -52,7 +52,7 @@ export function TicketPage() {
       <div className="flex flex-col gap-5">
       <ol className="flex flex-col gap-3" aria-label={t('Messages')}>
         {messages.map((m) => (
-          <li key={m.id} className={cx('max-w-[85%] rounded-2xl border px-4 py-3', m.mine ? 'self-end border-accent bg-accent-soft' : 'self-start border-line bg-surface')}>
+          <li key={m.id} className={cx('max-w-[85%] rounded-card border px-4 py-3', m.mine ? 'self-end border-accent bg-accent-soft' : 'self-start border-line bg-surface')}>
             <p className="mb-1 text-caption font-semibold text-muted">
               {m.mine ? t('You') : m.fromTeam ? t('Management team') : t('Person who opened it')} · {whenLabel(m.at)}
             </p>

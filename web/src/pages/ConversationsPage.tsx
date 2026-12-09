@@ -27,7 +27,7 @@ export function ConversationsPage() {
   const { names, unitsOf } = usePeople()
 
   return (
-    <div className="flex max-w-[820px] flex-col gap-5">
+    <div className="flex max-w-reading flex-col gap-5">
       <PageHeader title={t('Conversations')} description={t('What people asked the WhatsApp assistant and what it answered.')} />
 
       {conversations.isPending && <Loading />}
@@ -38,7 +38,7 @@ export function ConversationsPage() {
           <ul className="divide-y divide-line">
             {conversations.data.map((c) => (
               <ListItem key={c.userId}>
-                <Link to={`/conversations/${c.userId}`} className="-mx-2 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg px-2 py-1 hover:bg-accent-soft">
+                <Link to={`/conversations/${c.userId}`} className="-mx-2 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-field px-2 py-1 hover:bg-accent-soft">
                   <span className="min-w-0 flex-1 basis-56">
                     <b className="block truncate font-semibold">{names.get(c.userId) ?? t('Person of the building')}</b>
                     <span className="text-caption text-muted">{(unitsOf.get(c.userId) ?? []).join(', ')}</span>
@@ -71,7 +71,7 @@ export function ConversationPage() {
       {messages.data?.length === 0 && <EmptyState>{t('No messages yet.')}</EmptyState>}
       <ul className="flex flex-col gap-3">
         {messages.data?.map((m) => (
-          <li key={m.id} className={cx('max-w-[85%] rounded-2xl border px-4 py-3', m.fromPerson ? 'self-start border-line bg-surface' : 'self-end border-accent bg-accent-soft')}>
+          <li key={m.id} className={cx('max-w-[85%] rounded-card border px-4 py-3', m.fromPerson ? 'self-start border-line bg-surface' : 'self-end border-accent bg-accent-soft')}>
             <p className="mb-1 text-caption text-muted">{m.fromPerson ? name : t('Assistant')} · {whenLabel(m.at)}</p>
             {m.text && <p className="whitespace-pre-line break-words">{m.text}</p>}
             {m.fileName && (m.isImage

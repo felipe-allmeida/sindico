@@ -49,7 +49,7 @@ export function ServicePanel() {
               <List>
                 {assistant.data.unanswered.map((q) => (
                   <li key={q.userId + q.at}>
-                    <Link to={`/conversations/${q.userId}`} className="-mx-2 block rounded-lg px-2 py-2 hover:bg-accent-soft">
+                    <Link to={`/conversations/${q.userId}`} className="-mx-2 block rounded-field px-2 py-2 hover:bg-accent-soft">
                       <span className="line-clamp-2">{q.text}</span>
                       <span className="block text-caption text-muted">{whenLabel(q.at)}</span>
                     </Link>
@@ -71,7 +71,7 @@ export function ServicePanel() {
               <List>
                 {requests.data.oldest.map((ticket) => (
                   <li key={ticket.id}>
-                    <Link to={`/tickets/${ticket.id}`} className="-mx-2 block rounded-lg px-2 py-2 hover:bg-accent-soft">
+                    <Link to={`/tickets/${ticket.id}`} className="-mx-2 block rounded-field px-2 py-2 hover:bg-accent-soft">
                       <span className="block truncate font-semibold">{ticket.subject}</span>
                       <span className="block text-caption text-muted">{t('Protocol {{number}}', { number: ticket.number })} · {t('opened {{when}}', { when: whenLabel(ticket.openedAt) })}</span>
                     </Link>

@@ -127,7 +127,7 @@ function DoneForm({ obligation, onClose }: { obligation: Obligation; onClose: ()
   })
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-3 rounded-lg border border-line p-3">
+    <form onSubmit={submit} noValidate className="flex flex-col gap-3 rounded-field border border-line p-3">
       <div className="grid gap-3 sm:grid-cols-[170px_minmax(0,1fr)]">
         <Field label={t('Done on')} htmlFor={`done-on-${id}`} error={errors.doneOn?.message}>
           <Input id={`done-on-${id}`} type="date" max={todayISO()} aria-invalid={!!errors.doneOn} {...form.register('doneOn')} />
@@ -167,7 +167,7 @@ function CancelForm({ obligation, onClose }: { obligation: Obligation; onClose: 
   })
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-2 rounded-lg border border-line p-3">
+    <form onSubmit={submit} noValidate className="flex flex-col gap-2 rounded-field border border-line p-3">
       <Field label={t('Why this obligation no longer applies')} htmlFor={id} error={error}
         hint={t('It moves to the closed list with this reason.')}>
         <Input id={id} aria-invalid={!!error} {...form.register('reason')} />

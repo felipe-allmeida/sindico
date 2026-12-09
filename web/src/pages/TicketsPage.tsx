@@ -64,7 +64,7 @@ function TicketRow({ ticket, opener }: { ticket: Ticket; opener: string }) {
   const { t } = useTranslation()
   return (
     <ListItem>
-      <Link to={`/tickets/${ticket.id}`} className="-mx-2 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg px-2 py-1 hover:bg-accent-soft">
+      <Link to={`/tickets/${ticket.id}`} className="-mx-2 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-field px-2 py-1 hover:bg-accent-soft">
         <span className="min-w-0 flex-1 basis-56">
           <b className="block truncate font-semibold">{ticket.subject}</b>
           <span className="flex flex-wrap items-center gap-2 text-caption text-muted">

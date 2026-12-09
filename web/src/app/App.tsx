@@ -1,4 +1,4 @@
-import { useSyncExternalStore, type ReactNode } from 'react'
+import { lazy, Suspense, useSyncExternalStore, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ApiError } from '../api/client'
@@ -26,6 +26,10 @@ import { UnitsPage } from '../pages/UnitsPage'
 import { features } from './features'
 import { Layout } from './Layout'
 import { session } from './session'
+import { Loading } from '../components/ui'
+
+/** The reference of the components exists only while developing: the published site neither routes to it nor carries its code. */
+const DesignPage = import.meta.env.DEV ? lazy(() => import('../pages/DesignPage').then((m) => ({ default: m.DesignPage }))) : null
 
 export function createQueryClient() {
   return new QueryClient({
@@ -84,6 +88,7 @@ export function AppRoutes() {
         {features.survey && <Route path="survey" element={<SurveyPage />} />}
         <Route path="units" element={<UnitsPage />} />
         <Route path="people" element={<PeoplePage />} />
+        {DesignPage && <Route path="design" element={<Suspense fallback={<Loading />}><DesignPage /></Suspense>} />}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

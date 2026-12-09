@@ -174,7 +174,7 @@ function PhotosForm({ visit, onClose }: { visit: Visit; onClose: () => void }) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-3 rounded-lg border border-line p-3">
+    <form onSubmit={submit} noValidate className="flex flex-col gap-3 rounded-field border border-line p-3">
       <PhotosField id={id} room={maxPhotos - visit.photos.length} onChange={setPhotos} />
       {add.data && add.data.failedPhotos > 0 && <FailedPhotos count={add.data.failedPhotos} />}
       <div className="flex gap-2">
@@ -198,7 +198,7 @@ function VoidForm({ visit, onClose }: { visit: Visit; onClose: () => void }) {
   })
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-2 rounded-lg border border-line p-3">
+    <form onSubmit={submit} noValidate className="flex flex-col gap-2 rounded-field border border-line p-3">
       <Field label={t('Why this visit is being cancelled')} htmlFor={id} error={error}
         hint={t('It stays in the list with this reason and stops counting for the week.')}>
         <Input id={id} aria-invalid={!!error} {...form.register('reason')} />

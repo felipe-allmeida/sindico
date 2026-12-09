@@ -46,7 +46,7 @@ function AreaCard({ area, writes }: { area: CommonArea; writes: boolean }) {
   const { t } = useTranslation()
 
   return (
-    <article className="flex flex-col overflow-hidden rounded-2xl border border-line bg-surface">
+    <article className="flex flex-col overflow-hidden rounded-card border border-line bg-surface">
       <AreaCover area={area} />
       <div className="flex flex-1 flex-col gap-3 p-5">
         <h2 className="text-title font-bold">{area.name}</h2>
@@ -134,7 +134,7 @@ export function AreaPage() {
   if (!me.can(Permission.BuildingWrite)) return <div className="flex flex-col gap-4">{back}<ErrorNote>{t('You do not have permission to do this.')}</ErrorNote></div>
   if (id === 'new') {
     return (
-      <div className="flex max-w-[820px] flex-col gap-4">
+      <div className="flex max-w-reading flex-col gap-4">
         {back}
         <AreaForm onSaved={(saved) => navigate(`/areas/${saved.id}`)} onCancel={() => navigate('/areas')} />
         <p className="text-small text-muted">{t('Save the area to add its photos.')}</p>
@@ -143,7 +143,7 @@ export function AreaPage() {
   }
 
   return (
-    <div className="flex max-w-[820px] flex-col gap-4">
+    <div className="flex max-w-reading flex-col gap-4">
       {back}
       {areas.isPending && <Loading />}
       {areas.isError && <ErrorNote>{errorMessage(areas.error)}</ErrorNote>}
@@ -281,7 +281,7 @@ function AreaForm({ area, onSaved, onCancel }: { area?: CommonArea; onSaved: (ar
         <Field label={t('Hours')} htmlFor={`area-hours-${id}`} hint={t('As you would tell a resident. Example: every day, from 6 am to 11 pm.')}>
           <Input id={`area-hours-${id}`} maxLength={200} value={hours} onChange={(e) => setHours(e.target.value)} />
         </Field>
-        <fieldset className="flex flex-col gap-3 rounded-xl border border-line p-4">
+        <fieldset className="flex flex-col gap-3 rounded-box border border-line p-4">
           <legend className="px-1 text-body font-semibold">{t('Booking')}</legend>
           <RadioGroup name={`area-booking-${id}`} value={mode} onChange={setMode}
             options={[['None', t('No booking needed')], ['Team', t('Booked with the management team')], ['Elsewhere', t('Booked somewhere else')]]} />

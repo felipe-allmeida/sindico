@@ -67,7 +67,7 @@ export function AdminPage() {
         {condos.data && condos.data.length > 0 && (
           <ul className="flex flex-col gap-3">
             {condos.data.map((condo) => (
-              <li key={condo.id} className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border border-line bg-surface p-5">
+              <li key={condo.id} className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-card border border-line bg-surface p-5">
                 <div className="min-w-[220px] flex-1">
                   <h2 className="truncate text-heading leading-tight">{condo.name}</h2>
                   <p className="text-small text-muted">

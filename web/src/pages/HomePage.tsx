@@ -141,7 +141,7 @@ export function HomePage() {
           </div>
           <ul aria-label={t('Weeks of the month')} className="mt-3 flex flex-wrap gap-1.5">
             {visits.data.weeks.map((week) => (
-              <li key={week.start} className={cx('rounded-lg px-2.5 py-1 text-caption', toneClass[weekTone(week.state)])}>
+              <li key={week.start} className={cx('rounded-field px-2.5 py-1 text-caption', toneClass[weekTone(week.state)])}>
                 <span className="tabular-nums">{weekLabel(week)}</span> · <b className="font-semibold">{weekStateLabel(week.state)}</b>
               </li>
             ))}
@@ -165,7 +165,7 @@ export function HomePage() {
               <List>
                 {tickets.data.slice(0, requestsShown).map((ticket) => (
                   <li key={ticket.id}>
-                    <Link to={`/tickets/${ticket.id}`} className="-mx-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg px-2 py-2.5 hover:bg-accent-soft">
+                    <Link to={`/tickets/${ticket.id}`} className="-mx-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-field px-2 py-2.5 hover:bg-accent-soft">
                       <span className="min-w-0 truncate font-semibold">{ticket.subject}</span>
                       <ResponseBadge ticket={ticket} />
                     </Link>
@@ -214,7 +214,7 @@ export function HomePage() {
 function Tile({ to, value, label, hint }: { to: string; value: number; label: string; hint?: string }) {
   const { t } = useTranslation()
   return (
-    <Link to={to} className="flex flex-col rounded-2xl border border-line bg-surface p-4 hover:border-accent">
+    <Link to={to} className="flex flex-col rounded-card border border-line bg-surface p-4 hover:border-accent">
       <span className="font-display text-headline font-bold leading-none">{value}</span>
       <span className="mt-2 font-semibold">{label}</span>
       {hint && value > 0 && <span className="text-caption text-muted">{hint}</span>}

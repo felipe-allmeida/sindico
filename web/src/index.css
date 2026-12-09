@@ -50,13 +50,20 @@
   --text-headline: 28px;
   --text-display: 32px;
   --text-hero: 40px;
+  /* The corners, named by what they round. A screen picks one of these and never the default sizes of Tailwind. */
+  --radius-tag: 6px;
+  --radius-field: 8px;
+  --radius-box: 12px;
+  --radius-card: 16px;
+  /* The width of a screen that is read or filled in from top to bottom: a form, one item. */
+  --container-reading: 820px;
   --font-display: 'Space Grotesk Variable', 'Segoe UI', system-ui, sans-serif;
   --font-body: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
 }
 
 @layer base {
   html, body, #root { height: 100%; }
-  body { @apply bg-paper text-ink font-body antialiased; font-size: 15.5px; line-height: 1.45; }
+  body { @apply bg-paper text-ink font-body antialiased; font-size: var(--text-body); line-height: 1.45; }
   h1, h2, h3 { @apply font-display; text-wrap: balance; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   button:not(:disabled), [role='button'] { cursor: pointer; }

@@ -85,7 +85,7 @@ function Totals({ statement }: { statement: Statement }) {
 
 function Total({ label, value, negative }: { label: string; value: string; negative?: boolean }) {
   return (
-    <div className="rounded-2xl border border-line bg-surface p-4">
+    <div className="rounded-card border border-line bg-surface p-4">
       <dt className="text-small font-semibold text-muted">{label}</dt>
       <dd className={cx('mt-1 font-display text-headline font-bold leading-tight', negative && 'text-danger')}>{value}</dd>
     </div>
@@ -166,7 +166,7 @@ function VoidForm({ entry, onClose }: { entry: Entry; onClose: () => void }) {
   })
 
   return (
-    <form onSubmit={submit} noValidate className="ml-16 flex flex-col gap-2 rounded-lg border border-line p-3">
+    <form onSubmit={submit} noValidate className="ml-16 flex flex-col gap-2 rounded-field border border-line p-3">
       <Field label={t('Why this entry is being cancelled')} htmlFor={id} error={error}
         hint={t('The entry stays in the list, crossed out, with this reason.')}>
         <Input id={id} aria-invalid={!!error} {...form.register('reason')} />

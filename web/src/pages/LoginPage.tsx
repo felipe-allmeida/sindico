@@ -20,7 +20,7 @@ export function LoginPage() {
 
   return (
     <div className="grid min-h-full place-items-center px-4 py-10">
-      <div className="w-full max-w-[400px] rounded-2xl border border-line bg-surface p-7">
+      <div className="w-full max-w-[400px] rounded-card border border-line bg-surface p-7">
         <p className="font-display text-body font-bold text-accent">{t('Condo panel')}</p>
         <h1 className="mt-1 text-headline leading-tight">{t('Sign in to the panel')}</h1>
         {options.isPending ? (

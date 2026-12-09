@@ -109,7 +109,7 @@ function Promised({ contract }: { contract: Contract | undefined }) {
   const list = contract ? promises(shownContract(contract)) : []
 
   return (
-    <div className="rounded-2xl border border-line bg-surface p-5">
+    <div className="rounded-card border border-line bg-surface p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-body font-semibold text-muted">{t('What was promised')}</p>
         {me.can(Permission.ContractWrite) && contract && !editing && <Button variant="ghost" onClick={() => setEditing(true)}>{t('Change the contract')}</Button>}
@@ -132,7 +132,7 @@ function Written({ contract, month }: { contract: Contract; month: string }) {
   const marks = me.can(Permission.ContractWrite)
 
   return (
-    <section className="rounded-2xl border border-line bg-surface p-5">
+    <section className="rounded-card border border-line bg-surface p-5">
       <h2 className="text-body font-semibold text-muted">{t('Other commitments of the contract')}</h2>
       <p className="text-caption text-muted">{t('The system cannot measure these. Each month the manager says whether each one was kept.')}</p>
       <ul className="mt-2 flex flex-col">
@@ -259,7 +259,7 @@ function Commitment({ title, value, percent, unit, to, link, loading, children }
   title: string; value?: string; percent?: number | null; unit?: string; to: string; link: string; loading: boolean; children: ReactNode
 }) {
   return (
-    <section className="flex flex-col rounded-2xl border border-line bg-surface p-5">
+    <section className="flex flex-col rounded-card border border-line bg-surface p-5">
       <h2 className="text-body font-semibold text-muted">{title}</h2>
       {loading ? <Loading /> : (
         <>

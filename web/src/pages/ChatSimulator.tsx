@@ -45,9 +45,9 @@ export function ChatSimulator() {
             onChange={(e) => { setPhone(e.target.value); setLines([]) }} />
         </Field>
         {lines.length > 0 && (
-          <ol aria-label={t('Conversation')} className="flex flex-col gap-2 rounded-xl border border-line bg-bg p-3">
+          <ol aria-label={t('Conversation')} className="flex flex-col gap-2 rounded-box border border-line bg-bg p-3">
             {lines.map((line) => (
-              <li key={line.id} className={`max-w-[85%] whitespace-pre-line rounded-xl px-3 py-2 text-small ${line.from === 'person' ? 'self-end bg-accent-soft' : 'self-start border border-line bg-surface'}`}>
+              <li key={line.id} className={`max-w-[85%] whitespace-pre-line rounded-box px-3 py-2 text-small ${line.from === 'person' ? 'self-end bg-accent-soft' : 'self-start border border-line bg-surface'}`}>
                 <span className="sr-only">{line.from === 'person' ? t('Person:') : t('Service:')} </span>
                 {line.text}
               </li>

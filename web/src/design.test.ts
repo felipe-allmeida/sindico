@@ -36,6 +36,14 @@ describe('the screens are built from the shared components', () => {
     expect(offenders(/flex flex-col divide-y divide-line|py-3 first:pt-0 last:pb-0/)).toEqual([])
   })
 
+  it('no screen picks a corner by size: corners have names (tag, field, box, card) or are round', () => {
+    expect(offenders(/\brounded(-[trbl]{1,2})?-(sm|md|lg|xl|[2-9]xl|\[)/)).toEqual([])
+  })
+
+  it('no screen writes a space in pixels: spaces come from the steps of 4', () => {
+    expect(offenders(/[\s"'`:](p[xytblrse]?|m[xytblrse]?|gap(-[xy])?|space-[xy])-\[/)).toEqual([])
+  })
+
   it('no screen writes its own title: it uses PageHeader', () => {
     // The home greets the person and the report is laid out for print, so they keep their own header.
     expect(offenders(/<h1[\s>]/).filter((path) => !/(HomePage|ReportPage|LoginPage)\.tsx$/.test(path))).toEqual([])

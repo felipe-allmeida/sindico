@@ -9,7 +9,7 @@ export function cx(...names: (string | false | null | undefined)[]) {
 
 export function Card({ title, action, children, className }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cx('rounded-2xl border border-line bg-surface p-5', className)}>
+    <section className={cx('rounded-card border border-line bg-surface p-5', className)}>
       {(title || action) && (
         <div className="mb-3 flex items-baseline justify-between gap-3">
           {title && <h2 className="text-title font-bold">{title}</h2>}
@@ -55,7 +55,7 @@ export function Field({ label, htmlFor, error, hint, children }: { label: string
 }
 
 export const inputClass =
-  'w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink placeholder:text-muted/70 disabled:bg-paper disabled:text-muted aria-[invalid=true]:border-danger'
+  'w-full rounded-field border border-line bg-surface px-3 py-2 text-ink placeholder:text-muted/70 disabled:bg-paper disabled:text-muted aria-[invalid=true]:border-danger'
 
 export function Input({ className, ...props }: ComponentProps<'input'>) {
   return <input {...props} className={cx(inputClass, className)} />
@@ -121,11 +121,11 @@ export function StatusTag({ tone, children }: { tone: keyof typeof toneClass; ch
 }
 
 export function Tag({ children }: { children: ReactNode }) {
-  return <span className="inline-block whitespace-nowrap rounded-md border border-line px-1.5 text-caption text-muted">{children}</span>
+  return <span className="inline-block whitespace-nowrap rounded-tag border border-line px-1.5 text-caption text-muted">{children}</span>
 }
 
 export function ErrorNote({ children }: { children: ReactNode }) {
-  return <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-small font-semibold text-danger">{children}</p>
+  return <p role="alert" className="rounded-field bg-danger-soft px-3 py-2 text-small font-semibold text-danger">{children}</p>
 }
 
 /** A few words beside the button just pressed, saying that it worked. */

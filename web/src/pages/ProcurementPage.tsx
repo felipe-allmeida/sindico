@@ -36,7 +36,7 @@ export function ProcurementPage() {
   const missing = procurement.requiredQuotes - procurement.quotes.length
 
   return (
-    <div className="flex max-w-[820px] flex-col gap-5">
+    <div className="flex max-w-reading flex-col gap-5">
       <DetailHeader back="/procurements" backLabel={t('Back to hirings')} title={procurement.title}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-small text-muted">
           <span>{decided ? t('Decided {{when}}', { when: whenLabel(procurement.decidedAt!) }) : t('Gathering quotes')}</span>
@@ -76,7 +76,7 @@ function QuoteRow({ quote, cheapest, chosen, onChoose, children }: {
 }) {
   const { t } = useTranslation()
   return (
-    <ListItem className={cx('flex flex-col gap-2', chosen && '-mx-2 rounded-lg bg-accent-soft px-2')}>
+    <ListItem className={cx('flex flex-col gap-2', chosen && '-mx-2 rounded-field bg-accent-soft px-2')}>
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <span className="min-w-0 flex-1 basis-56">
           <b className="font-semibold">{quote.supplier}</b>{' '}
@@ -111,7 +111,7 @@ function Decision({ procurement, quote, onClose }: { procurement: Procurement; q
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-3">
+    <form onSubmit={submit} noValidate className="flex flex-col gap-2 rounded-field border border-line bg-surface p-3">
       <Field htmlFor={fieldId} error={missing ? t('Explain the choice.') : undefined}
         label={required ? t('Why this quote (required)') : t('Why this quote (optional)')}
         hint={required

@@ -56,7 +56,7 @@ export function MonthCalendar({ month, onMonth, marks, selected, onSelect, today
           return (
             <button key={day} type="button" onClick={() => onSelect(day)} aria-pressed={day === selected} aria-label={describe(day, m)}
               className={cx(
-                'flex min-h-14 flex-col items-start gap-0.5 rounded-lg border p-1.5 text-left text-caption leading-tight transition sm:min-h-20',
+                'flex min-h-14 flex-col items-start gap-0.5 rounded-field border p-1.5 text-left text-caption leading-tight transition sm:min-h-20',
                 day === selected ? 'border-ink ring-1 ring-ink' : 'border-line hover:border-muted',
                 day < today && 'opacity-50',
               )}>

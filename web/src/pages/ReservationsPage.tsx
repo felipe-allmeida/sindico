@@ -144,7 +144,7 @@ function DrawLine({ draw }: { draw: Draw }) {
   const name = `${draw.title}, ${draw.areaName}`
 
   return (
-    <div className="flex flex-col gap-1.5 rounded-xl border border-line p-3">
+    <div className="flex flex-col gap-1.5 rounded-box border border-line p-3">
       <h4 className="font-semibold">{t('Draw: {{title}}', { title: draw.title })}</h4>
       <p className="text-small text-muted">
         {draw.areaName} · {draw.open ? t('{{count}} requests entered', { count: draw.entries ?? 0 }) : t('Draw already run.')}
@@ -184,7 +184,7 @@ function DrawForm({ areas, areaId, day }: { areas: CommonArea[]; areaId: string;
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-3 rounded-xl border border-line p-3">
+    <form onSubmit={submit} noValidate className="flex flex-col gap-3 rounded-box border border-line p-3">
       <p className="text-small text-muted">{t('Who asks for this day waits. When you run the draw, one request is picked and the others are refused.')}</p>
       {areas.length > 1 && (
         <Field label={t('Area of the draw')} htmlFor="draw-area">

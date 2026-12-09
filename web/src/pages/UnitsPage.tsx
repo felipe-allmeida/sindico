@@ -141,7 +141,7 @@ function UnitRow({ unit, names, members, canWrite }: { unit: Unit; names: Map<st
       </div>
 
       {linking && (
-        <div className="flex flex-wrap items-end gap-3 rounded-xl bg-paper p-3">
+        <div className="flex flex-wrap items-end gap-3 rounded-box bg-paper p-3">
           {available.length === 0 ? (
             <p className="flex-1 text-muted">{t('Everyone registered is already linked to this unit. Register the person on the People screen first.')}</p>
           ) : (

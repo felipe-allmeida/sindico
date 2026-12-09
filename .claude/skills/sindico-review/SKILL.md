@@ -1,6 +1,6 @@
 ---
 name: sindico-review
-description: Reviews the current Sindico change against the project's own rules in AGENTS.md (condo on every table, the condo filter never off, a resident never sees a neighbour's personal data or another part's account, the system never moves money, deadlines and measurements written only by the server clock, roles granted only by the manager, no secrets, English code with pt-BR through localization, .NET-style XML docs, tests for new rules) using a reviewer with fresh context, then verifies each finding before reporting it. Use when the user asks for a review, before a commit or PR, or after a large change to a module or the site. Do not use for running tests, coverage or mutation (use sindico-quality) or for checking screens in the browser (use sindico-verify).
+description: Reviews the current Sindico change against the project's own rules in AGENTS.md (condo on every table, the condo filter never off, a resident never sees a neighbour's personal data or another part's account, the system never moves money, deadlines and measurements written only by the server clock, roles granted only by the manager, no secrets, English code with pt-BR through localization, .NET-style XML docs, screens built from the design system, tests for new rules) using a reviewer with fresh context, then verifies each finding before reporting it. Use when the user asks for a review, before a commit or PR, or after a large change to a module or the site. Do not use for running tests, coverage or mutation (use sindico-quality) or for checking screens in the browser (use sindico-verify).
 ---
 
 # Sindico review
@@ -67,10 +67,36 @@ below. Do **not** give it your opinion of the change. Ask it to return findings 
 15. **Docs follow the change.** `docs/arquitetura.md`, the module's `AGENTS.md` and the vocabulary in the root
     `AGENTS.md` describe what the code now does.
 
+16. **A screen follows the design system.** The rules are in the root `AGENTS.md` and shown, with when to use
+    each piece, on the reference screen (`web/src/pages/DesignPage.tsx`, `/design` with the site running in
+    development). A change to the site is checked against all of them:
+    - It is put together from `web/src/components/ui.tsx`: `Page` and `PageHeader` (or `DetailHeader`), `Card`,
+      `List`, `EmptyState`, `StatusTag`, `Field` with `Input`/`Select`/`Textarea`, `Button`. Nothing a
+      component already does is redone by hand inside a screen.
+    - Tokens by name, from `web/src/index.css`: text sizes (`text-body`, `text-title`…), corners
+      (`rounded-tag`, `rounded-field`, `rounded-box`, `rounded-card`, `rounded-full`), colours, `max-w-reading`.
+      No pixel value for a text size or a space, no Tailwind default size (`text-sm`, `rounded-lg`), no colour
+      written as a hex, no shadow.
+    - What is not taken back (remove, close, run a draw) asks with `Confirm`, in the place of its own button.
+      No modal, no window over the screen, no `window.confirm`.
+    - What worked is said with `Done` beside the button pressed (`useDone`), not in a banner or a toast.
+    - One main (filled) action for each screen or form.
+    - No blank gap: a list with nothing says so with `EmptyState` and offers the action that fills it.
+    - A new shared piece is born in `web/src/components/`, with its sample and its use on the reference
+      screen; a new token is added to `index.css` and shown there too.
+    - The reference screen stays out of the published site: its route and import remain behind
+      `import.meta.env.DEV`.
+
 Rules 1, 10 (accented text in code), 11 (prescriptive summaries) and 12 (module references, clock) are also
 checked by the architecture tests. Those tests only see patterns, so the reviewer still reads for what they
 cannot catch: Portuguese without accents, personal data passed through a response of another module, a summary
 that prescribes in other words.
+
+Rule 16 is partly checked by `web/src/design.test.ts` (pixel text sizes and spaces, Tailwind default sizes and
+corners, hand-made fields, pills, lists and titles) and by `web/src/pages/design.test.tsx` (every shared
+component is on the reference screen). Those tests only see class names. The reviewer still reads for a
+confirmation or a success notice done another way, a second main action, a blank gap, a hex colour in a
+`style`, and a component copied into a screen under another shape.
 
 ## 3. Verify every finding
 
@@ -99,5 +125,8 @@ consequence in one sentence. Then the rules checked with nothing found. Do not f
   right ("0 visitas").
 - **Framework English leaking to people**: ASP.NET problem titles ("Not Found") reaching the screen. The site
   uses the API `title` only when the problem has an `error_code`.
+- **A modal by another name**: a confirmation drawn as a fixed layer, a dialog element or a full-screen
+  overlay is still a window over the screen. The user of this project does not want them; `Confirm` is the
+  only way to ask.
 - **Missing translation**: a new `Error` without an entry in its class's `.pt-BR.resx`, or a new `t('...')`
   without `pt-BR.ts`. Tests catch both, but only if they ran.

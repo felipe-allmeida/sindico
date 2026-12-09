@@ -23,7 +23,7 @@ export function DocumentsPage() {
     .filter((group) => group.items.length > 0)
 
   return (
-    <div className="flex max-w-[820px] flex-col gap-5">
+    <div className="flex max-w-reading flex-col gap-5">
       <PageHeader title={t('Documents')} description={t('Minutes, convention, house rules, permits and contracts of the building.')}>
       {writes && !adding && <Button onClick={() => setAdding(true)}>{t('Add document')}</Button>}
       </PageHeader>

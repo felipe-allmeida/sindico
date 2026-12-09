@@ -20,7 +20,7 @@ export function NoticesPage() {
   const notices = useNotices()
 
   return (
-    <div className="flex max-w-[820px] flex-col gap-5">
+    <div className="flex max-w-reading flex-col gap-5">
       <PageHeader title={t('Notices')} description={t('What the management team has to tell the whole building.')}>
       {writes && !writing && <Button onClick={() => setWriting(true)}>{t('Write notice')}</Button>}
       </PageHeader>

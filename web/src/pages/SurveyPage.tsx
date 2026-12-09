@@ -23,7 +23,7 @@ export function SurveyPage() {
   const closed = surveys.data?.filter((s) => s.closedAt !== null) ?? []
 
   return (
-    <div className="flex max-w-[820px] flex-col gap-5">
+    <div className="flex max-w-reading flex-col gap-5">
       <PageHeader title={t('Satisfaction survey')} description={t('What the residents think of the management of the building. The result of each survey is open to everyone.')}>
       {team && surveys.data && !open && !opening && <Button onClick={() => setOpening(true)}>{t('Open survey')}</Button>}
       </PageHeader>
@@ -66,7 +66,7 @@ function AnswerCard({ survey }: { survey: Survey }) {
           <div className="flex flex-col gap-2 sm:flex-row">
             {scores.map((value) => (
               <label key={value}
-                className={cx('flex flex-1 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent sm:flex-col sm:gap-0.5 sm:text-center',
+                className={cx('flex flex-1 cursor-pointer items-center gap-2 rounded-field border px-3 py-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent sm:flex-col sm:gap-0.5 sm:text-center',
                   score === value ? 'border-accent bg-accent-soft' : 'border-line hover:border-accent')}>
                 <input type="radio" name="score" value={value} checked={score === value} className="sr-only"
                   onChange={() => { setScore(value); setMissing(false) }} />
@@ -152,7 +152,7 @@ export function Result({ answers, result }: { answers: number; result: SurveyRes
               <tr key={score}>
                 <th scope="row" className="w-[9.5rem] whitespace-nowrap pr-3 text-left font-normal text-muted">{score} · {scoreLabel(score)}</th>
                 <td className="w-full">
-                  <span className="block h-2.5 rounded-r-[4px] bg-accent" style={{ width: `${most === 0 ? 0 : (count / most) * 100}%`, minWidth: count > 0 ? 4 : 0 }} />
+                  <span className="block h-2.5 rounded-r-tag bg-accent" style={{ width: `${most === 0 ? 0 : (count / most) * 100}%`, minWidth: count > 0 ? 4 : 0 }} />
                 </td>
                 <td className="pl-3 text-right font-semibold tabular-nums">{count}</td>
               </tr>
@@ -174,7 +174,7 @@ function Comments({ survey }: { survey: Survey }) {
     return <div><button type="button" onClick={() => setShown(true)} className="text-small font-semibold text-accent underline underline-offset-4">{t('See comments')}</button></div>
   }
   return (
-    <section aria-label={t('Comments')} className="flex flex-col gap-2 rounded-lg border border-line p-3">
+    <section aria-label={t('Comments')} className="flex flex-col gap-2 rounded-field border border-line p-3">
       <h3 className="text-small font-semibold text-muted">{t('Comments, without who wrote them')}</h3>
       {comments.isPending && <Loading />}
       {comments.isError && <ErrorNote>{errorMessage(comments.error)}</ErrorNote>}

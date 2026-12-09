@@ -66,7 +66,7 @@ export function Layout() {
       end={end}
       onClick={() => setOpen(false)}
       className={({ isActive }) =>
-        cx('flex min-h-[58px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-center text-caption font-medium leading-tight md:flex-none',
+        cx('flex min-h-[58px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-box px-1 py-1.5 text-center text-caption font-medium leading-tight md:flex-none',
           isActive ? 'bg-accent-soft text-accent' : 'opacity-85 hover:bg-rail-soft hover:opacity-100')
       }
     >
@@ -83,13 +83,13 @@ export function Layout() {
             {shortcuts.map(link)}
             {others.length > 0 && (
               <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
-                className={cx('flex min-h-[58px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-caption font-medium md:hidden', open ? 'bg-rail-soft' : 'opacity-85')}>
+                className={cx('flex min-h-[58px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-box px-1 py-1.5 text-caption font-medium md:hidden', open ? 'bg-rail-soft' : 'opacity-85')}>
                 <MenuIcon width={22} height={22} />
                 {t('More')}
               </button>
             )}
             <div className={cx(open ? 'max-md:grid' : 'max-md:hidden',
-              'max-md:absolute max-md:inset-x-0 max-md:bottom-full max-md:grid-cols-3 max-md:gap-1 max-md:rounded-t-2xl max-md:border-t max-md:border-rail-soft max-md:bg-rail max-md:p-3 md:contents')}>
+              'max-md:absolute max-md:inset-x-0 max-md:bottom-full max-md:grid-cols-3 max-md:gap-1 max-md:rounded-t-card max-md:border-t max-md:border-rail-soft max-md:bg-rail max-md:p-3 md:contents')}>
               {others.map(link)}
             </div>
           </nav>
