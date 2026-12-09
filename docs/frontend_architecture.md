@@ -1,0 +1,115 @@
+# Arquitetura do frontend
+
+Esta é a estrutura de referência para criar e reorganizar páginas, componentes e rotas em `web/src/`. A árvore mostra a estrutura prevista ao fim da reorganização. As regras de negócio e de acesso ficam na [arquitetura do sistema](arquitetura.md) e nas [instruções do projeto](../AGENTS.md).
+
+## Pacotes para componentes e ícones
+
+- **Componentes.** React e TypeScript definem os componentes em arquivos `.tsx`. O `react-dom` renderiza a aplicação no navegador.
+- **Estilos.** O plugin `@tailwindcss/vite` integra o Tailwind ao Vite. As cores, fontes e escalas ficam em [`web/src/index.css`](../web/src/index.css).
+- **Formulários.** O `react-hook-form` gerencia os campos e o envio. Os esquemas do Zod se conectam ao formulário pelo `zodResolver` de `@hookform/resolvers`.
+- **Ícones.** O conjunto em [`web/src/components/icons.tsx`](../web/src/components/icons.tsx) usa componentes React que renderizam SVG diretamente, como `HomeIcon` e `BellIcon`.
+
+As dependências e suas versões estão em [`web/package.json`](../web/package.json).
+
+## Estrutura de arquivos
+
+```text
+web/src/
+  main.tsx
+  index.css
+  app/
+    App.tsx
+    AppRoutes.tsx
+    routes.tsx
+    ErrorBoundary.tsx
+    __tests__/
+      ErrorBoundary.test.tsx
+  layout/
+    Layout.tsx
+    LayoutHeader.tsx
+    LayoutNavigation.tsx
+  pages/
+    DesignPage.tsx
+    tickets/
+      TicketsPage.tsx
+      TicketPage.tsx
+      __tests__/
+        tickets.test.tsx
+  components/
+    base/
+      Button.tsx
+      Card.tsx
+      Field.tsx
+    composed/
+      Confirm.tsx
+      DetailHeader.tsx
+      ErrorFallback.tsx
+    features/
+      tickets/
+        TicketRow.tsx
+        ResponseBadge.tsx
+        NewTicket.tsx
+    icons.tsx
+  api/
+    client.ts
+    queries.ts
+    types.ts
+  i18n/
+  lib/
+  test/
+```
+
+| Local | Responsabilidade |
+| --- | --- |
+| `app/` | Provedores, sessão, funcionalidades do piloto, registro de rotas e limite de erros de renderização. |
+| `layout/` | Estrutura do painel do condomínio, com cabeçalho, navegação e área de conteúdo da rota. |
+| `pages/<domain>/` | Composição da tela, parâmetros de rota, filtros na URL, navegação e estados da tela. |
+| `components/base/` | Componentes básicos de interface, como `Button`, `Card` e `Field`. |
+| `components/composed/` | Componentes de uso geral que combinam peças de interface, como `Confirm` e `DetailHeader`. |
+| `components/features/<domain>/` | Componentes de negócio agrupados por domínio, como a linha e o formulário de um chamado. |
+| `api/` | Cliente HTTP, tipos das requisições e respostas, e hooks de consulta e mutação com TanStack Query. |
+| `i18n/` | Configuração da localização e catálogo em português. |
+| `lib/` | Funções e esquemas compartilhados, como formatação de datas e validação de formulários. |
+| `test/` | Configuração e recursos compartilhados pelos testes, como o servidor de testes. |
+
+## Componentes e páginas
+
+- Separe os componentes de `components/ui.tsx` em arquivos com o nome de cada componente. Elementos de uso geral vão para `base/` ou `composed/` conforme a responsabilidade.
+- Declare o tipo das propriedades junto ao componente, com o nome `<Componente>Props`. Por exemplo, `Card` usa `CardProps` e declara retorno `ReactElement`. Um componente que pode retornar `null` declara `ReactElement | null`.
+- Componentes básicos recebem propriedades visuais e de interação. São independentes dos tipos de negócio, das permissões e da API.
+- Cada página carrega os dados necessários à tela e coordena as ações que afetam a navegação. Componentes de negócio recebem dados e ações por propriedades e cuidam de sua interação local. Uma consulta com ciclo de vida próprio, como carregar as opções de um seletor ao abri-lo, pode ficar no componente e usa um hook de `api/`.
+- Páginas importam componentes e hooks da API. A dependência entre telas passa por peças compartilhadas em `components/features/<domain>/`.
+- Textos novos usam o inglês como chave de localização e recebem tradução no catálogo `i18n/pt-BR.ts`.
+
+## Sistema de design
+
+Monte as telas com as peças compartilhadas e os tokens de texto, canto, espaço e largura previstos nas instruções do projeto. A separação de `ui.tsx` preserva os nomes dos componentes e seus comportamentos, incluindo a confirmação no lugar da ação com `Confirm` e o aviso de sucesso junto ao botão com `Done` e `useDone`. Cada peça compartilhada do sistema de design ganha um exemplo em `/design`, que continua acessível só em desenvolvimento. Ao mover os arquivos, mantenha as verificações da página de referência e das regras de composição das telas. [Instruções do projeto](../AGENTS.md)
+
+## Testes
+
+Coloque as suítes em `__tests__/` perto do código que cobrem. Um teste de um componente usa o nome-base do componente, como `components/base/Button.tsx` e `components/base/__tests__/Button.test.tsx`. Uma suíte que atravessa páginas de um domínio fica no `__tests__/` desse domínio. Uma verificação que percorre o frontend inteiro fica em `src/__tests__/`.
+
+Configure o Vitest para descobrir arquivos TypeScript exclusivamente em `src/**/__tests__/**/*.{ts,tsx}`. A cobertura, a mutação e as verificações de localização devem usar a mesma convenção para excluir as suítes do código da aplicação. Confira a descoberta com `pnpm --dir web exec vitest list --filesOnly`. [Regras de testes do projeto](testes.md)
+
+## Rotas e navegação
+
+`app/routes.tsx` reúne o caminho, a página, a condição de funcionalidade do piloto quando houver e os dados de menu, incluindo a permissão usada para mostrar o item. `app/AppRoutes.tsx` registra as rotas e aplica as regras de sessão. `layout/LayoutNavigation.tsx` usa esse registro para montar o menu. Preserve caminhos, acesso por link direto, redirecionamentos, permissões e a ordem do menu ao mover as páginas. A autorização de acesso às operações e aos registros é responsabilidade da API.
+
+Use a URL para guardar o contexto que precisa sobreviver ao recarregamento, ao retorno de uma tela ou ao compartilhamento de um link. Exemplos incluem o filtro de situação dos chamados e o mês de um relatório.
+
+## Limite de erros de renderização
+
+`app/ErrorBoundary.tsx` recebe de quem o usa a interface de recuperação. O limite na raiz, em `main.tsx`, envolve `App` e oferece o recarregamento quando a falha atinge a estrutura da aplicação. O limite em `layout/Layout.tsx` envolve o `Outlet`, mantém o cabeçalho e a navegação disponíveis e permite tentar renderizar a página de novo. A navegação para outra rota limpa o erro da página anterior. A mensagem e o botão de recuperação são localizados em `components/composed/ErrorFallback.tsx`. As telas continuam tratando falhas de consulta e mutação com seus estados de erro.
+
+## Tema claro e escuro
+
+As paletas existentes em `index.css` seguem a preferência do sistema operacional. Os componentes usam classes semânticas como `bg-surface` e `text-ink`.
+
+A seleção manual prevista para o cabeçalho oferece Sistema, Claro e Escuro. A preferência fica no `localStorage` e o tema efetivo é aplicado em `data-theme` no elemento `<html>` antes da primeira renderização, por um script servido na mesma origem. Os tokens de cor e as variantes `dark:` seguem esse atributo. A seleção manual fica para uma etapa própria.
+
+## Exemplo de referência
+
+1. Registre `/tickets` para `TicketsPage` e `/tickets/:id` para `TicketPage`. A listagem tem entrada no menu com `Permission.TicketsOpen` e o detalhe é acessado pelos links dos chamados.
+2. `TicketsPage` lê o filtro de situação da URL, chama `useTickets` e apresenta os estados de carregamento, erro, lista vazia e lista com resultados.
+3. `TicketRow` e `ResponseBadge` recebem os dados do chamado por propriedades. A página inicial e a página de detalhe podem importar `ResponseBadge` de `components/features/tickets/`.
+4. `NewTicket` cuida dos campos e da validação. `TicketsPage` fornece a função de envio, chama `useOpenTicket` e abre o detalhe depois que a API confirma a criação.
