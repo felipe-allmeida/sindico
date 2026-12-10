@@ -1,0 +1,9 @@
+# Sent with every answer. nginx drops inherited headers in a block that adds its own, so each block includes this file.
+add_header X-Content-Type-Options "nosniff" always;
+add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+add_header X-Frame-Options "DENY" always;
+# Google's sign-in window reports back to the page that opened it.
+add_header Cross-Origin-Opener-Policy "same-origin-allow-popups" always;
+# The outside origins are Google's sign-in button (script, frame, style and its calls) and, where the API has an
+# address of its own, that address (API_PUBLIC, filled when the container starts; empty otherwise).
+add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; frame-src https://accounts.google.com/gsi/; connect-src 'self' ${API_PUBLIC} https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'" always;

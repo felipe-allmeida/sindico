@@ -1,4 +1,5 @@
 # Production stack of the Sindico panel, for Portainer on the Hetzner server.
+# (The Azure hosting uses the same two images and the scripts in deploy/azure: see docs/deploy-azure.md.)
 #
 # The server builds nothing: it pulls the images that GitHub Actions publishes to GHCR
 # (.github/workflows/docker.yml). Only the "web" container is reachable from outside, through

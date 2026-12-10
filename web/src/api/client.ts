@@ -22,6 +22,15 @@ const fallbackMessage: Record<number, () => string> = {
 
 const genericMessage = () => t('Something went wrong. Try again.')
 
+/**
+ * Where the API answers. The page carries it in a meta tag that the server of the site fills in when the API
+ * has an address of its own; left empty, the API is under /api of the site itself.
+ */
+function apiBase(): string {
+  const set = document.querySelector('meta[name="sindico-api"]')?.getAttribute('content')?.trim()
+  return set ? set.replace(/\/+$/, '') : '/api'
+}
+
 /** Sends a request with the session and turns a problem response into an `ApiError`. */
 async function send(path: string, init: { method?: string; body?: BodyInit; json?: boolean; accept?: string }): Promise<Response> {
   const headers: Record<string, string> = { Accept: init.accept ?? 'application/json' }
@@ -31,7 +40,7 @@ async function send(path: string, init: { method?: string; body?: BodyInit; json
 
   let response: Response
   try {
-    response = await fetch(`/api${path}`, { method: init.method ?? 'GET', headers, body: init.body })
+    response = await fetch(`${apiBase()}${path}`, { method: init.method ?? 'GET', headers, body: init.body })
   } catch {
     throw new ApiError(0, t('No connection to the server. Try again in a moment.'), null)
   }

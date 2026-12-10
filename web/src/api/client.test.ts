@@ -17,6 +17,20 @@ describe('API client', () => {
     expect((init!.headers as Record<string, string>).Authorization).toBe('Bearer t')
   })
 
+  it('calls the address in the page when the API has an address of its own', async () => {
+    const meta = document.createElement('meta')
+    meta.setAttribute('name', 'sindico-api')
+    meta.setAttribute('content', 'https://api.example.test/')
+    document.head.append(meta)
+    try {
+      respond(200, { ok: 1 })
+      await api('/me')
+      expect(vi.mocked(fetch).mock.calls[0]![0]).toBe('https://api.example.test/me')
+    } finally {
+      meta.remove()
+    }
+  })
+
   it('turns the API problem into an error with its code', async () => {
     respond(409, { title: 'Unidade não encontrada.', error_code: 'units.not_found' })
     const error = await api('/patients', { method: 'POST', body: {} }).catch((e: unknown) => e)

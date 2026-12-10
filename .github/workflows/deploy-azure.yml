@@ -1,0 +1,68 @@
+name: deploy-azure
+
+# Puts a published image on the two Azure apps and checks that the panel answers.
+# Runs only when started by hand (Actions > deploy-azure > Run workflow), from the main branch, after the
+# "docker" workflow published the images. The API applies the pending migrations when it starts.
+# Signs in to Azure without a stored secret: see deploy/azure/github-oidc.ps1 and docs/deploy-azure.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Image tag to run: latest, or sha-xxxxxxx to pin (or go back to) a commit"
+        required: true
+        default: latest
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-azure
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag }}
+      IMAGES: ghcr.io/${{ github.repository }}
+      GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      API_APP: ${{ vars.AZURE_API_APP }}
+      WEB_APP: ${{ vars.AZURE_WEB_APP }}
+      SITE_URL: ${{ vars.AZURE_SITE_URL }}
+      API_URL: ${{ vars.AZURE_API_URL }}
+    steps:
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: API first, so the database is migrated before the site changes
+        run: |
+          az webapp config container set -g "$GROUP" -n "$API_APP" --container-image-name "$IMAGES/api:$TAG" --output none
+          az webapp restart -g "$GROUP" -n "$API_APP"
+
+      - name: Wait for the API
+        run: |
+          for attempt in $(seq 1 40); do
+            if curl -sf "$API_URL/up" > /dev/null; then echo "API is up."; exit 0; fi
+            sleep 15
+          done
+          echo "The API did not answer in 10 minutes. See the log stream of the app." >&2
+          exit 1
+
+      - name: Site
+        run: |
+          az webapp config container set -g "$GROUP" -n "$WEB_APP" --container-image-name "$IMAGES/web:$TAG" --output none
+          az webapp restart -g "$GROUP" -n "$WEB_APP"
+
+      - name: Wait for the site
+        run: |
+          for attempt in $(seq 1 40); do
+            if curl -sf "$SITE_URL/healthz" > /dev/null && curl -sf "$API_URL/up" > /dev/null; then echo "Site is up."; exit 0; fi
+            sleep 15
+          done
+          echo "The site did not answer in 10 minutes." >&2
+          exit 1

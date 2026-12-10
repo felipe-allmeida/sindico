@@ -39,15 +39,26 @@ public static class Core
             .UseSnakeCaseNamingConvention()
             .AddInterceptors(sp.GetRequiredService<ChangeLogInterceptor>()));
 
-        // Uploaded receipts and quotes. Outside development the folder must be set to a disk that is backed up.
-        var filesRoot = config["Files:Root"];
-        if (string.IsNullOrWhiteSpace(filesRoot))
+        // Uploaded receipts and quotes. With Files:BlobContainer (the address of a container of Azure Blob Storage)
+        // they go there, reached with the identity of the app and no key. Otherwise they go to a folder, which
+        // outside development must be set to a disk that is backed up.
+        var blobContainer = config["Files:BlobContainer"];
+        if (!string.IsNullOrWhiteSpace(blobContainer))
         {
-            if (!env.IsDevelopment()) throw new InvalidOperationException("The Files:Root setting is missing.");
-            filesRoot = Path.Combine(env.ContentRootPath, "var", "files");
+            services.AddSingleton<Sindico.Common.Files.IFileStore>(new BlobFileStore(
+                new Azure.Storage.Blobs.BlobContainerClient(new Uri(blobContainer), new Azure.Identity.DefaultAzureCredential())));
         }
+        else
+        {
+            var filesRoot = config["Files:Root"];
+            if (string.IsNullOrWhiteSpace(filesRoot))
+            {
+                if (!env.IsDevelopment()) throw new InvalidOperationException("The Files:Root setting is missing.");
+                filesRoot = Path.Combine(env.ContentRootPath, "var", "files");
+            }
 
-        services.AddSingleton<Sindico.Common.Files.IFileStore>(new Sindico.Common.Files.DiskFileStore(filesRoot));
+            services.AddSingleton<Sindico.Common.Files.IFileStore>(new Sindico.Common.Files.DiskFileStore(filesRoot));
+        }
 
         services.AddScoped<Sindico.Common.Security.IPhoneDirectory, Sindico.Identity.Infrastructure.PhoneDirectory>();
         services.AddScoped<Sindico.Common.Conversation.IRequestDesk, Sindico.Tickets.Infrastructure.RequestDesk>();
