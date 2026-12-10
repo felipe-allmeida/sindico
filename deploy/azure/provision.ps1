@@ -1,11 +1,12 @@
 <#
 .SYNOPSIS
-    Creates (or brings up to date) everything the Sindico panel needs on Azure, in the Brazil South region.
+    Creates (or brings up to date) everything the Sindico panel needs on Azure, in the West US 3 region.
 
 .DESCRIPTION
     Safe to run again: what already exists is kept, and the generated secrets are not replaced.
-    It asks for no secret. The database password and the session key are generated here and go straight
-    to the settings of the API app (environment variables, kept encrypted by App Service); the secrets that
+    It asks for no secret. The database has no password: the API reaches it with the identity of its app.
+    The session key is generated here and goes straight to the settings of the API app (environment
+    variables, kept encrypted by App Service); the secrets that
     come from other companies (GitHub, Meta, Anthropic) are typed later by the owner, with set-registry.ps1
     and set-secret.ps1.
 
@@ -43,15 +44,23 @@ Write-Host "Subscription: $($n.SubscriptionName) ($($n.SubscriptionId))"
 Write-Host "Region:       $($n.Location)"
 Write-Host ""
 Write-Host "Billed every month (list prices read on 2026-12-10, US dollars, before taxes):"
-Write-Host "  App Service plan B1 Linux ($($n.Plan)): site and API       about 14.60"
-Write-Host "  PostgreSQL Flexible Server B1ms, 32 GB ($($n.Postgres))    about 32.54"
+Write-Host "  App Service plan B1 Linux ($($n.Plan)): site and API       about 12.41"
+Write-Host "  Azure SQL Database, Basic, 2 GB ($($n.SqlServer))          about 4.90"
 Write-Host "  Storage account, blobs ($($n.Storage))                     cents per GB"
 Write-Host "  Logs (first 5 GB free) and alert                           cents"
-Write-Host "  Total                                                      about 48"
+Write-Host "  Total                                                      about 18"
 Write-Host ""
 if (-not $Yes -and (Read-Host "Create or update these resources? Type 'sim' to go on") -ne 'sim') {
     Write-Host "Nothing was created."
     return
+}
+
+# A subscription that never used a kind of resource refuses to create it (the error says the subscription was
+# not found). Registering is free and is done once.
+Write-Host "Resource providers..."
+foreach ($provider in @('Microsoft.Storage', 'Microsoft.Web', 'Microsoft.Sql', 'Microsoft.OperationalInsights', 'Microsoft.Insights')) {
+    $state = Invoke-Az provider show -n $provider --query registrationState -o tsv
+    if ($state -ne 'Registered') { Invoke-Az provider register -n $provider --wait | Out-Null }
 }
 
 Write-Host "Resource group and logs..."
@@ -107,30 +116,37 @@ Invoke-Az webapp config set -g $n.ResourceGroup -n $n.Web --always-on true --min
 $apiHas = Get-AppSettingNames $n.ResourceGroup $n.Api
 $webHas = Get-AppSettingNames $n.ResourceGroup $n.Web
 
-Write-Host "Database (this one takes a few minutes the first time)..."
-# The password exists in one place only: inside the connection string kept in the settings of the API app.
-# When that setting is missing (first run, or a run that stopped halfway) a new password is generated.
-$password = $null
-& az postgres flexible-server show -g $n.ResourceGroup -n $n.Postgres --query name -o tsv 2>$null | Out-Null
+Write-Host "Database..."
+# The server has no password at all: it only takes sign-ins from Microsoft Entra. Whoever runs this script is
+# its administrator, and the API signs in with the identity of its app.
+& az sql server show -g $n.ResourceGroup -n $n.SqlServer --query name -o tsv 2>$null | Out-Null
 if ($LASTEXITCODE -ne 0) {
-    $password = New-RandomText 40
-    # Public access with the rule 0.0.0.0 lets in connections that come from inside Azure, and nothing else.
-    # Seven to 35 days of backups are kept by Azure; 14 fit in the storage that is already paid for.
-    Invoke-Az postgres flexible-server create -g $n.ResourceGroup -n $n.Postgres -l $n.Location `
-        --tier Burstable --sku-name Standard_B1ms --storage-size 32 --version 17 `
-        --admin-user $n.DatabaseUser --admin-password $password `
-        --backup-retention 14 --geo-redundant-backup Disabled --high-availability Disabled `
-        --public-access 0.0.0.0 --yes --query name -o tsv | Out-Null
+    $upn = Invoke-Az ad signed-in-user show --query userPrincipalName -o tsv
+    Invoke-Az sql server create -g $n.ResourceGroup -n $n.SqlServer -l $n.Location --enable-ad-only-auth `
+        --external-admin-principal-type User --external-admin-name $upn --external-admin-sid $me `
+        --minimal-tls-version 1.2 --query name -o tsv | Out-Null
 }
-elseif ($apiHas -notcontains 'ConnectionStrings__Postgres') {
-    $password = New-RandomText 40
-    Invoke-Az postgres flexible-server update -g $n.ResourceGroup -n $n.Postgres --admin-password $password --query name -o tsv | Out-Null
-}
-& az postgres flexible-server db show -g $n.ResourceGroup -s $n.Postgres -d $n.Database --query name -o tsv 2>$null | Out-Null
+# The rule 0.0.0.0 lets in connections that come from inside Azure, and nothing else.
+Invoke-Az sql server firewall-rule create -g $n.ResourceGroup -s $n.SqlServer -n AllowAzureServices `
+    --start-ip-address 0.0.0.0 --end-ip-address 0.0.0.0 --query name -o tsv | Out-Null
+& az sql db show -g $n.ResourceGroup -s $n.SqlServer -n $n.Database --query name -o tsv 2>$null | Out-Null
 if ($LASTEXITCODE -ne 0) {
-    Invoke-Az postgres flexible-server db create -g $n.ResourceGroup -s $n.Postgres -d $n.Database --query name -o tsv | Out-Null
+    # Basic keeps seven days of backups, restorable to any minute. A larger size is one command away:
+    # az sql db update ... --service-objective S0.
+    Invoke-Az sql db create -g $n.ResourceGroup -s $n.SqlServer -n $n.Database --edition Basic --capacity 5 `
+        --max-size 2GB --backup-storage-redundancy Local --query name -o tsv | Out-Null
 }
-
+# The user of the API inside the database, made from the identifier of its identity, so the server does not
+# need permission to look names up in the directory. It may change tables, because the API applies the migrations.
+$apiClientId = Invoke-Az ad sp show --id $apiIdentity --query appId -o tsv
+$sid = '0x' + [System.Convert]::ToHexString([guid]::Parse($apiClientId).ToByteArray())
+Invoke-SqlAsMe $n.ResourceGroup $n.SqlServer $n.Database @"
+IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = '$($n.Api)')
+    CREATE USER [$($n.Api)] WITH SID = $sid, TYPE = E;
+ALTER ROLE db_ddladmin ADD MEMBER [$($n.Api)];
+ALTER ROLE db_datareader ADD MEMBER [$($n.Api)];
+ALTER ROLE db_datawriter ADD MEMBER [$($n.Api)];
+"@
 $apiSettings = @{
     WEBSITES_PORT                       = '8080'
     WEBSITES_ENABLE_APP_SERVICE_STORAGE = 'false'
@@ -138,10 +154,7 @@ $apiSettings = @{
     Files__BlobContainer                = "$($blobEndpoint.TrimEnd('/'))/$($n.Container)"
     Admin__Emails__0                    = $AdminEmail
     Google__ClientId                    = $GoogleClientId
-}
-if ($password) {
-    $apiSettings['ConnectionStrings__Postgres'] = "Host=$($n.Postgres).postgres.database.azure.com;Port=5432;Database=$($n.Database);Username=$($n.DatabaseUser);Password=$password;SSL Mode=VerifyFull"
-    $password = $null
+    ConnectionStrings__Database         = "Server=tcp:$($n.SqlServer).database.windows.net,1433;Database=$($n.Database);Authentication=Active Directory Managed Identity;Encrypt=True"
 }
 if ($apiHas -notcontains 'Jwt__Key') { $apiSettings['Jwt__Key'] = New-RandomText 64 }
 # Which addresses of the site may call the API. domain.ps1 adds the real one; a later run here keeps it.

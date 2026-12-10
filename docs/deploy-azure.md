@@ -1,62 +1,70 @@
 # Subir o painel no Azure
 
-Hospedagem de produção: Azure, região Brazil South, para os dados dos moradores ficarem no Brasil. O servidor da Hetzner ([deploy-hetzner.md](deploy-hetzner.md)) fica como reserva até esta estar conferida.
+Hospedagem de produção: Azure, região West US 3 (Arizona, Estados Unidos). O plano era Brazil South, mas a assinatura usada tem cota zero de App Service lá e em outras 18 regiões; veja [Região e cota](#região-e-cota). Enquanto isso, os dados dos moradores ficam fora do Brasil.
 
-Estado em 10/12/2026: os scripts e este guia estão escritos; nada foi criado no Azure ainda. O que já foi conferido e o que falta está no fim, em "O que foi conferido".
+Estado em 10/12/2026: o painel está no ar no Azure, em `https://sindico.pampadevs.com` (site) e `https://api.sindico.pampadevs.com` (API), com os dados que estavam na Hetzner. O servidor da Hetzner ([deploy-hetzner.md](deploy-hetzner.md)) foi desligado no mesmo dia; os volumes com o banco e os arquivos antigos continuam lá. O que já foi conferido e o que falta está no fim, em "O que foi conferido".
 
 ## Como funciona
 
 ```
 git push main
-   └─ GitHub Actions (docker.yml) publica as mesmas duas imagens da Hetzner no GHCR
+   └─ GitHub Actions (docker.yml) publica as duas imagens no GHCR
         ghcr.io/felipe-allmeida/sindico/api
         ghcr.io/felipe-allmeida/sindico/web
 
-Azure, grupo de recursos rg-sindico-prod, região Brazil South
+Azure, grupo de recursos rg-sindico-prod, região West US 3
    plano B1 (uma máquina pequena) com dois apps:
       sindico-web-xxxxxx   o site (nginx + React), no endereço do painel
       sindico-api-xxxxxx   a API, num endereço próprio. Aplica as migrações pendentes ao iniciar
-   sindico-pg-xxxxxx       PostgreSQL 17 (Flexible Server B1ms, 32 GB)
-   sindicofilesxxxxxx      arquivos enviados, em Blob Storage; a API entra com a identidade dela, sem chave
+   sindico-sql-xxxxxx      servidor SQL do Azure, com o banco sindico (Azure SQL, plano Basic)
+   sindicofilesxxxxxx      arquivos enviados, em Blob Storage
    log-sindico-prod        registros dos dois apps
 ```
 
-O site e a API têm cada um o seu endereço, por exemplo `painel.seudominio.com.br` e `api.painel.seudominio.com.br`. A página do site chama a API direto no endereço dela, e a API só aceita chamadas vindas do endereço do site (`Cors:Origins`). A Meta também chama a API direto. Na Hetzner continua tudo num endereço só; a mesma imagem serve aos dois jeitos (a variável `API_PUBLIC` do site diz onde a API está). O `xxxxxx` é um sufixo fixo tirado da assinatura; os scripts mostram os nomes.
+O site e a API têm cada um o seu endereço, por exemplo `painel.seudominio.com.br` e `api.painel.seudominio.com.br`. A página do site chama a API direto no endereço dela, e a API só aceita chamadas vindas do endereço do site (`Cors:Origins`). A Meta também chama a API direto. A variável `API_PUBLIC` do site diz onde a API está. O `xxxxxx` é um sufixo fixo tirado da assinatura; os scripts mostram os nomes.
 
-Os segredos ficam nas variáveis de ambiente do app da API, que o Azure guarda cifradas. Não há cofre (Key Vault) por enquanto: quem pode abrir o app no portal consegue ler os valores.
+O banco é SQL Server desde 10/12/2026 (o programa deixou o PostgreSQL nesse dia, porque a assinatura não conseguia criar PostgreSQL pequeno em West US 3). A API entra no banco e no Blob com a identidade do próprio app, sem senha nem chave: o servidor SQL só aceita contas do diretório do Azure, e não existe senha de banco em lugar nenhum.
 
-Os arquivos vão para Blob Storage, como [arquitetura.md](arquitetura.md) previa: com `Files:BlobContainer` preenchido a API guarda lá (`BlobFileStore`, em `src/Sindico.Api/Startup`); sem ele, continua gravando em pasta, como na Hetzner. Duas coisas diferem do previsto, para caber no prazo:
+Os outros segredos ficam nas variáveis de ambiente do app da API, que o Azure guarda cifradas. Não há cofre (Key Vault) por enquanto: quem pode abrir o app no portal consegue ler os valores.
+
+Os arquivos vão para Blob Storage, como [arquitetura.md](arquitetura.md) previa: com `Files:BlobContainer` preenchido a API guarda lá (`BlobFileStore`, em `src/Sindico.Api/Startup`); sem ele, grava em pasta. Três coisas diferem do previsto:
 
 | Previsto | Como ficou | Por quê |
 |---|---|---|
-| Site em Static Web Apps | Site no mesmo plano da API, com a mesma imagem nginx da Hetzner | Mantém os mesmos cabeçalhos de segurança e a mesma imagem, sem custo a mais |
-| E-mail por Communication Services | Não tem | A entrada continua sendo pela conta Google, como na Hetzner |
+| PostgreSQL | SQL Server (Azure SQL) | A assinatura não cria PostgreSQL B1ms em West US 3 |
+| Site em Static Web Apps | Site no mesmo plano da API, com a imagem nginx | Mantém os mesmos cabeçalhos de segurança e a mesma imagem, sem custo a mais |
+| E-mail por Communication Services | Não tem | A entrada é pela conta Google |
 
 ## Quanto custa por mês
 
-Preço de tabela em dólar, lido em 10/12/2026 na lista pública do Azure para Brazil South. Sem impostos.
+Preço de tabela em dólar, lido em 10/12/2026 na lista pública do Azure para West US 3. Sem impostos.
 
 | Peça | Por mês |
 |---|---|
-| Plano B1 Linux (site e API) | US$ 14,60 |
-| PostgreSQL B1ms com 32 GB | US$ 32,54 |
+| Plano B1 Linux (site e API) | US$ 12,41 |
+| Azure SQL Basic (5 DTU, até 2 GB, cópia de segurança incluída) | US$ 4,90 |
 | Arquivos em Blob (cerca de US$ 0,03 por GB), com versões e apagados guardados | Centavos até alguns GB |
 | Registros (5 GB gratuitos) e aviso de queda | Centavos |
-| **Total** | **Cerca de US$ 48** (uns R$ 275 com o dólar a R$ 5,70, PTAX de 04/12/2026) |
+| **Total** | **Cerca de US$ 18** (uns R$ 100 com o dólar a R$ 5,70, PTAX de 04/12/2026) |
 
-O teste de restauração cria um segundo banco por menos de uma hora: cerca de 5 centavos de dólar por vez. Meta e Anthropic são cobradas à parte, como hoje (ver [custos.md](custos.md)).
+O Basic é o banco mais fraco do Azure SQL e para em 2 GB. Quando ficar lento ou perto do limite, o degrau seguinte é o Standard S0 (US$ 14,70, até 250 GB); a troca não perde dado e leva minutos:
+
+```powershell
+az sql db update -g rg-sindico-prod -s sindico-sql-xxxxxx -n sindico --edition Standard --service-objective S0
+```
+
+O teste de restauração cria um segundo banco Basic por alguns minutos: menos de um centavo de dólar por vez. Meta e Anthropic são cobradas à parte (ver [custos.md](custos.md)).
 
 ## O que precisa existir antes
 
 | Item | Onde | Observação |
 |---|---|---|
-| Assinatura do Azure | Portal do Azure | Com cartão válido. Quem roda os scripts precisa ser dono (Owner) dela |
+| Assinatura do Azure | Portal do Azure | Com cartão válido. Quem roda os scripts precisa ser dono (Owner) dela, e vira o administrador do servidor SQL |
 | Azure CLI | Na sua máquina, com `az login` feito | Os scripts são PowerShell 7 |
-| Imagens publicadas | *Actions → docker* do repositório | As mesmas da Hetzner |
+| Imagens publicadas | *Actions → docker* do repositório | |
 | Token de leitura do GHCR | GitHub → Settings → Developer settings → Personal access tokens | Só o escopo `read:packages`. Crie um novo, só para o Azure |
-| Client ID do Google | Google Cloud Console | O mesmo da Hetzner; valor público |
+| Client ID do Google | Google Cloud Console | Valor público |
 | Dois endereços | DNS do domínio | Um para o site e um para a API, por exemplo `painel.seudominio.com.br` e `api.painel.seudominio.com.br` |
-| Docker ligado | Na sua máquina | Só para o teste de restauração e para trazer os dados da Hetzner |
 
 ## Onde entram os segredos
 
@@ -64,15 +72,17 @@ Nenhum segredo vai para o repositório nem para conversas. São de três tipos:
 
 | Segredo | Quem cria | Onde fica |
 |---|---|---|
-| Senha do banco e chave das sessões | O script, sozinho, ao acaso | Nas variáveis de ambiente do app da API. Ninguém precisa ver |
+| Chave das sessões | O script, sozinho, ao acaso | Nas variáveis de ambiente do app da API. Ninguém precisa ver |
 | Token do GHCR | Você, no GitHub | Você digita em `set-registry.ps1`; fica guardado nos dois apps |
 | Token e chave do app da Meta, token de verificação, chave da Anthropic | Você, na Meta e na Anthropic | Você digita em `set-secret.ps1`; ficam nas variáveis de ambiente do app da API |
+
+O banco não tem senha: a API entra com a identidade do app, e você, com o seu login do Azure.
 
 O que você digita não aparece na tela nem fica no histórico do terminal. No Azure, os valores ficam cifrados, mas aparecem para quem abre *Variáveis de ambiente* do app no portal: dê acesso ao grupo de recursos só a quem pode vê-los.
 
 ## Primeira vez
 
-Todos os comandos rodam na pasta `deploy/azure`. Troque `MINHA-ASSINATURA` pelo nome da assinatura (`az account list -o table` mostra).
+Os comandos rodam na pasta `deploy/azure`. Troque `MINHA-ASSINATURA` pelo nome ou pelo identificador da assinatura (`az account list -o table` mostra). Se for rodar de outra pasta, use o caminho completo do script.
 
 ### 1. Criar os recursos
 
@@ -80,7 +90,9 @@ Todos os comandos rodam na pasta `deploy/azure`. Troque `MINHA-ASSINATURA` pelo 
 ./provision.ps1 -Subscription "MINHA-ASSINATURA" -AdminEmail "conta-google-do-administrador" -GoogleClientId "xxxx.apps.googleusercontent.com" -AlertEmail "quem-recebe-aviso-de-queda"
 ```
 
-O script mostra a lista e o custo e só continua se você digitar `sim`. Leva de 10 a 15 minutos, quase tudo no banco. Pode rodar de novo quando quiser: o que existe fica como está.
+O script mostra a lista e o custo e só continua se você digitar `sim`. Leva uns 10 minutos. Pode rodar de novo quando quiser: o que existe fica como está.
+
+Para criar o usuário da API dentro do banco, o script abre o servidor SQL para o endereço da sua máquina por alguns segundos (regra `script-temporary`) e fecha em seguida.
 
 No fim ele mostra os endereços provisórios do site (`https://sindico-web-xxxxxx.azurewebsites.net`) e da API (`https://sindico-api-xxxxxx.azurewebsites.net`). Ainda não respondem: falta a credencial das imagens. Com os provisórios o painel já funciona inteiro, o que serve para conferir tudo antes de mexer no DNS.
 
@@ -90,7 +102,7 @@ No fim ele mostra os endereços provisórios do site (`https://sindico-web-xxxxx
 ./set-registry.ps1 -Subscription "MINHA-ASSINATURA" -GitHubUser "felipe-allmeida"
 ```
 
-Cole o token do GHCR quando pedir. Em alguns minutos, `https://sindico-web-xxxxxx.azurewebsites.net/healthz` responde `ok` (o site) e `https://sindico-api-xxxxxx.azurewebsites.net/up` responde `{"status":"ok"}` (a API, já com o banco migrado).
+Cole o token do GHCR quando pedir. Em alguns minutos, `https://sindico-web-xxxxxx.azurewebsites.net/healthz` responde `ok` (o site) e `https://sindico-api-xxxxxx.azurewebsites.net/up` responde `{"status":"ok"}` (a API, já com as tabelas criadas).
 
 ### 3. Endereços e HTTPS
 
@@ -98,21 +110,26 @@ Cole o token do GHCR quando pedir. Em alguns minutos, `https://sindico-web-xxxxx
 ./domain.ps1 -Subscription "MINHA-ASSINATURA" -SiteDomain painel.seudominio.com.br -ApiDomain api.painel.seudominio.com.br
 ```
 
-Ele mostra quatro registros para criar no DNS: para cada endereço, um `CNAME` que aponta para o app e um `TXT` que prova que o domínio é seu. Os `TXT` podem ser criados a qualquer hora e não mudam nada. **Os `CNAME` são a troca:** se o nome hoje aponta para outro servidor (a Hetzner), ele deixa de apontar para lá nesse momento. Crie os quatro, espere responderem (`nslookup painel.seudominio.com.br`) e rode de novo com `-Bind`:
+Ele mostra quatro registros para criar no DNS: para cada endereço, um `CNAME` que aponta para o app e um `TXT` que prova que o domínio é seu. Os `TXT` podem ser criados a qualquer hora e não mudam nada. **Os `CNAME` são a troca:** se o nome hoje aponta para outro servidor, ele deixa de apontar para lá nesse momento (um registro `A` antigo no mesmo nome precisa ser apagado antes). Não é preciso comprar domínio nem certificado no Azure. Crie os quatro, espere responderem (`nslookup painel.seudominio.com.br`) e rode de novo com `-Bind`:
 
 ```powershell
 ./domain.ps1 -Subscription "MINHA-ASSINATURA" -SiteDomain painel.seudominio.com.br -ApiDomain api.painel.seudominio.com.br -Bind
 ```
 
-Com `-Bind` os dois endereços ganham certificado (gratuito, o Azure renova sozinho), a API passa a aceitar chamadas vindas do endereço do site e o site passa a chamar a API no endereço dela. Os endereços provisórios continuam funcionando. Entre a troca do `CNAME` e o fim do `-Bind` (alguns minutos) o nome responde com aviso de certificado.
+Com `-Bind` os dois endereços ganham certificado (gratuito, o Azure renova sozinho), a API passa a aceitar chamadas vindas do endereço do site e o site passa a chamar a API no endereço dela. Os endereços provisórios continuam funcionando. Leva uns 5 minutos, quase tudo esperando os certificados.
+
+Duas coisas esperadas logo depois da troca:
+
+- Por um ou dois minutos, enquanto a API reinicia, a tela de entrada pode mostrar o formulário de código por e-mail no lugar do botão do Google. Recarregue a página.
+- Quem abriu o endereço antigo há pouco pode continuar indo para o servidor antigo por alguns minutos, até o DNS do provedor de internet esquecer o endereço velho.
 
 ### 4. Google
 
-No Google Cloud Console, em *APIs e serviços → Credenciais*, abra o Client ID e confira que `https://painel.seudominio.com.br` está em **Origens JavaScript autorizadas**. Para entrar pelo endereço provisório durante a conferência, acrescente também `https://sindico-web-xxxxxx.azurewebsites.net`. Se o endereço do site é o mesmo que já era usado na Hetzner, ele já está lá.
+No Google Cloud Console, em *APIs e serviços → Credenciais*, abra o Client ID e confira que `https://painel.seudominio.com.br` está em **Origens JavaScript autorizadas**. Para entrar pelo endereço provisório durante a conferência, acrescente também `https://sindico-web-xxxxxx.azurewebsites.net`.
 
 ### 5. Primeiro acesso
 
-Abra o endereço e entre com a conta de `-AdminEmail`. Ela cai na tela dos prédios. Se você trouxe os dados da Hetzner (seção abaixo), os prédios já estão lá; se não, crie o prédio e o síndico como em [deploy-hetzner.md](deploy-hetzner.md), passo 7.
+Abra o endereço e entre com a conta de `-AdminEmail`. Ela cai na tela dos prédios; crie o prédio e o síndico como em [deploy-hetzner.md](deploy-hetzner.md), passo 7.
 
 ### 6. Publicação pelo GitHub
 
@@ -122,7 +139,7 @@ Abra o endereço e entre com a conta de `-AdminEmail`. Ela cai na tela dos préd
 
 Cria uma identidade que só o ramo `main` do repositório consegue usar, com poder só sobre o grupo de recursos do painel, e grava os nomes como variáveis do repositório. Não há senha guardada no GitHub. Precisa do `gh` logado.
 
-A partir daí existe o fluxo **deploy-azure** em *Actions*, que você dispara à mão para publicar uma versão (ver "Atualizar"). Ele só funciona depois que o arquivo dele estiver na `main`.
+A partir daí existe o fluxo **deploy-azure** em *Actions*, que você dispara à mão para publicar uma versão (ver "Atualizar").
 
 ### 7. Testar a restauração
 
@@ -130,7 +147,7 @@ A partir daí existe o fluxo **deploy-azure** em *Actions*, que você dispara à
 ./restore-test.ps1 -Subscription "MINHA-ASSINATURA"
 ```
 
-Restaura o banco de 10 minutos atrás num servidor provisório, conta as linhas das tabelas principais nos dois, mostra lado a lado e apaga o provisório. Depois grava um arquivo de teste no Blob, apaga, traz de volta e confere contra o original. Leva uns 20 minutos e precisa do Docker ligado. Faça com dados de verdade já no banco, e repita de tempos em tempos.
+Restaura o banco de 10 minutos atrás num banco provisório no mesmo servidor, conta as linhas das tabelas principais nos dois, mostra lado a lado e apaga o provisório. Depois grava um arquivo de teste no Blob, apaga, traz de volta e confere contra o original. Leva uns 10 minutos. Um banco criado há menos de uns 15 minutos ainda não tem ponto de restauração. Faça com dados de verdade já no banco, e repita de tempos em tempos.
 
 ## Ligar o WhatsApp de produção
 
@@ -175,6 +192,8 @@ Os nomes das telas são os de dezembro de 2026; a Meta muda isso com frequência
 
 ### No Azure
 
+Um comando por vez; cada um reinicia a API (uns 30 segundos).
+
 ```powershell
 ./set-secret.ps1 -Subscription "MINHA-ASSINATURA" -Name MetaAppSecret
 ./set-secret.ps1 -Subscription "MINHA-ASSINATURA" -Name MetaVerifyToken
@@ -188,57 +207,27 @@ Os quatro primeiros pedem o valor sem mostrar. A chave secreta do app está em *
 
 ### Apontar o recebimento para o Azure
 
-**Este passo tira a conversa da Hetzner na hora:** o app da Meta tem um endereço de recebimento só. Faça depois de o painel no Azure estar conferido.
+O app da Meta tem um endereço de recebimento só: apontar para cá tira de onde estava, na hora.
 
-Em *Casos de uso → Personalizar → Configuração*:
+Em `developers.facebook.com/apps` → o app → *WhatsApp → Configuration → Webhook → Edit* (ou *Casos de uso → Personalizar → Configuração*):
 
 - **URL de callback:** `https://api.painel.seudominio.com.br/webhooks/meta` (direto na API, sem `/api`)
 - **Verificar token:** o mesmo texto digitado em `MetaVerifyToken`
 - *Verificar e salvar*, e assine o campo **`messages`**.
 
-Para voltar à Hetzner, ponha de novo a URL de lá (`https://sindico.pampadevs.com/api/webhooks/meta`) com o token de verificação de lá.
-
 ### Testar
 
 Cadastre um celular em *Pessoas* e mande "Oi" para o número de produção. A resposta abre com "Assistente virtual · nome do prédio". Depois publique um aviso com outro celular cadastrado que não escreveu no último dia: ele recebe o modelo, e o aviso inteiro ao responder.
 
-## Trazer os dados da Hetzner
+## Os dados que vieram da Hetzner
 
-Opcional. Leva o banco e os arquivos como estão; as sessões abertas caem, porque a chave das sessões é outra.
+Feito uma vez, em 10/12/2026, e não precisa ser repetido. Fica aqui o registro do que foi feito:
 
-1. **Pare a API do Azure**, para ninguém gravar durante a carga: `az webapp stop -g rg-sindico-prod -n sindico-api-xxxxxx`.
-2. **No servidor da Hetzner**, tire as duas cópias (os comandos de [deploy-hetzner.md](deploy-hetzner.md), "Cópia de segurança") e traga os dois arquivos para a sua máquina por `scp`. Nada é alterado lá.
-3. **Abra o banco do Azure para a sua máquina**, só durante a carga:
+1. A pasta de dados do PostgreSQL e a pasta de arquivos foram copiadas do servidor da Hetzner por SSH, só lendo.
+2. A cópia subiu num PostgreSQL local, e um programa feito para a ocasião copiou tabela por tabela para o SQL Server, numa transação só, preservando os identificadores e a numeração dos chamados. No fim ele comparou a contagem de linhas de cada tabela nos dois lados e mandou o SQL Server conferir todas as ligações entre as tabelas.
+3. Os arquivos foram enviados para o Blob com os mesmos nomes (`az storage blob upload-batch --auth-mode login`).
 
-   ```powershell
-   az postgres flexible-server firewall-rule create -g rg-sindico-prod -n sindico-pg-xxxxxx --rule-name carga --start-ip-address SEU-IP --end-ip-address SEU-IP
-   ```
-
-4. **Carregue o banco.** A senha sai da configuração do app da API direto para uma variável, sem aparecer:
-
-   ```powershell
-   $env:PGPASSWORD = ((az webapp config appsettings list -g rg-sindico-prod -n sindico-api-xxxxxx --query "[?name=='ConnectionStrings__Postgres'].value | [0]" -o tsv) -replace '.*Password=([^;]+).*', '$1')
-   docker run --rm -e PGPASSWORD -e PGSSLMODE=require -v "${PWD}:/dump" postgres:17-alpine pg_restore -h sindico-pg-xxxxxx.postgres.database.azure.com -U sindico -d sindico --clean --if-exists --no-owner --no-acl /dump/sindico-AAAA-MM-DD.dump
-   $env:PGPASSWORD = $null
-   ```
-
-5. **Carregue os arquivos.** Descompacte o `.tgz` numa pasta vazia e envie:
-
-   ```powershell
-   mkdir arquivos; tar -xzf sindico-files-AAAA-MM-DD.tgz -C arquivos
-   az storage blob upload-batch --account-name sindicofilesxxxxxx --destination files --source arquivos --auth-mode login
-   ```
-
-6. **Feche o banco e ligue a API:**
-
-   ```powershell
-   az postgres flexible-server firewall-rule delete -g rg-sindico-prod -n sindico-pg-xxxxxx --rule-name carga --yes
-   az webapp start -g rg-sindico-prod -n sindico-api-xxxxxx
-   ```
-
-   Ao iniciar, a API aplica as migrações que a cópia ainda não tinha.
-
-Do momento da cópia em diante, o que for escrito na Hetzner não vem junto. Por isso a ordem é: copiar, conferir o Azure, trocar o recebimento da Meta e avisar as pessoas do endereço novo no mesmo dia.
+Vieram 21 tabelas com conteúdo (1 prédio, 3 pessoas, 6 chamados, 44 mensagens de conversa, entre outras) e 2 arquivos, com contagens e tamanhos iguais nos dois lados. O programa de cópia não ficou no repositório: o PostgreSQL deixou de existir no projeto.
 
 ## Atualizar
 
@@ -253,44 +242,49 @@ Sem o GitHub, da sua máquina: `az webapp restart -g rg-sindico-prod -n sindico-
 
 | O quê | Como | Guarda |
 |---|---|---|
-| Banco | O próprio Azure, sem nada a fazer: cópia contínua, restaura em qualquer minuto | 14 dias |
+| Banco | O próprio Azure, sem nada a fazer: cópia contínua, restaura em qualquer minuto | 7 dias (o máximo do plano Basic; no Standard vai a 35) |
 | Arquivos | O próprio Blob, sem nada a fazer: guarda toda versão de cada arquivo e segura o que for apagado | 30 dias para o apagado |
 | Depósito de arquivos apagado inteiro | A conta de armazenamento segura o depósito apagado | 30 dias |
 
-As cópias ficam na mesma região. Não há cópia em outra região: a região par de Brazil South fica nos Estados Unidos, e a escolha foi manter os dados no Brasil.
+As cópias ficam na mesma região (West US 3). Não há cópia em outra região.
 
-**Restaurar o banco de verdade.** Restaura-se sempre para um servidor novo, nunca por cima:
+**Restaurar o banco de verdade.** Restaura-se sempre para um banco novo no mesmo servidor, nunca por cima:
 
 ```powershell
-az postgres flexible-server restore -g rg-sindico-prod -n sindico-pg-restaurado --source-server sindico-pg-xxxxxx --restore-time "2026-12-15T14:30:00Z"
+az sql db restore -g rg-sindico-prod -s sindico-sql-xxxxxx -n sindico --dest-name sindico-restaurado --time "2026-12-15T14:30:00Z" --edition Basic --service-objective Basic
 ```
 
-A hora é em UTC (Brasília mais 3). Depois, no portal, app da API → *Variáveis de ambiente*, troque `Host=` em `ConnectionStrings__Postgres` para o servidor novo e salve (a API reinicia sozinha). O servidor antigo continua cobrando até ser apagado.
+A hora é em UTC (Brasília mais 3). O usuário da API vem junto na cópia. Depois, no portal, app da API → *Variáveis de ambiente*, troque `Database=sindico` por `Database=sindico-restaurado` em `ConnectionStrings__Database` e salve (a API reinicia sozinha). O banco antigo continua cobrando até ser apagado.
 
 **Restaurar um arquivo.** No portal: conta de armazenamento → *Contêineres* → `files` → ligue *Mostrar blobs excluídos* → o arquivo → *Restaurar*. Para voltar a uma versão antiga, abra o arquivo → *Versões*.
 
 ## O que esta hospedagem ainda não faz
 
-- **Não envia e-mail.** A entrada é só pela conta Google, como na Hetzner.
-- **O banco aceita conexão de dentro do Azure inteiro**, não só do nosso app; o que protege é a senha longa e a conexão cifrada. Fechar numa rede privada é o próximo passo de segurança.
+- **Não envia e-mail.** A entrada é só pela conta Google.
+- **A API é pública.** Ela precisa ser: o navegador e a Meta a chamam direto. Toda rota de dados exige sessão, e o recebimento da Meta confere a assinatura de cada mensagem. Dá para escondê-la atrás do site (um endereço só, com o nginx repassando `/api`) sem mudar o código.
+- **O servidor SQL aceita conexão de dentro do Azure inteiro**, não só do nosso app; o que protege é que ele só deixa entrar contas do nosso diretório (não há senha para adivinhar) e a conexão cifrada. Fechar numa rede privada é o próximo passo de segurança.
 - **Não tem cofre de segredos (Key Vault).** Os segredos ficam nas variáveis de ambiente do app da API. É mais simples; o custo é que quem abre o app no portal os lê, e não há registro de quem leu.
 - **Uma máquina só.** Se ela reinicia, o painel fica fora por um ou dois minutos, e um aviso publicado segundos antes pode não sair pelo WhatsApp (a fila vive em memória).
-- **Não tem cache nem CDN.** O cache das respostas mais pedidas está planejado para uma etapa seguinte, no próprio Postgres, num schema separado. CDN não entra: os arquivos são privados, e a API confere a sessão antes de entregar cada um.
+- **Não tem cache nem CDN.** O cache das respostas mais pedidas está planejado para uma etapa seguinte, no próprio banco, num schema separado. CDN não entra: os arquivos são privados, e a API confere a sessão antes de entregar cada um.
 
 ## Problemas comuns
 
 | O que aparece | Causa provável | O que fazer |
 |---|---|---|
 | `provision.ps1` para em `AuthorizationFailed` | A sua conta não é dona da assinatura | Peça o papel Owner, ou rode com a conta que criou a assinatura |
-| O banco não é criado: região ou tamanho indisponível para a assinatura | Assinatura nova com restrição em Brazil South | Abra um pedido de cota no portal (*Ajuda → Cotas*); costuma sair no mesmo dia |
+| O plano não é criado: `Current Limit (B1 App Service instances): 0` | Cota zero de App Service na região, mesmo com a tela de cotas mostrando 30 | Veja [Região e cota](#região-e-cota) |
+| O banco não é criado: região ou tamanho indisponível para a assinatura | Assinatura com restrição na região | Veja [Região e cota](#região-e-cota) |
 | Site responde "Application Error" ou `:( ` logo depois do passo 2 | A imagem ainda está sendo baixada | Espere 5 minutos |
 | Continua sem responder; o registro diz `unauthorized` ou `denied` ao baixar a imagem | Token do GHCR errado, vencido ou sem `read:packages` | Rode `set-registry.ps1` de novo |
 | O site abre e a API (`/up` no endereço dela) dá 502 ou 504 | A API não subiu | Veja o registro: `az webapp log tail -g rg-sindico-prod -n sindico-api-xxxxxx` |
-| O registro da API diz `Jwt:Key is missing` ou que falta a cadeia de conexão | Uma variável do app foi apagada | Rode `provision.ps1` de novo: ele recria o que falta (uma chave de sessão nova derruba as sessões abertas; uma senha de banco nova é trocada no servidor junto) |
+| O registro da API diz `Jwt:Key is missing` ou que falta a cadeia de conexão | Uma variável do app foi apagada | Rode `provision.ps1` de novo: ele recria o que falta (uma chave de sessão nova derruba as sessões abertas) |
+| O registro da API diz `Login failed for user '<token-identified principal>'` | O usuário da API não existe no banco (banco recriado, ou app recriado com outra identidade) | Rode `provision.ps1` de novo: ele recria o usuário |
+| O registro da API diz que não conseguiu conectar ao banco | A regra `AllowAzureServices` do servidor SQL foi apagada | Rode `provision.ps1` de novo |
 | O site abre, mas toda tela diz "Sem conexão com o servidor"; o console do navegador fala em CORS | O endereço do site não está em `Cors__Origins` do app da API, ou `API_PUBLIC` do app do site aponta para outro lugar | Rode `domain.ps1 -Bind` de novo; ele regrava os dois |
-| O registro da API diz que não conseguiu conectar ao banco | Banco parado, ou a regra de entrada do Azure foi apagada | `az postgres flexible-server show`; rode `provision.ps1` de novo |
+| A tela de entrada pede código por e-mail no lugar do botão do Google | A página não conseguiu falar com a API (reiniciando, ou CORS) | Recarregue depois de um minuto; se continuar, veja a linha de cima |
 | Enviar ou baixar arquivo dá erro, e o registro da API diz `AuthorizationPermissionMismatch` ou 403 do armazenamento | A API ainda não tem permissão no depósito, ou a permissão nova demorou a valer | Espere 5 minutos; se continuar, rode `provision.ps1` de novo |
 | `restore-test.ps1` ou a carga de arquivos falha com 403 | A sua conta ainda não tem permissão nos arquivos | Rode `provision.ps1` de novo e espere alguns minutos |
+| `set-secret.ps1 is not recognized` | O terminal está em outra pasta | Entre em `deploy/azure` ou use o caminho completo do script |
 | `domain.ps1 -Bind` recusa o endereço | O `TXT asuid.` ou o `CNAME` ainda não propagou | Confira com `nslookup -type=TXT asuid.painel.seudominio.com.br` e tente de novo |
 | O certificado não sai | O `CNAME` passa por um intermediário (nuvem laranja da Cloudflare ligada) | Deixe o registro como "somente DNS" |
 | Botão do Google não aparece, ou `origin_mismatch` | Endereço do site fora das origens autorizadas (vale também para o endereço provisório) | Passo 4 |
@@ -302,12 +296,35 @@ A hora é em UTC (Brasília mais 3). Depois, no portal, app da API → *Variáve
 
 Os demais problemas de entrada e de conversa são os mesmos de [deploy-hetzner.md](deploy-hetzner.md).
 
+## Região e cota
+
+A região fica em `Location`, em `deploy/azure/common.ps1`. Hoje é `westus3`.
+
+Em 10/12/2026 a assinatura usada (pré-paga, sem histórico de uso) tinha duas travas, e nenhuma aparecia antes de tentar criar de verdade:
+
+- **App Service.** Recusava criar plano em 19 regiões, entre elas Brazil South, East US, East US 2 e Central US, com o erro `Current Limit (B1 App Service instances): 0`. A tela *Quotas* do portal mostrava limite 30 nessas regiões e não deixava pedir aumento; dois pedidos pela API de cotas terminaram em falha. Outras 30 regiões aceitavam o B1, entre elas West US 2, West US 3, Chile Central e Mexico Central.
+- **PostgreSQL.** Em West US 3, recusava o Flexible Server B1ms (`SkuNotAvailable`) nas zonas testadas, embora a consulta de disponibilidade e a validação dissessem que aceitava. O Azure SQL foi criado lá sem problema, e por isso o programa passou para SQL Server.
+
+A validação de um modelo (`az deployment group validate`) acerta para o App Service, mas errou para o PostgreSQL: só criar o recurso responde de verdade.
+
+Para voltar a Brazil South: abra um chamado no portal, em *Help + support → Service and subscription limits (quotas) → Function or Web App*, com o erro acima (a API de suporte não aceita chamado de assinatura com plano de suporte gratuito). Quando o plano B1 puder ser criado lá, troque `Location`, crie de novo e leve o banco (`az sql db copy`) e os arquivos (`az storage blob copy`). O nome do grupo e dos recursos não muda, então o grupo antigo precisa ser apagado antes.
+
 ## O que foi conferido
 
-Em 10/12/2026, antes de criar os recursos:
+Em 10/12/2026, com os recursos criados na assinatura `pampa-devs`:
 
-- Os scripts passam na verificação de sintaxe, e os nomes dos parâmetros foram conferidos contra a ajuda do Azure CLI 2.90.
-- A API com as mudanças desta hospedagem (arquivos em Blob, migração ao iniciar, CORS) compila e passa em todos os testes: 744 de unidade, 10 de arquitetura e 119 de integração, entre eles 7 da guarda em Blob contra o emulador Azurite.
-- A imagem do site constrói e foi conferida nos dois modos: sem `API_PUBLIC` a página chama `/api` (Hetzner); com `API_PUBLIC` a página e a política de segurança apontam para o endereço da API.
+- Os scripts `provision.ps1`, `set-registry.ps1`, `set-secret.ps1` e `domain.ps1 -Bind` rodaram do começo ao fim contra o Azure.
+- O programa com SQL Server passa em todos os testes: 843 de unidade, 10 de arquitetura e 124 de integração (estes contra um SQL Server de verdade, em contêiner). Os fluxos `api-ci` e `docker` do GitHub passaram.
+- A API entrou no banco com a identidade do app, sem senha, e criou as 41 tabelas.
+- Site e API respondem com certificado nos endereços definitivos; a página chama a API no endereço dela; o CORS aceita o endereço do site.
+- A entrada com a conta Google funciona no endereço definitivo.
+- Os dados da Hetzner estão no banco, com contagem igual tabela por tabela, e os 2 arquivos estão no Blob com o mesmo nome que o banco aponta e o mesmo tamanho.
+- A Meta entrega as mensagens na API do Azure (uma mensagem recebida ficou registrada no banco).
 
-Ainda não conferido: os scripts contra o Azure de verdade, a identidade do app lendo o Blob, o CORS entre os dois endereços e o fluxo `deploy-azure`. Esta seção é atualizada a cada passo feito de verdade.
+Ainda não conferido:
+
+- A resposta da assistente pelo WhatsApp a partir do Azure, de ponta a ponta.
+- Um envio de arquivo pelo painel gravando no Blob (os arquivos que estão lá foram enviados pela linha de comando).
+- `restore-test.ps1`: foi reescrito para o Azure SQL e não foi rodado.
+- `github-oidc.ps1` e o fluxo `deploy-azure`.
+- O aviso de queda por e-mail (`-AlertEmail` não foi passado).

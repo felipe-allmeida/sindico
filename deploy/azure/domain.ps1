@@ -53,12 +53,27 @@ if (-not $Bind) {
 foreach ($t in $targets) {
     Invoke-Az webapp config hostname add -g $n.ResourceGroup --webapp-name $t.App --hostname $t.Domain --query "[].name" -o tsv | Out-Null
     Write-Host "$($t.Domain) accepted. Asking for the certificate (a few minutes)..."
-    $thumbprint = Invoke-Az webapp config ssl create -g $n.ResourceGroup -n $t.App --hostname $t.Domain --query thumbprint -o tsv
+    # The certificate carries the name of the address. Asking for one that exists, or that is still being
+    # made, fails in the Azure CLI, so it is asked for once and then looked up until it shows.
+    $find = "[?name=='$($t.Domain)'].thumbprint | [0]"
+    $thumbprint = Invoke-Az webapp config ssl list -g $n.ResourceGroup --query $find -o tsv
     if (-not $thumbprint) {
-        $thumbprint = Invoke-Az webapp config ssl list -g $n.ResourceGroup --query "[?subjectName=='$($t.Domain)'].thumbprint | [0]" -o tsv
+        & az webapp config ssl create -g $n.ResourceGroup -n $t.App --hostname $t.Domain --only-show-errors 2>$null | Out-Null
+        for ($wait = 0; -not $thumbprint -and $wait -lt 20; $wait++) {
+            Start-Sleep -Seconds 15
+            $thumbprint = Invoke-Az webapp config ssl list -g $n.ResourceGroup --query $find -o tsv
+        }
     }
     if (-not $thumbprint) { throw "Azure did not return a certificate for $($t.Domain). Wait a few minutes and run again with -Bind." }
-    Invoke-Az webapp config ssl bind -g $n.ResourceGroup -n $t.App --certificate-thumbprint $thumbprint --ssl-type SNI --query name -o tsv | Out-Null
+    # "az webapp config ssl bind" breaks on certificates made by Azure (Azure CLI 2.90), so the binding is
+    # written straight to the management API.
+    $body = Join-Path ([System.IO.Path]::GetTempPath()) ([System.IO.Path]::GetRandomFileName() + '.json')
+    try {
+        @{ properties = @{ siteName = $t.App; sslState = 'SniEnabled'; thumbprint = $thumbprint } } | ConvertTo-Json | Set-Content -Path $body -Encoding utf8
+        Invoke-Az rest --method put --body "@$body" --query name -o tsv `
+            --url "https://management.azure.com/subscriptions/$($n.SubscriptionId)/resourceGroups/$($n.ResourceGroup)/providers/Microsoft.Web/sites/$($t.App)/hostNameBindings/$($t.Domain)?api-version=2023-12-01" | Out-Null
+    }
+    finally { Remove-Item $body -Force -ErrorAction SilentlyContinue }
 }
 
 # The API accepts calls from both addresses of the site; the site calls the API on its own address.

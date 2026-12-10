@@ -24,17 +24,16 @@ function Get-SindicoNames {
     [pscustomobject]@{
         SubscriptionId   = $account.id
         SubscriptionName = $account.name
-        Location         = 'brazilsouth'
+        Location         = 'westus3'
         ResourceGroup    = "rg-$Prefix-prod"
         Logs             = "log-$Prefix-prod"
         Plan             = "plan-$Prefix-prod"
         Api              = "$Prefix-api-$suffix"
         Web              = "$Prefix-web-$suffix"
-        Postgres         = "$Prefix-pg-$suffix"
+        SqlServer        = "$Prefix-sql-$suffix"
         Storage          = "${Prefix}files$suffix"
         Container        = 'files'
         Database         = 'sindico'
-        DatabaseUser     = 'sindico'
         ActionGroup      = "ag-$Prefix-prod"
     }
 }
@@ -73,6 +72,46 @@ function Set-AppSettings {
         Remove-Item $file -Force -ErrorAction SilentlyContinue
     }
 }
+# Runs SQL on the database as whoever is signed in to the Azure CLI (the administrator of the SQL server),
+# with a token and no password. The server only lets in Azure services, so this computer is let in by a
+# firewall rule that exists only while the command runs.
+function Invoke-SqlAsMe {
+    param([string] $ResourceGroup, [string] $Server, [string] $Database, [string] $Sql,
+        # Returns the rows of a query, one text per row with the columns joined by " = ".
+        [switch] $Read)
+    $token = Invoke-Az account get-access-token --resource https://database.windows.net/ --query accessToken -o tsv
+    $rule = $null
+    try {
+        for ($attempt = 1; ; $attempt++) {
+            $connection = [System.Data.SqlClient.SqlConnection]::new("Server=tcp:$Server.database.windows.net,1433;Database=$Database;Encrypt=True;Connect Timeout=30")
+            $connection.AccessToken = $token
+            try {
+                $connection.Open()
+                $command = $connection.CreateCommand()
+                $command.CommandText = $Sql
+                if (-not $Read) { $command.ExecuteNonQuery() | Out-Null; return }
+                $reader = $command.ExecuteReader()
+                $rows = while ($reader.Read()) { (0..($reader.FieldCount - 1) | ForEach-Object { $reader.GetValue($_) }) -join ' = ' }
+                return $rows
+            }
+            catch {
+                if ($attempt -ge 8 -or $_.Exception.Message -notmatch "IP address '([\d\.]+)'") { throw }
+                if (-not $rule) {
+                    $rule = 'script-temporary'
+                    Invoke-Az sql server firewall-rule create -g $ResourceGroup -s $Server -n $rule `
+                        --start-ip-address $Matches[1] --end-ip-address $Matches[1] --query name -o tsv | Out-Null
+                }
+                Start-Sleep -Seconds 15
+            }
+            finally { $connection.Dispose() }
+        }
+    }
+    finally {
+        $token = $null
+        if ($rule) { & az sql server firewall-rule delete -g $ResourceGroup -s $Server -n $rule 2>$null | Out-Null }
+    }
+}
+
 # Reads a secret from the keyboard without showing it and returns it as text.
 function Read-Secret {
     param([string] $Prompt)
