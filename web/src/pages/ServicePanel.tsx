@@ -2,11 +2,10 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useConversationSummary, useTicketOverview } from '../api/queries'
+import { cardHeaderLinkStyle } from '../components/styles'
 import { Card, List, EmptyState } from '../components/ui'
 import { whenLabel } from '../lib/dates'
 import { categoryLabel } from '../lib/labels'
-
-const link = 'text-small underline underline-offset-4'
 
 function Rows({ rows }: { rows: [string, ReactNode][] }) {
   return (
@@ -31,7 +30,7 @@ export function ServicePanel() {
     <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))] gap-3">
       {assistant.data && (
         <Card title={t('WhatsApp assistant, last {{count}} days', { count: assistant.data.days })}
-          action={<Link to="/conversations" className={link}>{t('See conversations')}</Link>}>
+          action={<Link to="/conversations" className={cardHeaderLinkStyle}>{t('See conversations')}</Link>}>
           <Rows rows={[
             [t('People who wrote'), assistant.data.people],
             [t('Messages received'), assistant.data.messages],
@@ -43,7 +42,7 @@ export function ServicePanel() {
       )}
 
       {assistant.data && (
-        <Card title={t('Questions without an answer')} action={<Link to="/info" className={link}>{t('Building information')}</Link>}>
+        <Card title={t('Questions without an answer')} action={<Link to="/info" className={cardHeaderLinkStyle}>{t('Building information')}</Link>}>
           {assistant.data.unanswered.length === 0 ? <EmptyState>{t('No question was left without an answer.')}</EmptyState> : (
             <>
               <List>
@@ -64,7 +63,7 @@ export function ServicePanel() {
 
       {requests.data && (
         <Card title={t('Requests open for more than {{count}} days', { count: requests.data.stalledDays })}
-          action={<Link to="/tickets" className={link}>{t('See requests')}</Link>}>
+          action={<Link to="/tickets" className={cardHeaderLinkStyle}>{t('See requests')}</Link>}>
           {requests.data.stalled === 0 ? <EmptyState>{t('No request is waiting that long.')}</EmptyState> : (
             <>
               <p className="mb-1 text-headline font-bold leading-none text-warn tabular-nums">{requests.data.stalled}</p>

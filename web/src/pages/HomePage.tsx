@@ -5,6 +5,7 @@ import { errorMessage } from '../api/client'
 import { Permission } from '../api/types'
 import { features } from '../app/features'
 import { useCurrentUser } from '../app/me'
+import { cardHeaderLinkStyle } from '../components/styles'
 import { Card, ErrorNote, Loading, Ring, cx, toneClass, List, EmptyState, Page } from '../components/ui'
 import { currentMonth, longToday, monthName, monthYear, whenLabel } from '../lib/dates'
 import { ReceiptLine } from './AccountsPage'
@@ -62,7 +63,7 @@ export function HomePage() {
       )}
 
       {notices.data && notices.data.length > 0 && (
-        <Card title={t('Notices')} action={<Link to="/notices" className="text-small underline underline-offset-4">{t('See all notices')}</Link>}>
+        <Card title={t('Notices')} action={<Link to="/notices" className={cardHeaderLinkStyle}>{t('See all notices')}</Link>}>
           <List>
             {notices.data.slice(0, 3).map((notice) => (
               <li key={notice.id} className="py-2.5 first:pt-0 last:pb-0">
@@ -100,7 +101,7 @@ export function HomePage() {
         const judged = onTime + late + overdue
         return (
           <Card title={t('Answers to requests in {{month}}', { month: monthYear(new Date().toISOString()) })}
-            action={<Link to="/tickets" className="text-small underline underline-offset-4">{t('See requests')}</Link>}>
+            action={<Link to="/tickets" className={cardHeaderLinkStyle}>{t('See requests')}</Link>}>
             <div className="flex items-center gap-4">
             <Ring percent={onTimePercent} />
             <div className="min-w-0 text-small">
@@ -124,7 +125,7 @@ export function HomePage() {
 
       {statement.data && (
         <Card title={t('Accounts of {{month}}', { month: monthName(currentMonth()) })}
-          action={<Link to="/accounts" className="text-small underline underline-offset-4">{t('See accounts')}</Link>}>
+          action={<Link to="/accounts" className={cardHeaderLinkStyle}>{t('See accounts')}</Link>}>
           <div className="flex items-center gap-4">
             <Ring percent={statement.data.receiptPercent} />
             <div className="min-w-0 text-small"><ReceiptLine expenses={statement.data.expenses} withReceipt={statement.data.withReceipt} percent={statement.data.receiptPercent} /></div>
@@ -134,7 +135,7 @@ export function HomePage() {
 
       {visits.data && (
         <Card title={visitsTitle(visits.data.required, visits.data.period)}
-          action={<Link to="/visits" className="text-small underline underline-offset-4">{t('See visits')}</Link>}>
+          action={<Link to="/visits" className={cardHeaderLinkStyle}>{t('See visits')}</Link>}>
           <div className="flex items-center gap-4">
             <Ring percent={visits.data.keptPercent} />
             <div className="min-w-0 text-small"><VisitsLine visits={visits.data} /></div>
@@ -151,7 +152,7 @@ export function HomePage() {
 
       {obligations.data && (
         <Card title={t('Obligations of the building')}
-          action={<Link to="/obligations" className="text-small underline underline-offset-4">{t('See obligations')}</Link>}>
+          action={<Link to="/obligations" className={cardHeaderLinkStyle}>{t('See obligations')}</Link>}>
           <ObligationsLine open={obligations.data.open} overdue={obligations.data.overdue} dueSoon={obligations.data.dueSoon} />
         </Card>
       )}
@@ -160,7 +161,7 @@ export function HomePage() {
       <div className={cx('grid grid-cols-1 gap-3', tickets.data && events.length > 0 && 'xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]')}>
         {tickets.data && (
           <Card title={me.can(Permission.TicketsHandle) ? t('Requests') : t('My requests')}
-            action={<Link to="/tickets" className="text-small underline underline-offset-4">{t('See requests')}</Link>}>
+            action={<Link to="/tickets" className={cardHeaderLinkStyle}>{t('See requests')}</Link>}>
             {tickets.data.length === 0 ? <EmptyState>{t('No requests yet.')}</EmptyState> : (
               <List>
                 {tickets.data.slice(0, requestsShown).map((ticket) => (
