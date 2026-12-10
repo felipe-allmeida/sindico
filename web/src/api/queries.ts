@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, upload, submitForm } from './client'
-import type { BuildingInfo, Draw, Reservation, TakenSlot, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Entry, EntryCategory, Procurement, Statement, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
+import type { BuildingInfo, Draw, Reservation, TakenSlot, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Entry, EntryCategory, Procurement, Statement, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit, Roster, RosterEntry, RosterOutcome } from './types'
 
 // The panel reloads data every minute; there are no live updates.
 const everyMinute = 60_000
@@ -81,6 +81,28 @@ export function useCreateUnits() {
   return useMutation({
     mutationFn: (body: { part: string; block: string; numbers: string[] }) =>
       api<{ created: number; alreadyExisting: number }>('/units', { method: 'POST', body }),
+    onSuccess,
+  })
+}
+
+/** Reads a spreadsheet or PDF of units and people and returns its lines checked. Nothing is saved. */
+export function useReadRoster() {
+  return useMutation({
+    mutationFn: ({ file, part }: { file: File; part: string }) => upload<Roster>('/units/import/read', file, part ? { part } : {}),
+  })
+}
+
+/** Checks again the lines of a roster after a correction. Nothing is saved. */
+export function useCheckRoster() {
+  return useMutation({
+    mutationFn: (lines: RosterEntry[]) => api<Roster>('/units/import/check', { method: 'POST', body: { lines } }),
+  })
+}
+
+export function useSaveRoster() {
+  const onSuccess = useRefresh()
+  return useMutation({
+    mutationFn: (lines: RosterEntry[]) => api<RosterOutcome>('/units/import', { method: 'POST', body: { lines } }),
     onSuccess,
   })
 }

@@ -30,4 +30,31 @@
   <data name="units.person_not_found" xml:space="preserve">
     <value>Esta pessoa não está cadastrada no condomínio.</value>
   </data>
+  <data name="units.import_file_required" xml:space="preserve">
+    <value>Escolha o arquivo para importar.</value>
+  </data>
+  <data name="units.import_file_too_large" xml:space="preserve">
+    <value>O arquivo é grande demais. O limite é de 10 MB.</value>
+  </data>
+  <data name="units.import_old_excel" xml:space="preserve">
+    <value>Este é o formato antigo do Excel (.xls). Salve a planilha como .xlsx ou .csv e envie de novo.</value>
+  </data>
+  <data name="units.import_unknown_file" xml:space="preserve">
+    <value>Não foi possível ler este arquivo. Envie uma planilha do Excel (.xlsx), um CSV ou um PDF.</value>
+  </data>
+  <data name="units.import_reader_off" xml:space="preserve">
+    <value>As colunas deste arquivo não foram reconhecidas e a leitura automática está desligada. Envie uma planilha com uma linha de cabeçalho dizendo as colunas: unidade, nome, e-mail, celular e papel.</value>
+  </data>
+  <data name="units.import_reader_failed" xml:space="preserve">
+    <value>A leitura automática não terminou. Tente de novo em instantes.</value>
+  </data>
+  <data name="units.import_nothing_found" xml:space="preserve">
+    <value>Nenhuma unidade foi encontrada neste arquivo.</value>
+  </data>
+  <data name="units.import_too_many" xml:space="preserve">
+    <value>O arquivo tem linhas demais. Divida e importe em partes.</value>
+  </data>
+  <data name="units.import_has_problems" xml:space="preserve">
+    <value>Ainda há linhas para corrigir ou tirar antes de gravar.</value>
+  </data>
 </root>

@@ -23,6 +23,7 @@ import { ProcurementsPage } from '../pages/ProcurementsPage'
 import { TicketPage } from '../pages/TicketPage'
 import { TicketsPage } from '../pages/TicketsPage'
 import { UnitsPage } from '../pages/UnitsPage'
+import { ImportPage } from '../pages/ImportPage'
 import { features } from './features'
 import { Layout } from './Layout'
 import { session } from './session'
@@ -87,6 +88,7 @@ export function AppRoutes() {
         {features.visits && <Route path="visits" element={<VisitsPage />} />}
         {features.survey && <Route path="survey" element={<SurveyPage />} />}
         <Route path="units" element={<UnitsPage />} />
+        <Route path="units/import" element={<ImportPage />} />
         <Route path="people" element={<PeoplePage />} />
         {DesignPage && <Route path="design" element={<Suspense fallback={<Loading />}><DesignPage /></Suspense>} />}
         <Route path="*" element={<Navigate to="/" replace />} />

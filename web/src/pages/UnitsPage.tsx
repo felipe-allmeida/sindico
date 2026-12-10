@@ -7,7 +7,7 @@ import { useAssignResident, useCreateUnits, useMembers, useRemoveResident, useUn
 import { errorMessage } from '../api/client'
 import { Permission, type Member, type ResidentKind, type Unit } from '../api/types'
 import { useCurrentUser } from '../app/me'
-import { Button, Card, Confirm, Done, useDone, ErrorNote, Field, Loading, PageHeader, List, ListItem, Input, Textarea, Select, EmptyState, Page } from '../components/ui'
+import { Button, LinkButton, Card, Confirm, Done, useDone, ErrorNote, Field, Loading, PageHeader, List, ListItem, Input, Textarea, Select, EmptyState, Page } from '../components/ui'
 import { kindLabel, kinds, unitLabel } from '../lib/labels'
 import { newUnitsSchema, type NewUnitsForm } from '../lib/schemas'
 import { parseUnitNumbers } from '../lib/units'
@@ -16,6 +16,7 @@ export function UnitsPage() {
   const { t } = useTranslation()
   const me = useCurrentUser()
   const canWrite = me.can(Permission.UnitsWrite)
+  const canImport = canWrite && me.can(Permission.MembersManage)
   const units = useUnits()
   const members = useMembers(me.can(Permission.MembersRead))
   const [adding, setAdding] = useState(false)
@@ -33,6 +34,7 @@ export function UnitsPage() {
       <PageHeader title={t('Units')} description={units.data && t('{{count}} units', { count: units.data.length })}>
         <div className="flex flex-wrap items-center gap-3">
           {notice && <Done>{notice}</Done>}
+          {canImport && !adding && <LinkButton variant="ghost" to="/units/import">{t('Import from a file')}</LinkButton>}
           {canWrite && !adding && <Button onClick={() => { setAdding(true); setNotice(null) }}>{t('Add units')}</Button>}
         </div>
       </PageHeader>
@@ -41,7 +43,9 @@ export function UnitsPage() {
 
       {units.isPending && <Loading />}
       {units.isError && <ErrorNote>{errorMessage(units.error)}</ErrorNote>}
-      {units.data?.length === 0 && !adding && <EmptyState>{t('No units registered yet.')}</EmptyState>}
+      {units.data?.length === 0 && !adding && (
+        <EmptyState action={canImport && <LinkButton to="/units/import">{t('Import from a file')}</LinkButton>}>{t('No units registered yet.')}</EmptyState>
+      )}
 
       {[...blocks.entries()].map(([block, list]) => (
         <Card key={block} title={block || undefined}>

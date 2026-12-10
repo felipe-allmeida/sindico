@@ -53,6 +53,11 @@ public sealed class ApiFixture : IAsyncLifetime
 
     public ScriptedKnowledge Knowledge { get; } = new();
 
+    /// <summary>
+    ///     Stands in for the model that reads rosters of units and people. It is off unless a test turns it on.
+    /// </summary>
+    public ScriptedRosterReader Roster { get; } = new();
+
     public async Task InitializeAsync()
     {
         await _postgres.StartAsync();
@@ -81,6 +86,8 @@ public sealed class ApiFixture : IAsyncLifetime
                 services.AddSingleton<Sindico.Conversation.Infrastructure.IQuestionAnswerer>(Knowledge);
                 services.RemoveAll<Sindico.Common.Knowledge.IDocumentTranscriber>();
                 services.AddSingleton<Sindico.Common.Knowledge.IDocumentTranscriber>(Knowledge);
+                services.RemoveAll<Sindico.Common.Import.IRosterReader>();
+                services.AddSingleton<Sindico.Common.Import.IRosterReader>(Roster);
                 services.RemoveAll<Sindico.Conversation.Infrastructure.IChatMedia>();
                 services.AddSingleton<Sindico.Conversation.Infrastructure.IChatMedia>(Media);
             });
@@ -324,4 +331,18 @@ public sealed class FakeChatMedia : Sindico.Conversation.Infrastructure.IChatMed
     }
 
     public Task<byte[]?> DownloadAsync(string mediaId, CancellationToken ct) => Task.FromResult(_files.GetValueOrDefault(mediaId));
+}
+
+/// <summary>
+///     Stands in for the model that reads rosters: answers what the test scripted from the text it was given.
+/// </summary>
+public sealed class ScriptedRosterReader : Sindico.Common.Import.IRosterReader
+{
+    public bool IsConfigured { get; set; }
+
+    public Func<string, IReadOnlyList<Sindico.Common.Import.RosterLine>?> Read { get; set; } = _ => [];
+
+    public Task<IReadOnlyList<Sindico.Common.Import.RosterLine>?> ReadTextAsync(string text, CancellationToken ct) => Task.FromResult(Read(text));
+
+    public Task<IReadOnlyList<Sindico.Common.Import.RosterLine>?> ReadPdfAsync(byte[] pdf, CancellationToken ct) => Task.FromResult(Read(""));
 }
