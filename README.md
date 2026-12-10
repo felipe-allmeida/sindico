@@ -24,6 +24,7 @@ O sistema registra o que foi pago e recebido; ele não emite boleto nem moviment
 | Documento | O que tem |
 |---|---|
 | [docs/arquitetura.md](docs/arquitetura.md) | Como o sistema é hoje e para onde vai: WhatsApp para o morador, login sem código, Azure, ordem de construção |
+| [docs/roadmap.md](docs/roadmap.md) | O que falta para vender como software, em marcos e na ordem combinada |
 | [docs/custos.md](docs/custos.md) | Estimativa de custo mensal de Azure, WhatsApp e modelo de IA |
 | [docs/concorrentes.md](docs/concorrentes.md) | O que o painel da administradora oferece e o que isso muda para nós |
 | [docs/deploy-hetzner.md](docs/deploy-hetzner.md) | Como subir o painel no servidor da Hetzner: imagens, Portainer, Nginx Proxy Manager, Google |
