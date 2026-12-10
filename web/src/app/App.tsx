@@ -4,6 +4,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ApiError } from '../api/client'
 import { AdminPage } from '../pages/AdminPage'
 import { AccountsPage } from '../pages/AccountsPage'
+import { FinancePanelPage } from '../pages/FinancePanelPage'
+import { ImportStatementPage } from '../pages/ImportStatementPage'
+import { MonthSummaryPage } from '../pages/MonthSummaryPage'
 import { AreaPage, AreasPage } from '../pages/AreasPage'
 import { InfoPage } from '../pages/InfoPage'
 import { ReservationsPage } from '../pages/ReservationsPage'
@@ -72,6 +75,9 @@ export function AppRoutes() {
         <Route path="tickets" element={<TicketsPage />} />
         <Route path="tickets/:id" element={<TicketPage />} />
         {features.accounts && <Route path="accounts" element={<AccountsPage />} />}
+        {features.accounts && <Route path="accounts/panel" element={<FinancePanelPage />} />}
+        {features.accounts && <Route path="accounts/summary" element={<MonthSummaryPage />} />}
+        {features.accounts && <Route path="accounts/import" element={<ImportStatementPage />} />}
         {features.procurements && <Route path="procurements" element={<ProcurementsPage />} />}
         {features.procurements && <Route path="procurements/:id" element={<ProcurementPage />} />}
         <Route path="conversations" element={<ConversationsPage />} />

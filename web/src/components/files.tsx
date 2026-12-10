@@ -35,6 +35,9 @@ export function FileLink({ path, children }: { path: string; children: string })
   )
 }
 
+/** The file types the API reads as a statement of the administrator: the Excel of its panel and the PDF it closes each month. */
+export const acceptedStatements = '.xlsx,.pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf'
+
 /** The file types the API reads as a list of units and people: Excel, CSV and PDF. */
 export const acceptedRosters = '.xlsx,.csv,.pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,application/pdf'
 

@@ -5,13 +5,14 @@ import type { Contract } from '../api/types'
  * screens and the commitments that are measured with it. The API keeps serving it, so turning it on here is all it
  * takes to bring it back.
  *
- * Accounts, hirings and the survey are off for the pilot: the administradora already shows accounts, hirings are
- * few, and the survey will be asked over WhatsApp. Documents are on because the WhatsApp assistant answers residents
+ * Accounts are on since the manager of the pilot asked to check the statements of the administradora: the team
+ * imports them and the site points out what departs from the usual. Hirings and the survey are off for the pilot:
+ * hirings are few, and the survey will be asked over WhatsApp. Documents are on because the WhatsApp assistant answers residents
  * from the convention and the house rules kept there. Visits are off because they measured the manager for the
  * building, and the panel is now made to help the manager: use of the service, complaints and what is left unanswered.
  */
 export const features = {
-  accounts: false,
+  accounts: true,
   procurements: false,
   documents: true,
   survey: false,

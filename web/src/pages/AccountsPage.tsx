@@ -8,9 +8,10 @@ import { Permission, type Entry, type EntryCategory, type Statement } from '../a
 import { useCurrentUser } from '../app/me'
 import { FileField, FileLink, acceptedFiles } from '../components/files'
 import { Button, Card, ErrorNote, Field, Loading, Tag, cx, List, PageHeader, ListItem, Input, Select, EmptyState, Page } from '../components/ui'
-import { currentMonth, monthName, shiftMonth, shortDate, todayISO } from '../lib/dates'
+import { currentMonth, shortDate, todayISO } from '../lib/dates'
 import { accountLabel, entryCategoryLabel, expenseCategories, incomeCategories, isExpense } from '../lib/labels'
 import { formatCents, parseMoney, totalsOf } from '../lib/money'
+import { AccountChips, FinanceLinks, MonthNav, Total } from './FinanceParts'
 import { newEntrySchema, reasonSchema, type NewEntryForm, type ReasonForm } from '../lib/schemas'
 
 export function AccountsPage() {
@@ -25,6 +26,9 @@ export function AccountsPage() {
   const accounts = statement.data?.accounts ?? []
   const chosen = account !== null && (account === '' || accounts.includes(account)) ? account : null
   const entries = (statement.data?.entries ?? []).filter((entry) => chosen === null || entry.account === chosen)
+  // What the units paid reaches who does not record the accounts as one sum, never payment by payment.
+  const paid = (statement.data?.unitPayments ?? []).filter((sum) => chosen === null || sum.account === chosen)
+  const units = { count: paid.reduce((n, sum) => n + sum.count, 0), cents: paid.reduce((n, sum) => n + sum.cents, 0) }
 
   return (
     <Page>
@@ -34,29 +38,26 @@ export function AccountsPage() {
       </>}>
         {writes && !adding && <Button onClick={() => setAdding(true)}>{t('Add entry')}</Button>}
       </PageHeader>
+      <FinanceLinks />
 
       {adding && <NewEntry accounts={accounts} onClose={() => setAdding(false)} />}
 
-      <nav aria-label={t('Month')} className="flex items-center gap-3">
-        <Button variant="ghost" aria-label={t('Previous month')} onClick={() => setMonth(shiftMonth(month, -1))}>‹</Button>
-        <b className="min-w-[11rem] text-center font-display text-title first-letter:uppercase">{monthName(month)}</b>
-        <Button variant="ghost" aria-label={t('Next month')} disabled={month >= currentMonth()} onClick={() => setMonth(shiftMonth(month, 1))}>›</Button>
-      </nav>
+      <MonthNav month={month} onChange={setMonth} />
 
       {statement.isPending && <Loading />}
       {statement.isError && <ErrorNote>{errorMessage(statement.error)}</ErrorNote>}
-      {accounts.length > 0 && (
-        <div role="group" aria-label={t('Accounts')} className="flex flex-wrap gap-2">
-          {[null, '', ...accounts].map((option) => (
-            <button key={option ?? 'all'} type="button" aria-pressed={chosen === option} onClick={() => setAccount(option)}
-              className={cx('min-h-[40px] rounded-full border px-4 text-small font-semibold', chosen === option ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-surface hover:bg-accent-soft')}>
-              {option === null ? t('All accounts') : accountLabel(option)}
-            </button>
-          ))}
-        </div>
+      <AccountChips accounts={accounts} chosen={chosen} onChange={setAccount} />
+      {statement.data && <Totals statement={chosen === null ? statement.data : { ...statement.data, ...withUnits(totalsOf(entries), units.cents) }} />}
+      {units.count > 0 && (
+        <Card>
+          <p className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <span><b className="font-semibold">{t('Payments of the units')}</b> <span className="text-muted">{t('{{count}} payments in the month', { count: units.count })}</span></span>
+            <span className="font-semibold">{formatCents(units.cents)}</span>
+          </p>
+          <p className="text-caption text-muted">{t('What each unit paid is shown only to who takes care of the accounts. Here it comes as one sum, already inside the income above.')}</p>
+        </Card>
       )}
-      {statement.data && <Totals statement={chosen === null ? statement.data : { ...statement.data, ...totalsOf(entries) }} />}
-      {statement.data && entries.length === 0 && <EmptyState>{t('No entries in this month.')}</EmptyState>}
+      {statement.data && entries.length === 0 && units.count === 0 && <EmptyState>{t('No entries in this month.')}</EmptyState>}
       {statement.data && entries.length > 0 && (
         <Card>
           <List>
@@ -66,6 +67,11 @@ export function AccountsPage() {
       )}
     </Page>
   )
+}
+
+/** Adds what the units paid to the totals worked out from the entries listed. */
+function withUnits<T extends { incomeCents: number; resultCents: number }>(totals: T, cents: number): T {
+  return { ...totals, incomeCents: totals.incomeCents + cents, resultCents: totals.resultCents + cents }
 }
 
 function Totals({ statement }: { statement: Statement }) {
@@ -80,15 +86,6 @@ function Totals({ statement }: { statement: Statement }) {
       </dl>
       <ReceiptLine expenses={expenses} withReceipt={withReceipt} percent={receiptPercent} />
     </>
-  )
-}
-
-function Total({ label, value, negative }: { label: string; value: string; negative?: boolean }) {
-  return (
-    <div className="rounded-card border border-line bg-surface p-4">
-      <dt className="text-small font-semibold text-muted">{label}</dt>
-      <dd className={cx('mt-1 font-display text-headline font-bold leading-tight', negative && 'text-danger')}>{value}</dd>
-    </div>
   )
 }
 

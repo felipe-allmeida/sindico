@@ -14,7 +14,13 @@ namespace Sindico.Finance.Endpoints.Entries;
 
 public sealed record StatementResponse(
     string Month, long IncomeCents, long ExpenseCents, long ResultCents, int Expenses, int WithReceipt,
-    int? ReceiptPercent, IReadOnlyList<string> Accounts, IReadOnlyList<EntryResponse> Entries);
+    int? ReceiptPercent, IReadOnlyList<string> Accounts, IReadOnlyList<EntryResponse> Entries,
+    IReadOnlyList<UnitPaymentsResponse> UnitPayments);
+
+/// <summary>
+///     Represents what the units of one account paid in the month, summed, for who may not read each payment.
+/// </summary>
+public sealed record UnitPaymentsResponse(string Account, int Count, long Cents);
 
 public sealed class GetStatement : IEndpoint
 {
@@ -28,7 +34,9 @@ public sealed class GetStatement : IEndpoint
     ///     The month defaults to the current one in the Brasília calendar. Cancelled entries are listed and left out
     ///     of the totals. A person who does not record the accounts gets only the general account and the accounts of
     ///     their own parts, in the entries and in the money totals. The count of expenses with a receipt is always of
-    ///     the whole building, because it is a commitment shown to everyone and reveals no amount.
+    ///     the whole building, because it is a commitment shown to everyone and reveals no amount. What each unit paid
+    ///     is personal: who does not record the accounts gets those payments as one count and one sum, inside the
+    ///     totals, and never one by one.
     /// </remarks>
     private static async Task<IResult> Handle(
         string? month, AppDbContext db, IPartDirectory parts, TimeProvider clock, ClaimsPrincipal session, HttpContext http,
@@ -46,10 +54,14 @@ public sealed class GetStatement : IEndpoint
         var building = MonthTotals.Of(entries);
         var shown = entries.Where(e => readable.Reads(e.Account)).ToList();
         var totals = MonthTotals.Of(shown);
+        var units = session.Can(Permissions.FinanceWrite) ? [] : shown.Where(e => e.Unit is not null).ToList();
+        var paid = units.Where(e => !e.IsVoided).ToList();
 
         return Results.Ok(new StatementResponse(
             first.ToString("yyyy-MM", CultureInfo.InvariantCulture), totals.IncomeCents, totals.ExpenseCents,
             totals.ResultCents, building.Expenses, building.WithReceipt, building.ReceiptPercent, readable ?? await parts.AllAsync(ct),
-            [.. shown.Select(EntryResponse.From)]));
+            [.. shown.Except(units).Select(EntryResponse.From)],
+            [.. paid.GroupBy(e => e.Account).OrderBy(g => g.Key, StringComparer.Ordinal)
+                .Select(g => new UnitPaymentsResponse(g.Key, g.Count(), g.Sum(e => e.AmountCents)))]));
     }
 }

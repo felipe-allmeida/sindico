@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, upload, submitForm } from './client'
-import type { BuildingInfo, Draw, Reservation, TakenSlot, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Entry, EntryCategory, Procurement, Statement, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit, Roster, RosterEntry, RosterOutcome } from './types'
+import type { BuildingInfo, Draw, Reservation, TakenSlot, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Entry, EntryCategory, FinancePanel, FindingVerdict, ImportRecord, MonthSummary, Procurement, Statement, StatementImport, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Roster, RosterEntry, RosterOutcome, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
 
 // The panel reloads data every minute; there are no live updates.
 const everyMinute = 60_000
@@ -189,6 +189,20 @@ export function useStatement(month: string, enabled = true) {
     enabled,
     refetchInterval: everyMinute,
   })
+}
+
+/** A month in a few lines; `account` is one account alone (empty for the general one) or nothing for all of them. */
+export function useMonthSummary(month: string, account: string | null) {
+  const only = account === null ? '' : `&account=${encodeURIComponent(account)}`
+  return useQuery({ queryKey: [...keys.finance, 'summary', month, account], queryFn: () => api<MonthSummary>(`/finance/summary?month=${month}${only}`) })
+}
+
+export function useFinancePanel() {
+  return useQuery({ queryKey: [...keys.finance, 'panel'], queryFn: () => api<FinancePanel>('/finance/panel') })
+}
+
+export function useImports(enabled = true) {
+  return useQuery({ queryKey: [...keys.finance, 'imports'], queryFn: () => api<ImportRecord[]>('/finance/imports'), enabled })
 }
 
 export function useProcurements(enabled = true) {
@@ -572,6 +586,32 @@ export function useAnswerSurvey() {
   return useMutation({
     mutationFn: ({ id, score, comment }: { id: string; score: number; comment: string }) =>
       api<Survey>(`/service/surveys/${id}/answer`, { method: 'PUT', body: { score, comment } }),
+    onSuccess,
+  })
+}
+
+export interface StatementFile {
+  file: File
+  account: string
+}
+
+/** Reads a statement of the administrator and answers what importing it would record; nothing is recorded. */
+export function usePreviewImport() {
+  return useMutation({ mutationFn: ({ file, account }: StatementFile) => upload<StatementImport>('/finance/imports/preview', file, { account }) })
+}
+
+/** Records the new lines of a statement as entries. */
+export function useConfirmImport() {
+  const onSuccess = useRefreshFinance()
+  return useMutation({ mutationFn: ({ file, account }: StatementFile) => upload<StatementImport>('/finance/imports', file, { account }), onSuccess })
+}
+
+/** Records what the team concluded about a finding of a month. */
+export function useReviewFinding(month: string) {
+  const onSuccess = useRefreshFinance()
+  return useMutation({
+    mutationFn: ({ key, verdict, note }: { key: string; verdict: FindingVerdict; note: string }) =>
+      api<{ key: string }>(`/finance/findings/${key}`, { method: 'PUT', body: { month, verdict, note } }),
     onSuccess,
   })
 }

@@ -52,11 +52,12 @@ public static class FinanceSession
 
 public sealed record EntryResponse(
     Guid Id, DateOnly Date, string Account, string Description, string Kind, string Category, long AmountCents, string? Supplier,
-    Guid? ReceiptFileId, DateTimeOffset RecordedAt, bool Voided, string? VoidReason)
+    Guid? ReceiptFileId, DateTimeOffset RecordedAt, bool Voided, string? VoidReason, string? CompetenceMonth = null, bool Imported = false)
 {
     public static EntryResponse From(LedgerEntry e) => new(
         e.Id, e.Date, e.Account, e.Description, e.Kind.ToString(), e.Category.ToString(), e.AmountCents, e.Supplier,
-        e.ReceiptFileId, e.RecordedAt, e.IsVoided, e.VoidReason);
+        e.ReceiptFileId, e.RecordedAt, e.IsVoided, e.VoidReason, e.CompetenceMonth?.ToString("yyyy-MM", CultureInfo.InvariantCulture),
+        e.ImportId is not null);
 }
 
 public sealed record QuoteResponse(Guid Id, string Supplier, long AmountCents, string Notes, Guid? FileId, DateTimeOffset AddedAt)

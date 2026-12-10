@@ -58,6 +58,8 @@ public sealed class LedgerEntry : ITenantOwned, IChangeTracked
     public const int DescriptionMaxLength = 160;
     public const int SupplierMaxLength = 120;
     public const int ReasonMaxLength = 500;
+    public const int BillMaxLength = 80;
+    public const int UnitMaxLength = 20;
     public static readonly DateOnly EarliestDate = new(2000, 1, 1);
 
     private LedgerEntry() { }
@@ -81,6 +83,42 @@ public sealed class LedgerEntry : ITenantOwned, IChangeTracked
     public DateTimeOffset? VoidedAt { get; private set; }
     public Guid? VoidedByUserId { get; private set; }
     public string? VoidReason { get; private set; }
+
+    /// <summary>
+    ///     Gets the first day of the month the entry refers to, when the statement it came from says so.
+    /// </summary>
+    /// <remarks>
+    ///     An expense belongs to the month it refers to, whenever it was paid. An entry typed by the team has none.
+    /// </remarks>
+    public DateOnly? CompetenceMonth { get; private set; }
+
+    /// <summary>
+    ///     Gets the import that brought the entry from a statement of the administrator, if any.
+    /// </summary>
+    public Guid? ImportId { get; private set; }
+
+    /// <summary>
+    ///     Gets what identifies the line of a statement the entry came from, so the same line is never recorded twice.
+    /// </summary>
+    public string? ImportKey { get; private set; }
+
+    /// <summary>
+    ///     Gets the heading the administrator files the entry under in its statement, such as "ENERGIA ELETRICA".
+    /// </summary>
+    /// <remarks>
+    ///     The same bill carries the same heading every month, whatever else its description says, so the months can
+    ///     be compared.
+    /// </remarks>
+    public string? Bill { get; private set; }
+
+    /// <summary>
+    ///     Gets the unit that paid, when the entry is the payment of one unit.
+    /// </summary>
+    /// <remarks>
+    ///     What a neighbour paid, and when, is personal: only who records the accounts reads these entries one by one.
+    ///     Everyone else sees them inside the totals.
+    /// </remarks>
+    public string? Unit { get; private set; }
 
     public EntryKind Kind => KindOf(Category);
     public bool IsVoided => VoidedAt is not null;
@@ -124,6 +162,45 @@ public sealed class LedgerEntry : ITenantOwned, IChangeTracked
             Id = Guid.CreateVersion7(), Date = day, Account = part, Description = text, Category = c, AmountCents = amountCents,
             Supplier = who, ReceiptFileId = receiptFileId, RecordedByUserId = recordedBy, RecordedAt = now,
         };
+    }
+
+    /// <summary>
+    ///     Creates an entry from a line of a statement of the administrator.
+    /// </summary>
+    /// <param name="line">The line as read from the file.</param>
+    /// <param name="account">The part of the building the statement belongs to, or nothing for the general account.</param>
+    /// <param name="importId">The import the line belongs to.</param>
+    /// <param name="key">What identifies the line among every line already imported.</param>
+    /// <param name="recordedBy">The person who confirmed the import.</param>
+    /// <param name="today">The current date in the condo time zone.</param>
+    /// <param name="now">The current instant.</param>
+    /// <returns>The entry, or the error that prevents creating it.</returns>
+    public static Result<LedgerEntry> Imported(
+        StatementLine line, string? account, Guid importId, string key, Guid recordedBy, DateOnly today, DateTimeOffset now)
+    {
+        var description = line.Description.Trim();
+        if (description.Length > DescriptionMaxLength) description = description[..DescriptionMaxLength].TrimEnd();
+        var supplier = line.Supplier?.Trim();
+        if (supplier is { Length: > SupplierMaxLength }) supplier = supplier[..SupplierMaxLength].TrimEnd();
+        var created = Create(
+            line.Date, description, CategoryGuess.Of(line.Kind, description).ToString(), line.AmountCents, supplier, null, recordedBy,
+            today, now, account);
+        if (!created.IsSuccess) return created;
+        if (line.CompetenceMonth is { } month && (month < EarliestDate || month.Day != 1)) return FinanceErrors.InvalidCompetence;
+
+        var entry = created.Value!;
+        entry.CompetenceMonth = line.CompetenceMonth;
+        entry.ImportId = importId;
+        entry.ImportKey = key;
+        entry.Bill = Cut(line.Bill, BillMaxLength);
+        entry.Unit = Cut(line.Unit, UnitMaxLength);
+        return entry;
+    }
+
+    private static string? Cut(string? text, int length)
+    {
+        var trimmed = text?.Trim();
+        return string.IsNullOrEmpty(trimmed) ? null : trimmed.Length > length ? trimmed[..length].TrimEnd() : trimmed;
     }
 
     /// <summary>

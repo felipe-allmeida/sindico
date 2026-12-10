@@ -25,6 +25,11 @@ internal sealed class LedgerEntryConfiguration : IEntityTypeConfiguration<Ledger
         b.Property(x => x.Supplier).HasMaxLength(LedgerEntry.SupplierMaxLength);
         b.Property(x => x.VoidReason).HasMaxLength(LedgerEntry.ReasonMaxLength);
         b.HasIndex(x => new { x.CondoId, x.Date });
+        b.Property(x => x.ImportKey).HasMaxLength(64);
+        b.Property(x => x.Bill).HasMaxLength(LedgerEntry.BillMaxLength);
+        b.Property(x => x.Unit).HasMaxLength(LedgerEntry.UnitMaxLength);
+        b.HasIndex(x => new { x.CondoId, x.ImportKey }).IsUnique();
+        b.HasOne<StatementImport>().WithMany().HasForeignKey(x => x.ImportId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<StoredFile>().WithMany().HasForeignKey(x => x.ReceiptFileId).OnDelete(DeleteBehavior.Restrict);
     }
 }
@@ -52,5 +57,28 @@ internal sealed class QuoteConfiguration : IEntityTypeConfiguration<Quote>
         b.HasIndex(x => new { x.ProcurementId, x.AddedAt });
         b.HasOne<Procurement>().WithMany().HasForeignKey(x => x.ProcurementId).OnDelete(DeleteBehavior.Cascade);
         b.HasOne<StoredFile>().WithMany().HasForeignKey(x => x.FileId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class StatementImportConfiguration : IEntityTypeConfiguration<StatementImport>
+{
+    public void Configure(EntityTypeBuilder<StatementImport> b)
+    {
+        b.ToTable("statement_imports");
+        b.Property(x => x.Account).HasMaxLength(Sindico.Common.Security.PartLabel.MaxLength);
+        b.Property(x => x.FileName).HasMaxLength(StatementImport.FileNameMaxLength);
+        b.HasIndex(x => new { x.CondoId, x.Account, x.LastDate });
+    }
+}
+
+internal sealed class FindingReviewConfiguration : IEntityTypeConfiguration<FindingReview>
+{
+    public void Configure(EntityTypeBuilder<FindingReview> b)
+    {
+        b.ToTable("finding_reviews");
+        b.Property(x => x.FindingKey).HasMaxLength(FindingReview.KeyLength);
+        b.Property(x => x.Verdict).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Note).HasMaxLength(FindingReview.NoteMaxLength);
+        b.HasIndex(x => new { x.CondoId, x.FindingKey }).IsUnique();
     }
 }

@@ -17,6 +17,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\Sindico.UnitTests\Support\StatementSheet.cs" Link="Support\StatementSheet.cs" />
+    <Compile Include="..\Sindico.UnitTests\Support\AdministratorFiles.cs" Link="Support\AdministratorFiles.cs" />
     <Compile Include="..\Sindico.UnitTests\Support\RosterSample.cs" Link="Support\RosterSample.cs" />
   </ItemGroup>
 

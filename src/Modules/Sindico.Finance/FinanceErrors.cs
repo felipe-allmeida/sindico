@@ -26,6 +26,16 @@ public static class FinanceErrors
     public static readonly Error ReceiptAlreadyAttached = new("finance.receipt_already_attached", "This entry already has a receipt.", ErrorKind.Conflict);
     public static readonly Error ReceiptOnlyForExpenses = new("finance.receipt_only_for_expenses", "Only an expense has a receipt.");
 
+    public static readonly Error StatementUnreadable = new("finance.statement_unreadable", "This file could not be read as a statement. Send the Excel file (.xlsx) or the PDF exported by the administrator.");
+    public static readonly Error StatementTotalsMismatch = new("finance.statement_totals_mismatch", "The entries read from this file do not add up to the totals the file itself shows, so nothing was imported.");
+    public static readonly Error StatementBookUnsupported = new("finance.statement_book_unsupported", "This statement is of an account the application does not keep yet. Send the current account or the reserve fund.");
+    public static readonly Error StatementEmpty = new("finance.statement_empty", "No entry was found in this file.");
+    public static readonly Error NothingToImport = new("finance.nothing_to_import", "This file was already imported: there is nothing new in it.", ErrorKind.Conflict);
+    public static readonly Error InvalidCompetence = new("finance.invalid_competence", "Invalid month of reference.");
+    public static readonly Error FindingNotFound = new("finance.finding_not_found", "This item is no longer pointed out in the month.", ErrorKind.NotFound);
+    public static readonly Error InvalidVerdict = new("finance.invalid_verdict", "Say whether it is right or a problem.");
+    public static readonly Error NoteTooLong = new("finance.note_too_long", "The note is too long.");
+
     public static readonly Error ProcurementNotFound = new("finance.procurement_not_found", "Hiring not found.", ErrorKind.NotFound);
     public static readonly Error TitleRequired = new("finance.title_required", "Enter the title.");
     public static readonly Error TitleTooLong = new("finance.title_too_long", "The title is too long.");
