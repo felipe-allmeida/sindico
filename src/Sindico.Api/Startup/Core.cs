@@ -38,7 +38,7 @@ public static class Core
         services.AddScoped<Sindico.Common.Service.IServiceTerms, Sindico.Service.Infrastructure.ServiceTermsReader>();
 
         services.AddDbContext<AppDbContext>((sp, options) => options
-            .UseNpgsql(config.GetConnectionString("Postgres"), npgsql => npgsql.MigrationsAssembly("Sindico.Persistence"))
+            .UseSqlServer(config.GetConnectionString("Database"), sql => sql.MigrationsAssembly("Sindico.Persistence"))
             .UseSnakeCaseNamingConvention()
             .AddInterceptors(sp.GetRequiredService<ChangeLogInterceptor>()));
 

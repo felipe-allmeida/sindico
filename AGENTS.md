@@ -38,7 +38,7 @@ dotnet test                                      # com Docker ligado
 scripts/api-coverage.sh                          # testes com cobertura mínima (precisa de Docker)
 dotnet stryker                                   # testes de mutação (nota mínima 70)
 dotnet ef migrations add <Nome> -p src/Sindico.Persistence -s src/Sindico.Api
-docker compose up -d                             # Postgres local na porta 5434
+docker compose up -d                             # SQL Server local na porta 1434
 dotnet run --project src/Sindico.Api -- --migrate    # cria/atualiza o banco local
 dotnet run --project src/Sindico.Api --launch-profile http   # API em http://localhost:5081
 pnpm --dir web install && pnpm --dir web dev     # site em http://localhost:5173 (proxy /api → 5081)

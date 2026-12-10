@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
+using Microsoft.Data.SqlClient;
 
 namespace Sindico.Persistence;
 
@@ -14,5 +14,6 @@ public static class DbErrors
     ///     Happens, for example, when two requests register the same phone number at the same time.
     /// </remarks>
     public static bool IsUniqueViolation(this DbUpdateException error) =>
-        error.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
+        // 2601 is a duplicate in a unique index, 2627 in a unique constraint.
+        error.InnerException is SqlException { Number: 2601 or 2627 };
 }
