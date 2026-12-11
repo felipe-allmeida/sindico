@@ -31,14 +31,24 @@ if (-not $clientId) { $clientId = Invoke-Az ad app create --display-name $displa
 $principal = Invoke-Az ad sp list --filter "appId eq '$clientId'" --query "[0].id" -o tsv
 if (-not $principal) { $principal = Invoke-Az ad sp create --id $clientId --query id -o tsv }
 
-$existing = Invoke-Az ad app federated-credential list --id $clientId --query "[?name=='main'].name" -o tsv
-if (-not $existing) {
+# GitHub names the repository in two ways when it proves who it is: by name, and (newer) by name with the
+# numeric ids of the owner and of the repository, which survive a rename. Both are accepted.
+$ids = (& gh api "repos/$Repository" --jq '"\(.owner.id) \(.id)"') -split ' '
+if ($LASTEXITCODE -ne 0 -or $ids.Count -ne 2) { throw "gh could not read the repository $Repository." }
+$owner, $name = $Repository -split '/'
+$subjects = [ordered]@{
+    'main'     = "repo:${Repository}:ref:refs/heads/main"
+    'main-ids' = "repo:$owner@$($ids[0])/$name@$($ids[1]):ref:refs/heads/main"
+}
+foreach ($entry in $subjects.GetEnumerator()) {
+    $existing = Invoke-Az ad app federated-credential list --id $clientId --query "[?name=='$($entry.Key)'].name" -o tsv
+    if ($existing) { continue }
     $file = Join-Path ([System.IO.Path]::GetTempPath()) ([System.IO.Path]::GetRandomFileName() + '.json')
     try {
         @{
-            name      = 'main'
+            name      = $entry.Key
             issuer    = 'https://token.actions.githubusercontent.com'
-            subject   = "repo:${Repository}:ref:refs/heads/main"
+            subject   = $entry.Value
             audiences = @('api://AzureADTokenExchange')
         } | ConvertTo-Json | Set-Content -Path $file -Encoding utf8
         Invoke-Az ad app federated-credential create --id $clientId --parameters "@$file" --query name -o tsv | Out-Null
