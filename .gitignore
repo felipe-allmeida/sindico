@@ -488,3 +488,4 @@ web/dist/
 web/coverage/
 web/reports/
 web/.stryker-tmp/
+web/storybook-static/
