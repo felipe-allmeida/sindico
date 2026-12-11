@@ -148,4 +148,42 @@ public class SheetReaderTests
         Assert.Equal("João;é", SheetReader.Decode([0xEF, 0xBB, 0xBF, .. Encoding.UTF8.GetBytes("João;é")]));
         Assert.Equal("João", SheetReader.Decode(Encoding.Latin1.GetBytes("João")));
     }
+
+    [Fact]
+    public void A_workbook_with_parts_missing_is_read_as_far_as_it_goes_and_the_stream_stays_open()
+    {
+        const string row = "<row><c t=\"inlineStr\"><is><t>101</t></is></c></row>";
+        var sheet = ("xl/worksheets/sheet1.xml", $"<worksheet {Main}><sheetData>{row}</sheetData></worksheet>");
+        using var stream = new MemoryStream(Zip(("xl/workbook.xml", OneSheet), ("xl/_rels/workbook.xml.rels", OneRelation), sheet));
+
+        // Without the table of shared texts, the cells that carry their own text are still read.
+        Assert.Equal("101", Assert.Single(SheetReader.ReadXlsx(stream)!).Rows[0][0]);
+        Assert.True(stream.CanRead);
+        Assert.Empty(Read(Zip(("xl/workbook.xml", OneSheet), sheet))!);
+        Assert.Empty(Read(Zip(("xl/workbook.xml", $"<workbook {Main}/>"), ("xl/_rels/workbook.xml.rels", OneRelation), sheet))!);
+    }
+
+    [Fact]
+    public void Odd_cells_are_read_without_breaking()
+    {
+        var strings = $"<sst {Main}><si><t>Nome</t></si><si><t>Ana</t></si></sst>";
+        var data = """
+            <row r="1"><c r="A1" t="s"><v>1</v></c><c r="B1" t="s"><v>2</v></c><c r="C1" t="str"><v>1.50</v></c><c r="D1" t="e"><v>#N/A</v></c></row>
+            <row r="2"><c r="2"><v>7</v></c><c r="9"><v>8</v></c></row>
+            """;
+
+        var sheet = Assert.Single(Read(Workbook(data, strings))!);
+
+        // A text index one past the table is empty; the result of a formula keeps its text as written.
+        Assert.Equal(["Ana", "", "1.50", "#N/A"], sheet.Rows[0]);
+        // A reference without letters places the cell after the one before.
+        Assert.Equal(["7", "8"], sheet.Rows[1]);
+    }
+
+    [Fact]
+    public void A_quoted_cell_at_the_very_end_and_an_empty_quoted_cell_are_read()
+    {
+        Assert.Equal([["101", "Ana"]], SheetReader.ReadCsv("101;\"Ana\"").Rows);
+        Assert.Equal([["101", "", "Ana"]], SheetReader.ReadCsv("101;\"\";Ana\n").Rows);
+    }
 }

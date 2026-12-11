@@ -320,4 +320,52 @@ public class RosterTests
         Assert.Equal([ResidentKind.Owner, ResidentKind.Operator], lines.Select(l => RosterKinds.TryParse(l.Kind, out var kind) ? kind : (ResidentKind?)null));
         Assert.All(lines, l => Assert.Equal(("Residencial", ""), (l.Part, l.Block)));
     }
+
+    [Fact]
+    public void A_title_row_with_an_empty_cell_or_an_unknown_column_is_still_a_title_row()
+    {
+        var onlyUnits = RosterTable.Read(Sheet(["Bloco", "", "Apto"], ["A", "", "101"]), null)!;
+        var nameAndMore = RosterTable.Read(Sheet(["Unidade", "Nome", "Fração ideal"], ["101", "Ana Almeida", "0,0075"]), null)!;
+        var emailAndMore = RosterTable.Read(Sheet(["Unidade", "E-mail", "Fração ideal"], ["101", "ana@exemplo.test", "0,0075"]), null)!;
+
+        Assert.Equal(("A", "101"), (Assert.Single(onlyUnits).Block, Assert.Single(onlyUnits).Number));
+        Assert.Equal("Ana Almeida", Assert.Single(nameAndMore).Name);
+        Assert.Equal("ana@exemplo.test", Assert.Single(emailAndMore).Email);
+        Assert.Null(RosterTable.Read(Sheet(["Unidade", "Fração ideal"], ["101", "0,0075"]), null));
+    }
+
+    [Fact]
+    public void A_row_shorter_than_the_titles_is_read_with_the_rest_empty()
+    {
+        var lines = RosterTable.Read(Sheet(["Unidade", "Nome", "E-mail", "Celular"], ["101", "Ana Almeida", "ana@exemplo.test"], ["102", "Bruno Barros"], ["103"]), null)!;
+
+        Assert.Equal([("101", "Ana Almeida", "ana@exemplo.test", ""), ("102", "Bruno Barros", "", ""), ("103", "", "", "")],
+            lines.Select(l => (l.Number!, l.Name!, l.Email!, l.Phone!)));
+    }
+
+    [Fact]
+    public void Lines_without_a_unit_do_not_repeat_each_other_and_an_empty_line_repeats_one_whose_person_stays_out()
+    {
+        var lines = RosterCheck.Check(
+        [
+            Line("", "Ana Almeida", "ana@exemplo.test"),
+            Line("", "Ana Almeida", "ana@exemplo.test"),
+            Line("206", "Bruno", "isto nao e e-mail"),
+            Line("206"),
+        ], Context());
+
+        Assert.Equal([RosterProblem.NumberRequired], lines[0].Problems);
+        Assert.Equal([RosterProblem.NumberRequired], lines[1].Problems);
+        Assert.Equal([RosterProblem.InvalidEmail], lines[2].Problems);
+        Assert.Equal([RosterProblem.Repeated], lines[3].Problems);
+    }
+
+    [Fact]
+    public void A_phone_shorter_than_the_compared_end_is_looked_for_whole()
+    {
+        var lines = RosterEvidence.Mark([Line("101", "Ana", null, "0101"), Line("102", "Bruno", null, "0202")], "101 | Ana | ramal 0101");
+
+        Assert.True("0101".Length < RosterEvidence.PhoneTailLength);
+        Assert.Equal([false, true], lines.Select(l => l.Unverified));
+    }
 }
