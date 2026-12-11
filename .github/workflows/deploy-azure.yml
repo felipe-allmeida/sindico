@@ -1,11 +1,16 @@
 name: deploy-azure
 
 # Puts a published image on the two Azure apps and checks that the panel answers.
-# Runs only when started by hand (Actions > deploy-azure > Run workflow), from the main branch, after the
-# "docker" workflow published the images. The API applies the pending migrations when it starts.
+# Runs by itself after every push to main, as soon as the "docker" workflow has published the images of that
+# commit, so every push to main goes to production. Can also be started by hand (Actions > deploy-azure >
+# Run workflow) to go back to an older image. The API applies the pending migrations when it starts.
 # Signs in to Azure without a stored secret: see deploy/azure/github-oidc.ps1 and docs/deploy-azure.md.
 
 on:
+  workflow_run:
+    workflows: [docker]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       tag:
@@ -23,9 +28,12 @@ concurrency:
 
 jobs:
   deploy:
+    # After a push, only when the images were built; a failed build publishes nothing.
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     env:
-      TAG: ${{ inputs.tag }}
+      REQUESTED_TAG: ${{ inputs.tag }}
+      BUILT_COMMIT: ${{ github.event.workflow_run.head_sha }}
       IMAGES: ghcr.io/${{ github.repository }}
       GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
       API_APP: ${{ vars.AZURE_API_APP }}
@@ -33,6 +41,12 @@ jobs:
       SITE_URL: ${{ vars.AZURE_SITE_URL }}
       API_URL: ${{ vars.AZURE_API_URL }}
     steps:
+      - name: Pick the image tag
+        # After a push, the tag of that very commit, so a later push cannot slip in between.
+        run: |
+          if [ -n "$REQUESTED_TAG" ]; then echo "TAG=$REQUESTED_TAG" >> "$GITHUB_ENV"
+          else echo "TAG=sha-${BUILT_COMMIT::7}" >> "$GITHUB_ENV"; fi
+
       - uses: azure/login@v2
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
