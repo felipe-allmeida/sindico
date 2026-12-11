@@ -8,6 +8,7 @@ export type ButtonProps = Pick<
   | 'size' | 'fullWidth' | 'startIcon' | 'endIcon' | 'form' | 'name' | 'value' | 'aria-label'
 >
 
-export function Button({ type, fullWidth = type === 'submit' || type === 'reset', ...props }: ButtonProps): ReactElement {
-  return <MuiButton {...props} type={type} fullWidth={fullWidth} sx={{ textTransform: 'none' }} />
+export function Button({ type, fullWidth, ...props }: ButtonProps): ReactElement {
+  const isFormAction = type === 'submit' || type === 'reset'
+  return <MuiButton {...props} type={type} fullWidth={fullWidth ?? (isFormAction || undefined)} sx={{ textTransform: 'none' }} />
 }

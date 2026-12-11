@@ -1,7 +1,11 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { Alert, Avatar, Button, Card, Checkbox, Chip, Column, LinearProgress, RadioGroup, Row, Select, TextField } from '..'
+import {
+  Alert, Avatar, Button, ButtonGroup, Card, Checkbox, Chip, Column, DataTable,
+  LinearProgress, RadioGroup, Row, Select, TextField, Tooltip,
+} from '..'
+import type { DataTableProps } from '..'
 
 describe('Button', () => {
   it('preserves label casing, takes keyboard focus, and submits its form', async () => {
@@ -31,6 +35,70 @@ describe('Button', () => {
     expect(screen.getByRole('progressbar')).toBeInTheDocument()
     button.click()
     expect(onClick).not.toHaveBeenCalled()
+  })
+})
+
+describe('ButtonGroup', () => {
+  it('names the group and passes shared variant and width to keyboard-accessible buttons', async () => {
+    const user = userEvent.setup()
+    const onClick = vi.fn()
+    render(<ButtonGroup label="Document actions" variant="outlined" fullWidth>
+      <Button onClick={onClick}>Preview</Button>
+      <Button>Print</Button>
+    </ButtonGroup>)
+
+    const group = screen.getByRole('group', { name: 'Document actions' })
+    const button = within(group).getByRole('button', { name: 'Preview' })
+    expect(button).toHaveClass('MuiButton-outlined', 'MuiButton-fullWidth')
+    await user.tab()
+    expect(button).toHaveFocus()
+    await user.keyboard('{Enter}')
+    expect(onClick).toHaveBeenCalledOnce()
+  })
+})
+
+describe('DataTable', () => {
+  type Notice = { id: string; title: string; views: number }
+  const columns: DataTableProps<Notice>['columns'] = [
+    { id: 'title', header: 'Title', rowHeader: true, renderCell: (notice) => notice.title },
+    { id: 'views', header: 'Views', align: 'right', renderCell: (notice) => notice.views },
+  ]
+
+  it('renders a named table with scoped headers and a keyboard-focusable container', async () => {
+    const user = userEvent.setup()
+    render(<DataTable caption="Notices" columns={columns} getRowId={(row) => row.id}
+      rows={[{ id: 'inspection', title: 'Elevator inspection', views: 28 }]}
+    />)
+
+    const region = screen.getByRole('region', { name: 'Notices' })
+    await user.tab()
+    expect(region).toHaveFocus()
+    const table = within(region).getByRole('table', { name: 'Notices' })
+    expect(within(table).getByRole('columnheader', { name: 'Views' })).toHaveAttribute('scope', 'col')
+    expect(within(table).getByRole('rowheader', { name: 'Elevator inspection' })).toHaveAttribute('scope', 'row')
+    expect(within(table).getByRole('cell', { name: '28' })).toBeVisible()
+  })
+
+  it('spans all columns with the supplied empty message', () => {
+    render(<DataTable caption="Notices" columns={columns} getRowId={(row) => row.id} rows={[]} emptyMessage="No notices." />)
+    expect(screen.getByRole('cell', { name: 'No notices.' })).toHaveAttribute('colspan', '2')
+  })
+})
+
+describe('Tooltip', () => {
+  it('describes a focused button and closes on Escape', async () => {
+    const user = userEvent.setup()
+    render(<Tooltip title="Download a PDF copy."><Button>Download</Button></Tooltip>)
+
+    const button = screen.getByRole('button', { name: 'Download' })
+    await user.tab()
+    expect(button).toHaveFocus()
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Download a PDF copy.')
+    expect(button).toHaveAccessibleName('Download')
+    expect(button).toHaveAccessibleDescription('Download a PDF copy.')
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument())
+    expect(button).toHaveFocus()
   })
 })
 
