@@ -99,4 +99,66 @@ public class FinanceProperties
         var k = key ?? "";
         return !DiskFileStore.IsValidKey(k) || (!k.Contains("..") && !Path.IsPathRooted(k) && !k.Contains('\\'));
     }
+
+    /// <summary>
+    ///     Builds a statement line from arbitrary numbers, with few distinct values so that equal lines are common.
+    /// </summary>
+    private static StatementLine Line(byte seed) => new(
+        new DateOnly(2026, 11, 1 + seed % 3), seed % 2 == 0 ? "Energia" : "Limpeza", null, null,
+        seed % 5 == 0 ? EntryKind.Income : EntryKind.Expense, 100 + seed % 2);
+
+    /// <summary>
+    ///     Verifies that every line of a statement gets its own key and that importing the same statement again, or
+    ///     a longer one that starts with it, never records a line twice.
+    /// </summary>
+    [Property]
+    public bool Importing_a_statement_again_never_repeats_an_entry(byte[] seeds, byte[] more)
+    {
+        var first = new ParsedStatement(null, [.. (seeds ?? []).Select(Line)], null, null, null, null);
+        var longer = first with { Lines = [.. first.Lines, .. (more ?? []).Select(Line)] };
+        var plan = ImportPlan.Of(first, "Residencial", new HashSet<string>(), Guid.NewGuid(), Staff, Today, Now);
+        var known = plan.Entries.Select(e => e.ImportKey!).ToHashSet();
+
+        var again = ImportPlan.Of(first, "residencial", known, Guid.NewGuid(), Staff, Today, Now);
+        var extended = ImportPlan.Of(longer, "Residencial", known, Guid.NewGuid(), Staff, Today, Now);
+
+        return known.Count == first.Lines.Count
+               && plan.Count(ImportLineStatus.New) == first.Lines.Count
+               && again.Count(ImportLineStatus.Repeated) == first.Lines.Count
+               && !again.Entries.Any()
+               && extended.Count(ImportLineStatus.New) == longer.Lines.Count - first.Lines.Count;
+    }
+
+    /// <summary>
+    ///     Verifies that being the same payment does not depend on the order of the two amounts and that an amount
+    ///     is always the same payment as itself.
+    /// </summary>
+    [Property]
+    public bool Near_amounts_do_not_depend_on_the_order(uint a, uint b) =>
+        Anomalies.Near(a, b) == Anomalies.Near(b, a) && Anomalies.Near(a, a);
+
+    /// <summary>
+    ///     Verifies that every finding of a month points only at live expenses of that month and that no entry is in
+    ///     two findings of the same kind.
+    /// </summary>
+    [Property]
+    public bool Findings_point_only_at_live_expenses_of_the_month(byte[] seeds)
+    {
+        var month = new DateOnly(2026, 11, 1);
+        var entries = (seeds ?? []).Select((seed, i) =>
+        {
+            var line = Line(seed) with { Date = new DateOnly(2026, 9 + seed % 3, 1 + seed % 28), CompetenceMonth = seed % 4 == 0 ? new DateOnly(2026, 10, 1) : null };
+            var entry = LedgerEntry.Imported(line, seed % 7 == 0 ? "Comercial" : null, Guid.NewGuid(), i.ToString(), Staff, Today, Now).Value!;
+            if (seed % 11 == 0) entry.Void("x", Staff, Now);
+            return entry;
+        }).ToList();
+        var byId = entries.ToDictionary(e => e.Id);
+
+        var findings = Anomalies.Of(month, entries);
+
+        return findings.All(f => f.EntryIds.Count > 0 && f.EntryIds.All(id =>
+                   byId[id] is { IsVoided: false, Kind: EntryKind.Expense } e && e.Date.Month == 11 && e.Account == f.Account))
+               && findings.GroupBy(f => f.Kind).All(g => g.SelectMany(f => f.EntryIds).Distinct().Count() == g.Sum(f => f.EntryIds.Count))
+               && findings.Select(f => f.Key).Distinct().Count() == findings.Count;
+    }
 }

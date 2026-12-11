@@ -70,6 +70,10 @@ public enum ResidentKind
     ///     A person who lives in the unit without owning or renting it, such as a relative.
     /// </summary>
     Dweller = 3,
+    /// <summary>
+    ///     A person who runs the unit as a short-stay rental for its owner, usually in several units of the building.
+    /// </summary>
+    Operator = 4,
 }
 
 /// <summary>

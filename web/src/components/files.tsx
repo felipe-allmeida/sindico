@@ -35,10 +35,16 @@ export function FileLink({ path, children }: { path: string; children: string })
   )
 }
 
-/** A file field for a receipt or a quote document. */
-export function FileField({ id, onChange, className }: { id: string; onChange: (file: File | null) => void; className?: string }) {
+/** The file types the API reads as a statement of the administrator: the Excel of its panel and the PDF it closes each month. */
+export const acceptedStatements = '.xlsx,.pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf'
+
+/** The file types the API reads as a list of units and people: Excel, CSV and PDF. */
+export const acceptedRosters = '.xlsx,.csv,.pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,application/pdf'
+
+/** A file field for a receipt or a quote document, or for another kind of file when `accept` says so. */
+export function FileField({ id, onChange, className, accept = acceptedFiles }: { id: string; onChange: (file: File | null) => void; className?: string; accept?: string }) {
   return (
-    <input id={id} type="file" accept={acceptedFiles} onChange={(e) => onChange(e.target.files?.[0] ?? null)}
+    <input id={id} type="file" accept={accept} onChange={(e) => onChange(e.target.files?.[0] ?? null)}
       className={cx('block w-full text-small text-muted file:mr-3 file:rounded-full file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:font-semibold file:text-ink', className)} />
   )
 }

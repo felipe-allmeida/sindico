@@ -1,7 +1,54 @@
 // API contract. Hand-written until the API publishes an OpenAPI description.
 
 export type Role = 'Resident' | 'Counselor' | 'Staff' | 'Manager'
-export type ResidentKind = 'Owner' | 'Tenant' | 'Dweller'
+export type ResidentKind = 'Owner' | 'Tenant' | 'Dweller' | 'Operator'
+
+/** What was found wrong or doubtful in a line of an imported roster; the first four keep the roster from being saved. */
+export type RosterProblem =
+  | 'NumberRequired' | 'LabelTooLong' | 'NameRequired' | 'InvalidEmail'
+  | 'NoEmail' | 'InvalidPhone' | 'PhoneTaken' | 'UnknownKind' | 'Repeated' | 'Unsure' | 'Unverified'
+
+/** One line of a roster as it is sent to be checked or saved: a unit and, when there is one, a person linked to it. */
+export interface RosterEntry {
+  part: string
+  block: string
+  number: string
+  name: string
+  /** How the person relates to the unit, or empty when the file does not say; the person then enters as owner. */
+  kind: ResidentKind | ''
+  email: string
+  phone: string
+  /** What the automatic reading was unsure about in this line. */
+  note: string
+  /** Whether the e-mail or the phone was not found in the file as written. */
+  unverified: boolean
+}
+
+/** A line of a roster after the API checked it against the building. */
+export interface RosterLine extends RosterEntry {
+  unitExists: boolean
+  /** What happens to the person: none in the line, left out for lack of e-mail, new in the building or already in it. */
+  person: 'None' | 'LeftOut' | 'New' | 'Known'
+  linkExists: boolean
+  problems: RosterProblem[]
+  blocked: boolean
+}
+
+export interface Roster {
+  /** How the lines were taken from the file: straight from the columns, or by the language model. */
+  source: 'Table' | 'Model' | null
+  lines: RosterLine[]
+}
+
+export interface RosterOutcome {
+  unitsCreated: number
+  unitsExisting: number
+  peopleAdded: number
+  peopleKnown: number
+  linksCreated: number
+  linksExisting: number
+  peopleLeftOut: number
+}
 
 export interface Me {
   userId: string
@@ -145,6 +192,120 @@ export interface Entry {
   recordedAt: string
   voided: boolean
   voidReason: string | null
+  /** The month the entry refers to, as YYYY-MM, when the statement it came from says so. */
+  competenceMonth?: string | null
+  /** Whether the entry came from a statement of the administrator. */
+  imported?: boolean
+}
+
+export type ImportLineStatus = 'New' | 'Repeated' | 'Invalid'
+
+export interface ImportLine {
+  number: number
+  date: string
+  description: string
+  supplier: string | null
+  competenceMonth: string | null
+  kind: 'Income' | 'Expense'
+  category: EntryCategory
+  amountCents: number
+  status: ImportLineStatus
+  /** Why the line is left out, already in the language of the person. */
+  error: string | null
+}
+
+/** What a statement file holds and what importing it records; `id` is empty while it is only a preview. */
+export interface StatementImport {
+  id: string | null
+  fileName: string
+  account: string
+  /** The account written inside the file, when it names one. */
+  fileAccount: string | null
+  /** Which book the file is about. Of the reserve fund only the balance is kept. */
+  book: 'CurrentAccount' | 'ReserveFund' | 'Other'
+  /** How many lines the file has, whether or not they become entries. */
+  fileLines: number
+  /** The balance the file opens with, when it says so. */
+  openingBalanceCents: number | null
+  /** The balance the month before closed with, from the statement already imported, or null when there is none. */
+  previousClosingCents: number | null
+  firstDate: string
+  lastDate: string
+  new: number
+  repeated: number
+  invalid: number
+  incomeCents: number
+  expenseCents: number
+  closingBalanceCents: number | null
+  reserveFundCents: number | null
+  eventsFundCents: number | null
+  delinquencyCents: number | null
+  lines: ImportLine[]
+}
+
+export interface ImportRecord {
+  id: string
+  account: string
+  fileName: string
+  firstDate: string
+  lastDate: string
+  entries: number
+  importedAt: string
+}
+
+export type FindingKind = 'Duplicate' | 'AboveAverage' | 'PartsInMaintenance' | 'OutOfCompetence'
+export type FindingVerdict = 'Cleared' | 'Problem'
+
+/** Something in the month that departs from the usual, with what the team said about it. */
+export interface Finding {
+  key: string
+  kind: FindingKind
+  account: string
+  amountCents: number
+  /** The average of the months before, for an expense above the average. */
+  referenceCents: number | null
+  /** The month the expense refers to, as YYYY-MM, for an expense outside its month. */
+  competenceMonth: string | null
+  entries: Entry[]
+  verdict: FindingVerdict | null
+  note: string
+  reviewedAt: string | null
+}
+
+export interface CategoryChange {
+  category: ExpenseCategory
+  cents: number
+  previousCents: number
+}
+
+export interface MonthSummary {
+  month: string
+  accounts: string[]
+  incomeCents: number
+  expenseCents: number
+  resultCents: number
+  entries: number
+  /** The totals of the month before, or nothing when it has no entry. */
+  previous: { incomeCents: number; expenseCents: number } | null
+  topExpenses: Entry[]
+  changes: CategoryChange[]
+  /** Only who records the accounts reads the findings; for everyone else it is empty. */
+  findings: Finding[] | null
+}
+
+/** Where an account stands, as the last statement that informed each number says; empty means not informed. */
+export interface AccountPosition {
+  account: string
+  balanceCents: number | null
+  balanceOn: string | null
+  reserveFundCents: number | null
+  eventsFundCents: number | null
+  delinquencyCents: number | null
+}
+
+export interface FinancePanel {
+  accounts: AccountPosition[]
+  lastImportAt: string | null
 }
 
 export interface Statement {
@@ -158,6 +319,8 @@ export interface Statement {
   /** The parts whose accounts this person reads, besides the general one. */
   accounts: string[]
   entries: Entry[]
+  /** What the units of each account paid, summed. Only who records the accounts reads each payment. */
+  unitPayments?: { account: string; count: number; cents: number }[]
 }
 
 export interface Quote {

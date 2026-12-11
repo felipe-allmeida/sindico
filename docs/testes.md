@@ -21,6 +21,10 @@
 - Normalizar o bloco ou o número de uma unidade duas vezes dá o mesmo que uma; o resultado não tem minúscula nem espaço sobrando.
 - Uma unidade criada sempre tem número e nunca passa do tamanho máximo.
 - A ordem dos números de unidade põe o menor antes e é coerente nos dois sentidos.
+- Na importação de unidades e pessoas, toda linha volta conferida e na ordem, e fica travada exatamente quando tem um problema que impede gravar.
+- Uma linha não travada sempre vira unidade, e pessoa que entra sempre tem e-mail válido.
+- Conferir de novo as linhas já conferidas dá o mesmo veredito.
+- Qualquer texto lido como CSV dá linhas dentro dos limites, sem linha vazia nem célula com espaço nas pontas.
 - Somar horas úteis nunca dá um prazo antes do início nem fora do expediente; as horas úteis entre o início e o prazo são exatamente as somadas.
 - Começar mais tarde ou somar mais tempo nunca dá um prazo mais cedo.
 - As horas úteis entre instantes se somam por trechos e nunca passam do tempo de relógio.

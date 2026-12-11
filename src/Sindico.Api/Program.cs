@@ -9,13 +9,25 @@ var mode = RunMode.From(args);
 builder.Services.AddSindicoCore(builder.Configuration, builder.Environment);
 builder.Services.AddSindicoAuth(builder.Configuration, builder.Environment);
 
+// Where the site and the API answer on different addresses (Azure), Cors:Origins lists the addresses of the
+// site, separated by semicolons. The session goes in a header, never in a cookie, so no credentials are allowed.
+var siteOrigins = (builder.Configuration["Cors:Origins"] ?? "")
+    .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+if (siteOrigins.Length > 0)
+{
+    builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
+        .WithOrigins(siteOrigins).AllowAnyHeader().AllowAnyMethod().SetPreflightMaxAge(TimeSpan.FromHours(1))));
+}
+
 var app = builder.Build();
 
-if (mode == RunMode.Migrate)
+// Where no separate step can run before the API (one container on Azure App Service), Database:MigrateOnStart
+// makes the API apply the pending migrations itself before it starts to answer.
+if (mode == RunMode.Migrate || (mode == RunMode.Api && app.Configuration.GetValue<bool>("Database:MigrateOnStart")))
 {
     await using var scope = app.Services.CreateAsyncScope();
     await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
-    return;
+    if (mode == RunMode.Migrate) return;
 }
 
 app.UseExceptionHandler();
@@ -25,6 +37,7 @@ app.MapGet("/up", () => Results.Ok(new { status = "ok", mode = mode.ToString() }
 
 if (mode == RunMode.Api)
 {
+    if (siteOrigins.Length > 0) app.UseCors();
     app.UseAuthentication();
     app.UseAuthorization();
     app.UseMiddleware<RequestContextMiddleware>();

@@ -1,12 +1,11 @@
-# Local development database. The user and password only exist on this machine.
+# Local development database. The password only exists on this machine.
 services:
-  postgres:
-    image: postgres:17-alpine
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
     environment:
-      POSTGRES_DB: sindico
-      POSTGRES_USER: sindico
-      POSTGRES_PASSWORD: sindico
-    ports: ["5434:5432"]
-    volumes: ["sindico-pg:/var/lib/postgresql/data"]
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: Sindico-local-1
+    ports: ["1434:1433"]
+    volumes: ["sindico-sql:/var/opt/mssql"]
 volumes:
-  sindico-pg:
+  sindico-sql:

@@ -12,19 +12,19 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Testcontainers.PostgreSql;
+using Testcontainers.MsSql;
 
 namespace Sindico.IntegrationTests;
 
 /// <summary>
-///     Runs the real API against a PostgreSQL container.
+///     Runs the real API against a SQL Server container.
 /// </summary>
 /// <remarks>
 ///     Requires Docker to be running.
 /// </remarks>
 public sealed class ApiFixture : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
+    private readonly MsSqlContainer _database = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
     private WebApplicationFactory<Program> _factory = null!;
 
     private readonly string _files = Path.Combine(Path.GetTempPath(), "sindico-it-" + Guid.NewGuid().ToString("N"));
@@ -53,13 +53,18 @@ public sealed class ApiFixture : IAsyncLifetime
 
     public ScriptedKnowledge Knowledge { get; } = new();
 
+    /// <summary>
+    ///     Stands in for the model that reads rosters of units and people. It is off unless a test turns it on.
+    /// </summary>
+    public ScriptedRosterReader Roster { get; } = new();
+
     public async Task InitializeAsync()
     {
-        await _postgres.StartAsync();
+        await _database.StartAsync();
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(host =>
         {
             host.UseEnvironment("Development");
-            host.UseSetting("ConnectionStrings:Postgres", _postgres.GetConnectionString());
+            host.UseSetting("ConnectionStrings:Database", _database.GetConnectionString());
             host.UseSetting("Onboarding:OpenRegistration", "true");
             host.UseSetting("Files:Root", _files);
             host.UseSetting("Admin:Emails:0", AdminEmail);
@@ -81,6 +86,8 @@ public sealed class ApiFixture : IAsyncLifetime
                 services.AddSingleton<Sindico.Conversation.Infrastructure.IQuestionAnswerer>(Knowledge);
                 services.RemoveAll<Sindico.Common.Knowledge.IDocumentTranscriber>();
                 services.AddSingleton<Sindico.Common.Knowledge.IDocumentTranscriber>(Knowledge);
+                services.RemoveAll<Sindico.Common.Import.IRosterReader>();
+                services.AddSingleton<Sindico.Common.Import.IRosterReader>(Roster);
                 services.RemoveAll<Sindico.Conversation.Infrastructure.IChatMedia>();
                 services.AddSingleton<Sindico.Conversation.Infrastructure.IChatMedia>(Media);
             });
@@ -93,7 +100,7 @@ public sealed class ApiFixture : IAsyncLifetime
     public async Task DisposeAsync()
     {
         await _factory.DisposeAsync();
-        await _postgres.DisposeAsync();
+        await _database.DisposeAsync();
         if (Directory.Exists(_files)) Directory.Delete(_files, recursive: true);
     }
 
@@ -324,4 +331,18 @@ public sealed class FakeChatMedia : Sindico.Conversation.Infrastructure.IChatMed
     }
 
     public Task<byte[]?> DownloadAsync(string mediaId, CancellationToken ct) => Task.FromResult(_files.GetValueOrDefault(mediaId));
+}
+
+/// <summary>
+///     Stands in for the model that reads rosters: answers what the test scripted from the text it was given.
+/// </summary>
+public sealed class ScriptedRosterReader : Sindico.Common.Import.IRosterReader
+{
+    public bool IsConfigured { get; set; }
+
+    public Func<string, IReadOnlyList<Sindico.Common.Import.RosterLine>?> Read { get; set; } = _ => [];
+
+    public Task<IReadOnlyList<Sindico.Common.Import.RosterLine>?> ReadTextAsync(string text, CancellationToken ct) => Task.FromResult(Read(text));
+
+    public Task<IReadOnlyList<Sindico.Common.Import.RosterLine>?> ReadPdfAsync(byte[] pdf, CancellationToken ct) => Task.FromResult(Read(""));
 }

@@ -14,6 +14,7 @@ const kindText: Record<ResidentKind, () => string> = {
   Owner: () => t('Owner'),
   Tenant: () => t('Tenant'),
   Dweller: () => t('Lives in the unit'),
+  Operator: () => t('Short-stay operator'),
 }
 
 /** The name of a role in the condo, or the role itself when it is unknown. */

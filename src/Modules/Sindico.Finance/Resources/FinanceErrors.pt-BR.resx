@@ -99,4 +99,31 @@
   <data name="finance.justification_required" xml:space="preserve">
     <value>Explique a escolha: há menos de três orçamentos ou o escolhido não é o mais barato.</value>
   </data>
+  <data name="finance.statement_unreadable" xml:space="preserve">
+    <value>Não foi possível ler este arquivo como extrato. Envie o Excel (.xlsx) ou o PDF exportado pela administradora.</value>
+  </data>
+  <data name="finance.statement_totals_mismatch" xml:space="preserve">
+    <value>Os lançamentos lidos deste arquivo não fecham com os totais que o próprio arquivo mostra, então nada foi importado.</value>
+  </data>
+  <data name="finance.statement_book_unsupported" xml:space="preserve">
+    <value>Este extrato é de uma conta que o sistema ainda não guarda. Envie a conta corrente ou o fundo de reserva.</value>
+  </data>
+  <data name="finance.statement_empty" xml:space="preserve">
+    <value>Nenhum lançamento foi encontrado neste arquivo.</value>
+  </data>
+  <data name="finance.nothing_to_import" xml:space="preserve">
+    <value>Este arquivo já foi importado: não há nada novo nele.</value>
+  </data>
+  <data name="finance.invalid_competence" xml:space="preserve">
+    <value>Mês de competência inválido.</value>
+  </data>
+  <data name="finance.finding_not_found" xml:space="preserve">
+    <value>Este item não é mais apontado no mês.</value>
+  </data>
+  <data name="finance.invalid_verdict" xml:space="preserve">
+    <value>Diga se está certo ou se é um problema.</value>
+  </data>
+  <data name="finance.note_too_long" xml:space="preserve">
+    <value>A nota está longa demais.</value>
+  </data>
 </root>

@@ -24,7 +24,7 @@ public class ArchitectureTests
 
     private static IModel Model()
     {
-        var options = new DbContextOptionsBuilder<AppDbContext>().UseNpgsql("Host=unused").UseSnakeCaseNamingConvention().Options;
+        var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlServer("Server=unused").UseSnakeCaseNamingConvention().Options;
         using var db = new AppDbContext(options, new TenantContext(), new ModelAssemblies(Modules.Assemblies));
         return db.Model;
     }

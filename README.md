@@ -51,7 +51,7 @@ Fora do repositório, em artefatos:
 
 Precisa de .NET 10, Docker e Node com pnpm 10.
 
-1. Suba o banco (Postgres na porta 5434):
+1. Suba o banco (SQL Server na porta 1434):
 
    ```
    docker compose up -d
