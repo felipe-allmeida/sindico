@@ -35,11 +35,13 @@ export function CommitmentsPage() {
 
       <Promised contract={contract.data} />
 
-      <nav aria-label={t('Month')} className="flex items-center gap-3">
-        <Button variant="ghost" aria-label={t('Previous month')} onClick={() => setMonth(shiftMonth(month, -1))}>‹</Button>
-        <b className="min-w-[11rem] text-center font-display text-title first-letter:uppercase">{monthName(month)}</b>
-        <Button variant="ghost" aria-label={t('Next month')} disabled={month >= currentMonth()} onClick={() => setMonth(shiftMonth(month, 1))}>›</Button>
-        <Link to="/report" className="ml-auto text-small underline underline-offset-4">{t('Open the report of the month')} ›</Link>
+      <nav aria-label={t('Month')} className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex max-w-full items-center gap-3">
+          <Button variant="ghost" aria-label={t('Previous month')} onClick={() => setMonth(shiftMonth(month, -1))}>‹</Button>
+          <b className="w-44 min-w-0 text-center font-display text-title first-letter:uppercase">{monthName(month)}</b>
+          <Button variant="ghost" aria-label={t('Next month')} disabled={month >= currentMonth()} onClick={() => setMonth(shiftMonth(month, 1))}>›</Button>
+        </div>
+        <Link to="/report" className="text-small underline underline-offset-4">{t('Open the report of the month')} ›</Link>
       </nav>
 
       {contract.isError && <ErrorNote>{errorMessage(contract.error)}</ErrorNote>}

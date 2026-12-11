@@ -36,33 +36,35 @@ export function ReservationsPage() {
       {reservations.isError && <ErrorNote>{errorMessage(reservations.error)}</ErrorNote>}
 
       {areas.data && reservations.data && (
-        <Split side="left" aside={
-          <Card title={t('New booking')}>
-            {bookable.length > 0 ? <AskForm areas={bookable} /> : <p className="text-muted">{t('No area is booked here yet.')}</p>}
-            {elsewhere.length > 0 && (
-              <div className="mt-4 border-t border-line pt-4">
-                <h3 className="mb-1 text-body font-semibold">{t('Booked somewhere else')}</h3>
-                <ul className="flex flex-col gap-1 text-body">
-                  {elsewhere.map((area) => (
-                    <li key={area.id}>
-                      {area.booking?.link
-                        ? <a href={area.booking.link} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-4">{area.name}</a>
-                        : <span className="font-semibold">{area.name}</span>}
-                      {area.booking?.notes && <span className="block text-small text-muted">{area.booking.notes}</span>}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </Card>
-        }>
-          {team && (
-            <Card title={t('Waiting for approval')}>
-              {waiting.length === 0
-                ? <EmptyState>{t('No booking is waiting.')}</EmptyState>
-                : <List>{waiting.map((r) => <ListItem key={r.id}><Line reservation={r} team {...context(r)} /></ListItem>)}</List>}
+        <>
+          <Split side="left" aside={
+            <Card title={t('New booking')}>
+              {bookable.length > 0 ? <AskForm areas={bookable} /> : <p className="text-muted">{t('No area is booked here yet.')}</p>}
+              {elsewhere.length > 0 && (
+                <div className="mt-4 border-t border-line pt-4">
+                  <h3 className="mb-1 text-body font-semibold">{t('Booked somewhere else')}</h3>
+                  <ul className="flex flex-col gap-1 text-body">
+                    {elsewhere.map((area) => (
+                      <li key={area.id}>
+                        {area.booking?.link
+                          ? <a href={area.booking.link} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-4">{area.name}</a>
+                          : <span className="font-semibold">{area.name}</span>}
+                        {area.booking?.notes && <span className="block text-small text-muted">{area.booking.notes}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </Card>
-          )}
+          }>
+            {team && (
+              <Card title={t('Waiting for approval')}>
+                {waiting.length === 0
+                  ? <EmptyState>{t('No booking is waiting.')}</EmptyState>
+                  : <List>{waiting.map((r) => <ListItem key={r.id}><Line reservation={r} team {...context(r)} /></ListItem>)}</List>}
+              </Card>
+            )}
+          </Split>
 
           {team && <Agenda areas={bookable} reservations={all} draws={draws.data ?? []} />}
           <Card title={t('My bookings')}>
@@ -70,7 +72,7 @@ export function ReservationsPage() {
               ? <EmptyState>{t('You have no booking ahead.')}</EmptyState>
               : <List>{mine.map((r) => <ListItem key={r.id}><Line reservation={r} draw={drawOf(r, openDraws)} /></ListItem>)}</List>}
           </Card>
-        </Split>
+        </>
       )}
     </Page>
   )

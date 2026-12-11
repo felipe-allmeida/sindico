@@ -42,15 +42,19 @@ export function PeoplePage() {
         <Card>
           <List>
             {members.data.map((m) => (
-              <ListItem key={m.userId} className="flex flex-wrap items-center gap-3">
+              <ListItem key={m.userId} className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] sm:items-center">
                 <Avatar name={m.name} />
-                <span className="min-w-0 flex-1">
+                <div className="flex flex-col gap-1">
                   <b className="block truncate font-semibold">{m.name}</b>
                   <span className="block truncate text-caption text-muted">{m.email}</span>
                   <PhoneLine member={m} canManage={canManage} />
-                </span>
-                {(unitsOf.get(m.userId) ?? []).map((label) => <Tag key={label}>{label}</Tag>)}
-                <span className="w-36 text-right text-small text-muted">{roleLabel(m.role)}</span>
+                </div>
+                <div className="col-start-2 flex flex-wrap items-center gap-x-3 gap-y-1 sm:col-start-3 sm:justify-end">
+                  {(unitsOf.get(m.userId) ?? []).map((label) => (
+                    <Tag key={label}><span className="block wrap-anywhere whitespace-normal">{label}</span></Tag>
+                  ))}
+                  <span className="text-small text-muted">{roleLabel(m.role)}</span>
+                </div>
               </ListItem>
             ))}
           </List>
