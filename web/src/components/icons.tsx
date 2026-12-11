@@ -14,6 +14,20 @@ export const BuildingIcon = (p: SVGProps<SVGSVGElement>) => (
 export const ChatIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base} {...p}><path d="M4 5h16v11H9l-5 4z" /><path d="M8 9h8M8 12.5h5" /></svg>
 )
+export const ChatBubbleIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...p}>
+    <path d="M7 4h10q4 0 4 4v5q0 4-4 4h-6l-5 4v-4q-3-1-3-4V8q0-4 4-4Z" />
+    <path d="M8 10.5h.01M12 10.5h.01M16 10.5h.01" />
+  </svg>
+)
+
+export const MailOpenIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...p}>
+    <path d="M3.5 10.5 12 4l8.5 6.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19Z" />
+    <path d="m3.5 11 8.5 5.5 8.5-5.5" />
+  </svg>
+)
+
 export const WalletIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base} {...p}><path d="M3 7a2 2 0 0 1 2-2h13v4" /><path d="M3 7v10a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2Z" /><path d="M16 14h.01" /></svg>
 )
@@ -23,12 +37,27 @@ export const QuotesIcon = (p: SVGProps<SVGSVGElement>) => (
 export const CalendarIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base} {...p}><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
 )
+export const ChecklistIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...p}>
+    <path d="m3.5 5.2 1.5 1.5 2.6-3M11.5 5h9M11.5 12h9M11.5 19h9" />
+    <rect x="3.5" y="10" width="4" height="4" rx=".75" />
+    <rect x="3.5" y="17" width="4" height="4" rx=".75" />
+  </svg>
+)
+
 export const BellIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base} {...p}><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4Z" /><path d="M10 21h4" /></svg>
 )
 export const FolderIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base} {...p}><path d="M3 6a1 1 0 0 1 1-1h5l2 3h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z" /></svg>
 )
+export const InfoIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 11v6M12 7.5h.01" />
+  </svg>
+)
+
 export const SearchIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base} {...p}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
 )
