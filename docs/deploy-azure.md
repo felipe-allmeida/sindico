@@ -139,7 +139,7 @@ Abra o endereço e entre com a conta de `-AdminEmail`. Ela cai na tela dos préd
 
 Cria uma identidade que só o ramo `main` do repositório consegue usar, com poder só sobre o grupo de recursos do painel, e grava os nomes como variáveis do repositório. Não há senha guardada no GitHub. Precisa do `gh` logado.
 
-A partir daí existe o fluxo **deploy-azure** em *Actions*, que você dispara à mão para publicar uma versão (ver "Atualizar").
+A partir daí o fluxo **deploy-azure** publica sozinho a cada push na `main` (ver "Atualizar").
 
 ### 7. Testar a restauração
 
@@ -231,10 +231,9 @@ Vieram 21 tabelas com conteúdo (1 prédio, 3 pessoas, 6 chamados, 44 mensagens 
 
 ## Atualizar
 
-1. `git push` na `main` e espere o fluxo `docker` terminar.
-2. *Actions → deploy-azure → Run workflow*. Deixe `latest` ou ponha a etiqueta do commit (`sha-xxxxxxx`).
+**Todo push na `main` vai para produção.** O fluxo `docker` constrói as imagens do commit e, quando termina bem, o fluxo `deploy-azure` roda sozinho com a etiqueta daquele commit (`sha-xxxxxxx`). Leva uns 10 minutos do push até o ar. Os testes (`api-ci`, `web-ci`) rodam ao lado e não seguram a publicação: um push com teste quebrado também vai para o ar.
 
-O fluxo troca a API primeiro, espera ela responder (as migrações rodam aí), troca o site e confere os dois. Para voltar a uma versão, rode de novo com a etiqueta antiga. Voltar a imagem não desfaz migração: se a versão nova mudou tabelas, restaure o banco junto.
+O fluxo troca a API primeiro, espera ela responder (as migrações rodam aí), troca o site e confere os dois. Se a API não responder em 10 minutos, o fluxo falha e o painel fica fora até o conserto. Para voltar a uma versão: *Actions → deploy-azure → Run workflow*, com a etiqueta antiga. Voltar a imagem não desfaz migração: se a versão nova mudou tabelas, restaure o banco junto.
 
 Sem o GitHub, da sua máquina: `az webapp restart -g rg-sindico-prod -n sindico-api-xxxxxx` e o mesmo para o `web` baixam a `latest` de novo.
 
@@ -326,5 +325,4 @@ Ainda não conferido:
 - A resposta da assistente pelo WhatsApp a partir do Azure, de ponta a ponta.
 - Um envio de arquivo pelo painel gravando no Blob (os arquivos que estão lá foram enviados pela linha de comando).
 - `restore-test.ps1`: foi reescrito para o Azure SQL e não foi rodado.
-- `github-oidc.ps1` e o fluxo `deploy-azure`.
 - O aviso de queda por e-mail (`-AlertEmail` não foi passado).
