@@ -61,12 +61,13 @@ public static partial class StatementText
     }
 
     /// <summary>
-    ///     Returns which book a statement is about from the name the administrator gives it.
+    ///     Returns which book a statement is about from the name the administrator gives it. The reserve fund comes
+    ///     as "FUNDO DE RESERVA" in the statement of one part of the building and as "FUNDO RESERVA" in the general one.
     /// </summary>
     public static StatementBook BookOf(string? name) => PlainText.Of(name) switch
     {
         "conta corrente" => StatementBook.CurrentAccount,
-        "fundo de reserva" => StatementBook.ReserveFund,
+        "fundo de reserva" or "fundo reserva" => StatementBook.ReserveFund,
         _ => StatementBook.Other,
     };
 

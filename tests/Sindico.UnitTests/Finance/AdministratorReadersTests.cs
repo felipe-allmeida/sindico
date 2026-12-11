@@ -88,6 +88,16 @@ public class AdministratorReadersTests
         Assert.DoesNotContain(statement.Lines, l => l.Description.Contains("INVENTADA", StringComparison.Ordinal) || l.Supplier is not null);
     }
 
+    [Theory]
+    [InlineData("FUNDO DE RESERVA")]
+    [InlineData("FUNDO RESERVA")]
+    public void The_reserve_fund_is_recognised_under_both_names_the_administrator_uses(string name)
+    {
+        var statement = Read(AdministratorFiles.Panel(November, 8_000.00m, AdministratorFiles.Fund, name));
+
+        Assert.Equal(StatementBook.ReserveFund, statement.Book);
+    }
+
     [Fact]
     public void Of_the_statement_of_the_reserve_fund_only_the_balance_is_kept()
     {
