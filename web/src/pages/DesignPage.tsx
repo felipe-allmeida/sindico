@@ -2,13 +2,33 @@ import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Permission } from '../api/types'
 import { useCurrentUser } from '../app/me'
-import { MonthCalendar, noMarks, type DayMarks } from '../components/calendar'
+import { MonthCalendar, noMarks, type DayMarks } from '../components/composed/MonthCalendar'
 import * as icons from '../components/icons'
 import { currentMonth, todayISO } from '../lib/dates'
-import {
-  Avatar, Button, Card, Checkbox, Confirm, Done, EmptyState, ErrorNote, Field, Input, LinkButton, List, ListItem, Loading,
-  Page, PageHeader, RadioGroup, Ring, Select, Split, StatusTag, Tag, Textarea, ThemePicker, cx, useDone,
-} from '../components/ui'
+import { Avatar } from '../components/base/Avatar'
+import { Button, LinkButton } from '../components/base/Button'
+import { Card } from '../components/base/Card'
+import { Checkbox } from '../components/base/Checkbox'
+import { Confirm } from '../components/composed/Confirm'
+import { Done, useDone } from '../components/base/Done'
+import { EmptyState } from '../components/composed/EmptyState'
+import { ErrorFallback } from '../components/composed/ErrorFallback'
+import { ErrorNote } from '../components/base/ErrorNote'
+import { Field } from '../components/base/Field'
+import { Input } from '../components/base/Input'
+import { List, ListItem } from '../components/base/List'
+import { Loading } from '../components/base/Loading'
+import { Page } from '../components/base/Page'
+import { PageHeader } from '../components/composed/PageHeader'
+import { RadioGroup } from '../components/base/RadioGroup'
+import { Ring } from '../components/base/Ring'
+import { Select } from '../components/base/Select'
+import { Split } from '../components/composed/Split'
+import { StatusTag } from '../components/base/StatusTag'
+import { Tag } from '../components/base/Tag'
+import { Textarea } from '../components/base/Textarea'
+import { ThemePicker } from '../components/composed/ThemePicker'
+import { cx } from '../lib/cx'
 
 const corners = ['rounded-tag', 'rounded-field', 'rounded-box', 'rounded-card', 'rounded-full'] as const
 const steps = [1, 2, 3, 4, 5, 8] as const
@@ -312,7 +332,7 @@ export function DesignPage() {
           <Textarea id="design-note" rows={2} />
         </Field>
       </Piece>
-              <Piece names="ThemePicker" use={t('The look of the site: the one of the device, light or dark. It applies at once and stays on this device. It sits in the header, and in More on a phone.')}>
+              <Piece names="ThemePicker" use={t('The look of the site: the one of the system, light or dark. It applies at once and stays on this device. It sits in the header, and in More on a phone.')}>
         <ThemePicker />
               </Piece>
               <Piece names="Checkbox, RadioGroup" use={t('Checkbox is a yes or no. RadioGroup is one choice among a few, all in sight; with many choices, use Select.')}>
@@ -331,6 +351,9 @@ export function DesignPage() {
         </Row>
         <ErrorNote>{t('Something went wrong. Try again.')}</ErrorNote>
         <Loading />
+      </Piece>
+              <Piece names="ErrorFallback" use={t('What shows in the place of a screen that failed to draw: the menu stays and the screen can be drawn again. When the whole site fails, it offers to reload the page.')}>
+        <ErrorFallback scope="page" onRecover={() => {}} />
       </Piece>
               <Piece names="StatusTag, Tag" use={t('StatusTag says how something stands, always with words: right, attention, failure, or not judged. Tag is a neutral label, with no state.')}>
         <Row>

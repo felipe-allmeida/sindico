@@ -6,7 +6,7 @@
 | Por propriedade (FsCheck) | `tests/Sindico.UnitTests/Properties` | Uma regra para qualquer entrada gerada ao acaso | Todo envio |
 | Arquitetura | `tests/Sindico.ArchitectureTests` | Condomínio em toda tabela, módulos isolados, relógio só pelo `TimeProvider`, texto do código em inglês, campo `[Sensitive]` fora de log e de mensagem de erro, resumo XML que descreve em vez de mandar | Todo envio |
 | Integração | `tests/Sindico.IntegrationTests` | API real com Postgres em contêiner | Todo envio (precisa de Docker) |
-| Site (Vitest) | `web/src/**/*.test.ts(x)` | Telas com API falsa, regras de formatação; propriedades com fast-check; texto do código em inglês; telas montadas com os componentes compartilhados (`design.test.ts`) | Todo envio que mexe em `web/` |
+| Site (Vitest) | `web/src/**/__tests__/**/*.test.ts(x)` (só dentro de `__tests__`) | Telas com API falsa, regras de formatação; propriedades com fast-check; texto do código em inglês; telas montadas com os componentes compartilhados (`design.test.ts`) | Todo envio que mexe em `web/` |
 | Pacotes com falha de segurança | `scripts/api-dependency-audit.sh`, `pnpm audit --audit-level high` | Nenhum pacote NuGet com falha conhecida; nenhum pacote do site com falha alta ou crítica | Todo envio |
 | Mutação na API (Stryker.NET) | `stryker-config.json` | Se os testes percebem trocas no código de regra | Envio: só o que o envio mudou (mudança fora do código da API não conta). Segunda-feira: completo |
 | Mutação no site (StrykerJS) | `web/stryker.config.mjs` | O mesmo, na lógica do site (`lib`, `api`, sessão) | Todo envio que mexe em `web/` |
