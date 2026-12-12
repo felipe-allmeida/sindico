@@ -35,3 +35,20 @@ it.each([
   expect(session.token()).toBeNull()
   expect(nav).not.toBeInTheDocument()
 })
+
+it('lets the person pick light or dark in the header, and remembers it on this device', async () => {
+  const user = userEvent.setup()
+  signIn()
+  fakeApi({ 'GET /me': me('Manager'), 'GET /tickets': [] })
+  renderAt('/tickets')
+
+  const picker = within((await screen.findAllByRole('banner'))[0]!).getByRole('combobox', { name: 'Tema' })
+  expect(picker).toHaveValue('system')
+  await user.selectOptions(picker, 'Escuro')
+  expect(document.documentElement.dataset.theme).toBe('dark')
+  expect(localStorage.getItem('theme')).toBe('dark')
+
+  await user.selectOptions(picker, 'Igual ao aparelho')
+  expect(document.documentElement).not.toHaveAttribute('data-theme')
+  expect(localStorage.getItem('theme')).toBeNull()
+})

@@ -1,12 +1,13 @@
 import { useState } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { features } from './features'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useMe } from '../api/queries'
 import { errorMessage } from '../api/client'
 import { BellIcon, BuildingIcon, CalendarIcon, ChatBubbleIcon, CheckIcon, ChecklistIcon, PinIcon, StarIcon, FolderIcon, HomeIcon, InfoIcon, LogoutIcon, MailOpenIcon, MenuIcon, PeopleIcon, QuotesIcon, WalletIcon } from '../components/icons'
-import { ErrorNote, Loading, cx } from '../components/ui'
+import { Button, ErrorNote, Loading, Page, ThemePicker, cx } from '../components/ui'
+import { ErrorBoundary } from './ErrorBoundary'
 import { Permission } from '../api/types'
 import { roleLabel } from '../lib/labels'
 import { MeContext, withPermissions } from './me'
@@ -20,6 +21,7 @@ export function Layout() {
   const { t } = useTranslation()
   const me = useMe()
   const navigate = useNavigate()
+  const location = useLocation()
   const client = useQueryClient()
   const [open, setOpen] = useState(false)
 
@@ -91,6 +93,10 @@ export function Layout() {
             <div id="more-navigation" className={cx(open ? 'max-md:grid' : 'max-md:hidden',
               'max-md:absolute max-md:inset-x-0 max-md:bottom-full max-md:max-h-[75dvh] max-md:grid-cols-3 max-md:gap-1 max-md:overflow-y-auto max-md:rounded-t-card max-md:border-t max-md:border-rail-soft max-md:bg-rail max-md:p-3 md:contents')}>
               {others.map(link)}
+              <label className="col-span-3 flex items-center justify-between gap-3 px-2 py-1 text-small font-semibold md:hidden">
+                {t('Theme')}
+                <ThemePicker />
+              </label>
               <button type="button" onClick={logout} className={cx(navItemClass, 'opacity-85 hover:bg-rail-soft hover:opacity-100 md:hidden')}>
                 <LogoutIcon width={22} height={22} />
                 <span className="max-w-full">{t('Sign out')}</span>
@@ -114,6 +120,7 @@ export function Layout() {
               <span className="text-caption text-muted">{t('Condo panel')}</span>
             </div>
             <div className="flex items-center gap-3 text-caption">
+              <ThemePicker className="max-md:hidden" />
               <span className="text-right leading-tight">
                 <b className="block font-semibold">{value.name}</b>
                 <span className="text-muted">{role}</span>
@@ -124,10 +131,23 @@ export function Layout() {
             </div>
           </header>
           <main className="px-4 pb-28 pt-5 md:px-8 md:pb-12 md:pt-7">
-            <Outlet />
+            <ErrorBoundary resetKey={location.pathname} fallback={(retry) => <PageFailure retry={retry} />}>
+              <Outlet />
+            </ErrorBoundary>
           </main>
         </div>
       </div>
     </MeContext.Provider>
+  )
+}
+
+/** What a screen shows when it fails to draw. The menu and the header stay, so the person can go elsewhere. */
+function PageFailure({ retry }: { retry: () => void }) {
+  const { t } = useTranslation()
+  return (
+    <Page>
+      <ErrorNote>{t('This screen could not be shown. The menu still works.')}</ErrorNote>
+      <div><Button onClick={retry}>{t('Try again')}</Button></div>
+    </Page>
   )
 }

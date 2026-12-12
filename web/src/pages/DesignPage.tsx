@@ -7,7 +7,7 @@ import * as icons from '../components/icons'
 import { currentMonth, todayISO } from '../lib/dates'
 import {
   Avatar, Button, Card, Checkbox, Confirm, Done, EmptyState, ErrorNote, Field, Input, LinkButton, List, ListItem, Loading,
-  Page, PageHeader, RadioGroup, Ring, Select, Split, StatusTag, Tag, Textarea, cx, useDone,
+  Page, PageHeader, RadioGroup, Ring, Select, Split, StatusTag, Tag, Textarea, ThemePicker, cx, useDone,
 } from '../components/ui'
 
 const corners = ['rounded-tag', 'rounded-field', 'rounded-box', 'rounded-card', 'rounded-full'] as const
@@ -312,6 +312,9 @@ export function DesignPage() {
           <Textarea id="design-note" rows={2} />
         </Field>
       </Piece>
+              <Piece names="ThemePicker" use={t('The look of the site: the one of the device, light or dark. It applies at once and stays on this device. It sits in the header, and in More on a phone.')}>
+        <ThemePicker />
+              </Piece>
               <Piece names="Checkbox, RadioGroup" use={t('Checkbox is a yes or no. RadioGroup is one choice among a few, all in sight; with many choices, use Select.')}>
         <Checkbox defaultChecked>{t('The management team confirms each booking.')}</Checkbox>
         <RadioGroup name="design-period" value={period} onChange={setPeriod} options={[['day', t('Whole day')], ['shift', t('By shift')]]} />

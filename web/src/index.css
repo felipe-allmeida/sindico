@@ -10,8 +10,9 @@
   --flag: #6b4e00; --flag-soft: #fff1c2; --idle: #b3c0c5; --danger: #b3261e; --danger-soft: #fde0dd;
   color-scheme: light;
 }
+/* Without a choice the site follows the device; a choice of light or dark, kept in data-theme on <html>, wins over it. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --paper: #071a20; --surface: #0e262e; --ink: #e9f2f4; --muted: #9db5bd; --line: #1f3f4a;
     --accent: #5cc4dc; --accent-ink: #04222b; --accent-soft: #123a47;
     --rail: #051317; --rail-ink: #c4d3d8; --rail-soft: #153038;
@@ -19,6 +20,14 @@
     --flag: #fde68a; --flag-soft: #3b3209; --idle: #3d5761; --danger: #fca5a5; --danger-soft: #451a1a;
     color-scheme: dark;
   }
+}
+:root[data-theme='dark'] {
+  --paper: #071a20; --surface: #0e262e; --ink: #e9f2f4; --muted: #9db5bd; --line: #1f3f4a;
+  --accent: #5cc4dc; --accent-ink: #04222b; --accent-soft: #123a47;
+  --rail: #051317; --rail-ink: #c4d3d8; --rail-soft: #153038;
+  --good: #4ade80; --good-soft: #12351f; --warn: #facc15;
+  --flag: #fde68a; --flag-soft: #3b3209; --idle: #3d5761; --danger: #fca5a5; --danger-soft: #451a1a;
+  color-scheme: dark;
 }
 
 @theme inline {

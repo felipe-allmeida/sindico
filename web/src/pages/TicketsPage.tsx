@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useMembers, useOpenTicket, useTickets, useUnits } from '../api/queries'
 import { errorMessage } from '../api/client'
@@ -15,7 +15,11 @@ export function TicketsPage() {
   const { t } = useTranslation()
   const me = useCurrentUser()
   const team = me.can(Permission.TicketsHandle)
-  const [status, setStatus] = useState<TicketStatus | ''>('')
+  // The status picked lives in the address, so it survives a reload, the way back from a request and a shared link.
+  const [params, setParams] = useSearchParams()
+  const picked = params.get('status')
+  const status: TicketStatus | '' = ticketStatuses.find((s) => s === picked) ?? ''
+  const setStatus = (next: TicketStatus | '') => setParams(next ? { status: next } : {}, { replace: true })
   const [opening, setOpening] = useState(false)
   const tickets = useTickets(status)
   const members = useMembers(team && me.can(Permission.MembersRead))

@@ -2,6 +2,7 @@ import { useEffect, useState, type ButtonHTMLAttributes, type ComponentProps, ty
 import { Link, type LinkProps } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { initials, percentTone } from '../lib/labels'
+import { setTheme, themes, useTheme, type Theme } from '../lib/theme'
 
 export function cx(...names: (string | false | null | undefined)[]) {
   return names.filter(Boolean).join(' ')
@@ -63,6 +64,18 @@ export function Input({ className, ...props }: ComponentProps<'input'>) {
 
 export function Select({ className, ...props }: ComponentProps<'select'>) {
   return <select {...props} className={cx(inputClass, className)} />
+}
+
+/** The choice between the look of the device, light and dark. It applies at once and stays on this device. */
+export function ThemePicker({ className }: { className?: string }) {
+  const { t } = useTranslation()
+  const theme = useTheme()
+  const label: Record<Theme, string> = { system: t('Same as the device'), light: t('Light'), dark: t('Dark') }
+  return (
+    <Select aria-label={t('Theme')} value={theme} onChange={(e) => setTheme(e.target.value as Theme)} className={cx('w-auto', className)}>
+      {themes.map((option) => <option key={option} value={option}>{label[option]}</option>)}
+    </Select>
+  )
 }
 
 export function Textarea({ className, ...props }: ComponentProps<'textarea'>) {

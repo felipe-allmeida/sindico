@@ -97,6 +97,29 @@ describe('requests', () => {
     expect(calls.some((c) => c.path === '/tickets?status=Resolved')).toBe(true)
   })
 
+  it('keeps the status picked in the address, so a link or a reload opens the same list', async () => {
+    signIn()
+    const calls = fakeApi({ 'GET /me': me('Resident'), 'GET /tickets': [ticket()], 'GET /tickets?status=Resolved': [] })
+    const user = userEvent.setup()
+    renderAt('/tickets?status=Resolved')
+
+    expect(await screen.findByText('Nenhum chamado nessa situação.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Resolvido' })).toHaveAttribute('aria-pressed', 'true')
+    expect(calls.some((c) => c.path === '/tickets')).toBe(false)
+
+    await user.click(screen.getByRole('button', { name: 'Todos' }))
+    expect(await screen.findByText('Vazamento na garagem')).toBeInTheDocument()
+  })
+
+  it('shows every request when the address names a status that does not exist', async () => {
+    signIn()
+    fakeApi({ 'GET /me': me('Resident'), 'GET /tickets': [ticket()] })
+    renderAt('/tickets?status=Whatever')
+
+    expect(await screen.findByText('Vazamento na garagem')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Todos' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
   it('opens a request and goes to it', async () => {
     signIn()
     const calls = fakeApi({

@@ -1171,4 +1171,12 @@ export const ptBR: Record<string, string> = {
   'Of {{month}}': 'De {{month}}',
   'Already imported': 'Já importado',
   'Left out': 'Fica de fora',
+  'Theme': 'Tema',
+  'Same as the device': 'Igual ao aparelho',
+  'Light': 'Claro',
+  'Dark': 'Escuro',
+  'This screen could not be shown. The menu still works.': 'Não foi possível mostrar esta tela. O menu continua funcionando.',
+  'Try again': 'Tentar de novo',
+  'Reload the page': 'Recarregar a página',
+  'The look of the site: the one of the device, light or dark. It applies at once and stays on this device. It sits in the header, and in More on a phone.': 'A aparência do site: a do aparelho, clara ou escura. Vale na hora e fica guardada neste aparelho. Fica no cabeçalho e, no celular, em Mais.',
 }
