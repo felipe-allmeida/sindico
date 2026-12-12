@@ -5,7 +5,7 @@ import { fakeApi, me, renderAt, signIn } from '../test/server'
 import { session } from './session'
 
 it.each([
-  { role: 'Manager', roleText: 'Síndico', firstMenuLink: '/conversations' },
+  { role: 'Manager', roleText: 'Síndico', firstMenuLink: '/commitments' },
   { role: 'Resident', roleText: 'Morador', firstMenuLink: undefined },
 ] as const)('shows the $role identity and a final sign-out action in More', async ({ role, roleText, firstMenuLink }) => {
   const user = userEvent.setup()

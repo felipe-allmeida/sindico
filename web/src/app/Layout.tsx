@@ -92,6 +92,10 @@ export function Layout() {
             </button>
             <div id="more-navigation" className={cx(open ? 'max-md:grid' : 'max-md:hidden',
               'max-md:absolute max-md:inset-x-0 max-md:bottom-full max-md:max-h-[75dvh] max-md:grid-cols-3 max-md:gap-1 max-md:overflow-y-auto max-md:rounded-t-card max-md:border-t max-md:border-rail-soft max-md:bg-rail max-md:p-3 md:contents')}>
+              <p className="col-span-3 border-b border-rail-soft px-2 pb-3 text-small leading-tight md:hidden">
+                <b className="block font-semibold">{value.name}</b>
+                <span className="opacity-85">{role}</span>
+              </p>
               {others.map(link)}
               <label className="col-span-3 flex items-center justify-between gap-3 px-2 py-1 text-small font-semibold md:hidden">
                 {t('Theme')}
