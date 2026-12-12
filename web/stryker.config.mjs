@@ -7,7 +7,7 @@ export default {
   plugins: ['@stryker-mutator/vitest-runner'],
   // The logic of the site, like Domain and Sindico.Common on the API. Screens are guarded by behavior tests and
   // coverage; their mutants are mostly CSS classes and layout, which tests should not pin down.
-  mutate: ['src/lib/**/*.ts', 'src/api/**/*.ts', 'src/app/session.ts', 'src/app/me.tsx', '!src/**/*.test.ts', '!src/api/types.ts'],
+  mutate: ['src/lib/**/*.ts', 'src/api/**/*.ts', 'src/app/session.ts', 'src/app/me.tsx', '!src/**/__tests__/**', '!src/api/types.ts'],
   // TypeScript 7 has no JavaScript API, which Stryker uses to rewrite tsconfig `extends` and `references`
   // inside its sandbox. tsconfig.json uses neither, so the rewrite is skipped by naming a file that does not exist.
   tsconfigFile: 'tsconfig.stryker-skip.json',

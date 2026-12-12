@@ -32,19 +32,18 @@ export function Label({
         {label}
       </FormLabel>
       {children}
-      { hasHelperText && 
-        <FormHelperText
-          component="div"
-          id={helperTextId}
-          error={error}
-          disabled={disabled}
-          aria-live="polite"
-          aria-atomic="true"
-          sx={{ m: 0, mt: 0.5 }}
-        >
-          {helperText}
-        </FormHelperText>
-      }
+      {/* The live region is always there, empty when there is nothing to say, so a message that appears later is announced. */}
+      <FormHelperText
+        component="div"
+        id={hasHelperText ? helperTextId : undefined}
+        error={error}
+        disabled={disabled}
+        aria-live="polite"
+        aria-atomic="true"
+        sx={{ m: 0, mt: hasHelperText ? 0.5 : 0 }}
+      >
+        {hasHelperText ? helperText : null}
+      </FormHelperText>
     </Stack>
   )
 }

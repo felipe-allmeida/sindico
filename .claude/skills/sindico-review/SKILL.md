@@ -70,7 +70,7 @@ below. Do **not** give it your opinion of the change. Ask it to return findings 
 16. **A screen follows the design system.** The rules are in the root `AGENTS.md` and shown, with when to use
     each piece, on the reference screen (`web/src/pages/DesignPage.tsx`, `/design` with the site running in
     development). A change to the site is checked against all of them:
-    - It is put together from `web/src/components/ui.tsx`: `Page` and `PageHeader` (or `DetailHeader`), `Card`,
+    - It is put together from the shared pieces in `web/src/components/base/` and `web/src/components/composed/`: `Page` and `PageHeader` (or `DetailHeader`), `Card`,
       `List`, `EmptyState`, `StatusTag`, `Field` with `Input`/`Select`/`Textarea`, `Button`. Nothing a
       component already does is redone by hand inside a screen.
     - Tokens by name, from `web/src/index.css`: text sizes (`text-body`, `text-title`…), corners
@@ -92,8 +92,8 @@ checked by the architecture tests. Those tests only see patterns, so the reviewe
 cannot catch: Portuguese without accents, personal data passed through a response of another module, a summary
 that prescribes in other words.
 
-Rule 16 is partly checked by `web/src/design.test.ts` (pixel text sizes and spaces, Tailwind default sizes and
-corners, hand-made fields, pills, lists and titles) and by `web/src/pages/design.test.tsx` (every shared
+Rule 16 is partly checked by `web/src/__tests__/design.test.ts` (pixel text sizes and spaces, Tailwind default sizes and
+corners, hand-made fields, pills, lists and titles) and by `web/src/pages/__tests__/design.test.tsx` (every shared
 component is on the reference screen). Those tests only see class names. The reviewer still reads for a
 confirmation or a success notice done another way, a second main action, a blank gap, a hex colour in a
 `style`, and a component copied into a screen under another shape.

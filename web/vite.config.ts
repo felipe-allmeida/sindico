@@ -16,6 +16,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // Suites live in __tests__ folders beside the code they cover; nothing else is taken for a test.
+    include: ['src/**/__tests__/**/*.{ts,tsx}'],
     // A Stryker run that fails leaves its sandboxes behind; their tests are copies.
     exclude: [...configDefaults.exclude, '.stryker-tmp/**'],
     css: false,
@@ -24,7 +26,7 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
       // main.tsx only mounts the app; stories and test helpers are not product code.
-      exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.stories.tsx', 'src/test/**', 'src/main.tsx'],
+      exclude: ['src/**/__tests__/**', 'src/**/*.stories.tsx', 'src/test/**', 'src/main.tsx'],
       reporter: ['text', 'html', 'json-summary'],
       // Slightly below the measured values (06/12/2026), so coverage can only go up.
       // The whole site keeps the global floor. Rules and the API client sit higher, since screens are checked in the browser

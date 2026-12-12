@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { vi } from 'vitest'
 import type { Me, Role } from '../api/types'
-import { AppRoutes } from '../app/App'
+import { AppRoutes } from '../app/AppRoutes'
 import { session } from '../app/session'
 
 type Handler = (body: unknown) => { status?: number; body?: unknown }

@@ -101,3 +101,9 @@ export function calendarWeeks(month: string): string[][] {
 export function monthName(month: string): string {
   return formatDate(`${month}-01`, { month: 'long', year: 'numeric' })
 }
+
+/** The month written as yyyy-mm in an address, or the current one when it is missing, malformed or still to come. */
+export function monthOrCurrent(text: string | null): string {
+  const now = currentMonth()
+  return text !== null && /^\d{4}-(0[1-9]|1[0-2])$/.test(text) && text <= now ? text : now
+}
