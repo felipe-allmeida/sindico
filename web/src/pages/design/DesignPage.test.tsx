@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -21,9 +21,11 @@ describe('reference of the components', () => {
     renderAt('/design')
     const page = (await screen.findByRole('heading', { name: 'Componentes' }, { timeout: 5000 })).closest('main') ?? document.body
 
+    const designSystem = resolve('src/components/design-system')
     const components = new Set(screens('src').flatMap((path) =>
-      [...readFileSync(path, 'utf8').matchAll(/import \{([^}]*)\} from '[./]*components\/design-system\/[\w-]+\/\w+'/g)]
-        .flatMap((m) => m[1]!.split(',').map((name) => name.trim()).filter((name) => /^([A-Z]\w+|use[A-Z]\w+)$/.test(name)))))
+      [...readFileSync(path, 'utf8').matchAll(/import \{([^}]*)\} from '(\.[^']+)'/g)]
+        .filter((match) => /^[\w-]+[\\/]\w+$/.test(relative(designSystem, resolve(dirname(path), match[2]!))))
+        .flatMap((match) => match[1]!.split(',').map((name) => name.trim()).filter((name) => /^([A-Z]\w+|use[A-Z]\w+)$/.test(name)))))
     expect(components.size).toBeGreaterThan(20)
     expect([...components].filter((name) => !page.textContent!.includes(name))).toEqual([])
   })

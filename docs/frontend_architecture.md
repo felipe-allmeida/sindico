@@ -5,7 +5,7 @@ Esta é a estrutura de referência para criar e reorganizar páginas, componente
 ## Pacotes para componentes e ícones
 
 - **Componentes.** React e TypeScript definem os componentes em arquivos `.tsx`. O `react-dom` renderiza a aplicação no navegador.
-- **Estilos.** O Material UI (`@mui/material`, com Emotion) desenha as peças. A configuração das cores, fontes, tamanhos de texto e cantos fica em `web/src/theme/theme.ts`. As telas usam `sx` com os nomes do tema, sem `className`.
+- **Estilos.** O design system usa Material UI (`@mui/material`, com Emotion) para implementar suas peças. A configuração das cores, fontes, tamanhos de texto e cantos fica em `web/src/theme/theme.ts`. Use os nomes do tema nas propriedades de estilo oferecidas pelos componentes, como `sx`, sem `className` nem `style` nas telas.
 - **Formulários.** O `react-hook-form` gerencia os campos e o envio. Os esquemas do Zod se conectam ao formulário pelo `zodResolver` de `@hookform/resolvers`.
 - **Ícones.** Use os ícones do Material UI (`@mui/icons-material`) por meio de `Icon`, em `components/design-system/icon/`. O componente recebe o nome do ícone pela prop `name` e renderiza o ícone correspondente.
 
@@ -62,6 +62,10 @@ web/src/
         Button.tsx
         Button.stories.tsx
         Button.test.tsx
+      column/
+        Column.tsx
+        Column.stories.tsx
+        Column.test.tsx
       confirm/
         Confirm.tsx
         Confirm.test.tsx
@@ -71,6 +75,12 @@ web/src/
       icon/
         Icon.tsx
         Icon.test.tsx
+      row/
+        Row.tsx
+        Row.stories.tsx
+        Row.test.tsx
+      split/
+        Split.tsx
     features/
       tickets/
         TicketRow.tsx
@@ -120,12 +130,17 @@ web/src/
 - Declare o tipo das propriedades junto ao componente, com o nome `<Componente>Props`. Por exemplo, `Card` usa `CardProps` e declara retorno `ReactElement`. Um componente que pode retornar `null` declara `ReactElement | null`.
 - Componentes do sistema de design recebem propriedades visuais e de interação. São independentes dos tipos de negócio, das permissões e da API.
 - Cada página atendida pelo roteador fica em sua própria pasta em `pages/<page>/`, incluindo login, página não encontrada e a referência de desenvolvimento em `/design`. Cada página carrega os dados necessários à tela e coordena as ações que afetam a navegação. Componentes de negócio recebem dados e ações por propriedades e cuidam de sua interação local. Uma consulta com ciclo de vida próprio, como carregar as opções de um seletor ao abri-lo, pode ficar no componente e usa um hook de `api/`.
+- Extraia seções com uma responsabilidade própria, como um componente com seus dados e estados de exibição, para `components/features/<domain>/`. Use a pasta do domínio para as peças que pertencem a ele e a pasta da feature para seções específicas de uma página, como `components/features/home/`. A página organiza as seções no layout e coordena as verificações de `Permission`, as feature flags e as consultas que afetam mais de uma seção.
 - Páginas importam componentes e hooks da API. A dependência entre telas passa por peças compartilhadas em `components/features/<domain>/`.
 - Textos novos usam o inglês como chave de localização e recebem tradução no catálogo `i18n/pt-BR.ts`.
 
 ## Sistema de design
 
+Importe os componentes visuais de `components/design-system/`. Os imports diretos de componentes do MUI, como `Box`, `Grid`, `Stack`, `Typography` e `Link`, ficam dentro dos wrappers do design system. A regra vale para páginas, layouts, feature components e a landing page. Os providers e a configuração do tema ficam em `theme/`.
+
 Monte as telas com as peças compartilhadas e os tokens de texto, canto, espaço e largura previstos nas instruções do projeto. Ao reunir componentes em `components/design-system/`, preserve seus nomes e comportamentos, incluindo a confirmação no lugar da ação com `Confirm` e o aviso de sucesso junto ao botão com `Done` e `useDone`. Cada peça compartilhada do sistema de design ganha um exemplo em `/design`, que continua acessível só em desenvolvimento. Ao mover os arquivos, mantenha as verificações da página de referência e das regras de composição das telas. [Instruções do projeto](../AGENTS.md)
+
+Se uma tela precisar de uma peça visual que ainda não existe, adicione o componente ao design system. Se a peça já existe, exponha a propriedade necessária no wrapper e mantenha a composição da tela na API do projeto.
 
 ## Testes
 
@@ -143,14 +158,33 @@ Todo caminho sem rota correspondente deve exibir a página não encontrada (`pag
 
 ## Layouts
 
+### Layouts da aplicação
+
 - `Layout` é o layout autenticado. Ele envolve as páginas protegidas do painel e oferece cabeçalho, navegação e área de conteúdo da rota.
 - `PublicLayout` é o layout público. O roteador o usa para o login e a página não encontrada. Na página de apresentação, `landing/render.tsx` aplica o layout diretamente na renderização estática.
+
+### Componentes de layout
+
+Use o `Stack` do MUI exclusivamente para organizar a estrutura interna de um componente do design system, como o espaçamento entre os elementos de um `Card`. Para compor o layout da página e distribuir suas seções, use `Page`, `Row`, `Column` ou `Split`.
+
+| Componente | Uso |
+| --- | --- |
+| `Page` | Organiza verticalmente o conteúdo de uma página. Use `PageHeader` para o título da tela e `DetailHeader` para o detalhe de um item. |
+| `Row` | Distribui campos e seções em uma linha de 12 spans que pode quebrar em várias linhas. Use `spacing` para o espaço entre itens e `rowSpacing` ou `columnSpacing` quando os eixos precisarem de valores próprios. |
+| `Column` | Define o span de um item de `Row` em cada breakpoint. O padrão é `xs={12}`, ocupando a largura inteira no celular. Por exemplo, três itens com `sm={4}` começam empilhados e ficam lado a lado a partir de 640 px. Use `stretch` quando o conteúdo deve preencher a altura disponível, como em uma linha de componentes `Card`. |
+| `Split` | Organiza o conteúdo principal e um `aside` mais estreito a partir de `lg`. A prop `side` escolhe o lado do `aside` e sua posição quando o conteúdo é empilhado no celular. |
+
+Os breakpoints do tema começam em 0 px (`xs`), 640 px (`sm`), 768 px (`md`), 1024 px (`lg`) e 1280 px (`xl`). Uma `Column` mantém o último span definido até o próximo breakpoint com um valor próprio.
+
+Use `Row` com `autoColumns` quando a quantidade de componentes `Card` por linha depender da largura disponível. Defina `minWidth` e mantenha o span padrão das `Column`. O modo `auto-fit`, padrão, distribui o espaço entre os itens visíveis. O modo `auto-fill` mantém espaço para colunas vazias.
+
+Para uma lista que precisa de colunas responsivas, use `Row component="ul"` com `Column component="li"` como filhos diretos. Para listas de itens em sequência, use `List` e `ListItem`.
 
 ## Página inicial e painel
 
 A raiz do endereço (`/`) serve a página de apresentação do serviço em `landing/LandingPage.tsx`, por meio de `landing/render.tsx`, fora do roteador da aplicação. O painel responde em `/app/`, base do Vite e do roteador. O caminho interno `/` de `app/routing/routes.tsx` abre a página inicial do painel em `/app/`.
 
-A página de apresentação usa MUI, o tema e as peças compartilhadas. Depois do build do painel, `scripts/build-landing.mjs` renderiza a página e grava `dist/index.html` com os estilos no HTML e `/app/theme.js` como único script executável. Assim ela pesa poucos kB e o texto aparece para quem busca. Em desenvolvimento, o Vite renderiza a página a cada pedido em `/`. Os links usam `href`, incluindo o acesso ao painel em `/app/`. A página é renderizada sem depender de estado, efeitos ou eventos do navegador. O número de WhatsApp do serviço fica em `landing/contact.ts`. Os textos ficam em `landing/content.ts` e também alimentam os dados estruturados (schema.org, com o serviço e as perguntas frequentes), o `llms.txt`, o `sitemap.xml` e o `robots.txt`, todos gravados pelo mesmo script.
+A página de apresentação usa o tema e os componentes do design system. Depois do build do painel, `scripts/build-landing.mjs` renderiza a página e grava `dist/index.html` com os estilos no HTML e `/app/theme.js` como único script executável. Assim ela pesa poucos kB e o texto aparece para quem busca. Em desenvolvimento, o Vite renderiza a página a cada pedido em `/`. Os links usam `href`, incluindo o acesso ao painel em `/app/`. A página é renderizada sem depender de estado, efeitos ou eventos do navegador. O número de WhatsApp do serviço fica em `landing/contact.ts`. Os textos ficam em `landing/content.ts` e também alimentam os dados estruturados (schema.org, com o serviço e as perguntas frequentes), o `llms.txt`, o `sitemap.xml` e o `robots.txt`, todos gravados pelo mesmo script.
 
 O nginx serve a página em `/`, o painel em `/app/` e manda qualquer outro endereço para o mesmo caminho debaixo de `/app`, para os links antigos (`/tickets/123`) continuarem funcionando.
 
@@ -160,13 +194,27 @@ O nginx serve a página em `/`, o painel em `/app/` e manda qualquer outro ender
 
 ## Tema claro e escuro
 
-As paletas clara e escura ficam em `theme/theme.ts`, como `colorSchemes` do MUI com variáveis CSS. `theme/SiteTheme.tsx` aplica o tema e os estilos básicos. As telas usam os nomes da paleta no `sx`, como `background.paper` e `text.primary`.
+As paletas clara e escura ficam em `theme/theme.ts`, como `colorSchemes` do MUI com variáveis CSS. `theme/SiteTheme.tsx` aplica o tema e os estilos básicos. Os componentes usam os nomes da paleta, como `background.paper` e `text.primary`, nas propriedades de estilo.
 
 O seletor do cabeçalho (`ThemePicker`) oferece Sistema, Claro e Escuro pelo `useColorScheme` do MUI. A escolha fica no `localStorage`, na chave `theme`, e o tema efetivo vai para `data-theme` no elemento `<html>`. O script `public/theme.js`, servido na mesma origem, aplica esse atributo antes da primeira renderização, para que a escolha escura não pisque clara.
 
 ## Exemplo de referência
 
+### Tickets
+
 1. Registre `/tickets` para `pages/tickets/TicketsPage.tsx` e `/tickets/:id` para `pages/ticket/TicketPage.tsx`. A listagem tem entrada no menu com `Permission.TicketsOpen` e o detalhe é acessado pelos links dos chamados.
 2. `TicketsPage` lê o filtro de situação da URL, chama `useTickets` e apresenta os estados de carregamento, erro, lista vazia e lista com resultados.
 3. `TicketRow` e `ResponseBadge` recebem os dados do chamado por propriedades. A página inicial e a página de detalhe podem importar `ResponseBadge` de `components/features/tickets/`.
 4. `NewTicket` cuida dos campos e da validação. `TicketsPage` fornece a função de envio, chama `useOpenTicket` e abre o detalhe depois que a API confirma a criação.
+
+### Homepage
+
+`pages/home/HomePage.tsx` compõe a tela em `/app/`. A página mantém a saudação, a ordem dos componentes `Card` e as grades responsivas. Ela verifica `Permission` e as feature flags, executa as consultas da tela e passa os dados e estados aos componentes. Por exemplo, `useTickets` fornece o mesmo `Ticket[]` para `RecentRequestsCard` e para `recentEvents`, que monta o `BuildingEvent[]` recebido por `RecentEventsCard`.
+
+| Componente em `components/features/home/` | Responsabilidade |
+| --- | --- |
+| `RequestResponseCard.tsx` | Recebe `TicketSummary` e exibe o percentual de respostas no prazo e as contagens do período. |
+| `RecentEventsCard.tsx` | Recebe `BuildingEvent[]` e exibe o texto, a data e o link de cada `BuildingEvent`. |
+| `MyUnitsCard.tsx` | Recebe `MyUnit[]` e os estados de `useMyUnits`. Renderiza a lista ou o componente correspondente ao estado da consulta, como `Loading`, `ErrorNote` ou `EmptyState`. |
+
+Os componentes de `components/features/home/` usam as peças do design system, como `Card`, `Ring`, `Loading` e `EmptyState`. Também podem usar componentes do domínio, como `ResponseBadge`, de `components/features/tickets/`. No caso do `ServicePanel`, que já fica em `components/features/service/`, `HomePage` decide quando exibi-lo e `ServicePanel` executa suas próprias consultas.

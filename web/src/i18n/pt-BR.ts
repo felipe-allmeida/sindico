@@ -1001,6 +1001,7 @@ export const ptBR: Record<string, string> = {
   'What a list says when it has nothing, with the action that fills it. A screen does not stay blank.': 'O que uma lista diz quando não tem nada, com a ação que a preenche. Tela não fica em branco.',
   'Nobody registered yet.': 'Ninguém cadastrado ainda.',
   'Two columns on a wide screen, the narrow one on the side named, and one column on a phone.': 'Duas colunas em tela larga, a estreita do lado indicado, e uma coluna no celular.',
+  'Row has 12 spans. A Column fills the row on a phone unless a smaller span is set.': 'Row tem 12 divisões. Column ocupa a linha toda no celular quando nenhuma largura menor é definida.',
   'A month with what each day holds. Each mark has a dot and words, so no state is told by colour alone.': 'Um mês com o que cada dia tem. Cada marca tem um ponto e palavras, então nenhuma situação é dita só pela cor.',
   'Christmas Eve': 'Véspera de Natal',
   'Surfaces': 'Superfícies',

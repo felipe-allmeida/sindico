@@ -1,8 +1,10 @@
+import { Row as LayoutRow } from '../../components/design-system/row/Row'
+import { Column } from '../../components/design-system/column/Column'
 import Box from '@mui/material/Box'
 import Link from '@mui/material/Link'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Permission } from '../../api/types'
 import { useCurrentUser } from '../../app/session/me'
@@ -34,69 +36,21 @@ import { StatusTag } from '../../components/design-system/status-tag/StatusTag'
 import { Tag } from '../../components/design-system/tag/Tag'
 import { Textarea } from '../../components/design-system/textarea/Textarea'
 import { ThemePicker } from '../../components/design-system/theme-picker/ThemePicker'
+import { Group } from '../../components/features/design/Group'
+import { Piece } from '../../components/features/design/Piece'
+import { code } from '../../components/features/design/design'
+import { Fact } from '../../components/features/design/Fact'
+import { Columns } from '../../components/features/design/Columns'
+import { Placeholder } from '../../components/features/design/Placeholder'
+import { Row } from '../../components/features/design/Row'
+
 const corners = [['tag', 0.75], ['field', 1], ['box', 1.5], ['card', 2], ['full', 999]] as const
+
 const steps = [0.5, 1, 1.5, 2, 2.5, 4] as const
-
-/** A name in code, small and set apart from the text. */
-const code = { fontFamily: 'monospace', typography: 'caption', fontWeight: 600 } as const
-
-/** A fact of the system on one line: its name in code, and what it is for. */
-function Fact({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <ListItem><Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 2, rowGap: 0.5 }}>
-      <Box component="code" sx={{ ...code, width: 176, flex: 'none' }}>{name}</Box>
-      <Typography component="span" variant="body2" sx={{ minWidth: 0, flex: '1 1 224px', color: 'text.secondary' }}>{children}</Typography>
-    </Box></ListItem>
-  )
-}
 
 /** The value a colour has now, which changes with the theme. */
 function colourValue(name: string) {
   return getComputedStyle(document.documentElement).getPropertyValue(`--mui-palette-${name.replace('.', '-')}`).trim()
-}
-
-/** A group of the reference, which the index on the side points to. */
-function Group({ id, title, about, children }: { id: string; title: string; about: string; children: ReactNode }) {
-  return (
-    <Stack component="section" id={id} aria-labelledby={`${id}-title`} spacing={1.5} sx={{ scrollMarginTop: 16 }}>
-      <Box sx={{ borderBottom: 1, borderColor: 'divider', pb: 1 }}>
-        <Typography id={`${id}-title`} variant="heading" component="h2" sx={{ fontWeight: 700 }}>{title}</Typography>
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>{about}</Typography>
-      </Box>
-      {children}
-    </Stack>
-  )
-}
-
-/** One piece of the reference: the components by name, when each is used, and how they look, on a stage of their own. */
-function Piece({ names, use, children }: { names: string; use: string; children: ReactNode }) {
-  return (
-    <Box component="article" sx={{ mb: 1.5, breakInside: 'avoid', overflow: 'hidden', borderRadius: 2, border: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
-      <Stack spacing={1} sx={{ p: 2.5 }}>
-        <Box component="h3" sx={{ m: 0, display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
-          {names.split(', ').map((name) => (
-            <Box component="code" key={name} sx={{ borderRadius: 0.75, bgcolor: 'primary.soft', color: 'primary.main', px: 1, py: 0.25, typography: 'body2', fontFamily: 'monospace', fontWeight: 600 }}>{name}</Box>
-          ))}
-        </Box>
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>{use}</Typography>
-      </Stack>
-      <Stack spacing={2} sx={{ borderTop: 1, borderColor: 'divider', bgcolor: 'background.default', p: 2.5 }}>{children}</Stack>
-    </Box>
-  )
-}
-
-function Row({ children }: { children: ReactNode }) {
-  return <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>{children}</Box>
-}
-
-/** Two columns of pieces on a wide screen. */
-function Columns({ children }: { children: ReactNode }) {
-  return <Box sx={{ columnCount: { xl: 2 }, columnGap: 1.5 }}>{children}</Box>
-}
-
-/** A dashed box that stands for some content in a sample of a layout. */
-function Placeholder({ children }: { children: ReactNode }) {
-  return <Typography variant="body2" sx={{ borderRadius: 1.5, border: '1px dashed', borderColor: 'divider', p: 1.5, color: 'text.secondary' }}>{children}</Typography>
 }
 
 /**
@@ -171,49 +125,58 @@ export function DesignPage() {
         <StatusTag tone="off">{t('Development only')}</StatusTag>
       </PageHeader>
 
-      <Box sx={{ display: 'grid', alignItems: 'start', gap: 3, gridTemplateColumns: { lg: '180px minmax(0,1fr)' } }}>
-        <Box component="nav" aria-label={t('On this screen')} sx={{ display: 'flex', gap: 0.5, overflowX: 'auto', position: { lg: 'sticky' }, top: { lg: 16 }, flexDirection: { lg: 'column' } }}>
+      <LayoutRow spacing={3} alignItems="flex-start">
+        <Column lg={3} xl={2} sx={{ position: { lg: 'sticky' }, top: { lg: 16 } }}>
+        <Box component="nav" aria-label={t('On this screen')} sx={{ display: 'flex', gap: 0.5, overflowX: 'auto', flexDirection: { lg: 'column' } }}>
           {groups.map(([id, title]) => (
             <Link key={id} href={`#${id}`} underline="none" sx={{ whiteSpace: 'nowrap', borderRadius: 1, px: 1.5, py: 1, typography: 'body2', fontWeight: 600, color: 'text.secondary', '&:hover': { bgcolor: 'primary.soft', color: 'primary.main' } }}>{title}</Link>
           ))}
         </Box>
+        </Column>
 
+        <Column lg={9} xl={10}>
         <Stack spacing={5} sx={{ minWidth: 0 }}>
           <Group {...group('foundations')}>
             <Piece names={t('Colours')} use={t('Colours have names and change by themselves in the dark theme. Green is right, yellow is attention, red is failure. The accent is never a status.')}>
-              <Box sx={{ display: 'grid', columnGap: 3, rowGap: 2.5, gridTemplateColumns: { sm: 'repeat(2, minmax(0, 1fr))', xl: 'repeat(3, minmax(0, 1fr))' } }}>
+              <LayoutRow columnSpacing={3} rowSpacing={2.5}>
                 {colours.map(([family, names]) => (
-                  <Stack key={family} spacing={1}>
-                    <Typography component="b" variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>{family}</Typography>
-                    <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', overflow: 'hidden', borderRadius: 1.5, border: 1, borderColor: 'divider' }}>
-                      {names.map((name) => <Box component="li" key={name} sx={{ height: 56, flex: 1, bgcolor: name }} />)}
-                    </Box>
-                    <Stack component="ul" spacing={0.25} sx={{ listStyle: 'none', m: 0, p: 0 }}>
-                      {names.map((name) => (
-                        <Box component="li" key={name} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, typography: 'caption' }}>
-                          <code>{name}</code>
-                          <Box component="code" sx={{ color: 'text.secondary' }}>{colourValue(name)}</Box>
-                        </Box>
-                      ))}
+                  <Column key={family} sm={6} xl={4}>
+                    <Stack spacing={1}>
+                      <Typography component="b" variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>{family}</Typography>
+                      <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', overflow: 'hidden', borderRadius: 1.5, border: 1, borderColor: 'divider' }}>
+                        {names.map((name) => <Box component="li" key={name} sx={{ height: 56, flex: 1, bgcolor: name }} />)}
+                      </Box>
+                      <Stack component="ul" spacing={0.25} sx={{ listStyle: 'none', m: 0, p: 0 }}>
+                        {names.map((name) => (
+                          <Box component="li" key={name} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, typography: 'caption' }}>
+                            <code>{name}</code>
+                            <Box component="code" sx={{ color: 'text.secondary' }}>{colourValue(name)}</Box>
+                          </Box>
+                        ))}
+                      </Stack>
                     </Stack>
-                  </Stack>
+                  </Column>
                 ))}
-              </Box>
+              </LayoutRow>
             </Piece>
 
 <Piece names={t('Typography')} use={t('Two families, three weights and eight sizes with names. A screen never writes a size in pixels.')}>
-              <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { sm: 'repeat(2, minmax(0, 1fr))' } }}>
-                <Stack spacing={0.5} sx={{ borderRadius: 1.5, border: 1, borderColor: 'divider', bgcolor: 'background.paper', p: 2 }}>
-                  <Typography component="span" variant="hero" sx={{ lineHeight: 1 }}>Aa 0123</Typography>
-                  <Box component="code" sx={code}>hero … title · Space Grotesk</Box>
-                  <Typography component="span" variant="body2" sx={{ color: 'text.secondary' }}>{t('Titles and numbers that stand out.')}</Typography>
-                </Stack>
-                <Stack spacing={0.5} sx={{ borderRadius: 1.5, border: 1, borderColor: 'divider', bgcolor: 'background.paper', p: 2 }}>
-                  <Typography component="span" variant="hero" sx={{ fontFamily: 'inherit', fontWeight: 400, lineHeight: 1 }}>Aa 0123</Typography>
-                  <Box component="code" sx={code}>body1 … caption · Inter</Box>
-                  <Typography component="span" variant="body2" sx={{ color: 'text.secondary' }}>{t('Everything else. It is the family of a text that asks for none.')}</Typography>
-                </Stack>
-              </Box>
+              <LayoutRow spacing={2}>
+                <Column sm={6} stretch>
+                  <Stack spacing={0.5} sx={{ borderRadius: 1.5, border: 1, borderColor: 'divider', bgcolor: 'background.paper', p: 2 }}>
+                    <Typography component="span" variant="hero" sx={{ lineHeight: 1 }}>Aa 0123</Typography>
+                    <Box component="code" sx={code}>hero … title · Space Grotesk</Box>
+                    <Typography component="span" variant="body2" sx={{ color: 'text.secondary' }}>{t('Titles and numbers that stand out.')}</Typography>
+                  </Stack>
+                </Column>
+                <Column sm={6} stretch>
+                  <Stack spacing={0.5} sx={{ borderRadius: 1.5, border: 1, borderColor: 'divider', bgcolor: 'background.paper', p: 2 }}>
+                    <Typography component="span" variant="hero" sx={{ fontFamily: 'inherit', fontWeight: 400, lineHeight: 1 }}>Aa 0123</Typography>
+                    <Box component="code" sx={code}>body1 … caption · Inter</Box>
+                    <Typography component="span" variant="body2" sx={{ color: 'text.secondary' }}>{t('Everything else. It is the family of a text that asks for none.')}</Typography>
+                  </Stack>
+                </Column>
+              </LayoutRow>
               <List dividers>
                 {sizes.map(([name, px, use]) => (
                   <ListItem key={name}><Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 2, rowGap: 0.5 }}>
@@ -261,14 +224,16 @@ export function DesignPage() {
               </Piece>
 
               <Piece names="Icon" use={t('Icon draws an icon by its name, in the colour of the text around it. 16 beside a word, 22 in the menu. An icon never goes without words.')}>
-                <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: 1.5, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(4, minmax(0, 1fr))' } }}>
+                <LayoutRow component="ul" spacing={1.5}>
                   {iconNames.map((name) => (
-                    <Stack component="li" key={name} spacing={0.75} sx={{ alignItems: 'center', borderRadius: 1.5, border: 1, borderColor: 'divider', bgcolor: 'background.paper', p: 1.5, textAlign: 'center' }}>
-                      <Icon name={name} />
-                      <Box component="code" sx={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', typography: 'caption', color: 'text.secondary' }}>{name}</Box>
-                    </Stack>
+                    <Column key={name} component="li" xs={6} sm={3} stretch>
+                      <Stack spacing={0.75} sx={{ alignItems: 'center', borderRadius: 1.5, border: 1, borderColor: 'divider', bgcolor: 'background.paper', p: 1.5, textAlign: 'center' }}>
+                        <Icon name={name} />
+                        <Box component="code" sx={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', typography: 'caption', color: 'text.secondary' }}>{name}</Box>
+                      </Stack>
+                    </Column>
                   ))}
-                </Box>
+                </LayoutRow>
               </Piece>
 
               <Piece names={t('Layout and depth')} use={t('How a screen sits on a display, and how one surface is told from another.')}>
@@ -305,6 +270,12 @@ export function DesignPage() {
           <Placeholder>children</Placeholder>
         </Split>
       </Piece>
+              <Piece names="Row, Column" use={t('Row has 12 spans. A Column fills the row on a phone unless a smaller span is set.')}>
+                <LayoutRow spacing={1.5}>
+                  <Column sm={4}><Placeholder>sm 4</Placeholder></Column>
+                  <Column sm={8}><Placeholder>sm 8</Placeholder></Column>
+                </LayoutRow>
+              </Piece>
             </Columns>
           </Group>
 
@@ -401,7 +372,8 @@ export function DesignPage() {
       </Piece>
           </Group>
         </Stack>
-      </Box>
+        </Column>
+      </LayoutRow>
     </Page>
   )
 }
