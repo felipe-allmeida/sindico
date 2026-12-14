@@ -1,8 +1,11 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterEach, beforeEach, expect } from 'vitest'
 import { features } from '../app/features'
 import i18n from '../i18n'
+
+// Each screen is fetched when first shown; with every test file running at once, that can take more than the default second.
+configure({ asyncUtilTimeout: 4000 })
 
 // jsdom has no media queries; the device is light and wide, so MUI follows the light scheme.
 if (!window.matchMedia) {

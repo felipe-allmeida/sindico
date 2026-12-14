@@ -1,5 +1,5 @@
 import Box from '@mui/material/Box'
-import type { ReactElement } from 'react'
+import { Suspense, type ReactElement } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { useMe } from '../api/queries'
 import { errorMessage } from '../api/client'
@@ -28,7 +28,10 @@ export function Layout(): ReactElement {
           <Box component="main" sx={{ px: { xs: 2, md: 4 }, pt: { xs: 2.5, md: 3.5 }, pb: { xs: 14, md: 6 } }}>
             {/* A screen that fails to draw leaves the menu and the header; going to another screen forgets the failure. */}
             <ErrorBoundary resetKey={location.pathname} fallback={(retry) => <ErrorFallback scope="page" onRecover={retry} />}>
-              <Outlet />
+              {/* The code of a screen comes when it is first opened; the menu and the header stay meanwhile. */}
+              <Suspense fallback={<Loading />}>
+                <Outlet />
+              </Suspense>
             </ErrorBoundary>
           </Box>
         </Box>

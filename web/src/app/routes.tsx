@@ -5,30 +5,35 @@ import {
   BellIcon, BuildingIcon, CalendarIcon, ChatBubbleIcon, CheckIcon, ChecklistIcon, FolderIcon, HomeIcon, InfoIcon, MailOpenIcon,
   PeopleIcon, PinIcon, QuotesIcon, StarIcon, WalletIcon,
 } from '../components/icons'
-import { AreaPage, AreasPage } from '../pages/building/AreasPage'
-import { DocumentsPage } from '../pages/building/DocumentsPage'
-import { InfoPage } from '../pages/building/InfoPage'
-import { NoticesPage } from '../pages/building/NoticesPage'
-import { ObligationsPage } from '../pages/building/ObligationsPage'
-import { ReservationsPage } from '../pages/building/ReservationsPage'
-import { ConversationPage, ConversationsPage } from '../pages/conversations/ConversationsPage'
-import { AccountsPage } from '../pages/finance/AccountsPage'
-import { FinancePanelPage } from '../pages/finance/FinancePanelPage'
-import { ImportStatementPage } from '../pages/finance/ImportStatementPage'
-import { MonthSummaryPage } from '../pages/finance/MonthSummaryPage'
-import { HomePage } from '../pages/home/HomePage'
-import { PeoplePage } from '../pages/people/PeoplePage'
-import { ProcurementPage } from '../pages/procurements/ProcurementPage'
-import { ProcurementsPage } from '../pages/procurements/ProcurementsPage'
-import { CommitmentsPage } from '../pages/service/CommitmentsPage'
-import { ReportPage } from '../pages/service/ReportPage'
-import { SurveyPage } from '../pages/service/SurveyPage'
-import { VisitsPage } from '../pages/service/VisitsPage'
-import { TicketPage } from '../pages/tickets/TicketPage'
-import { TicketsPage } from '../pages/tickets/TicketsPage'
-import { ImportPage } from '../pages/units/ImportPage'
-import { UnitsPage } from '../pages/units/UnitsPage'
 import { features, type Feature } from './features'
+import { screen } from './screen'
+
+/** The screens, each fetched when first shown. */
+const AreaPage = screen(() => import('../pages/building/AreasPage'), 'AreaPage')
+const AreasPage = screen(() => import('../pages/building/AreasPage'), 'AreasPage')
+const DocumentsPage = screen(() => import('../pages/building/DocumentsPage'), 'DocumentsPage')
+const InfoPage = screen(() => import('../pages/building/InfoPage'), 'InfoPage')
+const NoticesPage = screen(() => import('../pages/building/NoticesPage'), 'NoticesPage')
+const ObligationsPage = screen(() => import('../pages/building/ObligationsPage'), 'ObligationsPage')
+const ReservationsPage = screen(() => import('../pages/building/ReservationsPage'), 'ReservationsPage')
+const ConversationPage = screen(() => import('../pages/conversations/ConversationsPage'), 'ConversationPage')
+const ConversationsPage = screen(() => import('../pages/conversations/ConversationsPage'), 'ConversationsPage')
+const AccountsPage = screen(() => import('../pages/finance/AccountsPage'), 'AccountsPage')
+const FinancePanelPage = screen(() => import('../pages/finance/FinancePanelPage'), 'FinancePanelPage')
+const ImportStatementPage = screen(() => import('../pages/finance/ImportStatementPage'), 'ImportStatementPage')
+const MonthSummaryPage = screen(() => import('../pages/finance/MonthSummaryPage'), 'MonthSummaryPage')
+const HomePage = screen(() => import('../pages/home/HomePage'), 'HomePage')
+const PeoplePage = screen(() => import('../pages/people/PeoplePage'), 'PeoplePage')
+const ProcurementPage = screen(() => import('../pages/procurements/ProcurementPage'), 'ProcurementPage')
+const ProcurementsPage = screen(() => import('../pages/procurements/ProcurementsPage'), 'ProcurementsPage')
+const CommitmentsPage = screen(() => import('../pages/service/CommitmentsPage'), 'CommitmentsPage')
+const ReportPage = screen(() => import('../pages/service/ReportPage'), 'ReportPage')
+const SurveyPage = screen(() => import('../pages/service/SurveyPage'), 'SurveyPage')
+const VisitsPage = screen(() => import('../pages/service/VisitsPage'), 'VisitsPage')
+const TicketPage = screen(() => import('../pages/tickets/TicketPage'), 'TicketPage')
+const TicketsPage = screen(() => import('../pages/tickets/TicketsPage'), 'TicketsPage')
+const ImportPage = screen(() => import('../pages/units/ImportPage'), 'ImportPage')
+const UnitsPage = screen(() => import('../pages/units/UnitsPage'), 'UnitsPage')
 
 /** One permission of the API, such as tickets:open. */
 type PermissionName = (typeof Permission)[keyof typeof Permission]
