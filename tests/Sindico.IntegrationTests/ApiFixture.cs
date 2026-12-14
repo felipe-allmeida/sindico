@@ -180,6 +180,7 @@ public sealed class CapturingChatSender : Sindico.Conversation.Infrastructure.IC
     public const string PhoneNumberId = "100000000000001";
 
     private readonly ConcurrentDictionary<string, ConcurrentQueue<string>> _sent = new();
+    private readonly ConcurrentDictionary<string, (TaskCompletionSource Reached, TaskCompletionSource Release)> _holding = new();
 
     public bool IsConfigured => true;
 
@@ -195,11 +196,30 @@ public sealed class CapturingChatSender : Sindico.Conversation.Infrastructure.IC
     /// </summary>
     public ConcurrentDictionary<string, bool> Refusing { get; } = new();
 
-    public Task<bool> SendAsync(string to, string text, CancellationToken ct)
+    /// <summary>
+    ///     Makes the next message to a phone wait before it is sent, so a test can act while the answer is on its way.
+    ///     The message is sent after <c>Release</c> is completed, unless the sending was cancelled meanwhile.
+    /// </summary>
+    public (TaskCompletionSource Reached, TaskCompletionSource Release) Hold(string to)
     {
-        if (Refusing.ContainsKey(to)) return Task.FromResult(false);
+        var hold = (Reached: new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously),
+            Release: new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
+        _holding[to] = hold;
+        return hold;
+    }
+
+    public async Task<bool> SendAsync(string to, string text, CancellationToken ct)
+    {
+        if (_holding.TryRemove(to, out var hold))
+        {
+            hold.Reached.TrySetResult();
+            await hold.Release.Task;
+            ct.ThrowIfCancellationRequested();
+        }
+
+        if (Refusing.ContainsKey(to)) return false;
         _sent.GetOrAdd(to, _ => new()).Enqueue(text);
-        return Task.FromResult(true);
+        return true;
     }
 
     public Task<bool> SendFileAsync(string to, Sindico.Common.Conversation.ChatFile file, string? caption, CancellationToken ct) =>

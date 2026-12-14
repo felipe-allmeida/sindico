@@ -111,6 +111,35 @@ public class ConversationTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task A_message_is_still_answered_when_meta_hangs_up_before_the_answer_is_sent()
+    {
+        var (_, _, phone) = await CondoWithResident("Edifício Pressa");
+        var hold = api.Chat.Hold(phone);
+        var body = Call(($"wamid.{Guid.NewGuid():N}", phone, "Oi"));
+        var request = new HttpRequestMessage(HttpMethod.Post, "/webhooks/meta") { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+        request.Headers.Add(MetaSignature.Header, MetaSignature.Of(CapturingChatSender.AppSecret, Encoding.UTF8.GetBytes(body)));
+        using var hangUp = new CancellationTokenSource();
+
+        var call = api.Anonymous().SendAsync(request, hangUp.Token);
+        try
+        {
+            await hold.Reached.Task.WaitAsync(TimeSpan.FromSeconds(60));
+            await hangUp.CancelAsync();
+        }
+        finally
+        {
+            // Always let the answer go on, or the call would stay open until the end of the run.
+            hold.Release.TrySetResult();
+        }
+
+        // The call itself ends as cancelled or as answered, depending on who is faster: either is fine here.
+        await Task.WhenAny(call, Task.Delay(TimeSpan.FromSeconds(30)));
+
+        for (var i = 0; i < 200 && api.Chat.SentTo(phone).Count == 0; i++) await Task.Delay(50);
+        Assert.NotEmpty(api.Chat.SentTo(phone));
+    }
+
+    [Fact]
     public async Task A_number_nobody_registered_gets_one_fixed_answer_and_sees_nothing()
     {
         await CondoWithResident("Edifício Fechado");
