@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { codeSchema, emailSchema, newPersonSchema, newUnitsSchema } from './schemas'
+import { t } from '../i18n'
+import {
+  answerSchema, codeSchema, completionSchema, contractSchema, emailSchema, messageSchema, newCondoSchema, newDocumentSchema, newEntrySchema,
+  newNoticeSchema, newObligationSchema, newPersonSchema, newProcurementSchema, newQuoteSchema, newSurveySchema, newTicketSchema,
+  newUnitsSchema, newVisitSchema, phoneSchema, reasonSchema,
+} from './schemas'
 
 const first = (result: { error?: { issues: { message: string }[] } }) => result.error?.issues[0]?.message
 
@@ -37,5 +42,161 @@ describe('forms', () => {
     expect(first(newPersonSchema.safeParse({ ...base, name: 'Ana', email: 'ana' }))).toBe('Informe um e-mail válido.')
     expect(first(newPersonSchema.safeParse({ ...base, name: 'Ana', email: 'a@b.co', phone: '9999-0000' }))).toBe('Informe o celular com DDD, como (51) 99999-0000.')
     expect(newPersonSchema.safeParse({ ...base, name: 'Ana', email: 'a@b.co', phone: ' (51) 99999-0000 ' }).data).toMatchObject({ phone: '(51) 99999-0000' })
+  })
+})
+
+type Schema = { safeParse: (value: unknown) => { success: boolean; data?: unknown; error?: { issues: { message: string; path: PropertyKey[] }[] } } }
+
+/** A field that is trimmed and has a longest length, and is required when `required` names its message. */
+interface TextField { schema: Schema; valid: Record<string, unknown>; field: string; max: number; tooLong: string; required?: string }
+
+const textFields: Record<string, TextField> = {
+  'name of the building': { schema: newCondoSchema, valid: { condoName: 'Ed. Aurora', managerName: 'Ana', managerEmail: 'ana@predio.com' }, field: 'condoName', max: 120, tooLong: 'The name is too long.', required: 'Enter the name of the building.' },
+  'name of the manager': { schema: newCondoSchema, valid: { condoName: 'Ed. Aurora', managerName: 'Ana', managerEmail: 'ana@predio.com' }, field: 'managerName', max: 120, tooLong: 'The name is too long.', required: 'Enter the name.' },
+  'subject of a request': { schema: newTicketSchema, valid: { subject: 'Vazamento', category: 'Maintenance', body: 'Pinga no teto.' }, field: 'subject', max: 120, tooLong: 'The subject is too long.', required: 'Enter the subject.' },
+  'text of a request': { schema: newTicketSchema, valid: { subject: 'Vazamento', category: 'Maintenance', body: 'Pinga no teto.' }, field: 'body', max: 4000, tooLong: 'The message is too long.', required: 'Write the message.' },
+  'reply': { schema: messageSchema, valid: { body: 'Obrigado.' }, field: 'body', max: 4000, tooLong: 'The message is too long.', required: 'Write the message.' },
+  'description of an entry': { schema: newEntrySchema, valid: { account: 'a1', date: '2026-12-14', description: 'Conta de luz', category: 'Power', amount: '120,50', supplier: '' }, field: 'description', max: 160, tooLong: 'The description is too long.', required: 'Enter the description.' },
+  'supplier of an entry': { schema: newEntrySchema, valid: { account: 'a1', date: '2026-12-14', description: 'Conta de luz', category: 'Power', amount: '120,50', supplier: '' }, field: 'supplier', max: 120, tooLong: 'The supplier name is too long.' },
+  'reason': { schema: reasonSchema, valid: { reason: 'Lançado em dobro.' }, field: 'reason', max: 500, tooLong: 'The reason is too long.', required: 'Enter the reason.' },
+  'title of a purchase': { schema: newProcurementSchema, valid: { title: 'Pintura', description: '' }, field: 'title', max: 120, tooLong: 'The title is too long.', required: 'Enter the title.' },
+  'description of a purchase': { schema: newProcurementSchema, valid: { title: 'Pintura', description: '' }, field: 'description', max: 2000, tooLong: 'The description is too long.' },
+  'supplier of a quote': { schema: newQuoteSchema, valid: { supplier: 'Tintas Sul', amount: '1.500,00', notes: '' }, field: 'supplier', max: 120, tooLong: 'The supplier name is too long.', required: 'Enter the supplier.' },
+  'notes of a quote': { schema: newQuoteSchema, valid: { supplier: 'Tintas Sul', amount: '1.500,00', notes: '' }, field: 'notes', max: 500, tooLong: 'The notes are too long.' },
+  'title of an obligation': { schema: newObligationSchema, valid: { title: 'Extintores', category: 'Safety', dueDate: '2026-12-14', recurrenceMonths: '12', notes: '' }, field: 'title', max: 120, tooLong: 'The title is too long.', required: 'Enter the title.' },
+  'notes of an obligation': { schema: newObligationSchema, valid: { title: 'Extintores', category: 'Safety', dueDate: '2026-12-14', recurrenceMonths: '12', notes: '' }, field: 'notes', max: 1000, tooLong: 'The notes are too long.' },
+  'note of a completion': { schema: completionSchema, valid: { doneOn: '2026-12-14', note: '' }, field: 'note', max: 500, tooLong: 'The notes are too long.' },
+  'title of a notice': { schema: newNoticeSchema, valid: { title: 'Água', body: 'Sem água das 9h às 12h.' }, field: 'title', max: 120, tooLong: 'The title is too long.', required: 'Enter the title.' },
+  'text of a notice': { schema: newNoticeSchema, valid: { title: 'Água', body: 'Sem água das 9h às 12h.' }, field: 'body', max: 4000, tooLong: 'The notice is too long.', required: 'Write the notice.' },
+  'title of a document': { schema: newDocumentSchema, valid: { title: 'Ata', category: 'Minutes' }, field: 'title', max: 120, tooLong: 'The title is too long.', required: 'Enter the title.' },
+  'text of a visit': { schema: newVisitSchema, valid: { date: '2026-12-14', notes: 'Bombas ok.' }, field: 'notes', max: 2000, tooLong: 'The text is too long.', required: 'Write what was seen in the visit.' },
+  'title of a survey': { schema: newSurveySchema, valid: { title: 'Pintura da fachada' }, field: 'title', max: 120, tooLong: 'The title is too long.', required: 'Enter the title.' },
+  'comment of an answer': { schema: answerSchema, valid: { comment: '' }, field: 'comment', max: 1000, tooLong: 'The comment is too long.' },
+}
+
+/** The only problem of a form, as the message and the field it is shown under. */
+const problem = (schema: Schema, value: unknown) => {
+  const issues = schema.safeParse(value).error?.issues ?? []
+  return issues.map((issue) => ({ message: issue.message, path: issue.path }))
+}
+
+describe('the text fields of the forms', () => {
+  for (const [name, { schema, valid, field, max, tooLong, required }] of Object.entries(textFields)) {
+    it(`takes the ${name} up to ${max} characters, without the spaces around it`, () => {
+      const longest = 'x'.repeat(max)
+      expect(schema.safeParse(valid).success).toBe(true)
+      expect(schema.safeParse({ ...valid, [field]: `  ${longest}  ` }).data).toEqual({ ...valid, [field]: longest })
+      expect(problem(schema, { ...valid, [field]: `${longest}x` })).toEqual([{ message: t(tooLong), path: [field] }])
+    })
+
+    it(required ? `requires the ${name}` : `leaves the ${name} optional`, () => {
+      const blank = { ...valid, [field]: '   ' }
+      if (required) expect(problem(schema, blank)).toEqual([{ message: t(required), path: [field] }])
+      else expect(schema.safeParse(blank).data).toEqual({ ...valid, [field]: '' })
+    })
+  }
+})
+
+describe('the other fields of the forms', () => {
+  const entry = textFields['description of an entry']!.valid
+  const quote = textFields['supplier of a quote']!.valid
+  const dateFields: [Schema, Record<string, unknown>, string][] = [
+    [newEntrySchema, entry, 'date'],
+    [newObligationSchema, textFields['title of an obligation']!.valid, 'dueDate'],
+    [completionSchema, textFields['note of a completion']!.valid, 'doneOn'],
+    [newVisitSchema, textFields['text of a visit']!.valid, 'date'],
+  ]
+
+  it('takes a date only as the date picker writes it', () => {
+    for (const [schema, valid, field] of dateFields) {
+      expect(schema.safeParse({ ...valid, [field]: '2026-01-31' }).success).toBe(true)
+      for (const wrong of ['', '31/01/2026', '2026-1-31', 'x2026-01-31', '2026-01-31x', 'aaaa-bb-cc']) {
+        expect(problem(schema, { ...valid, [field]: wrong })).toEqual([{ message: t('Enter the date.'), path: [field] }])
+      }
+    }
+  })
+
+  it('takes an amount from one cent to the largest the accounts accept', () => {
+    for (const [schema, valid] of [[newEntrySchema, entry], [newQuoteSchema, quote]] as const) {
+      expect(schema.safeParse({ ...valid, amount: '0,01' }).success).toBe(true)
+      expect(schema.safeParse({ ...valid, amount: '10.000.000,00' }).success).toBe(true)
+      for (const zero of ['0', '0,00', 'abc', '']) {
+        expect(problem(schema, { ...valid, amount: zero })).toEqual([{ message: t('Enter an amount greater than zero, such as 1.234,56.'), path: ['amount'] }])
+      }
+      expect(problem(schema, { ...valid, amount: '10.000.000,01' })).toEqual([{ message: t('The amount is too large.'), path: ['amount'] }])
+    }
+  })
+
+  it('takes only the categories of a request', () => {
+    const valid = textFields['subject of a request']!.valid
+    for (const category of ['Maintenance', 'Billing', 'Neighbors', 'CommonAreas', 'Documents', 'Other']) {
+      expect(newTicketSchema.safeParse({ ...valid, category }).success).toBe(true)
+    }
+    expect(newTicketSchema.safeParse({ ...valid, category: 'Party' }).success).toBe(false)
+  })
+
+  it('requires the e-mail of the manager of a new building', () => {
+    const valid = textFields['name of the building']!.valid
+    expect(newCondoSchema.safeParse({ ...valid, managerEmail: ' ana@predio.com ' }).data).toEqual(valid)
+    expect(problem(newCondoSchema, { ...valid, managerEmail: ' ' })).toEqual([{ message: t('Enter the e-mail.'), path: ['managerEmail'] }])
+    expect(problem(newCondoSchema, { ...valid, managerEmail: 'ana' })).toEqual([{ message: t('Enter a valid e-mail.'), path: ['managerEmail'] }])
+  })
+
+  it('takes a phone with the area code, or none', () => {
+    expect(phoneSchema.safeParse({ phone: '  ' }).data).toEqual({ phone: '' })
+    expect(phoneSchema.safeParse({ phone: ' (51) 99999-0000 ' }).data).toEqual({ phone: '(51) 99999-0000' })
+    expect(problem(phoneSchema, { phone: '99999-0000' })).toEqual([{ message: t('Enter the phone with the area code, such as (51) 99999-0000.'), path: ['phone'] }])
+  })
+
+  it('takes a code of exactly six digits', () => {
+    expect(codeSchema.safeParse({ code: ' 123456 ' }).data).toEqual({ code: '123456' })
+    for (const wrong of ['1234567', 'a123456', '123456a', '']) {
+      expect(problem(codeSchema, { code: wrong })).toEqual([{ message: t('The code has 6 digits.'), path: ['code'] }])
+    }
+  })
+
+  it('says when no unit number was typed', () => {
+    expect(problem(newUnitsSchema, { part: '', block: '', numbers: '' })).toEqual([{ message: t('Enter at least one unit number.'), path: ['numbers'] }])
+  })
+})
+
+describe('the contract of the building manager', () => {
+  const contract = {
+    responseEnabled: true, responseHours: 24, visitsEnabled: true, visitsCount: 2, visitsPeriod: 'Week',
+    receiptsEnabled: true, quotesEnabled: true, requiredQuotes: 3, obligationsEnabled: false, custom: [],
+  }
+  const number = (field: string, max: number) => [{ message: t('Enter a number from 1 to {{max}}.', { max }), path: [field] }]
+
+  it('keeps every promise as it was set', () => {
+    expect(contractSchema.safeParse(contract).data).toEqual(contract)
+  })
+
+  it('takes whole numbers from 1 to the largest each promise allows', () => {
+    for (const [field, max] of [['responseHours', 72], ['requiredQuotes', 5]] as const) {
+      expect(contractSchema.safeParse({ ...contract, [field]: 1 }).success).toBe(true)
+      expect(contractSchema.safeParse({ ...contract, [field]: max }).success).toBe(true)
+      for (const wrong of [0, max + 1, 1.5, Number.NaN]) {
+        expect(problem(contractSchema, { ...contract, [field]: wrong })).toEqual(number(field, max))
+      }
+    }
+  })
+
+  it('takes up to 7 visits a week and up to 31 a month', () => {
+    expect(contractSchema.safeParse({ ...contract, visitsCount: 7 }).success).toBe(true)
+    expect(problem(contractSchema, { ...contract, visitsCount: 8 })).toEqual(number('visitsCount', 7))
+    expect(contractSchema.safeParse({ ...contract, visitsPeriod: 'Month', visitsCount: 31 }).success).toBe(true)
+    expect(problem(contractSchema, { ...contract, visitsPeriod: 'Month', visitsCount: 32 })).toEqual(number('visitsCount', 31))
+    expect(problem(contractSchema, { ...contract, visitsCount: 0 })).toEqual(number('visitsCount', 31))
+  })
+
+  it('takes up to 10 promises of its own, each written and up to 200 characters', () => {
+    const own = (text: string) => ({ text })
+    expect(contractSchema.safeParse({ ...contract, custom: [{ id: 'c1', text: '  Responder em 1 dia  ' }] }).data)
+      .toEqual({ ...contract, custom: [{ id: 'c1', text: 'Responder em 1 dia' }] })
+    expect(contractSchema.safeParse({ ...contract, custom: [own('x'.repeat(200))] }).success).toBe(true)
+    expect(problem(contractSchema, { ...contract, custom: [own('x'.repeat(201))] })).toEqual([{ message: t('The commitment is too long.'), path: ['custom', 0, 'text'] }])
+    expect(problem(contractSchema, { ...contract, custom: [own('ok'), own('  ')] })).toEqual([{ message: t('Write the commitment.'), path: ['custom', 1, 'text'] }])
+    expect(contractSchema.safeParse({ ...contract, custom: Array.from({ length: 10 }, (_, i) => own(`p${i}`)) }).success).toBe(true)
+    expect(contractSchema.safeParse({ ...contract, custom: Array.from({ length: 11 }, (_, i) => own(`p${i}`)) }).success).toBe(false)
   })
 })
