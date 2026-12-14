@@ -150,6 +150,24 @@ public sealed class AnthropicOptions
 }
 
 /// <summary>
+///     Writes to the log what one call to Claude consumed.
+/// </summary>
+/// <remarks>
+///     The cost of the service is computed from these numbers, and the cached ones show whether the cache is being
+///     hit. Nothing of what was sent or answered is written.
+/// </remarks>
+public static class ClaudeUsage
+{
+    /// <param name="call">Which of the calls it was, such as <c>answerer</c>.</param>
+    /// <param name="cacheRead">The input tokens read from the cache, which cost a fraction of the others.</param>
+    /// <param name="cacheWritten">The input tokens written to the cache by this call.</param>
+    public static void Log(ILogger logger, string call, string model, long input, long output, long? cacheRead, long? cacheWritten) =>
+        logger.LogInformation(
+            "Claude {Call} on {Model} used {InputTokens} input and {OutputTokens} output tokens, {CacheReadTokens} read from the cache and {CacheWrittenTokens} written to it.",
+            call, model, input, output, cacheRead ?? 0, cacheWritten ?? 0);
+}
+
+/// <summary>
 ///     Reads messages with Claude, asking for an answer in a fixed JSON shape.
 /// </summary>
 /// <remarks>
@@ -255,6 +273,7 @@ public sealed class ClaudeInterpreter(IOptions<AnthropicOptions> options, ILogge
                 OutputConfig = new OutputConfig { Effort = Effort.Low, Format = new JsonOutputFormat { Schema = Schema(input.Categories, input.Areas, input.Documents) } },
                 Messages = [new UserMessageParam { Content = Describe(input) }],
             }, cancellationToken: limit.Token);
+            ClaudeUsage.Log(logger, "interpreter", _options.Model.Trim(), response.Usage.InputTokens, response.Usage.OutputTokens, response.Usage.CacheReadInputTokens, response.Usage.CacheCreationInputTokens);
 
             var text = string.Concat(response.Content.Select(b => b.Value).OfType<TextBlock>().Select(b => b.Text));
             var read = Parse(text, input.Categories, input.Areas, input.Documents);
