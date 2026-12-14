@@ -25,6 +25,15 @@ public sealed class AuditContext
 public interface IChangeTracked;
 
 /// <summary>
+///     Marks a change-tracked entity that belongs to no single condo, such as a person, whose changes are recorded
+///     under the condo of the request that makes them.
+/// </summary>
+/// <remarks>
+///     A change made by a request with no condo, such as a sign-in, is not recorded.
+/// </remarks>
+public interface ISharedChangeTracked : IChangeTracked;
+
+/// <summary>
 ///     Marks a property whose value must never be written to the change log.
 /// </summary>
 /// <remarks>

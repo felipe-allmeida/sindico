@@ -42,7 +42,7 @@ public sealed class TestDb
 
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseInMemoryDatabase(_name)
-            .AddInterceptors(new ChangeLogInterceptor(Audit, Clock))
+            .AddInterceptors(new ChangeLogInterceptor(Audit, tenant, Clock))
             .Options;
         return new AppDbContext(options, tenant, Assemblies);
     }

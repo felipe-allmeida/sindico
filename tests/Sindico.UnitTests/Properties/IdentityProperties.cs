@@ -66,6 +66,21 @@ public class IdentityProperties
                && (accepted == 1) == (code.ConsumedAt is not null);
     }
 
+    /// <summary>
+    ///     Verifies that any text either becomes the trimmed name within the limit or is refused leaving the old name.
+    /// </summary>
+    [Property]
+    public bool A_rename_keeps_a_trimmed_name_within_the_limit_or_changes_nothing(string? name)
+    {
+        var user = new User("a@b.com", "Ana", Now);
+        var error = user.Rename(name);
+        var trimmed = (name ?? "").Trim();
+
+        return error is null
+            ? user.Name == trimmed && trimmed.Length is > 0 and <= User.NameMaxLength
+            : user.Name == "Ana" && (trimmed.Length == 0 || trimmed.Length > User.NameMaxLength);
+    }
+
     [Property]
     public bool Normalizing_an_email_twice_changes_nothing(NonNull<string> email)
     {

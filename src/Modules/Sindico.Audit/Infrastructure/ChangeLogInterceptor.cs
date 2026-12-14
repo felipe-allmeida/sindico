@@ -14,9 +14,12 @@ namespace Sindico.Audit.Infrastructure;
 /// </summary>
 /// <remarks>
 ///     Only entities implementing <see cref="IChangeTracked" /> are logged. Values of properties marked with <see
-///     cref="SensitiveAttribute" /> are replaced by <see cref="Redacted" />.
+///     cref="SensitiveAttribute" /> are replaced by <see cref="Redacted" />. A change to an entity shared by every
+///     condo (<see cref="ISharedChangeTracked" />) is logged under the condo of the request, and not at all when the
+///     request has no condo.
 /// </remarks>
-public sealed class ChangeLogInterceptor(AuditContext audit, TimeProvider clock) : SaveChangesInterceptor
+public sealed class ChangeLogInterceptor(AuditContext audit, ITenantContext tenant, TimeProvider clock)
+    : SaveChangesInterceptor
 {
     public const string Redacted = "***";
 
@@ -47,9 +50,10 @@ public sealed class ChangeLogInterceptor(AuditContext audit, TimeProvider clock)
         {
             var changes = Describe(entry);
             if (entry.State == EntityState.Modified && changes.Count == 0) continue;
+            if (CondoOf(entry) is not { } condo) continue;
 
             db.Add(new ChangeLogEntry(
-                CondoOf(entry),
+                condo,
                 audit.ActorUserId,
                 audit.Source,
                 entry.Metadata.ClrType.Name,
@@ -60,9 +64,10 @@ public sealed class ChangeLogInterceptor(AuditContext audit, TimeProvider clock)
         }
     }
 
-    private static Guid CondoOf(EntityEntry entry) => entry.Entity switch
+    private Guid? CondoOf(EntityEntry entry) => entry.Entity switch
     {
         ITenantOwned owned => owned.CondoId,
+        ISharedChangeTracked => tenant.CondoId,
         _ => (Guid)entry.Property("Id").CurrentValue!, // the condo itself
     };
 

@@ -11,8 +11,16 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Sindico.Identity.Endpoints.Me;
 
+/// <summary>
+///     Represents the user of the current session.
+/// </summary>
+/// <param name="Phone">
+///     The phone that recognizes the person on WhatsApp in the condo of the session, as digits with the country code,
+///     or <see langword="null" />.
+/// </param>
 public sealed record MeResponse(
-    string UserId, string Name, string CondoId, string CondoName, string Role, IReadOnlyList<string> Permissions);
+    string UserId, string Name, string CondoId, string CondoName, string Role, IReadOnlyList<string> Permissions,
+    string Email, string? Phone);
 
 public sealed class GetMe : IEndpoint
 {
@@ -23,23 +31,28 @@ public sealed class GetMe : IEndpoint
     ///     Returns the user of the current session.
     /// </summary>
     /// <remarks>
-    ///     Name and condo name come from the database; role and permissions come from the session token.
+    ///     Name, e-mail, phone and condo name come from the database; role and permissions come from the session
+    ///     token. The phone is the one of the condo of the session.
     /// </remarks>
     private static async Task<IResult> Handle(ClaimsPrincipal user, AppDbContext db, CancellationToken ct)
     {
         var userId = user.FindFirstValue("sub") ?? "";
         var condoId = user.FindFirstValue(IdentityClaims.CondoId) ?? "";
 
-        var name = Guid.TryParse(userId, out var uid)
-            ? await db.Set<User>().Where(u => u.Id == uid).Select(u => u.Name).FirstOrDefaultAsync(ct)
+        var person = Guid.TryParse(userId, out var uid)
+            ? await db.Set<User>().Where(u => u.Id == uid).Select(u => new { u.Name, u.Email }).FirstOrDefaultAsync(ct)
             : null;
+        var phone = person is null
+            ? null
+            : await db.Set<Membership>().Where(m => m.UserId == uid).Select(m => m.Phone).FirstOrDefaultAsync(ct);
         var condoName = Guid.TryParse(condoId, out var cid)
             ? await db.Set<Condo>().Where(c => c.Id == cid).Select(c => c.Name).FirstOrDefaultAsync(ct)
             : null;
 
         return Results.Ok(new MeResponse(
-            userId, name ?? "", condoId, condoName ?? "",
+            userId, person?.Name ?? "", condoId, condoName ?? "",
             user.FindFirstValue(IdentityClaims.Role) ?? "",
-            user.FindAll(Permissions.ClaimType).Select(c => c.Value).Order(StringComparer.Ordinal).ToList()));
+            user.FindAll(Permissions.ClaimType).Select(c => c.Value).Order(StringComparer.Ordinal).ToList(),
+            person?.Email ?? "", phone));
     }
 }

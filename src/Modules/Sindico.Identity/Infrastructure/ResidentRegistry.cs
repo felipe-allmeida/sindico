@@ -11,7 +11,7 @@ namespace Sindico.Identity.Infrastructure;
 /// </summary>
 public sealed class ResidentRegistry(AppDbContext db, ITenantContext tenant, TimeProvider clock) : IResidentRegistry
 {
-    public const int NameMaxLength = 200;
+    public const int NameMaxLength = User.NameMaxLength;
 
     public string? EmailOf(string? email) => EmailAddress.LooksValid(email) ? EmailAddress.Normalize(email!) : null;
 

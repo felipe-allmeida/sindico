@@ -109,8 +109,47 @@ public class ChangeLogTests
     [Fact]
     public void Entities_that_are_not_tracked_leave_no_log()
     {
-        using (var db = _db.As(_condo)) { db.Add(new User("a@b.com", "Ana", _db.Clock.GetUtcNow())); db.SaveChanges(); }
+        using (var db = _db.As(_condo)) { db.Add(LoginCode.Issue("a@b.com", "123456", _db.Clock.GetUtcNow())); db.SaveChanges(); }
 
+        Assert.Empty(Log());
+    }
+
+    [Fact]
+    public void Renaming_a_person_is_logged_under_the_condo_of_the_request()
+    {
+        var actor = Guid.CreateVersion7();
+        var user = new User("a@b.com", "Ana", _db.Clock.GetUtcNow());
+        using (var db = _db.As(null)) { db.Add(user); db.SaveChanges(); }
+        _db.Audit.ActorUserId = actor;
+
+        using (var db = _db.As(_condo))
+        {
+            Assert.Null(db.Set<User>().Single(u => u.Id == user.Id).Rename("Ana Paula"));
+            db.SaveChanges();
+        }
+
+        var entry = Assert.Single(Log());
+        Assert.Equal((nameof(User), user.Id.ToString(), "Modified", actor, _condo),
+            (entry.Entity, entry.EntityId, entry.Action, entry.ActorUserId, entry.CondoId));
+        var changes = JsonSerializer.Deserialize<Dictionary<string, JsonElement[]>>(entry.ChangesJson)!;
+        var only = Assert.Single(changes);
+        Assert.Equal(("Name", "Ana", "Ana Paula"), (only.Key, only.Value[0].GetString(), only.Value[1].GetString()));
+    }
+
+    [Fact]
+    public void A_person_changed_outside_any_condo_leaves_no_log()
+    {
+        var user = new User("a@b.com", "Ana", _db.Clock.GetUtcNow());
+        using (var db = _db.As(null))
+        {
+            db.Add(user);
+            db.SaveChanges();
+            user.Rename("Ana Paula");
+            db.SaveChanges();
+        }
+
+        using var anyCondo = _db.As(user.Id);
+        Assert.Empty(anyCondo.Set<ChangeLogEntry>());
         Assert.Empty(Log());
     }
 
