@@ -435,6 +435,8 @@ test-results/
 
 # Icon must end with two \r
 Icon
+# On Windows the rule above also takes the folder of the Icon component of the site.
+!web/src/components/design-system/icon/
 
 
 # Thumbnails
