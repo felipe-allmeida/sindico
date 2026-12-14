@@ -226,8 +226,8 @@ public class MetaTests
             {"entry":[{"changes":[
               {"value":{"metadata":{"phone_number_id":"111"},"statuses":[
                 {"id":"wamid.A","status":"delivered"},
-                {"id":"wamid.B","status":"failed","errors":[{"code":131047,"title":"Re-engagement message"},{"code":1}]},
-                {"id":"wamid.C","status":"failed","errors":[{"code":"x"}]},
+                {"id":"wamid.B","status":"failed","errors":[{"code":131047,"title":"Re-engagement message"}]},
+                {"id":"wamid.C","status":"failed"},
                 {"id":"","status":"read"},
                 {"id":"wamid.D"}
               ]}},
@@ -238,7 +238,7 @@ public class MetaTests
         var statuses = MetaPayload.Statuses(Body(call), "111");
 
         Assert.Equal(
-            [new MetaStatus("wamid.A", "delivered"), new MetaStatus("wamid.B", "failed", 131047, "Re-engagement message"), new MetaStatus("wamid.C", "failed")],
+            [new MetaStatus("wamid.A", "delivered"), new MetaStatus("wamid.B", "failed", """[{"code":131047,"title":"Re-engagement message"}]"""), new MetaStatus("wamid.C", "failed")],
             statuses);
         Assert.Equal([false, true, true], statuses.Select(s => s.Failed));
         Assert.Equal(["wamid.A"], MetaPayload.Statuses(Body(Call), "").Select(s => s.MessageId));

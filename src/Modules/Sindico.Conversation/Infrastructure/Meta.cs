@@ -93,9 +93,8 @@ public sealed record MetaMessage(string Id, string From, string Text, MetaMediaR
 /// </summary>
 /// <param name="MessageId">The identifier Meta gave the message we sent.</param>
 /// <param name="Status">The status as Meta names it: "sent", "delivered", "read" or "failed".</param>
-/// <param name="ErrorCode">The code of the first error of a failure, or nothing.</param>
-/// <param name="ErrorTitle">The short description Meta gives of that error, or an empty text.</param>
-public sealed record MetaStatus(string MessageId, string Status, int? ErrorCode = null, string ErrorTitle = "")
+/// <param name="Errors">The errors of a failure exactly as Meta wrote them (code, title, message and details), or an empty text.</param>
+public sealed record MetaStatus(string MessageId, string Status, string Errors = "")
 {
     public bool Failed => Status == "failed";
 }
@@ -120,45 +119,30 @@ public static class MetaPayload
     public static IReadOnlyList<MetaMessage> Messages(ReadOnlySpan<byte> body, string phoneNumberId)
     {
         List<MetaMessage> found = [];
-        JsonDocument document;
-        try
-        {
-            document = JsonDocument.Parse(body.ToArray());
-        }
-        catch (JsonException)
-        {
-            return found;
-        }
+        using var document = Parse(body);
+        if (document is null) return found;
 
-        using (document)
+        foreach (var value in Values(document.RootElement, phoneNumberId))
         {
-            foreach (var entry in Items(document.RootElement, "entry"))
-            foreach (var change in Items(entry, "changes"))
+            foreach (var message in Items(value, "messages"))
             {
-                if (!change.TryGetProperty("value", out var value) || value.ValueKind != JsonValueKind.Object) continue;
-                var number = value.TryGetProperty("metadata", out var metadata) ? Text(metadata, "phone_number_id") : "";
-                if (phoneNumberId.Length > 0 && number != phoneNumberId) continue;
-
-                foreach (var message in Items(value, "messages"))
+                var (id, from) = (Text(message, "id"), Text(message, "from"));
+                if (id.Length == 0 || from.Length == 0) continue;
+                var kind = Text(message, "type");
+                var text = kind switch
                 {
-                    var (id, from) = (Text(message, "id"), Text(message, "from"));
-                    if (id.Length == 0 || from.Length == 0) continue;
-                    var kind = Text(message, "type");
-                    var text = kind switch
-                    {
-                        "text" when message.TryGetProperty("text", out var content) => Text(content, "body"),
-                        "button" when message.TryGetProperty("button", out var button) => Text(button, "text"),
-                        _ => "",
-                    };
-                    MetaMediaRef? media = null;
-                    if (kind is "image" or "document" && message.TryGetProperty(kind, out var file) && Text(file, "id") is { Length: > 0 } mediaId)
-                    {
-                        media = new MetaMediaRef(mediaId, Text(file, "filename"));
-                        text = Text(file, "caption");
-                    }
-
-                    found.Add(new MetaMessage(id, from, text, media, Unreadable: kind is not ("text" or "button") && media is null));
+                    "text" when message.TryGetProperty("text", out var content) => Text(content, "body"),
+                    "button" when message.TryGetProperty("button", out var button) => Text(button, "text"),
+                    _ => "",
+                };
+                MetaMediaRef? media = null;
+                if (kind is "image" or "document" && message.TryGetProperty(kind, out var file) && Text(file, "id") is { Length: > 0 } mediaId)
+                {
+                    media = new MetaMediaRef(mediaId, Text(file, "filename"));
+                    text = Text(file, "caption");
                 }
+
+                found.Add(new MetaMessage(id, from, text, media, Unreadable: kind is not ("text" or "button") && media is null));
             }
         }
 
@@ -168,41 +152,52 @@ public static class MetaPayload
     /// <summary>
     ///     Returns what Meta tells us happened to the messages we sent from our number. Anything malformed is left out.
     /// </summary>
+    /// <remarks>
+    ///     The call is not logged whole because it also carries the phone of each person and, when it brings
+    ///     messages, what they wrote. Only the identifier, the status and the errors are taken.
+    /// </remarks>
     /// <param name="phoneNumberId">The identifier of our number, or an empty text to accept any.</param>
     public static IReadOnlyList<MetaStatus> Statuses(ReadOnlySpan<byte> body, string phoneNumberId)
     {
         List<MetaStatus> found = [];
-        JsonDocument document;
-        try
-        {
-            document = JsonDocument.Parse(body.ToArray());
-        }
-        catch (JsonException)
-        {
-            return found;
-        }
+        using var document = Parse(body);
+        if (document is null) return found;
 
-        using (document)
+        foreach (var value in Values(document.RootElement, phoneNumberId))
+        foreach (var status in Items(value, "statuses"))
         {
-            foreach (var entry in Items(document.RootElement, "entry"))
-            foreach (var change in Items(entry, "changes"))
-            {
-                if (!change.TryGetProperty("value", out var value) || value.ValueKind != JsonValueKind.Object) continue;
-                var number = value.TryGetProperty("metadata", out var metadata) ? Text(metadata, "phone_number_id") : "";
-                if (phoneNumberId.Length > 0 && number != phoneNumberId) continue;
-
-                foreach (var status in Items(value, "statuses"))
-                {
-                    var (id, name) = (Text(status, "id"), Text(status, "status"));
-                    if (id.Length == 0 || name.Length == 0) continue;
-                    var error = Items(status, "errors").FirstOrDefault();
-                    int? code = error.ValueKind == JsonValueKind.Object && error.TryGetProperty("code", out var c) && c.TryGetInt32(out var n) ? n : null;
-                    found.Add(new MetaStatus(id, name, code, Text(error, "title")));
-                }
-            }
+            var (id, name) = (Text(status, "id"), Text(status, "status"));
+            if (id.Length == 0 || name.Length == 0) continue;
+            found.Add(new MetaStatus(id, name, status.TryGetProperty("errors", out var errors) ? errors.GetRawText() : ""));
         }
 
         return found;
+    }
+
+    private static JsonDocument? Parse(ReadOnlySpan<byte> body)
+    {
+        try
+        {
+            return JsonDocument.Parse(body.ToArray());
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    ///     Returns the "value" of each change of the call that is about our number.
+    /// </summary>
+    private static IEnumerable<JsonElement> Values(JsonElement root, string phoneNumberId)
+    {
+        foreach (var entry in Items(root, "entry"))
+        foreach (var change in Items(entry, "changes"))
+        {
+            if (!change.TryGetProperty("value", out var value) || value.ValueKind != JsonValueKind.Object) continue;
+            var number = value.TryGetProperty("metadata", out var metadata) ? Text(metadata, "phone_number_id") : "";
+            if (phoneNumberId.Length == 0 || number == phoneNumberId) yield return value;
+        }
     }
 
     private static IEnumerable<JsonElement> Items(JsonElement parent, string name) =>

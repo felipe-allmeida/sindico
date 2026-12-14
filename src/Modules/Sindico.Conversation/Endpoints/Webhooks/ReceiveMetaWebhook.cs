@@ -49,7 +49,7 @@ public sealed class ReceiveMetaWebhook : IEndpoint
         foreach (var status in MetaPayload.Statuses(body, meta.PhoneNumberId.Trim()))
         {
             if (status.Failed)
-                logger.LogError("Meta could not deliver the WhatsApp message {MessageId}: error {Code}, {Title}.", status.MessageId, status.ErrorCode, status.ErrorTitle);
+                logger.LogError("Meta could not deliver the WhatsApp message {MessageId}: {Errors}", status.MessageId, status.Errors);
             else
                 logger.LogInformation("The WhatsApp message {MessageId} is now {Status}.", status.MessageId, status.Status);
         }
