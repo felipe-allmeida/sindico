@@ -2,27 +2,28 @@ import Box from '@mui/material/Box'
 import Link from '@mui/material/Link'
 import Typography from '@mui/material/Typography'
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslation } from 'react-i18next'
 import { useAddMember, useAssignResident, useMembers, useUnits } from '../../api/queries'
 import { errorMessage } from '../../api/client'
 import { Permission, type ResidentKind, type Role } from '../../api/types'
-import { useCurrentUser } from '../../app/me'
-import { Avatar } from '../../components/base/Avatar'
-import { Button } from '../../components/base/Button'
-import { Card } from '../../components/base/Card'
-import { Done, useDone } from '../../components/base/Done'
-import { ErrorNote } from '../../components/base/ErrorNote'
-import { Field } from '../../components/base/Field'
-import { Loading } from '../../components/base/Loading'
-import { Tag } from '../../components/base/Tag'
-import { PageHeader } from '../../components/composed/PageHeader'
-import { List, ListItem } from '../../components/base/List'
-import { Input } from '../../components/base/Input'
-import { Select } from '../../components/base/Select'
-import { Page } from '../../components/base/Page'
-import { grantableRoles, kindLabel, kinds, roleLabel, unitLabel } from '../../lib/labels'
+import { useCurrentUser } from '../../app/session/me'
+import { Avatar } from '../../components/design-system/avatar/Avatar'
+import { Button } from '../../components/design-system/button/Button'
+import { Card } from '../../components/design-system/card/Card'
+import { Done, useDone } from '../../components/design-system/done/Done'
+import { ErrorNote } from '../../components/design-system/error-note/ErrorNote'
+import { Field } from '../../components/design-system/field/Field'
+import { Loading } from '../../components/design-system/loading/Loading'
+import { Tag } from '../../components/design-system/tag/Tag'
+import { PageHeader } from '../../components/design-system/page-header/PageHeader'
+import { List } from '../../components/design-system/list/List'
+import { ListItem } from '../../components/design-system/list-item/ListItem'
+import { Input } from '../../components/design-system/input/Input'
+import { Select } from '../../components/design-system/select/Select'
+import { Page } from '../../components/design-system/page/Page'
+import { grantableRoles, initials, kindLabel, kinds, roleLabel, unitLabel } from '../../lib/labels'
 import { phoneLabel } from '../../lib/phone'
 import { newPersonSchema, phoneSchema, type NewPersonForm, type PhoneForm } from '../../lib/schemas'
 import type { Member } from '../../api/types'
@@ -48,7 +49,7 @@ export function PeoplePage() {
       <PageHeader title={t('People')} description={members.data && t('{{count}} people', { count: members.data.length })}>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
           {notice && <Done>{notice}</Done>}
-          {canManage && !adding && <Button onClick={() => { setAdding(true); setNotice(null) }}>{t('Add person')}</Button>}
+          {canManage && !adding && <Button variant="contained" onClick={() => { setAdding(true); setNotice(null) }}>{t('Add person')}</Button>}
         </Box>
       </PageHeader>
 
@@ -58,13 +59,13 @@ export function PeoplePage() {
       {members.isError && <ErrorNote>{errorMessage(members.error)}</ErrorNote>}
       {members.data && (
         <Card>
-          <List>
+          <List dividers>
             {members.data.map((m) => (
-              <ListItem key={m.userId} sx={{
+              <ListItem key={m.userId}><Box sx={{
                 display: 'grid', alignItems: { xs: 'start', sm: 'center' }, columnGap: 1.5, rowGap: 1,
                 gridTemplateColumns: { xs: 'auto minmax(0, 1fr)', sm: 'auto minmax(0, 1fr) minmax(0, 1fr)' },
               }}>
-                <Avatar name={m.name} />
+                <Avatar alt="">{initials(m.name)}</Avatar>
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                   <Box component="b" sx={{ display: 'block', fontWeight: 600, ...truncate }}>{m.name}</Box>
                   <Box component="span" sx={{ display: 'block', typography: 'caption', color: 'text.secondary', ...truncate }}>{m.email}</Box>
@@ -76,7 +77,7 @@ export function PeoplePage() {
                   ))}
                   <Typography component="span" variant="body2" sx={{ color: 'text.secondary' }}>{roleLabel(m.role)}</Typography>
                 </Box>
-              </ListItem>
+              </Box></ListItem>
             ))}
           </List>
         </Card>
@@ -123,8 +124,8 @@ function PhoneLine({ member, canManage }: { member: Member; canManage: boolean }
       </Field>
       {save.isError && <ErrorNote>{errorMessage(save.error)}</ErrorNote>}
       <Box sx={{ display: 'flex', gap: 1 }}>
-        <Button type="submit" disabled={save.isPending}>{t('Save')}</Button>
-        <Button variant="ghost" onClick={() => setEditing(false)}>{t('Cancel')}</Button>
+        <Button variant="contained" type="submit" fullWidth={false} disabled={save.isPending}>{t('Save')}</Button>
+        <Button variant="outlined" color="inherit" onClick={() => setEditing(false)}>{t('Cancel')}</Button>
       </Box>
     </Box>
   )
@@ -164,32 +165,28 @@ function NewPerson({ onClose, onDone }: { onClose: () => void; onDone: (name: st
           <Field label={t('E-mail')} htmlFor="person-email" error={errors.email?.message}>
             <Input id="person-email" type="email" autoComplete="off" aria-invalid={!!errors.email} {...form.register('email')} />
           </Field>
-          <Field label={t('Role')} htmlFor="role">
-            <Select id="role" {...form.register('role')}>
-              {roles.map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}
-            </Select>
-          </Field>
+          <Controller control={form.control} name="role" render={({ field }) => (
+            <Select id="role" label={t('Role')} name={field.name} value={String(field.value)} onChange={field.onChange} onBlur={field.onBlur} inputRef={field.ref}
+              options={roles.map((r) => ({ value: r, label: roleLabel(r) }))} />
+          )} />
           <Field label={t('Phone with WhatsApp (optional)')} htmlFor="person-phone" error={errors.phone?.message}>
             <Input id="person-phone" type="tel" inputMode="tel" autoComplete="off" aria-invalid={!!errors.phone} {...form.register('phone')} />
           </Field>
           <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.5, gridColumn: { sm: 'span 2' } }}>
-            <Field label={t('Unit (optional)')} htmlFor="unit">
-              <Select id="unit" {...form.register('unitId')}>
-                <option value="">{t('None')}</option>
-                {(units.data ?? []).map((u) => <option key={u.id} value={u.id}>{unitLabel(u)}</option>)}
-              </Select>
-            </Field>
-            <Field label={t('Relation to the unit')} htmlFor="kind">
-              <Select id="kind" {...form.register('kind')}>
-                {kinds.map((k) => <option key={k} value={k}>{kindLabel(k)}</option>)}
-              </Select>
-            </Field>
+            <Controller control={form.control} name="unitId" render={({ field }) => (
+            <Select id="unit" label={t('Unit (optional)')} name={field.name} value={String(field.value)} onChange={field.onChange} onBlur={field.onBlur} inputRef={field.ref}
+              options={[{ value: '', label: t('None') }, ...(units.data ?? []).map((u) => ({ value: u.id, label: unitLabel(u) }))]} />
+          )} />
+            <Controller control={form.control} name="kind" render={({ field }) => (
+            <Select id="kind" label={t('Relation to the unit')} name={field.name} value={String(field.value)} onChange={field.onChange} onBlur={field.onBlur} inputRef={field.ref}
+              options={kinds.map((k) => ({ value: k, label: kindLabel(k) }))} />
+          )} />
           </Box>
         </Box>
         {failure && <ErrorNote>{errorMessage(failure)}</ErrorNote>}
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button type="submit" disabled={add.isPending || assign.isPending}>{t('Register')}</Button>
-          <Button variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
+          <Button variant="contained" type="submit" fullWidth={false} disabled={add.isPending || assign.isPending}>{t('Register')}</Button>
+          <Button variant="outlined" color="inherit" onClick={onClose}>{t('Cancel')}</Button>
         </Box>
       </Box>
     </Card>

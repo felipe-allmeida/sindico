@@ -5,7 +5,7 @@ import type { Entry } from '../../../api/types'
 import { shortDate } from '../../../lib/dates'
 import { accountLabel } from '../../../lib/labels'
 import { formatCents } from '../../../lib/money'
-import { Tag } from '../../base/Tag'
+import { Tag } from '../../design-system/tag/Tag'
 
 export type EntryLineProps = {
   entry: Pick<Entry, 'date' | 'description' | 'supplier' | 'account' | 'kind' | 'amountCents'>

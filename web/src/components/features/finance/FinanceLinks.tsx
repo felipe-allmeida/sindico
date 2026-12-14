@@ -3,7 +3,7 @@ import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink } from 'react-router'
 import { Permission } from '../../../api/types'
-import { useCurrentUser } from '../../../app/me'
+import { useCurrentUser } from '../../../app/session/me'
 import { chipSx } from './chips'
 
 /** The screens of the accounts, one beside the other, with the one that is open marked. */

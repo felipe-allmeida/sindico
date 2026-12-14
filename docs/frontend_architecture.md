@@ -58,7 +58,7 @@ web/src/
       TicketsPage.test.tsx
   components/
     design-system/
-      buttons/
+      button/
         Button.tsx
         Button.stories.tsx
         Button.test.tsx
@@ -116,7 +116,7 @@ web/src/
 
 ## Componentes e páginas
 
-- Coloque a implementação (`.tsx`), o teste (`.test.tsx`) e, quando necessária, a story (`.stories.tsx`) na mesma pasta e use o mesmo nome-base. Por exemplo, `components/design-system/buttons/` contém `Button.tsx`, `Button.stories.tsx` e `Button.test.tsx`. A mesma convenção vale para os componentes de `components/features/<domain>/`.
+- Coloque a implementação (`.tsx`), o teste (`.test.tsx`) e, quando necessária, a story (`.stories.tsx`) na mesma pasta e use o mesmo nome-base. Por exemplo, `components/design-system/button/` contém `Button.tsx`, `Button.stories.tsx` e `Button.test.tsx`. A mesma convenção vale para os componentes de `components/features/<domain>/`.
 - Declare o tipo das propriedades junto ao componente, com o nome `<Componente>Props`. Por exemplo, `Card` usa `CardProps` e declara retorno `ReactElement`. Um componente que pode retornar `null` declara `ReactElement | null`.
 - Componentes do sistema de design recebem propriedades visuais e de interação. São independentes dos tipos de negócio, das permissões e da API.
 - Cada página atendida pelo roteador fica em sua própria pasta em `pages/<page>/`, incluindo login, página não encontrada e a referência de desenvolvimento em `/design`. Cada página carrega os dados necessários à tela e coordena as ações que afetam a navegação. Componentes de negócio recebem dados e ações por propriedades e cuidam de sua interação local. Uma consulta com ciclo de vida próprio, como carregar as opções de um seletor ao abri-lo, pode ficar no componente e usa um hook de `api/`.

@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react'
 import type { Ticket } from '../../../api/types'
 import { responseLabel, responseTone } from '../../../lib/labels'
-import { StatusTag } from '../../base/StatusTag'
+import { StatusTag } from '../../design-system/status-tag/StatusTag'
 
 export type ResponseBadgeProps = { ticket: Ticket }
 

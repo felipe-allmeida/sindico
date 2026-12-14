@@ -7,15 +7,15 @@ import { useDashboard, useMyUnits, useNotices, useObligations, useStatement, use
 import { errorMessage } from '../../api/client'
 import { Permission } from '../../api/types'
 import { features } from '../../app/features'
-import { useCurrentUser } from '../../app/me'
-import { Card, CardLink } from '../../components/base/Card'
-import { ErrorNote } from '../../components/base/ErrorNote'
-import { Loading } from '../../components/base/Loading'
-import { Ring } from '../../components/base/Ring'
-import { toneSx } from '../../components/base/StatusTag'
-import { List } from '../../components/base/List'
-import { EmptyState } from '../../components/composed/EmptyState'
-import { Page } from '../../components/base/Page'
+import { useCurrentUser } from '../../app/session/me'
+import { Card } from '../../components/design-system/card/Card'
+import { ErrorNote } from '../../components/design-system/error-note/ErrorNote'
+import { Loading } from '../../components/design-system/loading/Loading'
+import { Ring } from '../../components/design-system/ring/Ring'
+import { toneSx } from '../../components/design-system/status-tag/StatusTag'
+import { List } from '../../components/design-system/list/List'
+import { EmptyState } from '../../components/design-system/empty-state/EmptyState'
+import { Page } from '../../components/design-system/page/Page'
 import { currentMonth, longToday, monthName, monthYear, whenLabel } from '../../lib/dates'
 import { ReceiptLine } from '../../components/features/finance/ReceiptLine'
 import { ObligationsLine } from '../../components/features/building/ObligationsLine'
@@ -74,15 +74,15 @@ export function HomePage() {
       </Box>
 
       {toAnswer && (
-        <Card title={t('Satisfaction survey open')} sx={{ borderColor: 'primary.main' }}>
+        <Card title={t('Satisfaction survey open')} highlight>
           <Typography sx={{ color: 'text.secondary' }}>{t('"{{title}}" is waiting for your answer. It takes one minute.', { title: toAnswer.title })}</Typography>
           <MuiLink component={RouterLink} to="/survey" sx={stepLink}>{t('Answer the survey')}</MuiLink>
         </Card>
       )}
 
       {notices.data && notices.data.length > 0 && (
-        <Card title={t('Notices')} action={<CardLink to="/notices">{t('See all notices')}</CardLink>}>
-          <List>
+        <Card title={t('Notices')} action={{ label: t('See all notices'), to: '/notices' }}>
+          <List dividers>
             {notices.data.slice(0, 3).map((notice) => (
               <Box component="li" key={notice.id} sx={{ py: 1.25, '&:first-of-type': { pt: 0 }, '&:last-of-type': { pb: 0 } }}>
                 <Box component="b" sx={{ fontWeight: 600 }}>{notice.title}</Box>{' '}
@@ -120,7 +120,7 @@ export function HomePage() {
         const judged = onTime + late + overdue
         return (
           <Card title={t('Answers to requests in {{month}}', { month: monthYear(new Date().toISOString()) })}
-            action={<CardLink to="/tickets">{t('See requests')}</CardLink>}>
+            action={{ label: t('See requests'), to: '/tickets' }}>
             <Box sx={ringRow}>
             <Ring percent={onTimePercent} />
             <Box sx={ringText}>
@@ -144,7 +144,7 @@ export function HomePage() {
 
       {statement.data && (
         <Card title={t('Accounts of {{month}}', { month: monthName(currentMonth()) })}
-          action={<CardLink to="/accounts">{t('See accounts')}</CardLink>}>
+          action={{ label: t('See accounts'), to: '/accounts' }}>
           <Box sx={ringRow}>
             <Ring percent={statement.data.receiptPercent} />
             <Box sx={ringText}><ReceiptLine expenses={statement.data.expenses} withReceipt={statement.data.withReceipt} percent={statement.data.receiptPercent} /></Box>
@@ -154,7 +154,7 @@ export function HomePage() {
 
       {visits.data && (
         <Card title={visitsTitle(visits.data.required, visits.data.period)}
-          action={<CardLink to="/visits">{t('See visits')}</CardLink>}>
+          action={{ label: t('See visits'), to: '/visits' }}>
           <Box sx={ringRow}>
             <Ring percent={visits.data.keptPercent} />
             <Box sx={ringText}><VisitsLine visits={visits.data} /></Box>
@@ -171,7 +171,7 @@ export function HomePage() {
 
       {obligations.data && (
         <Card title={t('Obligations of the building')}
-          action={<CardLink to="/obligations">{t('See obligations')}</CardLink>}>
+          action={{ label: t('See obligations'), to: '/obligations' }}>
           <ObligationsLine open={obligations.data.open} overdue={obligations.data.overdue} dueSoon={obligations.data.dueSoon} />
         </Card>
       )}
@@ -185,9 +185,9 @@ export function HomePage() {
       }}>
         {tickets.data && (
           <Card title={me.can(Permission.TicketsHandle) ? t('Requests') : t('My requests')}
-            action={<CardLink to="/tickets">{t('See requests')}</CardLink>}>
+            action={{ label: t('See requests'), to: '/tickets' }}>
             {tickets.data.length === 0 ? <EmptyState>{t('No requests yet.')}</EmptyState> : (
-              <List>
+              <List dividers>
                 {tickets.data.slice(0, requestsShown).map((ticket) => (
                   <li key={ticket.id}>
                     <MuiLink component={RouterLink} to={`/tickets/${ticket.id}`} underline="none"

@@ -6,8 +6,8 @@ import '@fontsource-variable/inter'
 import './i18n'
 import { App } from './app/App'
 import { ErrorBoundary } from './app/ErrorBoundary'
-import { SiteTheme } from './app/SiteTheme'
-import { ErrorFallback } from './components/composed/ErrorFallback'
+import { SiteTheme } from './theme/SiteTheme'
+import { ErrorFallback } from './components/design-system/error-fallback/ErrorFallback'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

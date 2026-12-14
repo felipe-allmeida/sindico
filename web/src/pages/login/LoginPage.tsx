@@ -9,11 +9,11 @@ import { Trans, useTranslation } from 'react-i18next'
 import { api, errorMessage } from '../../api/client'
 import { useSignInOptions } from '../../api/queries'
 import type { Session } from '../../api/types'
-import { session } from '../../app/session'
-import { Button } from '../../components/base/Button'
-import { ErrorNote } from '../../components/base/ErrorNote'
-import { Field } from '../../components/base/Field'
-import { Input } from '../../components/base/Input'
+import { session } from '../../app/session/session'
+import { Button } from '../../components/design-system/button/Button'
+import { ErrorNote } from '../../components/design-system/error-note/ErrorNote'
+import { Field } from '../../components/design-system/field/Field'
+import { Input } from '../../components/design-system/input/Input'
 import { loadGoogle } from '../../lib/google'
 import { codeSchema, emailSchema, type CodeForm, type EmailForm } from '../../lib/schemas'
 
@@ -30,7 +30,7 @@ export function LoginPage() {
   const emailCode = options.data?.emailCode ?? true
 
   return (
-    <Box sx={{ display: 'grid', minHeight: '100%', placeItems: 'center', px: 2, py: 5 }}>
+    <Box sx={{ display: 'grid', placeItems: 'center', px: 2, py: { xs: 5, md: 8 } }}>
       <Box sx={{ width: '100%', maxWidth: 400, borderRadius: 2, border: 1, borderColor: 'divider', bgcolor: 'background.paper', p: 3.5 }}>
         <Typography variant="h5" component="p" sx={{ lineHeight: 1.45, color: 'primary.main' }}>{t('Condo panel')}</Typography>
         <Typography variant="headline" component="h1" sx={{ mt: 0.5, lineHeight: 1.25 }}>{t('Sign in to the panel')}</Typography>
@@ -135,7 +135,7 @@ function EmailStep({ onSent, autoFocus }: { onSent: (email: string) => void; aut
           {...form.register('email')} />
       </Field>
       {failure && <ErrorNote>{failure}</ErrorNote>}
-      <Button type="submit" disabled={form.formState.isSubmitting}>{t('Get code')}</Button>
+      <Button variant="contained" type="submit" disabled={form.formState.isSubmitting}>{t('Get code')}</Button>
     </Box>
   )
 }
@@ -181,7 +181,7 @@ function CodeStep({ email, onBack }: { email: string; onBack: () => void }) {
       </Field>
       {failure && <ErrorNote>{failure}</ErrorNote>}
       {resent && <Typography role="status" variant="body2" sx={{ color: 'text.secondary' }}>{t('We sent a new code.')}</Typography>}
-      <Button type="submit" disabled={form.formState.isSubmitting}>{t('Sign in')}</Button>
+      <Button variant="contained" type="submit" disabled={form.formState.isSubmitting}>{t('Sign in')}</Button>
       <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
         <MuiLink component="button" type="button" sx={smallLink} onClick={onBack}>{t('Use another e-mail')}</MuiLink>
         <MuiLink component="button" type="button" sx={smallLink} onClick={resend}>{t('Resend code')}</MuiLink>

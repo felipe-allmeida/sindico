@@ -6,9 +6,9 @@ import type { ReactNode, ReactElement } from 'react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useConversationSummary, useTicketOverview } from '../../../api/queries'
-import { Card, CardLink } from '../../base/Card'
-import { List } from '../../base/List'
-import { EmptyState } from '../../composed/EmptyState'
+import { Card } from '../../design-system/card/Card'
+import { List } from '../../design-system/list/List'
+import { EmptyState } from '../../design-system/empty-state/EmptyState'
 import { whenLabel } from '../../../lib/dates'
 import { categoryLabel } from '../../../lib/labels'
 
@@ -39,7 +39,7 @@ export function ServicePanel(): ReactElement {
     <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: 1.5 }}>
       {assistant.data && (
         <Card title={t('WhatsApp assistant, last {{count}} days', { count: assistant.data.days })}
-          action={<CardLink to="/conversations">{t('See conversations')}</CardLink>}>
+          action={{ label: t('See conversations'), to: '/conversations' }}>
           <Rows rows={[
             [t('People who wrote'), assistant.data.people],
             [t('Messages received'), assistant.data.messages],
@@ -51,10 +51,10 @@ export function ServicePanel(): ReactElement {
       )}
 
       {assistant.data && (
-        <Card title={t('Questions without an answer')} action={<CardLink to="/info">{t('Building information')}</CardLink>}>
+        <Card title={t('Questions without an answer')} action={{ label: t('Building information'), to: '/info' }}>
           {assistant.data.unanswered.length === 0 ? <EmptyState>{t('No question was left without an answer.')}</EmptyState> : (
             <>
-              <List>
+              <List dividers>
                 {assistant.data.unanswered.map((q) => (
                   <li key={q.userId + q.at}>
                     <MuiLink component={Link} to={`/conversations/${q.userId}`} underline="none" sx={rowLink}>
@@ -72,7 +72,7 @@ export function ServicePanel(): ReactElement {
 
       {requests.data && (
         <Card title={t('Requests open for more than {{count}} days', { count: requests.data.stalledDays })}
-          action={<CardLink to="/tickets">{t('See requests')}</CardLink>}>
+          action={{ label: t('See requests'), to: '/tickets' }}>
           {requests.data.stalled === 0 ? <EmptyState>{t('No request is waiting that long.')}</EmptyState> : (
             <>
               {/* A number in the font of the text, not of the headings. */}
@@ -80,7 +80,7 @@ export function ServicePanel(): ReactElement {
                 sx={{ mb: 0.5, fontFamily: (theme: Theme) => theme.typography.fontFamily, fontWeight: 700, lineHeight: 1, color: 'warning.main', fontVariantNumeric: 'tabular-nums' }}>
                 {requests.data.stalled}
               </Typography>
-              <List>
+              <List dividers>
                 {requests.data.oldest.map((ticket) => (
                   <li key={ticket.id}>
                     <MuiLink component={Link} to={`/tickets/${ticket.id}`} underline="none" sx={rowLink}>

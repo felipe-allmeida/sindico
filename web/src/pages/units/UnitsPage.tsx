@@ -8,21 +8,22 @@ import { useTranslation } from 'react-i18next'
 import { useAssignResident, useCreateUnits, useMembers, useRemoveResident, useUnits } from '../../api/queries'
 import { errorMessage } from '../../api/client'
 import { Permission, type Member, type ResidentKind, type Unit } from '../../api/types'
-import { useCurrentUser } from '../../app/me'
-import { Button, LinkButton } from '../../components/base/Button'
-import { Card } from '../../components/base/Card'
-import { Confirm } from '../../components/composed/Confirm'
-import { Done, useDone } from '../../components/base/Done'
-import { ErrorNote } from '../../components/base/ErrorNote'
-import { Field } from '../../components/base/Field'
-import { Loading } from '../../components/base/Loading'
-import { PageHeader } from '../../components/composed/PageHeader'
-import { List, ListItem } from '../../components/base/List'
-import { Input } from '../../components/base/Input'
-import { Textarea } from '../../components/base/Textarea'
-import { Select } from '../../components/base/Select'
-import { EmptyState } from '../../components/composed/EmptyState'
-import { Page } from '../../components/base/Page'
+import { useCurrentUser } from '../../app/session/me'
+import { Button } from '../../components/design-system/button/Button'
+import { Card } from '../../components/design-system/card/Card'
+import { Confirm } from '../../components/design-system/confirm/Confirm'
+import { Done, useDone } from '../../components/design-system/done/Done'
+import { ErrorNote } from '../../components/design-system/error-note/ErrorNote'
+import { Field } from '../../components/design-system/field/Field'
+import { Loading } from '../../components/design-system/loading/Loading'
+import { PageHeader } from '../../components/design-system/page-header/PageHeader'
+import { List } from '../../components/design-system/list/List'
+import { ListItem } from '../../components/design-system/list-item/ListItem'
+import { Input } from '../../components/design-system/input/Input'
+import { Textarea } from '../../components/design-system/textarea/Textarea'
+import { Select } from '../../components/design-system/select/Select'
+import { EmptyState } from '../../components/design-system/empty-state/EmptyState'
+import { Page } from '../../components/design-system/page/Page'
 import { kindLabel, kinds, unitLabel } from '../../lib/labels'
 import { newUnitsSchema, type NewUnitsForm } from '../../lib/schemas'
 import { parseUnitNumbers } from '../../lib/units'
@@ -49,8 +50,8 @@ export function UnitsPage() {
       <PageHeader title={t('Units')} description={units.data && t('{{count}} units', { count: units.data.length })}>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
           {notice && <Done>{notice}</Done>}
-          {canImport && !adding && <LinkButton variant="ghost" to="/units/import">{t('Import from a file')}</LinkButton>}
-          {canWrite && !adding && <Button onClick={() => { setAdding(true); setNotice(null) }}>{t('Add units')}</Button>}
+          {canImport && !adding && <Button variant="outlined" color="inherit" to="/units/import">{t('Import from a file')}</Button>}
+          {canWrite && !adding && <Button variant="contained" onClick={() => { setAdding(true); setNotice(null) }}>{t('Add units')}</Button>}
         </Box>
       </PageHeader>
 
@@ -59,12 +60,12 @@ export function UnitsPage() {
       {units.isPending && <Loading />}
       {units.isError && <ErrorNote>{errorMessage(units.error)}</ErrorNote>}
       {units.data?.length === 0 && !adding && (
-        <EmptyState action={canImport && <LinkButton to="/units/import">{t('Import from a file')}</LinkButton>}>{t('No units registered yet.')}</EmptyState>
+        <EmptyState action={canImport && <Button variant="contained" to="/units/import">{t('Import from a file')}</Button>}>{t('No units registered yet.')}</EmptyState>
       )}
 
       {[...blocks.entries()].map(([block, list]) => (
         <Card key={block} title={block || undefined}>
-          <List>
+          <List dividers>
             {list.map((unit) => (
               <UnitRow key={unit.id} unit={unit} names={names} members={members.data ?? []} canWrite={canWrite} />
             ))}
@@ -108,8 +109,8 @@ function NewUnits({ onClose, onDone }: { onClose: () => void; onDone: (notice: s
         </Box>
         {create.isError && <ErrorNote>{errorMessage(create.error)}</ErrorNote>}
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button type="submit" disabled={create.isPending}>{t('Create units')}</Button>
-          <Button variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
+          <Button variant="contained" type="submit" fullWidth={false} disabled={create.isPending}>{t('Create units')}</Button>
+          <Button variant="outlined" color="inherit" onClick={onClose}>{t('Cancel')}</Button>
         </Box>
       </Box>
     </Card>
@@ -135,7 +136,7 @@ function UnitRow({ unit, names, members, canWrite }: { unit: Unit; names: Map<st
   }
 
   return (
-    <ListItem sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+    <ListItem><Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 2, rowGap: 1 }}>
         <Typography component="b" variant="title" sx={{ width: 80 }}>{unit.number}</Typography>
         <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none', display: 'flex', minWidth: 0, flex: 1, flexWrap: 'wrap', gap: 1 }}>
@@ -154,7 +155,7 @@ function UnitRow({ unit, names, members, canWrite }: { unit: Unit; names: Map<st
           })}
         </Box>
         {canWrite && !linking && (
-          <Button variant="ghost" sx={{ minHeight: 0, px: 1.5, py: 0.5, typography: 'body2', fontWeight: 600 }} onClick={() => setLinking(true)}
+          <Button variant="outlined" color="inherit" size="small" onClick={() => setLinking(true)}
             aria-label={t('Link a person to unit {{unit}}', { unit: label })}>{t('Link person')}</Button>
         )}
       </Box>
@@ -165,24 +166,17 @@ function UnitRow({ unit, names, members, canWrite }: { unit: Unit; names: Map<st
             <Typography sx={{ flex: 1, color: 'text.secondary' }}>{t('Everyone registered is already linked to this unit. Register the person on the People screen first.')}</Typography>
           ) : (
             <>
-              <Field label={t('Person')} htmlFor={`person-${unit.id}`}>
-                <Select id={`person-${unit.id}`} value={userId} onChange={(e) => setUserId(e.target.value)}>
-                  <option value="">{t('Choose…')}</option>
-                  {available.map((m) => <option key={m.userId} value={m.userId}>{m.name}</option>)}
-                </Select>
-              </Field>
-              <Field label={t('Relation to the unit')} htmlFor={`kind-${unit.id}`}>
-                <Select id={`kind-${unit.id}`} value={kind} onChange={(e) => setKind(e.target.value as ResidentKind)}>
-                  {kinds.map((k) => <option key={k} value={k}>{kindLabel(k)}</option>)}
-                </Select>
-              </Field>
-              <Button onClick={link} disabled={!userId || assign.isPending}>{t('Link')}</Button>
+              <Select id={`person-${unit.id}`} label={t('Person')} value={userId} onChange={setUserId}
+                options={[{ value: '', label: t('Choose…') }, ...available.map((m) => ({ value: m.userId, label: m.name }))]} />
+              <Select id={`kind-${unit.id}`} label={t('Relation to the unit')} value={kind} onChange={(chosen) => setKind(chosen as ResidentKind)}
+                options={kinds.map((k) => ({ value: k, label: kindLabel(k) }))} />
+              <Button variant="contained" onClick={link} disabled={!userId || assign.isPending}>{t('Link')}</Button>
             </>
           )}
-          <Button variant="ghost" onClick={() => setLinking(false)}>{t('Cancel')}</Button>
+          <Button variant="outlined" color="inherit" onClick={() => setLinking(false)}>{t('Cancel')}</Button>
         </Box>
       )}
       {failure && <ErrorNote>{errorMessage(failure)}</ErrorNote>}
-    </ListItem>
+    </Box></ListItem>
   )
 }

@@ -11,16 +11,16 @@ import { useTranslation } from 'react-i18next'
 import { useAdminCondos, useCreateCondo, useEnterCondo } from '../../api/queries'
 import { errorMessage } from '../../api/client'
 import type { AdminCondo } from '../../api/types'
-import { session } from '../../app/session'
-import { LogoutIcon } from '../../components/icons'
-import { Button } from '../../components/base/Button'
-import { Card } from '../../components/base/Card'
-import { Done, useDone } from '../../components/base/Done'
-import { ErrorNote } from '../../components/base/ErrorNote'
-import { Field } from '../../components/base/Field'
-import { Loading } from '../../components/base/Loading'
-import { PageHeader } from '../../components/composed/PageHeader'
-import { Input } from '../../components/base/Input'
+import { session } from '../../app/session/session'
+import { Icon } from '../../components/design-system/icon/Icon'
+import { Button } from '../../components/design-system/button/Button'
+import { Card } from '../../components/design-system/card/Card'
+import { Done, useDone } from '../../components/design-system/done/Done'
+import { ErrorNote } from '../../components/design-system/error-note/ErrorNote'
+import { Field } from '../../components/design-system/field/Field'
+import { Loading } from '../../components/design-system/loading/Loading'
+import { PageHeader } from '../../components/design-system/page-header/PageHeader'
+import { Input } from '../../components/design-system/input/Input'
 import { fullDate } from '../../lib/dates'
 import { newCondoSchema, type NewCondoForm } from '../../lib/schemas'
 
@@ -63,7 +63,7 @@ export function AdminPage() {
         </div>
         <ButtonBase type="button" onClick={logout}
           sx={{ display: 'flex', minHeight: 40, alignItems: 'center', gap: 0.75, borderRadius: 999, border: 1, borderColor: 'rail.soft', px: 1.5, typography: 'caption', fontWeight: 600, '&:hover': { bgcolor: 'rail.soft' } }}>
-          <LogoutIcon width={16} height={16} /> {t('Sign out')}
+          <Icon name="Logout" size={16} /> {t('Sign out')}
         </ButtonBase>
       </Box>
 
@@ -71,7 +71,7 @@ export function AdminPage() {
         <PageHeader title={t('Buildings')} description={condos.data && t('{{count}} buildings', { count: condos.data.length })}>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
             {notice && <Done>{notice}</Done>}
-            {!adding && <Button onClick={() => { setAdding(true); setNotice(null) }}>{t('New building')}</Button>}
+            {!adding && <Button variant="contained" onClick={() => { setAdding(true); setNotice(null) }}>{t('New building')}</Button>}
           </Box>
         </PageHeader>
 
@@ -105,7 +105,7 @@ export function AdminPage() {
                     <Typography component="dd" variant="heading" sx={countSx}>{condo.people}</Typography>
                   </div>
                 </Box>
-                <Button variant="ghost" disabled={enter.isPending} onClick={() => open(condo)} aria-label={t('Enter {{name}}', { name: condo.name })}>
+                <Button variant="outlined" color="inherit" disabled={enter.isPending} onClick={() => open(condo)} aria-label={t('Enter {{name}}', { name: condo.name })}>
                   {t('Enter')}
                 </Button>
               </Box>
@@ -150,8 +150,8 @@ function NewCondo({ onClose, onDone }: { onClose: () => void; onDone: (name: str
         </Box>
         {create.isError && <ErrorNote>{errorMessage(create.error)}</ErrorNote>}
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button type="submit" disabled={create.isPending}>{t('Create building')}</Button>
-          <Button variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
+          <Button variant="contained" type="submit" fullWidth={false} disabled={create.isPending}>{t('Create building')}</Button>
+          <Button variant="outlined" color="inherit" onClick={onClose}>{t('Cancel')}</Button>
         </Box>
       </Box>
     </Card>

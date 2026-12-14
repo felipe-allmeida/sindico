@@ -1,5 +1,4 @@
-import type { ComponentType, SVGProps } from 'react'
-import { BellIcon, CalendarIcon, ChatBubbleIcon, ChecklistIcon, MailOpenIcon, WalletIcon } from '../components/icons'
+import type { IconName } from '../components/design-system/icon/Icon'
 import { t } from '../i18n'
 
 /** A text of the landing page with its heading: a step, a thing the building follows or a question. */
@@ -15,14 +14,14 @@ export function steps(): Topic[] {
 }
 
 /** What the building follows on the phone, each with its icon. */
-export function features(): (Topic & { icon: ComponentType<SVGProps<SVGSVGElement>> })[] {
+export function features(): (Topic & { icon: IconName })[] {
   return [
-    { icon: MailOpenIcon, title: t('Requests with a deadline'), text: t('Each request has a clock to be answered, and the share answered on time is in sight of everyone.') },
-    { icon: WalletIcon, title: t('Accounts with receipts'), text: t('Income and expenses of the month, with the receipt of each expense.') },
-    { icon: ChecklistIcon, title: t('Obligations of the building'), text: t('Permit, reports, insurance and maintenance, with the due date and the proof of the last time.') },
-    { icon: BellIcon, title: t('Notices and documents'), text: t('Notices reach the residents on WhatsApp, and the documents of the building stay in one place.') },
-    { icon: CalendarIcon, title: t('Common areas and bookings'), text: t('Photos and rules of each area, and bookings with approval and a calendar.') },
-    { icon: ChatBubbleIcon, title: t('Assistant on WhatsApp'), text: t('Answers about the building from its own documents, and the team sees what was left without an answer.') },
+    { icon: 'MailOpen', title: t('Requests with a deadline'), text: t('Each request has a clock to be answered, and the share answered on time is in sight of everyone.') },
+    { icon: 'Wallet', title: t('Accounts with receipts'), text: t('Income and expenses of the month, with the receipt of each expense.') },
+    { icon: 'Checklist', title: t('Obligations of the building'), text: t('Permit, reports, insurance and maintenance, with the due date and the proof of the last time.') },
+    { icon: 'Bell', title: t('Notices and documents'), text: t('Notices reach the residents on WhatsApp, and the documents of the building stay in one place.') },
+    { icon: 'Calendar', title: t('Common areas and bookings'), text: t('Photos and rules of each area, and bookings with approval and a calendar.') },
+    { icon: 'ChatBubble', title: t('Assistant on WhatsApp'), text: t('Answers about the building from its own documents, and the team sees what was left without an answer.') },
   ]
 }
 

@@ -4,12 +4,12 @@ import { useState, type ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { errorMessage } from '../../../api/client'
 import { useSimulateChat } from '../../../api/queries'
-import { visuallyHidden } from '../../../app/theme'
-import { Button } from '../../base/Button'
-import { Card } from '../../base/Card'
-import { ErrorNote } from '../../base/ErrorNote'
-import { Field } from '../../base/Field'
-import { Input } from '../../base/Input'
+import { visuallyHidden } from '../../../theme/theme'
+import { Button } from '../../design-system/button/Button'
+import { Card } from '../../design-system/card/Card'
+import { ErrorNote } from '../../design-system/error-note/ErrorNote'
+import { Field } from '../../design-system/field/Field'
+import { Input } from '../../design-system/input/Input'
 import { isPhone } from '../../../lib/phone'
 
 interface Line {
@@ -72,7 +72,7 @@ export function ChatSimulator(): ReactElement {
         <Box sx={{ display: 'flex', gap: 1 }}>
           <Box component="label" htmlFor="sim-text" sx={visuallyHidden}>{t('Message')}</Box>
           <Input id="sim-text" autoComplete="off" sx={{ flex: 1 }} placeholder={t('Message')} value={text} onChange={(e) => setText(e.target.value)} />
-          <Button type="submit" disabled={!ready}>{t('Send')}</Button>
+          <Button variant="contained" type="submit" fullWidth={false} disabled={!ready}>{t('Send')}</Button>
         </Box>
       </Box>
     </Card>

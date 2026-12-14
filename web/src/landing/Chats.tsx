@@ -4,7 +4,7 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FolderIcon } from '../components/icons'
+import { Icon } from '../components/design-system/icon/Icon'
 import { chats, type Chat, type ChatMessage } from './content'
 
 /** The example conversations on WhatsApp, side by side on a wide screen and one below the other on a phone. */
@@ -43,7 +43,7 @@ function Bubble({ message }: { message: ChatMessage }): ReactElement {
       <Typography variant="body2" sx={{ whiteSpace: 'pre-line' }}>{bold(message.text)}</Typography>
       {message.file && (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1, p: 1, borderRadius: 1, bgcolor: 'background.default' }}>
-          <Box sx={{ color: 'primary.main', display: 'flex' }}><FolderIcon width={20} height={20} aria-hidden /></Box>
+          <Box sx={{ color: 'primary.main', display: 'flex' }}><Icon name="Folder" size={20} /></Box>
           <Typography variant="body2" sx={{ fontWeight: 600 }}>{message.file}</Typography>
         </Box>
       )}

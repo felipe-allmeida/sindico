@@ -1,3 +1,4 @@
+import ListSubheader from '@mui/material/ListSubheader'
 import MenuItem from '@mui/material/MenuItem'
 import MuiTextField from '@mui/material/TextField'
 import type { TextFieldProps as MuiTextFieldProps } from '@mui/material/TextField'
@@ -9,9 +10,10 @@ import type { TextFieldProps } from '../text-field/TextField'
 export type SelectProps = Pick<
   TextFieldProps,
   | 'id' | 'label' | 'name' | 'value' | 'defaultValue' | 'onBlur'
-  | 'helperText' | 'error' | 'disabled' | 'required' | 'fullWidth' | 'variant'
+  | 'helperText' | 'error' | 'disabled' | 'required' | 'fullWidth' | 'variant' | 'inputRef'
 > & Pick<MuiTextFieldProps, 'size'> & {
-  options: readonly { value: string; label: string; disabled?: boolean }[]
+  /** The choices in order; those of one group follow each other, under the name of the group. */
+  options: readonly { value: string; label: string; disabled?: boolean; group?: string }[]
   onChange?: (value: string) => void
 }
 
@@ -50,16 +52,21 @@ export function Select({
         slotProps={{
           select: {
             labelId,
+            // An option with no value, such as None, shows its name when chosen.
+            displayEmpty: options.some((option) => option.value === ''),
             'aria-describedby': helperTextId,
             onChange: (event) => onChange?.(String(event.target.value)),
           },
         }}
       >
-        {options.map((option) => (
+        {options.flatMap((option, index) => [
+          ...(option.group !== undefined && option.group !== options[index - 1]?.group
+            ? [<ListSubheader key={`group-${option.group}`}>{option.group}</ListSubheader>]
+            : []),
           <MenuItem key={option.value} value={option.value} disabled={option.disabled}>
             {option.label}
-          </MenuItem>
-        ))}
+          </MenuItem>,
+        ])}
       </MuiTextField>
     </Label>
   )

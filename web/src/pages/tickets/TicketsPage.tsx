@@ -7,14 +7,14 @@ import { useTranslation } from 'react-i18next'
 import { useMembers, useOpenTicket, useTickets, useUnits } from '../../api/queries'
 import { errorMessage } from '../../api/client'
 import { Permission, type TicketStatus } from '../../api/types'
-import { useCurrentUser } from '../../app/me'
-import { Button } from '../../components/base/Button'
-import { Card } from '../../components/base/Card'
-import { ErrorNote } from '../../components/base/ErrorNote'
-import { List } from '../../components/base/List'
-import { Loading } from '../../components/base/Loading'
-import { Page } from '../../components/base/Page'
-import { PageHeader } from '../../components/composed/PageHeader'
+import { useCurrentUser } from '../../app/session/me'
+import { Button } from '../../components/design-system/button/Button'
+import { Card } from '../../components/design-system/card/Card'
+import { ErrorNote } from '../../components/design-system/error-note/ErrorNote'
+import { List } from '../../components/design-system/list/List'
+import { Loading } from '../../components/design-system/loading/Loading'
+import { Page } from '../../components/design-system/page/Page'
+import { PageHeader } from '../../components/design-system/page-header/PageHeader'
 import { NewTicket } from '../../components/features/tickets/NewTicket'
 import { TicketRow } from '../../components/features/tickets/TicketRow'
 import { ticketStatusLabel, ticketStatuses, unitLabel } from '../../lib/labels'
@@ -56,7 +56,7 @@ export function TicketsPage(): ReactElement {
   return (
     <Page>
       <PageHeader title={team ? t('Requests') : t('My requests')} description={t('The team answers within 4 business hours, Monday to Friday, 8 am to 6 pm.')}>
-        {!opening && <Button onClick={() => setOpening(true)}>{t('Open request')}</Button>}
+        {!opening && <Button variant="contained" onClick={() => setOpening(true)}>{t('Open request')}</Button>}
       </PageHeader>
 
       {opening && <NewTicket onSubmit={send} onClose={() => setOpening(false)} pending={open.isPending}
@@ -75,7 +75,7 @@ export function TicketsPage(): ReactElement {
       {tickets.data?.length === 0 && <Typography sx={{ color: 'text.secondary' }}>{status ? t('No request with this status.') : t('No requests yet.')}</Typography>}
       {tickets.data && tickets.data.length > 0 && (
         <Card>
-          <List>
+          <List dividers>
             {tickets.data.map((ticket) => (
               <TicketRow key={ticket.id} ticket={ticket}
                 opener={team ? [names.get(ticket.openedByUserId), ...(unitsOf.get(ticket.openedByUserId) ?? [])].filter(Boolean).join(' · ') : ''} />

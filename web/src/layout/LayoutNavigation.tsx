@@ -4,11 +4,11 @@ import Typography from '@mui/material/Typography'
 import { useState, type ReactElement } from 'react'
 import { NavLink } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { useCurrentUser } from '../app/me'
-import { isOn, routes, type AppRoute, type MenuEntry } from '../app/routes'
-import { noPrint } from '../app/theme'
-import { ThemePicker } from '../components/composed/ThemePicker'
-import { LogoutIcon, MenuIcon } from '../components/icons'
+import { useCurrentUser } from '../app/session/me'
+import { isOn, routes, type AppRoute, type MenuEntry } from '../app/routing/routes'
+import { noPrint } from '../theme/theme'
+import { ThemePicker } from '../components/design-system/theme-picker/ThemePicker'
+import { Icon } from '../components/design-system/icon/Icon'
 import { roleLabel } from '../lib/labels'
 import { useSignOut } from './useSignOut'
 
@@ -38,9 +38,9 @@ export function LayoutNavigation(): ReactElement {
   const shortcuts = entries.slice(0, onPhoneBar)
   const others = entries.slice(onPhoneBar)
 
-  const link = ({ path, menu: { label, icon: Icon, end } }: Entry) => (
+  const link = ({ path, menu: { label, icon, end } }: Entry) => (
     <ButtonBase key={path} component={NavLink} to={path} end={end} onClick={() => setOpen(false)} sx={navItem}>
-      <Icon width={22} height={22} />
+      <Icon name={icon} />
       <Box component="span" sx={{ maxWidth: '100%' }}>{label(t, me.can)}</Box>
     </ButtonBase>
   )
@@ -55,7 +55,7 @@ export function LayoutNavigation(): ReactElement {
         {shortcuts.map(link)}
         <ButtonBase aria-expanded={open} aria-controls="more-navigation" onClick={() => setOpen(!open)}
           sx={{ ...navItem, display: { md: 'none' }, ...(open && { bgcolor: 'rail.soft', opacity: 1 }) }}>
-          <MenuIcon width={22} height={22} />
+          <Icon name="Menu" />
           {t('More')}
         </ButtonBase>
         <Box id="more-navigation" sx={{
@@ -74,7 +74,7 @@ export function LayoutNavigation(): ReactElement {
             <ThemePicker />
           </Box>
           <ButtonBase onClick={signOut} sx={{ ...navItem, display: { md: 'none' } }}>
-            <LogoutIcon width={22} height={22} />
+            <Icon name="Logout" />
             <Box component="span" sx={{ maxWidth: '100%' }}>{t('Sign out')}</Box>
           </ButtonBase>
         </Box>

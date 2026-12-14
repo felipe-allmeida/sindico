@@ -4,8 +4,21 @@ import type { ReactElement } from 'react'
 
 export type ListProps = Pick<MuiListProps, 'children' | 'aria-label'> & {
   ordered?: boolean
+  /**
+   * Items one under the other with a line between them and no space around the list, as the lists inside a card.
+   * Each item is then a block, and its content lays itself out.
+   */
+  dividers?: boolean
 }
 
-export function List({ ordered = false, ...props }: ListProps): ReactElement {
-  return <MuiList {...props} component={ordered ? 'ol' : 'ul'} role="list" />
+/** The look of a list with dividers, set on its items. */
+const divided = {
+  '& > li': { display: 'block', px: 0, py: 1.5 },
+  '& > li:first-of-type': { pt: 0 },
+  '& > li:last-of-type': { pb: 0 },
+  '& > li + li': { borderTop: 1, borderColor: 'divider' },
+} as const
+
+export function List({ ordered = false, dividers = false, ...props }: ListProps): ReactElement {
+  return <MuiList {...props} component={ordered ? 'ol' : 'ul'} role="list" disablePadding={dividers} sx={dividers ? divided : undefined} />
 }

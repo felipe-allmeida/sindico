@@ -1,4 +1,4 @@
-import { session } from '../app/session'
+import { session } from '../app/session/session'
 import { t } from '../i18n'
 
 /** Error returned by the API as a problem response, with the stable code in `code`. */

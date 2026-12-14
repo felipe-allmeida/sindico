@@ -6,8 +6,8 @@ import { Link as RouterLink } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import type { Ticket } from '../../../api/types'
 import { categoryLabel, ticketStatusLabel } from '../../../lib/labels'
-import { ListItem } from '../../base/List'
-import { Tag } from '../../base/Tag'
+import { ListItem } from '../../design-system/list-item/ListItem'
+import { Tag } from '../../design-system/tag/Tag'
 import { ResponseBadge } from './ResponseBadge'
 
 export type TicketRowProps = {

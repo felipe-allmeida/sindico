@@ -1,17 +1,17 @@
 import Box from '@mui/material/Box'
 import type { ReactElement } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslation } from 'react-i18next'
 import { categories, categoryLabel } from '../../../lib/labels'
 import { newTicketSchema, type NewTicketForm } from '../../../lib/schemas'
-import { Button } from '../../base/Button'
-import { Card } from '../../base/Card'
-import { ErrorNote } from '../../base/ErrorNote'
-import { Field } from '../../base/Field'
-import { Input } from '../../base/Input'
-import { Select } from '../../base/Select'
-import { Textarea } from '../../base/Textarea'
+import { Button } from '../../design-system/button/Button'
+import { Card } from '../../design-system/card/Card'
+import { ErrorNote } from '../../design-system/error-note/ErrorNote'
+import { Field } from '../../design-system/field/Field'
+import { Input } from '../../design-system/input/Input'
+import { Select } from '../../design-system/select/Select'
+import { Textarea } from '../../design-system/textarea/Textarea'
 
 export type NewTicketProps = {
   /** Sends the request. The screen decides where to go once the API has it. */
@@ -36,11 +36,10 @@ export function NewTicket({ onSubmit, onClose, pending, error }: NewTicketProps)
           <Field label={t('Subject')} htmlFor="subject" error={errors.subject?.message}>
             <Input id="subject" aria-invalid={!!errors.subject} {...form.register('subject')} />
           </Field>
-          <Field label={t('Category')} htmlFor="category">
-            <Select id="category" {...form.register('category')}>
-              {categories.map((c) => <option key={c} value={c}>{categoryLabel(c)}</option>)}
-            </Select>
-          </Field>
+          <Controller control={form.control} name="category" render={({ field }) => (
+            <Select id="category" label={t('Category')} name={field.name} value={String(field.value)} onChange={field.onChange} onBlur={field.onBlur} inputRef={field.ref}
+              options={categories.map((c) => ({ value: c, label: categoryLabel(c) }))} />
+          )} />
         </Box>
         <Field label={t('What happened')} htmlFor="body" error={errors.body?.message}
           hint={t('For an emergency, such as a gas leak or a stuck elevator, call the emergency phone instead.')}>
@@ -48,8 +47,8 @@ export function NewTicket({ onSubmit, onClose, pending, error }: NewTicketProps)
         </Field>
         {error && <ErrorNote>{error}</ErrorNote>}
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button type="submit" disabled={pending}>{t('Send request')}</Button>
-          <Button variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
+          <Button variant="contained" type="submit" fullWidth={false} disabled={pending}>{t('Send request')}</Button>
+          <Button variant="outlined" color="inherit" onClick={onClose}>{t('Cancel')}</Button>
         </Box>
       </Box>
     </Card>

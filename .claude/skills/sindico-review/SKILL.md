@@ -68,12 +68,12 @@ below. Do **not** give it your opinion of the change. Ask it to return findings 
     `AGENTS.md` describe what the code now does.
 
 16. **A screen follows the design system.** The rules are in the root `AGENTS.md` and shown, with when to use
-    each piece, on the reference screen (`web/src/pages/DesignPage.tsx`, `/design` with the site running in
+    each piece, on the reference screen (`web/src/pages/design/DesignPage.tsx`, `/design` with the site running in
     development). A change to the site is checked against all of them:
-    - It is put together from the shared pieces in `web/src/components/base/` and `web/src/components/composed/`: `Page` and `PageHeader` (or `DetailHeader`), `Card`,
-      `List`, `EmptyState`, `StatusTag`, `Field` with `Input`/`Select`/`Textarea`, `Button`. Nothing a
+    - It is put together from the pieces of the design system in `web/src/components/design-system/<piece>/`: `Page` and `PageHeader`
+      (or `DetailHeader`), `Card`, `List`, `EmptyState`, `StatusTag`, `Field` with `Input`/`Textarea`, `Select`, `Button`, `Icon`. Nothing a
       component already does is redone by hand inside a screen.
-    - MUI with `sx` and the names of the theme in `web/src/app/theme.ts`: text variants (`body1`, `title`…),
+    - MUI with `sx` and the names of the theme in `web/src/theme/theme.ts`: text variants (`body1`, `title`…),
       corners (`borderRadius` 0.75, 1, 1.5, 2 or 999), palette colours (`text.secondary`, `divider`, `success.soft`…),
       a reading width of 820px. No `className` or `style` in a screen, no `fontSize`, no colour written as a hex
       or rgb, no shadow.
@@ -82,8 +82,8 @@ below. Do **not** give it your opinion of the change. Ask it to return findings 
     - What worked is said with `Done` beside the button pressed (`useDone`), not in a banner or a toast.
     - One main (filled) action for each screen or form.
     - No blank gap: a list with nothing says so with `EmptyState` and offers the action that fills it.
-    - A new shared piece is born in `web/src/components/`, with its sample and its use on the reference
-      screen; a new token is added to `app/theme.ts` and shown there too.
+    - A new shared piece is born in `web/src/components/design-system/<piece>/`, with its test, its sample and its use on
+      the reference screen; a new token is added to `theme/theme.ts` and shown there too.
     - The reference screen stays out of the published site: its route and import remain behind
       `import.meta.env.DEV`.
 
@@ -92,9 +92,9 @@ checked by the architecture tests. Those tests only see patterns, so the reviewe
 cannot catch: Portuguese without accents, personal data passed through a response of another module, a summary
 that prescribes in other words.
 
-Rule 16 is partly checked by `web/src/__tests__/design.test.ts` (class names and inline styles, text sizes,
-hex or rgb colours, corners outside the named ones, hand-made fields and titles) and by `web/src/pages/__tests__/design.test.tsx` (every shared
-component is on the reference screen). Those tests only see patterns in the code. The reviewer still reads for a
+Rule 16 is partly checked by `web/src/test/design.test.ts` (class names and inline styles, text sizes,
+hex or rgb colours, corners outside the named ones, hand-made fields and titles) and by `web/src/pages/design/DesignPage.test.tsx` (every
+piece the screens use is on the reference screen). Those tests only see patterns in the code. The reviewer still reads for a
 confirmation or a success notice done another way, a second main action, a blank gap, a hex colour in a
 `style`, and a component copied into a screen under another shape.
 

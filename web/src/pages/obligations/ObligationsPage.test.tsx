@@ -1,0 +1,162 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import type { BuildingDocument, Obligation, Obligations } from '../../api/types'
+import { todayISO } from '../../lib/dates'
+import { choose, fakeApi, me, renderAt, signIn } from '../../test/server'
+
+const today = todayISO()
+
+const shift = (days: number) => new Date(Date.parse(`${today}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10)
+
+function obligation(overrides: Partial<Obligation> = {}): Obligation {
+  return {
+    id: 'o1', title: 'Laudo do elevador', category: 'Inspection', dueDate: shift(-10), recurrenceMonths: 12, notes: '', state: 'Overdue',
+    lastDoneOn: null, cancelReason: null, completions: [], ...overrides,
+  }
+}
+
+function obligations(items: Obligation[], counts: Partial<Obligations> = {}): Obligations {
+  return { open: items.filter((o) => o.state !== 'Closed').length, overdue: 1, dueSoon: 1, items, ...counts }
+}
+
+function document(overrides: Partial<BuildingDocument> = {}): BuildingDocument {
+  return { id: 'd1', title: 'Convenção do condomínio', category: 'Rules', fileName: 'convencao.pdf', contentType: 'application/pdf', size: 1_240_000, uploadedAt: `${today}T15:00:00Z`, useInAnswers: false, reading: 'NotRead', ...overrides }
+}
+
+const pdf = (name = 'laudo.pdf') => new File(['%PDF-1.7'], name, { type: 'application/pdf' })
+
+describe('obligations', () => {
+  it('a resident sees what is overdue, what is coming and the proof of the last time, and changes nothing', async () => {
+    signIn()
+    fakeApi({
+      'GET /me': me('Resident'),
+      'GET /building/obligations': obligations([
+        obligation(),
+        obligation({ id: 'o2', title: 'Seguro do prédio', category: 'Insurance', dueDate: shift(20), state: 'DueSoon', notes: 'Apólice com a corretora.' }),
+        obligation({
+          id: 'o3', title: 'Limpeza da caixa d\'água', category: 'Maintenance', dueDate: shift(120), recurrenceMonths: 6, state: 'Ok', lastDoneOn: shift(-60),
+          completions: [{ id: 'c1', doneOn: shift(-60), dueDate: shift(-58), onTime: true, note: 'Com laudo.', documentId: 'd9' }],
+        }),
+        obligation({ id: 'o4', title: 'Laudo do para-raios', state: 'Closed', cancelReason: 'Retirado na reforma.' }),
+      ]),
+    })
+    renderAt('/obligations')
+
+    expect(await screen.findByText('1 obrigação vencida.')).toBeInTheDocument()
+    expect(screen.getByText('1 vence nos próximos 30 dias.')).toBeInTheDocument()
+    const elevator = screen.getByText('Laudo do elevador').closest('li')!
+    expect(within(elevator).getByText(/^Vencida desde \d\d\/\d\d$/)).toBeInTheDocument()
+    expect(within(elevator).getByText('Laudos e vistorias')).toBeInTheDocument()
+    expect(within(elevator).getByText('Todo ano')).toBeInTheDocument()
+    const insurance = screen.getByText('Seguro do prédio').closest('li')!
+    expect(within(insurance).getByText('Vence em 20 dias')).toBeInTheDocument()
+    expect(within(insurance).getByText('Apólice com a corretora.')).toBeInTheDocument()
+    const tank = screen.getByText('Limpeza da caixa d\'água').closest('li')!
+    expect(within(tank).getByText(/^Vence em \d\d\/\d\d\/\d{4}$/)).toBeInTheDocument()
+    expect(within(tank).getByText('A cada 6 meses')).toBeInTheDocument()
+    expect(within(tank).getByText(/^Feita pela última vez em .*, no prazo\. Com laudo\.$/)).toBeInTheDocument()
+    expect(within(tank).getByRole('button', { name: 'Ver comprovante' })).toBeInTheDocument()
+    const closed = screen.getByText('Laudo do para-raios').closest('li')!
+    expect(within(closed).getByText('Cancelada')).toBeInTheDocument()
+    expect(within(closed).getByText('Cancelado: Retirado na reforma.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Encerradas' })).toBeInTheDocument()
+
+    expect(screen.queryByRole('button', { name: 'Adicionar obrigação' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Marcar como feita')).not.toBeInTheDocument()
+  })
+
+  it('says when nothing is overdue and when there is nothing registered', async () => {
+    signIn()
+    fakeApi({ 'GET /me': me('Resident'), 'GET /building/obligations': obligations([obligation({ state: 'Ok' }), obligation({ id: 'o2', state: 'Ok' })], { overdue: 0, dueSoon: 0 }) })
+    renderAt('/obligations')
+    expect(await screen.findByText('Nada vencido entre 2 obrigações.')).toBeInTheDocument()
+    expect(screen.queryByText(/próximos 30 dias/)).not.toBeInTheDocument()
+  })
+
+  it('the team adds an obligation', async () => {
+    signIn()
+    const calls = fakeApi({
+      'GET /me': me('Staff'), 'GET /building/obligations': obligations([], { overdue: 0, dueSoon: 0 }),
+      'POST /building/obligations': () => ({ status: 201, body: obligation() }),
+    })
+    const user = userEvent.setup()
+    renderAt('/obligations')
+
+    expect(await screen.findByText('Nenhuma obrigação cadastrada ainda.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Adicionar obrigação' }))
+    await user.click(screen.getByRole('button', { name: 'Salvar obrigação' }))
+    expect(await screen.findByText('Informe o título.')).toBeInTheDocument()
+    expect(screen.getByText('Informe a data.')).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('O que precisa ser feito'), 'Alvará dos bombeiros')
+    await choose(user, 'Categoria', 'Alvarás e licenças')
+    await user.type(screen.getByLabelText('Vencimento'), '2027-03-15')
+    await choose(user, 'Repetição', 'A cada 3 anos')
+    await user.click(screen.getByRole('button', { name: 'Salvar obrigação' }))
+
+    await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body)
+      .toEqual({ title: 'Alvará dos bombeiros', category: 'License', dueDate: '2027-03-15', recurrenceMonths: 36, notes: '' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Salvar obrigação' })).not.toBeInTheDocument())
+  })
+
+  it('the team marks an obligation as done, storing the proof as a document first', async () => {
+    signIn()
+    const calls = fakeApi({
+      'GET /me': me('Staff'), 'GET /building/obligations': obligations([obligation()]),
+      'POST /building/documents': () => ({ status: 201, body: document({ id: 'd9' }) }),
+      'PUT /building/obligations/o1/completion': () => ({ body: obligation({ state: 'Ok' }) }),
+    })
+    const user = userEvent.setup()
+    renderAt('/obligations')
+
+    await user.click(await screen.findByRole('button', { name: 'Marcar como feita' }))
+    expect(screen.getByText('O próximo vencimento é contado a partir do dia em que foi feita.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Feita em')).toHaveValue(today)
+    await user.type(screen.getByLabelText('Observação (opcional)'), 'Sem ressalvas.')
+    await user.upload(screen.getByLabelText('Comprovante (opcional)'), pdf())
+    const form = screen.getByLabelText('Feita em').closest('form')!
+    await user.click(within(form).getByRole('button', { name: 'Marcar como feita' }))
+
+    await waitFor(() => expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ doneOn: today, note: 'Sem ressalvas.', documentId: 'd9' }))
+    expect(calls.find((c) => c.path === '/building/documents')?.body).toEqual({ file: 'laudo.pdf' })
+    await waitFor(() => expect(screen.queryByLabelText('Feita em')).not.toBeInTheDocument())
+  })
+
+  it('an obligation that happens once warns that it will be closed, and needs no proof', async () => {
+    signIn()
+    const calls = fakeApi({
+      'GET /me': me('Manager'), 'GET /building/obligations': obligations([obligation({ recurrenceMonths: 0 })]),
+      'PUT /building/obligations/o1/completion': () => ({ body: obligation({ state: 'Closed' }) }),
+    })
+    const user = userEvent.setup()
+    renderAt('/obligations')
+
+    await user.click(await screen.findByRole('button', { name: 'Marcar como feita' }))
+    expect(screen.getByText('Esta obrigação acontece uma vez só, então será encerrada.')).toBeInTheDocument()
+    await user.click(within(screen.getByLabelText('Feita em').closest('form')!).getByRole('button', { name: 'Marcar como feita' }))
+
+    await waitFor(() => expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ doneOn: today, note: '', documentId: null }))
+    expect(calls.some((c) => c.method === 'POST')).toBe(false)
+  })
+
+  it('the team closes an obligation that no longer applies, with the reason', async () => {
+    signIn()
+    const calls = fakeApi({
+      'GET /me': me('Staff'), 'GET /building/obligations': obligations([obligation()]),
+      'PUT /building/obligations/o1/cancel': () => ({ status: 409, body: { title: 'Esta obrigação já está encerrada.', error_code: 'building.obligation_closed' } }),
+    })
+    const user = userEvent.setup()
+    renderAt('/obligations')
+
+    await user.click(await screen.findByRole('button', { name: 'Não se aplica mais' }))
+    await user.click(screen.getByRole('button', { name: 'Encerrar obrigação' }))
+    expect(await screen.findByText('Informe o motivo.')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Por que esta obrigação não se aplica mais'), 'Elevador desativado')
+    await user.click(screen.getByRole('button', { name: 'Encerrar obrigação' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Esta obrigação já está encerrada.')
+    expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ reason: 'Elevador desativado' })
+    expect(screen.getByLabelText('Por que esta obrigação não se aplica mais')).toHaveValue('Elevador desativado')
+  })
+})

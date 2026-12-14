@@ -1,12 +1,14 @@
 import createCache from '@emotion/cache'
+import Button from '@mui/material/Button'
 import { CacheProvider } from '@emotion/react'
 import createEmotionServer from '@emotion/server/create-instance'
 import { renderToString } from 'react-dom/server'
-import { SiteTheme } from '../app/SiteTheme'
 import { t } from '../i18n'
+import { PublicLayout } from '../layout/PublicLayout'
+import { SiteTheme } from '../theme/SiteTheme'
 import { salesWhatsApp, whatsAppLink } from './contact'
 import { chats, features, questions, steps } from './content'
-import { LandingPage } from './LandingPage'
+import { LandingPage, panelAddress as panelPath } from './LandingPage'
 
 /** The addresses of the two font files the landing page uses: the headings and the text. */
 export type LandingFonts = { heading: string; body: string }
@@ -33,7 +35,9 @@ export function renderLanding(fonts: LandingFonts, whatsApp: string = salesWhats
   const body = renderToString(
     <CacheProvider value={cache}>
       <SiteTheme>
-        <LandingPage whatsApp={whatsApp} />
+        <PublicLayout action={<Button href={panelPath} variant="outlined" color="inherit" sx={{ bgcolor: 'transparent', borderColor: 'rail.soft', '&:hover': { bgcolor: 'rail.soft' } }}>{t('Sign in')}</Button>}>
+          <LandingPage whatsApp={whatsApp} />
+        </PublicLayout>
       </SiteTheme>
     </CacheProvider>,
   )

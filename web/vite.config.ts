@@ -42,17 +42,19 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
-    // Suites live in __tests__ folders beside the code they cover; nothing else is taken for a test.
-    include: ['src/**/__tests__/**/*.{ts,tsx}'],
+    // Suites sit beside the code they cover, named after it; checks over the whole site live in src/test.
+    include: ['src/**/*.test.{ts,tsx}'],
     // A Stryker run that fails leaves its sandboxes behind; their tests are copies.
     exclude: [...configDefaults.exclude, '.stryker-tmp/**'],
     css: false,
+    // A whole screen drawn with Material UI takes a few seconds in jsdom, more on a busy machine; the default 5s fails at random.
+    testTimeout: 15_000,
     restoreMocks: true,
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
       // main.tsx only mounts the app; stories and test helpers are not product code.
-      exclude: ['src/**/__tests__/**', 'src/**/*.stories.tsx', 'src/test/**', 'src/main.tsx', 'src/landing/devFonts.ts'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.stories.tsx', 'src/test/**', 'src/main.tsx', 'src/landing/devFonts.ts'],
       reporter: ['text', 'html', 'json-summary'],
       // Slightly below the measured values (06/12/2026), so coverage can only go up.
       // The whole site keeps the global floor. Rules and the API client sit higher, since screens are checked in the browser

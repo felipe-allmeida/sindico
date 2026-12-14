@@ -1,5 +1,5 @@
 import type { Preview } from '@storybook/react-vite'
-import { SiteTheme } from '../src/app/SiteTheme'
+import { SiteTheme } from '../src/theme/SiteTheme'
 
 const preview: Preview = {
   tags: ['autodocs'],

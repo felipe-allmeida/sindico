@@ -8,18 +8,19 @@ import { useTranslation } from 'react-i18next'
 import { useCreateProcurement, useProcurements } from '../../api/queries'
 import { errorMessage } from '../../api/client'
 import { Permission, type Procurement } from '../../api/types'
-import { useCurrentUser } from '../../app/me'
-import { Button } from '../../components/base/Button'
-import { Card } from '../../components/base/Card'
-import { ErrorNote } from '../../components/base/ErrorNote'
-import { Field } from '../../components/base/Field'
-import { Loading } from '../../components/base/Loading'
-import { PageHeader } from '../../components/composed/PageHeader'
-import { List, ListItem } from '../../components/base/List'
-import { Input } from '../../components/base/Input'
-import { Textarea } from '../../components/base/Textarea'
-import { EmptyState } from '../../components/composed/EmptyState'
-import { Page } from '../../components/base/Page'
+import { useCurrentUser } from '../../app/session/me'
+import { Button } from '../../components/design-system/button/Button'
+import { Card } from '../../components/design-system/card/Card'
+import { ErrorNote } from '../../components/design-system/error-note/ErrorNote'
+import { Field } from '../../components/design-system/field/Field'
+import { Loading } from '../../components/design-system/loading/Loading'
+import { PageHeader } from '../../components/design-system/page-header/PageHeader'
+import { List } from '../../components/design-system/list/List'
+import { ListItem } from '../../components/design-system/list-item/ListItem'
+import { Input } from '../../components/design-system/input/Input'
+import { Textarea } from '../../components/design-system/textarea/Textarea'
+import { EmptyState } from '../../components/design-system/empty-state/EmptyState'
+import { Page } from '../../components/design-system/page/Page'
 import { formatCents } from '../../lib/money'
 import { newProcurementSchema, type NewProcurementForm } from '../../lib/schemas'
 import { QuotesBadge } from '../../components/features/procurements/QuotesBadge'
@@ -33,7 +34,7 @@ export function ProcurementsPage() {
   return (
     <Page>
       <PageHeader title={t('Hirings')} description={t('Each hiring shows the three quotes gathered and why one was chosen. Everyone in the building sees this screen.')}>
-      {me.can(Permission.FinanceWrite) && !opening && <Button onClick={() => setOpening(true)}>{t('New hiring')}</Button>}
+      {me.can(Permission.FinanceWrite) && !opening && <Button variant="contained" onClick={() => setOpening(true)}>{t('New hiring')}</Button>}
       </PageHeader>
 
       {opening && <NewProcurement onClose={() => setOpening(false)} />}
@@ -43,7 +44,7 @@ export function ProcurementsPage() {
       {procurements.data?.length === 0 && <EmptyState>{t('No hirings yet.')}</EmptyState>}
       {procurements.data && procurements.data.length > 0 && (
         <Card>
-          <List>
+          <List dividers>
             {procurements.data.map((p) => <ProcurementRow key={p.id} procurement={p} />)}
           </List>
         </Card>
@@ -96,8 +97,8 @@ function NewProcurement({ onClose }: { onClose: () => void }) {
         </Field>
         {create.isError && <ErrorNote>{errorMessage(create.error)}</ErrorNote>}
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button type="submit" disabled={create.isPending}>{t('Create hiring')}</Button>
-          <Button variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
+          <Button variant="contained" type="submit" fullWidth={false} disabled={create.isPending}>{t('Create hiring')}</Button>
+          <Button variant="outlined" color="inherit" onClick={onClose}>{t('Cancel')}</Button>
         </Box>
       </Box>
     </Card>

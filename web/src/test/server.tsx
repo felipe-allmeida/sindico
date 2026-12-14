@@ -1,13 +1,14 @@
 import createCache from '@emotion/cache'
 import { CacheProvider } from '@emotion/react'
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
+import type { UserEvent } from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { vi } from 'vitest'
 import type { Me, Role } from '../api/types'
-import { SiteTheme } from '../app/SiteTheme'
-import { AppRoutes } from '../app/AppRoutes'
-import { session } from '../app/session'
+import { SiteTheme } from '../theme/SiteTheme'
+import { AppRoutes } from '../app/routing/AppRoutes'
+import { session } from '../app/session/session'
 
 type Handler = (body: unknown) => { status?: number; body?: unknown }
 
@@ -89,4 +90,18 @@ function formBody(form: FormData): unknown {
     else body[name] = value
   }
   return body
+}
+
+/** Picks an option of a Select of the design system as a person does: opens the list by the name of the field and clicks the option. */
+export async function choose(user: UserEvent, field: string, option: string | RegExp) {
+  await user.click(await screen.findByRole('combobox', { name: field }))
+  await user.click(await screen.findByRole('option', { name: option }))
+}
+
+/** The options of a Select of the design system as a person sees them on opening it; the list closes again. */
+export async function optionsOf(user: UserEvent, field: string): Promise<HTMLElement[]> {
+  await user.click(await screen.findByRole('combobox', { name: field }))
+  const options = await screen.findAllByRole('option')
+  await user.keyboard('{Escape}')
+  return options
 }
