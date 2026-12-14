@@ -19,11 +19,13 @@ function font(prefix) {
 const fonts = { heading: font('space-grotesk-latin-wght-normal-'), body: font('inter-latin-wght-normal-') }
 const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error' })
 try {
-  const { renderLanding } = await vite.ssrLoadModule('/src/landing/render.tsx')
-  writeFileSync('dist/index.html', renderLanding(fonts))
-  // The panel is private: search engines read only the landing page.
-  writeFileSync('dist/robots.txt', 'User-agent: *\nDisallow: /app/\n')
+  const landing = await vite.ssrLoadModule('/src/landing/render.tsx')
+  writeFileSync('dist/index.html', landing.renderLanding(fonts))
+  // For search engines and AI assistants: what to read, and the service in plain Markdown.
+  writeFileSync('dist/robots.txt', landing.renderRobots())
+  writeFileSync('dist/sitemap.xml', landing.renderSitemap(new Date().toISOString().slice(0, 10)))
+  writeFileSync('dist/llms.txt', landing.renderLlms())
 } finally {
   await vite.close()
 }
-console.log('landing page written to dist/index.html')
+console.log('landing page written to dist/index.html, with robots.txt, sitemap.xml and llms.txt')

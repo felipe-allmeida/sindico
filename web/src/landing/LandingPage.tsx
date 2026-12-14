@@ -8,8 +8,8 @@ import type { ComponentType, ReactElement, SVGProps } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Ring } from '../components/base/Ring'
 import { StatusTag, type Tone } from '../components/base/StatusTag'
-import { BellIcon, CalendarIcon, ChatBubbleIcon, ChecklistIcon, MailOpenIcon, WalletIcon } from '../components/icons'
 import { whatsAppLink } from './contact'
+import { features, questions, steps } from './content'
 
 /** Where Sign in leads: the panel, which asks for the sign-in when there is no session. */
 const panelAddress = '/app/'
@@ -54,38 +54,13 @@ export function LandingPage({ whatsApp }: LandingPageProps): ReactElement {
 
         <Section title={t('How it works')}>
           <Box component="ol" sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}>
-            <Step number={1} title={t('The contract becomes commitments')}>
-              {t('Response time for requests, a receipt for every expense, the obligations of the building up to date. The system measures each one, every month.')}
-            </Step>
-            <Step number={2} title={t('The resident talks through WhatsApp')}>
-              {t('An assistant opens requests, delivers the notices and answers questions about the building, in the words of the resident. No app to install.')}
-            </Step>
-            <Step number={3} title={t('Everyone sees the result')}>
-              {t('Each month a report shows each commitment and whether it was kept, ready to print for the meeting.')}
-            </Step>
+            {steps().map((step, index) => <Step key={step.title} number={index + 1} title={step.title}>{step.text}</Step>)}
           </Box>
         </Section>
 
         <Section title={t('What the building follows on the phone')} tinted>
           <Box component="ul" sx={{ display: 'grid', gap: 2, gridTemplateColumns: { sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' } }}>
-            <Feature icon={MailOpenIcon} title={t('Requests with a deadline')}>
-              {t('Each request has a clock to be answered, and the share answered on time is in sight of everyone.')}
-            </Feature>
-            <Feature icon={WalletIcon} title={t('Accounts with receipts')}>
-              {t('Income and expenses of the month, with the receipt of each expense.')}
-            </Feature>
-            <Feature icon={ChecklistIcon} title={t('Obligations of the building')}>
-              {t('Permit, reports, insurance and maintenance, with the due date and the proof of the last time.')}
-            </Feature>
-            <Feature icon={BellIcon} title={t('Notices and documents')}>
-              {t('Notices reach the residents on WhatsApp, and the documents of the building stay in one place.')}
-            </Feature>
-            <Feature icon={CalendarIcon} title={t('Common areas and bookings')}>
-              {t('Photos and rules of each area, and bookings with approval and a calendar.')}
-            </Feature>
-            <Feature icon={ChatBubbleIcon} title={t('Assistant on WhatsApp')}>
-              {t('Answers about the building from its own documents, and the team sees what was left without an answer.')}
-            </Feature>
+            {features().map((feature) => <Feature key={feature.title} icon={feature.icon} title={feature.title}>{feature.text}</Feature>)}
           </Box>
         </Section>
 
@@ -93,6 +68,17 @@ export function LandingPage({ whatsApp }: LandingPageProps): ReactElement {
           <Typography variant="title" component="p" sx={{ fontWeight: 400, maxWidth: '48rem' }}>
             {t('Bank slips, payroll and bookkeeping stay with the administrator of the building. The system records what was paid and received, and never moves money.')}
           </Typography>
+        </Section>
+
+        <Section title={t('Frequent questions')} tinted>
+          <Box component="dl" sx={{ display: 'grid', gap: 3, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
+            {questions().map((q) => (
+              <Stack key={q.title} spacing={0.5}>
+                <Typography component="dt" variant="title" sx={{ fontWeight: 700 }}>{q.title}</Typography>
+                <Typography component="dd" color="text.secondary">{q.text}</Typography>
+              </Stack>
+            ))}
+          </Box>
         </Section>
 
         <Box component="section" sx={{ bgcolor: 'primary.soft', py: { xs: 5, md: 7 } }}>
