@@ -1,0 +1,40 @@
+[
+  {
+    "skills": [
+      "sindico-review"
+    ],
+    "query": "Review my change before I commit. It adds an endpoint that lists who opened each request.",
+    "files": [],
+    "expected_behavior": [
+      "Starts a reviewer with fresh context and does not give it an opinion of the change",
+      "Checks whether names, e-mails or phones of other residents reach a resident through the new response",
+      "Checks that the endpoint has RequirePermission, RequireAdmin or an AllowAnonymous with a reason",
+      "Confirms each finding in the code before reporting it and drops what it cannot confirm"
+    ]
+  },
+  {
+    "skills": [
+      "sindico-review"
+    ],
+    "query": "Review this: I added a table for supplier quotes and a screen for it.",
+    "files": [],
+    "expected_behavior": [
+      "Checks that the new entity implements ITenantOwned or is listed in GlobalEntities with a reason",
+      "Checks that a query by id of another condo answers 404",
+      "Checks the screen against the design system rules, including no modal and one main action",
+      "Reports findings as file:line, rule and consequence, most serious first, and fixes nothing unasked"
+    ]
+  },
+  {
+    "skills": [
+      "sindico-review"
+    ],
+    "query": "Review my change.",
+    "files": [],
+    "expected_behavior": [
+      "With nothing ahead of origin/main, reviews the uncommitted change and reads untracked files directly",
+      "Says so and stops when the change is empty",
+      "Does not run tests, coverage or mutation, and points to sindico-quality for that"
+    ]
+  }
+]

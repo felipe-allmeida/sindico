@@ -1,6 +1,6 @@
 ---
 name: sindico-verify
-description: Starts the Sindico API and site locally and walks the real screens in the browser (sign-in by e-mail code, Início, Compromissos and the contract editor, the report of the month, Chamados, Avisos, Obrigações, Visitas, Unidades, Pessoas, and the administrator view), as the manager and as a resident, checking that every text is in Brazilian Portuguese, each role sees only what it may and the console has no errors. Use when the user asks to see a change working, to test a screen by hand, or after changing pages, routes, translations or an endpoint the site calls. Do not use for unit tests, coverage or mutation (use sindico-quality) or for reviewing code (use sindico-review).
+description: Starts the Sindico API and site locally and walks the real screens in the browser (sign-in by e-mail code, Início, Compromissos and the contract editor, the report of the month, the other screens of the menu, and the administrator view), as the manager and as a resident, checking that every text is in Brazilian Portuguese, each role sees only what it may and the console has no errors. Use when the user asks to see a change working, to test a screen by hand, or after changing pages, routes, translations or an endpoint the site calls. Do not use for unit tests, coverage or mutation (use sindico-quality) or for reviewing code (use sindico-review).
 ---
 
 # Sindico in the browser
@@ -12,10 +12,10 @@ have their own ports (Elo uses 5080 and Postgres 5433).
 
 ## 1. Start
 
-1. Database: `docker compose up -d` (Postgres on port 5434).
+1. Database: `docker compose up -d` (SQL Server on port 1434).
 2. Migrations: `dotnet run --project src/Sindico.Api -- --migrate`.
-3. Servers: `preview_start` with the names in `.claude/launch.json`, `api` first, then `web`. Check
-   `preview_list` before: reuse a server that is already up.
+3. Servers: `Claude_Browser:preview_start` with the names in `.claude/launch.json`, `api` first, then `web`. Check
+   `Claude_Browser:preview_list` before: reuse a server that is already up.
 4. Wait for `GET http://localhost:5081/up` to answer `{"status":"ok",...}` before opening the site.
 
 After a change to the API code the running API is stale: stop it, build, start it again. The site reloads by itself.
@@ -32,7 +32,7 @@ There is no real e-mail in development: the API writes the message to its log in
      -d '{"condoName":"Edifício Verificação","managerName":"Paula Teste","managerEmail":"paula.<random>@exemplo.test"}'
    ```
 2. In the browser, open http://localhost:5173/login, type the address and ask for the code.
-3. Read the code from the API log: `preview_logs` on the `api` server with search `E-mail not sent`. The line is
+3. Read the code from the API log: `Claude_Browser:preview_logs` on the `api` server with search `E-mail not sent`. The line is
    in English; the e-mail body in it is in Portuguese (`Seu código é 123456…`). Take the newest line.
 4. Type the code. The site opens on Início.
 
@@ -57,36 +57,37 @@ As the **manager**:
 - **Relatório** (`/report`): one row for each commitment in force, with "Cumprido", "Não cumprido" or "Sem o
   que medir". Check the print layout with the browser's print preview when the change touches it; say so when
   you did not.
-- **Chamados** (`/tickets`), **Avisos** (`/notices`), **Obrigações** (`/obligations`), **Visitas** (`/visits`),
-  **Unidades** (`/units`), **Pessoas** (`/people`): open the ones the change touches; submit a form empty first
-  (validation messages in Portuguese), then a valid one.
+- **The other screens of the menu**: the list is in `web/src/app/Layout.tsx`, each with its route (`/tickets`,
+  `/conversations`, `/notices`, `/accounts`, `/obligations`, `/documents`, `/info`, `/areas`, `/reservations`,
+  `/units`, `/people`). Open the ones the change touches; submit a form empty first (validation messages in
+  Portuguese), then a valid one.
 
 As a **resident** (add one in Pessoas with a `.test` address, then sign in as that person in a new session):
 
 - No "Alterar o contrato", no marking buttons, no Unidades or Pessoas in the menu.
 - The commitments and the report are readable. Neighbours' names and e-mails appear nowhere.
 
-Parts turned off in `web/src/app/features.ts` (accounts, hirings, documents and the survey, in the pilot) must
-not be in the menu, and opening `/accounts`, `/procurements`, `/documents` or `/survey` goes back to Início.
-To check one of those screens, turn its part on, check, and turn it off again before finishing.
+A part turned off in `web/src/app/features.ts` must not be in the menu, and opening its route goes back to
+Início. Read the file to see which parts are off: the list changes. To check one of those screens, turn its
+part on, check, and turn it off again before finishing.
 
-Then `read_console_messages` with `onlyErrors: true`.
+Then `Claude_Browser:read_console_messages` with `onlyErrors: true`.
 
 ## 4. Report and stop
 
 Tell the user, in their language, what you opened, what you did on each screen, what you saw, and anything that
 looked wrong, with the screenshot. Say what you did not check. Leave the servers running when the user is
-following along in the app; otherwise stop the ones you started with `preview_stop`.
+following along in the app; otherwise stop the ones you started with `Claude_Browser:preview_stop`.
 
 ## Gotchas
 
-- **Port 5081 or 5173 already in use** means a server from another session is running; `preview_list` first,
+- **Port 5081 or 5173 already in use** means a server from another session is running; `Claude_Browser:preview_list` first,
   and do not kill a process you did not start. On 5173 it may be the site of the Elo project: ask before stopping it.
 - **Login says the code is wrong** when the code came from an older request: codes are single use and only the
   latest one counts. Request again and read the newest log line.
 - **Restarting the API signs the browser out** when the session cannot be renewed; sign in again.
-- **Clicking by coordinate needs a screenshot of the current frame.** Prefer `find` and click by reference,
-  and `get_page_text` to read a table.
+- **Clicking by coordinate needs a screenshot of the current frame.** Prefer `Claude_Browser:find` and click by reference,
+  and `Claude_Browser:get_page_text` to read a table.
 - **English on screen is a bug**, except data typed by people. Look for framework text leaking through
   (`Not Found`, `Bad Request`): the site must show its own message instead.
 - **Green, yellow and red keep their meaning** (right, attention, failure); the accent colour is never a status.
