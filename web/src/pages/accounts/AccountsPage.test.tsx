@@ -1,8 +1,10 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Entry, Statement } from '../../api/types'
-import { currentMonth, shiftMonth } from '../../lib/dates'
+import type { Entry, FinancePanel, Statement } from '../../api/types'
+import { currentMonth, monthName, shiftMonth } from '../../lib/dates'
+import { shortCents } from '../../components/features/accounts/money'
+import { monthsBetween, presetRange } from '../../components/features/accounts/period'
 import { choose, fakeApi, me, renderAt, signIn } from '../../test/server'
 
 const month = currentMonth()
@@ -25,7 +27,7 @@ const pdf = () => new File(['%PDF-1.7'], 'nota.pdf', { type: 'application/pdf' }
 afterEach(() => vi.unstubAllGlobals())
 
 describe('accounts', () => {
-  it('a resident sees the totals, the receipts and no way to change anything', async () => {
+  it('a resident sees the entries and the receipts of the month and no way to change anything', async () => {
     signIn()
     fakeApi({
       'GET /me': me('Resident'),
@@ -36,12 +38,12 @@ describe('accounts', () => {
         entry({ id: 'e4', description: 'Luz em dobro', voided: true, voidReason: 'Lançado em dobro' }),
       ]),
     })
-    renderAt('/accounts')
+    renderAt('/accounts?tab=entries')
 
-    expect(await screen.findByText('R$ 12.000,00')).toBeInTheDocument()
-    expect(screen.getByText('R$ 750,00')).toBeInTheDocument()
-    expect(screen.getByText('R$ 11.250,00')).toBeInTheDocument()
-    expect(screen.getByText('1 de 2 despesas com comprovante (50%).')).toBeInTheDocument()
+    expect(await screen.findByText('1 de 2 despesas com comprovante (50%).')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Lançamentos' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.queryByRole('tab', { name: 'Importar extrato' })).not.toBeInTheDocument()
+    expect(screen.getByText(/^4 lançamentos em /)).toBeInTheDocument()
     expect(screen.getByText('1 sem comprovante.')).toBeInTheDocument()
 
     const gate = screen.getByText('Conserto do portão').closest('li')!
@@ -71,7 +73,7 @@ describe('accounts', () => {
       [`GET /finance/statement?month=${previous}`]: statement([entry({ date: `${previous}-10` })], { month: previous, incomeCents: 0, expenseCents: 45000, resultCents: -45000, expenses: 1, withReceipt: 1, receiptPercent: 100 }),
     })
     const user = userEvent.setup()
-    renderAt('/accounts')
+    renderAt('/accounts?tab=entries')
 
     expect(await screen.findByText('Nenhum lançamento neste mês.')).toBeInTheDocument()
     expect(screen.getByText('Nenhuma despesa neste mês.')).toBeInTheDocument()
@@ -80,7 +82,7 @@ describe('accounts', () => {
     await user.click(screen.getByRole('button', { name: 'Mês anterior' }))
 
     expect(await screen.findByText('1 de 1 despesa com comprovante (100%).')).toBeInTheDocument()
-    expect(screen.getByText('-R$ 450,00')).toBeInTheDocument()
+    expect(screen.getByText('Conserto do portão')).toBeInTheDocument()
     expect(screen.queryByText(/sem comprovante\.$/)).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Mês seguinte' })).toBeEnabled()
   })
@@ -93,7 +95,7 @@ describe('accounts', () => {
       'POST /finance/entries': () => ({ status: 201, body: entry() }),
     })
     const user = userEvent.setup()
-    renderAt('/accounts')
+    renderAt('/accounts?tab=entries')
 
     await user.click(await screen.findByRole('button', { name: 'Adicionar lançamento' }))
     await user.click(screen.getByRole('button', { name: 'Registrar lançamento' }))
@@ -121,7 +123,7 @@ describe('accounts', () => {
     signIn()
     const calls = fakeApi({ 'GET /me': me('Manager'), 'GET /finance/statement': statement([]), 'POST /finance/entries': () => ({ status: 201, body: entry() }) })
     const user = userEvent.setup()
-    renderAt('/accounts')
+    renderAt('/accounts?tab=entries')
 
     await user.click(await screen.findByRole('button', { name: 'Adicionar lançamento' }))
     await choose(user, 'Tipo', 'Taxas de condomínio')
@@ -143,7 +145,7 @@ describe('accounts', () => {
       'PUT /finance/entries/e1/void': () => ({ body: entry({ voided: true, voidReason: 'Em dobro' }) }),
     })
     const user = userEvent.setup()
-    renderAt('/accounts')
+    renderAt('/accounts?tab=entries')
 
     await user.upload(await screen.findByLabelText('Anexar comprovante'), pdf())
     await waitFor(() => expect(calls.find((c) => c.path === '/finance/entries/e1/receipt')?.body).toEqual({ fileId: 'f9' }))
@@ -166,7 +168,7 @@ describe('accounts', () => {
       'POST /finance/entries': () => ({ status: 400, body: { title: 'A data não pode ser no futuro.', error_code: 'finance.date_in_future' } }),
     })
     const user = userEvent.setup()
-    renderAt('/accounts')
+    renderAt('/accounts?tab=entries')
 
     await user.click(await screen.findByRole('button', { name: 'Adicionar lançamento' }))
     await user.type(screen.getByLabelText('Descrição'), 'Luz')
@@ -185,7 +187,7 @@ describe('accounts', () => {
     URL.createObjectURL = vi.fn(() => 'blob:receipt')
     URL.revokeObjectURL = vi.fn()
     const user = userEvent.setup()
-    renderAt('/accounts')
+    renderAt('/accounts?tab=entries')
 
     await user.click(await screen.findByRole('button', { name: 'Ver comprovante' }))
 
@@ -200,7 +202,7 @@ describe('accounts', () => {
       'GET /finance/files/f1': () => ({ status: 404, body: { title: 'Arquivo não encontrado.', error_code: 'finance.file_not_found' } }),
     })
     const user = userEvent.setup()
-    renderAt('/accounts')
+    renderAt('/accounts?tab=entries')
 
     await user.click(await screen.findByRole('button', { name: 'Ver comprovante' }))
 
@@ -225,23 +227,23 @@ describe('accounts of a building with parts', () => {
     entry({ id: 'e2', description: 'Jardim', account: 'RESIDENCIAL', amountCents: 20000, receiptFileId: null }),
   ]
 
-  it('the resident is told what is shown and filters by account, with the totals of the chosen one', async () => {
+  it('the resident filters the entries by account, with the receipts of the chosen one', async () => {
     signIn()
-    fakeApi({ 'GET /me': me('Resident'), 'GET /finance/statement': statement(entries, { accounts: ['RESIDENCIAL'], incomeCents: 0, expenseCents: 120000, resultCents: -120000 }) })
+    fakeApi({ 'GET /me': me('Resident'), 'GET /finance/statement': statement(entries, { accounts: ['RESIDENCIAL'], incomeCents: 0, expenseCents: 120000, resultCents: -120000, expenses: 2, withReceipt: 0, receiptPercent: 0 }) })
     const user = userEvent.setup()
-    renderAt('/accounts')
+    renderAt('/accounts?tab=entries')
 
-    expect(await screen.findByText(/Você vê a conta geral e a conta da sua parte do prédio\./)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Todas as contas' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByText('Portaria')).toBeInTheDocument()
+    expect(await screen.findByText('Portaria')).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Contas' })).toHaveTextContent('Todas as contas')
     expect(screen.getByText('Jardim')).toBeInTheDocument()
+    expect(screen.getByText('0 de 2 despesas com comprovante (0%).')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Residencial' }))
+    await choose(user, 'Contas', 'Residencial')
     expect(screen.queryByText('Portaria')).not.toBeInTheDocument()
     expect(screen.getByText('Jardim')).toBeInTheDocument()
-    expect(screen.getAllByText(/200,00/).length).toBeGreaterThan(0)
+    expect(screen.getByText('0 de 1 despesa com comprovante (0%).')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Geral' }))
+    await choose(user, 'Contas', 'Geral')
     expect(screen.getByText('Portaria')).toBeInTheDocument()
     expect(screen.queryByText('Jardim')).not.toBeInTheDocument()
   })
@@ -253,7 +255,7 @@ describe('accounts of a building with parts', () => {
       'POST /finance/entries': () => ({ status: 201, body: entry() }),
     })
     const user = userEvent.setup()
-    renderAt('/accounts')
+    renderAt('/accounts?tab=entries')
 
     await user.click(await screen.findByRole('button', { name: 'Adicionar lançamento' }))
     await choose(user, 'Conta', 'Comercial')
@@ -267,10 +269,10 @@ describe('accounts of a building with parts', () => {
   it('a building that is a single condo shows no account filter', async () => {
     signIn()
     fakeApi({ 'GET /me': me('Resident'), 'GET /finance/statement': statement([entry()]) })
-    renderAt('/accounts')
+    renderAt('/accounts?tab=entries')
 
     expect(await screen.findByText('Conserto do portão')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Todas as contas' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Contas' })).not.toBeInTheDocument()
   })
 })
 
@@ -289,7 +291,7 @@ describe('payments of the units', () => {
 
   const emptyStatement: Statement = { month: currentMonth(), incomeCents: 0, expenseCents: 0, resultCents: 0, expenses: 0, withReceipt: 0, receiptPercent: null, accounts: ['COMERCIAL', 'RESIDENCIAL'], entries: [] }
 
-  it('a resident sees what the units paid as one sum, inside the income of the chosen account', async () => {
+  it('a resident sees what the units paid as one sum, in the account they belong to', async () => {
     signIn()
     const rent = entry({ id: 'r1', date: `${currentMonth()}-03`, kind: 'Income', category: 'Rentals', description: 'Aluguel do salão', amountCents: 18000, supplier: null })
     fakeApi({
@@ -300,7 +302,7 @@ describe('payments of the units', () => {
       },
     })
     const user = userEvent.setup()
-    renderAt('/accounts')
+    renderAt('/accounts?tab=entries')
 
     const units = (await screen.findByText('Pagamentos das unidades')).closest('section')!
     expect(within(units).getByText('3 pagamentos no mês')).toBeInTheDocument()
@@ -308,11 +310,10 @@ describe('payments of the units', () => {
     expect(within(units).getByText(/aparece só para quem cuida das contas/)).toBeInTheDocument()
     expect(screen.getByText('Aluguel do salão')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Residencial' }))
-    expect(screen.getAllByText('R$ 1.192,50').length).toBeGreaterThan(0)
+    await choose(user, 'Contas', 'Residencial')
     expect(screen.getByText('Pagamentos das unidades')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Geral' }))
+    await choose(user, 'Contas', 'Geral')
     expect(screen.queryByText('Pagamentos das unidades')).not.toBeInTheDocument()
     expect(screen.getByText('Nenhum lançamento neste mês.')).toBeInTheDocument()
   })
@@ -320,9 +321,156 @@ describe('payments of the units', () => {
   it('with only payments of units in the month the screen shows the sum and not that the month is empty', async () => {
     signIn()
     fakeApi({ 'GET /me': me('Resident'), 'GET /finance/statement': { ...emptyStatement, accounts: [], incomeCents: 50000, resultCents: 50000, unitPayments: [{ account: '', count: 1, cents: 50000 }] } })
-    renderAt('/accounts')
+    renderAt('/accounts?tab=entries')
 
     expect(await screen.findByText('1 pagamento no mês')).toBeInTheDocument()
     expect(screen.queryByText('Nenhum lançamento neste mês.')).not.toBeInTheDocument()
+  })
+})
+
+describe('cash flow', () => {
+  const now = currentMonth()
+  const panel: FinancePanel = {
+    lastImportAt: `${now}-05T12:00:00Z`,
+    accounts: [{ account: '', balanceCents: 152340018, balanceOn: `${now}-03`, reserveFundCents: 8790000, eventsFundCents: null, delinquencyCents: 987654 }],
+  }
+  const month = statement([
+    entry(),
+    entry({ id: 'e2', description: 'Água', category: 'Utilities', amountCents: 30000, supplier: null, receiptFileId: null }),
+  ], { month: now })
+
+  /** The number shown under a name of the figures at the top, and the full amount behind it. */
+  const figure = (label: string) => {
+    const value = screen.getByText(label, { selector: 'dt' }).nextElementSibling!
+    return [value.textContent, value.getAttribute('title')]
+  }
+
+  it('shows the balance of the last statement in a few characters, the funds, and opens on the months of the year', async () => {
+    signIn()
+    const calls = fakeApi({ 'GET /me': me('Resident'), 'GET /finance/panel': panel, 'GET /finance/statement': month })
+    renderAt('/accounts')
+
+    expect(await screen.findByText('R$ 1,52 mi')).toHaveAttribute('title', 'R$ 1.523.400,18')
+    expect(screen.getByText(/^Extrato até \d\d\/\d\d\/\d{4}$/)).toBeInTheDocument()
+    expect(screen.getByText('R$ 87.900,00')).toBeInTheDocument()
+    expect(screen.getByText('R$ 9.876,54')).toBeInTheDocument()
+    expect(screen.queryByText('Fundo de eventos')).not.toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Fluxo de caixa' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('combobox', { name: 'Período' })).toHaveTextContent('Este ano')
+
+    const months = Number(now.slice(5))
+    const asked = calls.filter((c) => c.path.startsWith('/finance/statement?month=')).map((c) => c.path.slice(-7))
+    expect(new Set(asked)).toEqual(new Set(Array.from({ length: months }, (_, i) => shiftMonth(`${now.slice(0, 4)}-01`, i))))
+    expect(figure('Entradas')[1]).toBe(new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(12000 * months).replace(/\u00a0/g, ' '))
+  })
+
+  it('adds up the period chosen and opens a month to where its money went', async () => {
+    signIn()
+    fakeApi({ 'GET /me': me('Resident'), 'GET /finance/panel': panel, 'GET /finance/statement': month })
+    const user = userEvent.setup()
+    renderAt('/accounts')
+
+    await choose(user, 'Período', 'Este mês')
+    await waitFor(() => expect(figure('Entradas')).toEqual(['R$ 12.000', 'R$ 12.000,00']))
+    expect(figure('Saídas')).toEqual(['R$ 750', 'R$ 750,00'])
+    expect(figure('Resultado do período')).toEqual(['R$ 11.250', 'R$ 11.250,00'])
+
+    const name = monthName(now)
+    await user.click(screen.getByRole('button', { name: /Ver despesas/ }))
+    expect(screen.getByText(`Para onde foi o dinheiro em ${name}`)).toBeInTheDocument()
+    expect(screen.getByText('R$ 450,00')).toBeInTheDocument()
+    expect(screen.getByText('R$ 300,00')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: `Abrir o resumo de ${name} ›` })).toHaveAttribute('href', `/accounts/summary?month=${now}`)
+    await user.click(screen.getByRole('button', { name: /Fechar/ }))
+    expect(screen.queryByText(`Para onde foi o dinheiro em ${name}`)).not.toBeInTheDocument()
+  })
+
+  it('the person picks the first and the last month by hand', async () => {
+    signIn()
+    const calls = fakeApi({ 'GET /me': me('Resident'), 'GET /finance/panel': panel, 'GET /finance/statement': month })
+    const user = userEvent.setup()
+    renderAt('/accounts')
+
+    await choose(user, 'Período', 'Escolher os meses')
+    await choose(user, 'De', monthName(shiftMonth(now, -14)))
+    await choose(user, 'Até', monthName(shiftMonth(now, -13)))
+
+    await waitFor(() => expect(screen.getAllByRole('button', { name: /Ver despesas/ })).toHaveLength(2))
+    expect(calls.some((c) => c.path === `/finance/statement?month=${shiftMonth(now, -14)}`)).toBe(true)
+    expect(figure('Entradas')[1]).toBe('R$ 24.000,00')
+  })
+
+  it('looks at one account, with what its units paid inside its income', async () => {
+    signIn()
+    const rent = entry({ id: 'r1', account: 'RESIDENCIAL', kind: 'Income', category: 'Rentals', description: 'Aluguel do salão', amountCents: 18000, supplier: null })
+    fakeApi({
+      'GET /me': me('Resident'), 'GET /finance/panel': { lastImportAt: null, accounts: [] },
+      'GET /finance/statement': statement([rent, entry()], { month: now, accounts: ['RESIDENCIAL'], incomeCents: 119250, expenseCents: 45000, resultCents: 74250, unitPayments: [{ account: 'RESIDENCIAL', count: 3, cents: 101250 }] }),
+    })
+    const user = userEvent.setup()
+    renderAt('/accounts')
+
+    await choose(user, 'Período', 'Este mês')
+    expect(await screen.findByText(/O saldo de cada conta aparece aqui quando a equipe importar um\./)).toBeInTheDocument()
+    expect(figure('Saldo')[0]).toBe('—')
+    await choose(user, 'Contas', 'Residencial')
+    expect(figure('Entradas')[1]).toBe('R$ 1.192,50')
+    expect(figure('Saídas')[1]).toBe('R$ 0,00')
+    await choose(user, 'Contas', 'Geral')
+    expect(figure('Entradas')[1]).toBe('R$ 0,00')
+    expect(figure('Saídas')[1]).toBe('R$ 450,00')
+    expect(figure('Resultado do período')).toEqual(['-R$ 450', '-R$ 450,00'])
+  })
+
+  it('a balance below zero and a million fit the box', () => {
+    expect(shortCents(152340018)).toBe('R$ 1,52 mi')
+    expect(shortCents(-100000000)).toBe('-R$ 1,00 mi')
+    expect(shortCents(99999949)).toBe('R$ 999.999')
+    expect(shortCents(-45049)).toBe('-R$ 450')
+    expect(shortCents(-40)).toBe('R$ 0')
+  })
+
+  it('names the months of each period', () => {
+    expect(presetRange('month', '2026-12')).toEqual(['2026-12', '2026-12'])
+    expect(presetRange('previous', '2026-01')).toEqual(['2025-12', '2025-12'])
+    expect(presetRange('three', '2026-02')).toEqual(['2025-12', '2026-02'])
+    expect(presetRange('six', '2026-12')).toEqual(['2026-07', '2026-12'])
+    expect(presetRange('year', '2026-04')).toEqual(['2026-01', '2026-04'])
+    expect(presetRange('twelve', '2026-12')).toEqual(['2026-01', '2026-12'])
+    expect(monthsBetween('2026-03', '2026-01')).toEqual(['2026-01', '2026-02', '2026-03'])
+    expect(monthsBetween('2020-01', '2026-12')).toHaveLength(24)
+  })
+})
+
+describe('accounts on a wide screen', () => {
+  const real = window.matchMedia
+  afterEach(() => { window.matchMedia = real })
+
+  it('shows the months and the entries in tables', async () => {
+    window.matchMedia = (query: string) => ({ ...real(query), matches: query.includes('min-width') })
+    signIn()
+    fakeApi({
+      'GET /me': me('Staff'), 'GET /finance/panel': { lastImportAt: null, accounts: [] },
+      'GET /finance/statement': statement([entry(), entry({ id: 'e2', description: 'Água', category: 'Utilities', amountCents: 30000, supplier: null, receiptFileId: null })]),
+    })
+    const user = userEvent.setup()
+    const view = renderAt('/accounts')
+
+    await choose(user, 'Período', 'Este mês')
+    const months = await screen.findByRole('table', { name: 'Mês a mês' })
+    expect(within(months).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Mês', 'Entradas', 'Saídas', 'Resultado', 'Com comprovante'])
+    expect(within(months).getByText('1 de 2')).toBeInTheDocument()
+    await user.click(within(months).getByRole('button', { name: monthName(month) }))
+    expect(screen.getByText(`Para onde foi o dinheiro em ${monthName(month)}`)).toBeInTheDocument()
+    view.unmount()
+
+    renderAt('/accounts?tab=entries')
+    const table = await screen.findByRole('table', { name: 'Lançamentos' })
+    const water = within(table).getByText('Água').closest('tr')!
+    expect(within(water).getByText('Sem comprovante')).toBeInTheDocument()
+    expect(within(water).getByLabelText('Anexar comprovante')).toBeInTheDocument()
+    expect(within(water).getByText('− R$ 300,00')).toBeInTheDocument()
+    await user.click(within(water).getByRole('button', { name: 'Cancelar lançamento' }))
+    expect(screen.getByLabelText('Por que este lançamento está sendo cancelado')).toBeInTheDocument()
   })
 })

@@ -140,7 +140,8 @@ describe('summary of the month', () => {
     renderAt('/accounts/summary?month=2026-13')
 
     expect(await screen.findByText('Nenhum lançamento neste mês.')).toBeInTheDocument()
-    expect(screen.getAllByRole('link', { name: 'Importar extrato' })).toHaveLength(2)
+    expect(screen.getByRole('link', { name: 'Importar extrato' })).toHaveAttribute('href', '/accounts/import')
+    expect(screen.getByRole('tab', { name: 'Importar extrato' })).toHaveAttribute('href', '/accounts/import')
     expect(screen.getByRole('button', { name: 'Mês seguinte' })).toBeDisabled()
 
     await user.click(screen.getByRole('button', { name: 'Geral' }))

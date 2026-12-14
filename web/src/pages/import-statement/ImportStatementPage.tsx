@@ -6,7 +6,8 @@ import { Permission } from '../../api/types'
 import { useCurrentUser } from '../../app/session/me'
 import { Page } from '../../components/design-system/page/Page'
 import { PageHeader } from '../../components/design-system/page-header/PageHeader'
-import { FinanceLinks } from '../../components/features/finance/FinanceLinks'
+import { Split } from '../../components/design-system/split/Split'
+import { AccountsTabs } from '../../components/features/accounts/AccountsTabs'
 import { StatementFileCard } from '../../components/features/import-statement/StatementFileCard'
 import { StatementConfirmationCard } from '../../components/features/import-statement/StatementConfirmationCard'
 import { StatementLinesCard } from '../../components/features/import-statement/StatementLinesCard'
@@ -38,23 +39,23 @@ export function ImportStatementPage() {
 
   return (
     <Page>
-      <PageHeader title={t('Import statement')}
+      <PageHeader title={t('Accounts')}
         description={t('Send the statement of the administrator, in Excel or PDF. You check the entries first, and nothing is recorded before you confirm.')} />
-      <FinanceLinks />
+      <AccountsTabs current="import" />
 
-      {!done && (
-        <StatementFileCard file={file} preview={preview} account={account} accounts={accounts} setAccount={setAccount} round={round} choose={choose} />
-      )}
+      <Split aside={<ImportedStatementsCard imports={imports.data} failed={imports.isError} error={imports.error} accounts={accounts} />}>
+        {!done && (
+          <StatementFileCard file={file} preview={preview} account={account} accounts={accounts} setAccount={setAccount} round={round} choose={choose} />
+        )}
 
-      {shown && (
-        <StatementConfirmationCard done={done} shown={shown} accounts={accounts} confirm={confirm} fund={fund} file={file} account={account} restart={restart} />
-      )}
+        {shown && (
+          <StatementConfirmationCard done={done} shown={shown} accounts={accounts} confirm={confirm} fund={fund} file={file} account={account} restart={restart} />
+        )}
 
-      {shown && !done && !fund && (
-        <StatementLinesCard lines={shown.lines} />
-      )}
-
-      <ImportedStatementsCard imports={imports.data} failed={imports.isError} error={imports.error} accounts={accounts} />
+        {shown && !done && !fund && (
+          <StatementLinesCard lines={shown.lines} />
+        )}
+      </Split>
     </Page>
   )
 }

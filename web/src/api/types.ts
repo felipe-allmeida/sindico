@@ -57,6 +57,10 @@ export interface Me {
   condoName: string
   role: string
   permissions: string[]
+  /** The address the codes to sign in go to. */
+  email: string
+  /** The phone that recognizes the person on WhatsApp in this building, as digits with the country code, or null. */
+  phone: string | null
 }
 
 /** The ways of signing in the server offers. */
@@ -554,6 +558,7 @@ export const Permission = {
   MembersRead: 'members:read',
   MembersManage: 'members:manage',
   ContractWrite: 'contract:write',
+  AuditRead: 'audit:read',
 } as const
 
 /** What the management service promised to the building. */
@@ -645,4 +650,19 @@ export interface Survey {
 export interface SurveyComment {
   score: number
   comment: string
+}
+
+/** One read of personal data: who opened which fields of which resource, and from where. */
+export interface AccessLogEntry {
+  id: string
+  /** Null when the system itself read the data. */
+  actorUserId: string | null
+  /** Where the read came from: api (the site), conversation (WhatsApp), the name of a job, or system. */
+  source: string
+  /** The kind of resource, such as condo or member. */
+  resource: string
+  resourceId: string
+  /** The fields read, separated by commas, such as admin_entry or email,phone. */
+  fields: string
+  at: string
 }

@@ -1,55 +1,137 @@
+import Box from '@mui/material/Box'
+import Link from '@mui/material/Link'
+import Typography from '@mui/material/Typography'
+import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { useAreas, useDraws, useReservations } from '../../api/queries'
+import { useAreas, useDraws, useMembers, useReservations, useTakenSlotsOf, useUnits } from '../../api/queries'
 import { errorMessage } from '../../api/client'
 import { Permission, type Reservation } from '../../api/types'
 import { useCurrentUser } from '../../app/session/me'
+import { Button } from '../../components/design-system/button/Button'
+import { Card } from '../../components/design-system/card/Card'
 import { ErrorNote } from '../../components/design-system/error-note/ErrorNote'
-import { Loading } from '../../components/design-system/loading/Loading'
+import { Icon } from '../../components/design-system/icon/Icon'
 import { PageHeader } from '../../components/design-system/page-header/PageHeader'
 import { Page } from '../../components/design-system/page/Page'
+import { Skeleton } from '../../components/design-system/skeleton/Skeleton'
 import { Split } from '../../components/design-system/split/Split'
-import { rivalsOf, drawOf } from '../../components/features/reservations/reservations'
+import { todayISO } from '../../lib/dates'
+import { unitLabel } from '../../lib/labels'
+import { AreaCards } from '../../components/features/reservations/AreaCards'
+import { BookingCalendar, emptyDay, type BookingDay } from '../../components/features/reservations/BookingCalendar'
+import { BookingPanel, type PanelTab } from '../../components/features/reservations/BookingPanel'
 import { NewBookingCard } from '../../components/features/reservations/NewBookingCard'
-import { PendingBookingsCard } from '../../components/features/reservations/PendingBookingsCard'
-import { Agenda } from '../../components/features/reservations/Agenda'
-import { MyBookingsCard } from '../../components/features/reservations/MyBookingsCard'
+import { drawOf, isOpen, rivalsOf, type OtherSlot } from '../../components/features/reservations/reservations'
 
-/** The bookings of the common areas: asking for one, following your own, and the agenda the team decides on. */
+/**
+ * The bookings of the common areas. The team sees first what waits for its answer, the areas, and the month with what
+ * each day holds; a resident sees their own bookings and, of the other units, only which days are taken.
+ */
 export function ReservationsPage() {
   const { t } = useTranslation()
   const me = useCurrentUser()
   const team = me.can(Permission.BuildingWrite)
+  const [params, setParams] = useSearchParams()
+  const askedArea = params.get('area') ?? ''
+  const today = todayISO()
+  const [asking, setAsking] = useState(askedArea !== '')
+  const [areaId, setAreaId] = useState('')
+  const [month, setMonth] = useState(today.slice(0, 7))
+  const [day, setDay] = useState(today)
+  const [tab, setTab] = useState<PanelTab>('first')
+
   const areas = useAreas()
   const reservations = useReservations()
   const draws = useDraws()
+  const members = useMembers(team && me.can(Permission.MembersRead))
+  const units = useUnits(team && me.can(Permission.UnitsRead))
   const bookable = (areas.data ?? []).filter((a) => a.booking?.mode === 'Team')
   const elsewhere = (areas.data ?? []).filter((a) => a.booking?.mode === 'Elsewhere')
+  const taken = useTakenSlotsOf(team ? [] : bookable.map((a) => a.id))
+
+  function close() {
+    setAsking(false)
+    if (askedArea) setParams({}, { replace: true })
+  }
+
+  if (asking) {
+    return (
+      <Page>
+        <PageHeader title={t('New booking')}>
+          <Button variant="outlined" color="inherit" startIcon={<Icon name="Back" size={18} />} onClick={close}>{t('Back to bookings')}</Button>
+        </PageHeader>
+        {areas.isPending && <Skeleton rows={4} />}
+        {areas.isError && <ErrorNote>{errorMessage(areas.error)}</ErrorNote>}
+        {areas.data && <Box sx={{ maxWidth: 820 }}><NewBookingCard bookable={bookable} elsewhere={elsewhere} initialAreaId={askedArea || areaId} /></Box>}
+      </Page>
+    )
+  }
+
   const all = reservations.data ?? []
-  const mine = all.filter((r) => r.mine)
-  const waiting = all.filter((r) => r.status === 'Pending')
   const openDraws = (draws.data ?? []).filter((d) => d.open)
-  const context = (r: Reservation) => ({ rivals: rivalsOf(r, all), draw: drawOf(r, openDraws) })
+  const inArea = (id: string) => areaId === '' || id === areaId
+  const shown = all.filter((r) => inArea(r.areaId))
+  const held = shown.filter(isOpen)
+  const first = team ? shown.filter((r) => r.status === 'Pending') : shown
+  const ofDay = held.filter((r) => r.date === day)
+  const drawsOfDay = (draws.data ?? []).filter((d) => d.date === day && inArea(d.areaId) && (d.open || team))
+
+  // A resident learns which days other units hold, never who holds them; their own bookings are not counted twice.
+  const others: OtherSlot[] = team ? [] : bookable.flatMap((area, i) => (taken[i]?.data ?? [])
+    .filter((s) => inArea(area.id) && !all.some((r) => r.mine && isOpen(r) && r.areaId === area.id && r.date === s.date && r.shift === s.shift))
+    .map((s) => ({ areaId: area.id, areaName: area.name, date: s.date, shift: s.shift, waiting: s.waiting === true })))
+
+  const days: Record<string, BookingDay> = {}
+  const at = (date: string) => (days[date] ??= { ...emptyDay })
+  for (const r of held) {
+    if (r.status === 'Confirmed') at(r.date).confirmed += 1
+    else at(r.date).waiting += 1
+  }
+  for (const s of others) at(s.date).taken += 1
+  for (const d of openDraws) if (inArea(d.areaId)) at(d.date).draw = d.title
+
+  const counts = team ? new Map(bookable.map((a) => [a.id, all.filter((r) => r.areaId === a.id && isOpen(r)).length])) : null
+  const names = new Map((members.data ?? []).map((m) => [m.userId, m.name]))
+  const unitOf = new Map<string, string>()
+  for (const unit of units.data ?? []) for (const r of unit.residents) if (!unitOf.has(r.userId)) unitOf.set(r.userId, unitLabel(unit))
+  const rowOf = (r: Reservation) => team
+    ? { who: names.get(r.userId), unit: unitOf.get(r.userId), rivals: rivalsOf(r, all), draw: drawOf(r, openDraws) }
+    : { draw: drawOf(r, openDraws) }
+  const chosen = bookable.find((a) => a.id === areaId)
 
   return (
     <Page>
-      <PageHeader title={t('Bookings')} description={t('Book a common area and follow what was decided.')} />
+      <PageHeader title={t('Bookings')}>
+        {(bookable.length > 0 || elsewhere.length > 0) && <Button variant="contained" onClick={() => setAsking(true)}>{t('New booking')}</Button>}
+      </PageHeader>
 
-      {(areas.isPending || reservations.isPending) && <Loading />}
+      {(areas.isPending || reservations.isPending) && <Skeleton rows={6} label={t('Loading the bookings')} />}
       {areas.isError && <ErrorNote>{errorMessage(areas.error)}</ErrorNote>}
       {reservations.isError && <ErrorNote>{errorMessage(reservations.error)}</ErrorNote>}
 
       {areas.data && reservations.data && (
         <>
-          <Split side="left" aside={
-            <NewBookingCard bookable={bookable} elsewhere={elsewhere} />
-          }>
-            {team && (
-              <PendingBookingsCard waiting={waiting} context={context} />
-            )}
-          </Split>
+          {bookable.length > 0 && (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <AreaCards areas={bookable} selected={areaId} onSelect={setAreaId} counts={counts} />
+              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                {chosen
+                  ? <>{t('Showing only {{area}}.', { area: chosen.name })} <Link component="button" type="button" onClick={() => setAreaId('')} sx={{ textUnderlineOffset: 4, verticalAlign: 'baseline' }}>{t('Show all areas')}</Link>{chosen.booking?.notes && <Box component="span" sx={{ display: 'block', whiteSpace: 'pre-line' }}>{chosen.booking.notes}</Box>}</>
+                  : t('{{count}} areas booked here. Choose one to see only its bookings.', { count: bookable.length })}
+              </Typography>
+            </Box>
+          )}
 
-          {team && <Agenda areas={bookable} reservations={all} draws={draws.data ?? []} />}
-          <MyBookingsCard mine={mine} openDraws={openDraws} />
+          <Split side="left" aside={
+            <BookingPanel team={team} tab={tab} onTab={setTab} first={first} day={day} today={today} ofDay={ofDay}
+              othersOfDay={others.filter((s) => s.date === day)} drawsOfDay={drawsOfDay} areas={bookable} areaId={areaId} rowOf={rowOf} />
+          }>
+            <Card>
+              <BookingCalendar month={month} onMonth={setMonth} days={days} selected={day} today={today} showTaken={!team}
+                onSelect={(chosenDay) => { setDay(chosenDay); setTab('day') }} />
+            </Card>
+          </Split>
         </>
       )}
     </Page>

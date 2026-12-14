@@ -33,7 +33,7 @@ describe('parts of the site turned off', () => {
 
     await screen.findByRole('link', { name: 'Compromissos' })
     const menu = screen.getAllByRole('link').map((a) => a.getAttribute('href'))
-    expect(menu).toEqual(expect.arrayContaining(['/', '/commitments', '/tickets', '/notices', '/obligations', '/visits', '/units', '/people']))
+    expect(menu).toEqual(expect.arrayContaining(['/', '/commitments', '/tickets', '/notices', '/visits', '/units', '/people']))
     for (const gone of ['/accounts', '/procurements', '/documents', '/survey']) expect(menu).not.toContain(gone)
   })
 
@@ -53,9 +53,10 @@ describe('parts of the site turned off', () => {
     renderAt('/commitments')
 
     await screen.findByText('Responder todo chamado em até 4 horas úteis')
-    const promised = within(screen.getByText('O que foi prometido').closest('div')!.parentElement!).getAllByRole('listitem').map((li) => li.textContent)
-    expect(promised).toEqual(['Responder todo chamado em até 4 horas úteis', 'Visitar o prédio toda semana', 'Manter as obrigações do prédio em dia'])
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Resposta em 4 horas úteis', 'Visita toda semana', 'Como está hoje', 'Obrigações do prédio em dia'])
+    const rows = within(await screen.findByRole('list', { name: /^Compromissos de / })).getAllByRole('listitem')
+    expect(rows.map((li) => li.querySelector('b')?.textContent)).toEqual(['Resposta aos chamados', 'Visita toda semana', 'Prazos do prédio'])
+    for (const promise of ['Visitar o prédio toda semana', 'Manter as obrigações do prédio em dia']) expect(screen.getByText(promise)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Ver contas ›' })).not.toBeInTheDocument()
     expect(asked(calls)).toEqual([])
   })
 

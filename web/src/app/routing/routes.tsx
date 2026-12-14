@@ -30,13 +30,27 @@ const VisitsPage = screen(() => import('../../pages/visits/VisitsPage'), 'Visits
 const TicketPage = screen(() => import('../../pages/ticket/TicketPage'), 'TicketPage')
 const TicketsPage = screen(() => import('../../pages/tickets/TicketsPage'), 'TicketsPage')
 const ImportPage = screen(() => import('../../pages/import/ImportPage'), 'ImportPage')
+const AuditPage = screen(() => import('../../pages/audit/AuditPage'), 'AuditPage')
+const AccountPage = screen(() => import('../../pages/account/AccountPage'), 'AccountPage')
 const UnitsPage = screen(() => import('../../pages/units/UnitsPage'), 'UnitsPage')
 
 /** One permission of the API, such as tickets:open. */
 type PermissionName = (typeof Permission)[keyof typeof Permission]
 
+/** The parts of the menu, in their order: serving people, running the building, the building itself and checking. */
+export const menuGroups = ['service', 'management', 'building', 'control'] as const
+
+/** A part of the menu, such as management. */
+export type MenuGroup = (typeof menuGroups)[number]
+
+/** The name of each part of the menu. */
+export const menuGroupLabel = (t: TFunction, group: MenuGroup): string =>
+  ({ service: t('Service'), management: t('Management'), building: t('Building'), control: t('Control') })[group]
+
 /** An entry of the menu: its name, its icon and who sees it. */
 export type MenuEntry = {
+  /** The part of the menu it sits in; the home screen sits above all of them. */
+  group?: MenuGroup
   /** The name in the menu, which may depend on what the person can do. */
   label: (t: TFunction, can: (permission: PermissionName) => boolean) => string
   icon: IconName
@@ -65,31 +79,34 @@ export const routes: readonly AppRoute[] = [
   { path: '/', page: HomePage, menu: { label: (t) => t('Home'), icon: 'Home', permission: null, end: true } },
   {
     path: '/tickets', page: TicketsPage,
-    menu: { label: (t, can) => (can(Permission.TicketsHandle) ? t('Requests') : t('My requests')), icon: 'MailOpen', permission: Permission.TicketsOpen },
+    menu: { group: 'service', label: (t, can) => (can(Permission.TicketsHandle) ? t('Requests') : t('My requests')), icon: 'MailOpen', permission: Permission.TicketsOpen },
   },
   { path: '/tickets/:id', page: TicketPage },
-  { path: '/conversations', page: ConversationsPage, menu: { label: (t) => t('Conversations'), icon: 'ChatBubble', permission: Permission.TicketsHandle } },
+  { path: '/conversations', page: ConversationsPage, menu: { group: 'service', label: (t) => t('Conversations'), icon: 'ChatBubble', permission: Permission.TicketsHandle } },
   { path: '/conversations/:userId', page: ConversationPage },
-  { path: '/commitments', page: CommitmentsPage, menu: { label: (t) => t('Commitments'), icon: 'Check', permission: Permission.ServiceRead } },
+  { path: '/commitments', page: CommitmentsPage, menu: { group: 'management', label: (t) => t('Commitments'), icon: 'Check', permission: Permission.ServiceRead } },
   { path: '/report', page: ReportPage },
-  { path: '/notices', page: NoticesPage, menu: { label: (t) => t('Notices'), icon: 'Bell', permission: Permission.BuildingRead } },
-  { path: '/accounts', page: AccountsPage, feature: 'accounts', menu: { label: (t) => t('Accounts'), icon: 'Wallet', permission: Permission.FinanceRead } },
+  { path: '/notices', page: NoticesPage, menu: { group: 'service', label: (t) => t('Notices'), icon: 'Bell', permission: Permission.BuildingRead } },
+  { path: '/accounts', page: AccountsPage, feature: 'accounts', menu: { group: 'management', label: (t) => t('Accounts'), icon: 'Wallet', permission: Permission.FinanceRead } },
   { path: '/accounts/panel', page: FinancePanelPage, feature: 'accounts' },
   { path: '/accounts/summary', page: MonthSummaryPage, feature: 'accounts' },
   { path: '/accounts/import', page: ImportStatementPage, feature: 'accounts' },
-  { path: '/procurements', page: ProcurementsPage, feature: 'procurements', menu: { label: (t) => t('Hirings'), icon: 'Quotes', permission: Permission.FinanceRead } },
+  { path: '/procurements', page: ProcurementsPage, feature: 'procurements', menu: { group: 'management', label: (t) => t('Hirings'), icon: 'Quotes', permission: Permission.FinanceRead } },
   { path: '/procurements/:id', page: ProcurementPage, feature: 'procurements' },
-  { path: '/obligations', page: ObligationsPage, menu: { label: (t) => t('Obligations'), icon: 'Checklist', permission: Permission.BuildingRead } },
-  { path: '/visits', page: VisitsPage, feature: 'visits', menu: { label: (t) => t('Visits'), icon: 'Pin', permission: Permission.ServiceRead } },
-  { path: '/survey', page: SurveyPage, feature: 'survey', menu: { label: (t) => t('Survey'), icon: 'Star', permission: Permission.ServiceRead } },
-  { path: '/documents', page: DocumentsPage, feature: 'documents', menu: { label: (t) => t('Documents'), icon: 'Folder', permission: Permission.BuildingRead } },
-  { path: '/info', page: InfoPage, menu: { label: (t) => t('Information'), icon: 'Info', permission: Permission.BuildingRead } },
-  { path: '/areas', page: AreasPage, menu: { label: (t) => t('Common areas'), icon: 'Star', permission: Permission.BuildingRead } },
+  // The deadlines of the building are a tab of Commitments; the address stays for links already sent.
+  { path: '/obligations', page: ObligationsPage },
+  { path: '/visits', page: VisitsPage, feature: 'visits', menu: { group: 'management', label: (t) => t('Visits'), icon: 'Pin', permission: Permission.ServiceRead } },
+  { path: '/survey', page: SurveyPage, feature: 'survey', menu: { group: 'management', label: (t) => t('Survey'), icon: 'Star', permission: Permission.ServiceRead } },
+  { path: '/documents', page: DocumentsPage, feature: 'documents', menu: { group: 'management', label: (t) => t('Documents'), icon: 'Folder', permission: Permission.BuildingRead } },
+  { path: '/info', page: InfoPage, menu: { group: 'building', label: (t) => t('Information'), icon: 'Info', permission: Permission.BuildingRead } },
+  { path: '/areas', page: AreasPage, menu: { group: 'building', label: (t) => t('Common areas'), icon: 'Star', permission: Permission.BuildingRead } },
   { path: '/areas/:id', page: AreaPage },
-  { path: '/reservations', page: ReservationsPage, menu: { label: (t) => t('Bookings'), icon: 'Calendar', permission: Permission.BuildingRead } },
-  { path: '/units', page: UnitsPage, menu: { label: (t) => t('Units'), icon: 'Building', permission: Permission.UnitsRead } },
+  { path: '/reservations', page: ReservationsPage, menu: { group: 'building', label: (t) => t('Bookings'), icon: 'Calendar', permission: Permission.BuildingRead } },
+  { path: '/units', page: UnitsPage, menu: { group: 'building', label: (t) => t('Units'), icon: 'Building', permission: Permission.UnitsRead } },
   { path: '/units/import', page: ImportPage },
-  { path: '/people', page: PeoplePage, menu: { label: (t) => t('People'), icon: 'People', permission: Permission.MembersRead } },
+  { path: '/account', page: AccountPage },
+  { path: '/people', page: PeoplePage, menu: { group: 'building', label: (t) => t('People'), icon: 'People', permission: Permission.MembersRead } },
+  { path: '/audit', page: AuditPage, menu: { group: 'control', label: (t) => t('Audit'), icon: 'Shield', permission: Permission.AuditRead } },
 ]
 
 /** Whether the part of the pilot a screen belongs to is on. Read at each render, since the switches can change. */

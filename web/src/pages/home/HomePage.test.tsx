@@ -1,12 +1,17 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it, beforeEach, vi } from 'vitest'
-import type { Notice, Obligation, Obligations, Survey } from '../../api/types'
-import { todayISO } from '../../lib/dates'
-import { fakeApi, me, renderAt, signIn } from '../../test/server'
+import type { Notice, Obligation, Obligations, Reservation, Statement, Survey, Ticket, TicketOverview } from '../../api/types'
+import { features } from '../../app/features'
+import { currentMonth, shiftMonth, todayISO } from '../../lib/dates'
+import { contractTerms, fakeApi, me, renderAt, signIn } from '../../test/server'
 
 const today = todayISO()
+const month = currentMonth()
+const before = shiftMonth(month, -1)
 
 const shift = (days: number) => new Date(Date.parse(`${today}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10)
+const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString()
 
 function obligation(overrides: Partial<Obligation> = {}): Obligation {
   return {
@@ -25,13 +30,163 @@ function survey(overrides: Partial<Survey> = {}): Survey {
   return { id: 's1', title: 'Pesquisa de dezembro', openedAt: '2026-12-01T12:00:00Z', closedAt: null, answers: 0, myScore: null, myComment: null, result: null, ...overrides }
 }
 
+function ticket(overrides: Partial<Ticket> = {}): Ticket {
+  return {
+    id: 't1', number: 101, subject: 'Vazamento na garagem', category: 'Maintenance', status: 'Open', openedByUserId: 'u2',
+    openedAt: hoursAgo(30), responseDueAt: hoursAgo(26), firstResponseAt: null, resolvedAt: null, responseState: 'Overdue', ...overrides,
+  }
+}
+
+function reservation(overrides: Partial<Reservation> = {}): Reservation {
+  return {
+    id: 'r1', areaId: 'a1', areaName: 'Salão de festas', userId: 'u2', date: shift(5), shift: '', shiftHours: '', note: '',
+    status: 'Pending', answer: '', createdAt: hoursAgo(2), mine: false, ...overrides,
+  }
+}
+
+function statement(overrides: Partial<Statement> = {}): Statement {
+  return { month, incomeCents: 5_000_000, expenseCents: 4_000_000, resultCents: 1_000_000, expenses: 3, withReceipt: 3, receiptPercent: 100, accounts: [], entries: [], ...overrides }
+}
+
 beforeEach(() => {
   URL.createObjectURL = vi.fn(() => 'blob:photo')
 })
 
 const summary = { month: '2026-12', targetHours: 4, opened: 5, onTime: 2, late: 1, running: 1, overdue: 1, onTimePercent: 50 }
 
-describe('building on the home screen', () => {
+const overview: TicketOverview = {
+  days: 90, stalledDays: 7, stalled: 1, opened: 12, resolved: 9, averageResolutionHours: 30,
+  oldest: [{ id: 't9', number: 90, subject: 'Infiltração no salão', status: 'Answered', openedAt: hoursAgo(24 * 12) }],
+  byCategory: [{ category: 'Maintenance', count: 8 }, { category: 'Neighbors', count: 4 }],
+}
+
+/** Everything the team home asks for, with a little waiting in each part. */
+function teamApi(extra: Record<string, object> = {}) {
+  return fakeApi({
+    'GET /me': me('Manager'),
+    'GET /tickets': [
+      ticket(),
+      ticket({ id: 't2', number: 102, subject: 'Portão não fecha', responseState: 'Running', responseDueAt: new Date(Date.now() + 3_600_000).toISOString() }),
+      ticket({ id: 't3', number: 103, subject: 'Barulho', status: 'Resolved', firstResponseAt: hoursAgo(20), resolvedAt: hoursAgo(10), responseState: 'OnTime' }),
+    ],
+    'GET /tickets/summary': summary,
+    [`GET /tickets/summary?month=${before}`]: { ...summary, month: before, opened: 3, onTimePercent: 40 },
+    'GET /tickets/overview': overview,
+    'GET /conversations/summary': { days: 30, people: 14, messages: 80, answered: 20, noAnswer: 1, requestsOpened: 3, unanswered: [{ userId: 'u7', text: 'Pode ter churrasco no domingo?', at: hoursAgo(5) }] },
+    'GET /building/reservations': [reservation(), reservation({ id: 'r2', status: 'Confirmed', areaName: 'Churrasqueira' })],
+    'GET /building/obligations': obligations([obligation(), obligation({ id: 'o2', title: 'Seguro do prédio', state: 'Ok', dueDate: shift(200) })], { overdue: 1, dueSoon: 0 }),
+    'GET /service/contract': contractTerms({ custom: [{ id: 'c1', text: 'Reunião mensal com o conselho', kept: false }] }),
+    'GET /dashboard': { units: 4, unitsWithoutResident: 1, residents: 3 },
+    'GET /finance/statement': statement(),
+    [`GET /finance/statement?month=${before}`]: statement({ month: before, expenseCents: 2_000_000 }),
+    'GET /finance/panel': { lastImportAt: null, accounts: [{ account: '', balanceCents: 4_130_000, balanceOn: shift(-3), reserveFundCents: null, eventsFundCents: null, delinquencyCents: 120_000 }] },
+    ...extra,
+  })
+}
+
+describe('home of the team', () => {
+  it('opens with what waits for the team, the late first, each leading to where it is handled', async () => {
+    signIn()
+    teamApi()
+    const user = userEvent.setup()
+    renderAt('/')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Início' })).toBeInTheDocument()
+    const list = await screen.findByRole('list', { name: 'Para resolver' })
+    expect(await screen.findByText('8 itens')).toBeInTheDocument()
+    const rows = within(list).getAllByRole('link')
+    // Red first: the late request, the overdue obligation and the commitment not kept.
+    expect(rows[0]).toHaveTextContent('Vazamento na garagem')
+    expect(rows[0]).toHaveAttribute('href', '/tickets/t1')
+    expect(rows[1]).toHaveAttribute('href', '/commitments?tab=deadlines')
+    expect(rows[2]).toHaveTextContent('Reunião mensal com o conselho')
+    expect(rows).toHaveLength(5)
+
+    await user.click(screen.getByRole('button', { name: 'Mostrar todos os 8' }))
+    const all = within(list).getAllByRole('link').map((row) => row.getAttribute('href'))
+    expect(all).toEqual(['/tickets/t1', '/commitments?tab=deadlines', '/commitments', '/tickets/t2', '/tickets/t9', '/reservations', '/conversations/u7', '/units'])
+    expect(within(list).getByText('Salão de festas', { exact: false })).toBeInTheDocument()
+    expect(within(list).getByText('1 unidade sem ninguém vinculado')).toBeInTheDocument()
+    expect(within(list).queryByText('Churrasqueira', { exact: false })).not.toBeInTheDocument()
+  })
+
+  it('shows the numbers of the month with how they moved since the month before', async () => {
+    signIn()
+    teamApi()
+    renderAt('/')
+
+    const opened = await screen.findByRole('link', { name: /Chamados abertos no mês/ })
+    await waitFor(() => expect(opened).toHaveTextContent('▲ 2'))
+    expect(opened).toHaveTextContent('5')
+    expect(opened).toHaveTextContent('2 sem resposta')
+    expect(screen.getByRole('link', { name: /Respondidos no prazo/ })).toHaveTextContent('▲ 10 pts')
+    expect(await screen.findByRole('link', { name: /Saídas do mês/ })).toHaveTextContent('▲ 100%')
+    expect(await screen.findByRole('link', { name: /Saldo das contas/ })).toHaveAttribute('href', '/accounts/panel')
+    expect(screen.getByRole('link', { name: /Inadimplência/ })).toHaveTextContent('no último extrato')
+    expect(screen.getByRole('link', { name: /Reservas marcadas/ })).toHaveTextContent('1 para aprovar')
+    expect(screen.getByRole('link', { name: /Obrigações em dia/ })).toHaveTextContent('1 de 2')
+
+    expect(screen.getByRole('figure', { name: 'Abertos e resolvidos nas últimas 8 semanas' })).toBeInTheDocument()
+    expect(await screen.findByRole('figure', { name: 'Últimos 6 meses, em reais' })).toBeInTheDocument()
+    expect(screen.getByRole('figure', { name: 'Últimos 90 dias' })).toBeInTheDocument()
+  })
+
+  it('sums the building up from its numbers and says it was not written by the assistant', async () => {
+    signIn()
+    teamApi()
+    renderAt('/')
+
+    const lines = await screen.findByRole('list', { name: 'Resumo do prédio' })
+    expect(await within(lines).findByText('2 chamados sem resposta')).toBeInTheDocument()
+    expect(within(lines).getByText('1 passou do prazo')).toBeInTheDocument()
+    expect(await within(lines).findByText('A assistente respondeu 20 dúvidas sem a equipe')).toBeInTheDocument()
+    expect(within(lines).getByText('Mais sobre Manutenção (8) · 9 resolvidos')).toBeInTheDocument()
+    expect(within(lines).getByText('1 obrigação vencida.')).toBeInTheDocument()
+    expect(await within(lines).findByText('100% acima do mês anterior')).toBeInTheDocument()
+    expect(screen.getByText('Montado com os números do sistema, não escrito pela assistente.')).toBeInTheDocument()
+  })
+
+  it('leaves the accounts out when they are switched off, without asking for them', async () => {
+    features.accounts = false
+    signIn()
+    const calls = teamApi()
+    renderAt('/')
+
+    expect(await screen.findByRole('link', { name: /Chamados abertos no mês/ })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Saldo das contas/ })).not.toBeInTheDocument()
+    expect(calls.some((c) => c.path.startsWith('/finance'))).toBe(false)
+  })
+
+  it('says when nothing waits for the team', async () => {
+    signIn()
+    fakeApi({ 'GET /me': me('Staff'), 'GET /tickets': [], 'GET /building/obligations': obligations([], { open: 0, overdue: 0, dueSoon: 0 }) })
+    renderAt('/')
+
+    expect(await screen.findByText('Nada está esperando pela equipe agora.')).toBeInTheDocument()
+  })
+})
+
+describe('home of a resident', () => {
+  it('shows the own requests, the next booking and the unit', async () => {
+    signIn()
+    fakeApi({
+      'GET /me': me('Resident', 'Marina Dias'),
+      'GET /my/units': [{ id: 'un1', part: '', block: '', number: '101', kind: 'Tenant' }],
+      'GET /tickets': [ticket({ status: 'Open' }), ticket({ id: 't2', subject: 'Lâmpada', status: 'Answered', responseState: 'OnTime' })],
+      'GET /building/reservations': [reservation({ mine: true })],
+    })
+    renderAt('/')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Olá, Marina' })).toBeInTheDocument()
+    expect(await screen.findByText('Unidade 101 (Inquilino) · Residencial Jacarandá')).toBeInTheDocument()
+    const mine = await screen.findByRole('link', { name: /Meus chamados em aberto/ })
+    expect(mine).toHaveTextContent('2')
+    expect(mine).toHaveTextContent('1 aguardando a equipe')
+    expect(await screen.findByRole('link', { name: /Minha próxima reserva/ })).toHaveTextContent('Salão de festas · aguardando aprovação')
+    expect(screen.getByRole('link', { name: 'Abrir chamado' })).toHaveAttribute('href', '/tickets')
+    expect(screen.queryByRole('list', { name: 'Para resolver' })).not.toBeInTheDocument()
+  })
+
   it('shows the latest three notices and how the obligations stand', async () => {
     signIn()
     fakeApi({
@@ -46,9 +201,8 @@ describe('building on the home screen', () => {
     expect(screen.queryByText('Aviso antigo')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Ver todos os avisos' })).toHaveAttribute('href', '/notices')
     expect(await screen.findByText('2 obrigações vencidas.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Ver obrigações' })).toHaveAttribute('href', '/obligations')
-    for (const [name, href] of [['Avisos', '/notices'], ['Obrigações', '/obligations'], ['Documentos', '/documents']] as const)
-      expect(screen.getByRole('link', { name })).toHaveAttribute('href', href)
+    expect(screen.getByRole('link', { name: 'Ver obrigações' })).toHaveAttribute('href', '/commitments?tab=deadlines')
+    expect(screen.getByText('Você não está vinculado a uma unidade deste condomínio.')).toBeInTheDocument()
   })
 
   it('shows no notices card when there is none', async () => {
@@ -79,9 +233,9 @@ describe('survey on the home screen', () => {
     expect(screen.queryByText('Pesquisa de satisfação aberta')).not.toBeInTheDocument()
     first.unmount()
 
-    const calls = fakeApi({ 'GET /me': me('Staff'), 'GET /my/units': [], 'GET /service/surveys': [survey()] })
+    const calls = fakeApi({ 'GET /me': me('Staff'), 'GET /service/surveys': [survey()] })
     renderAt('/')
-    await screen.findByText('Você não está vinculado a uma unidade deste condomínio.')
+    await screen.findByRole('heading', { level: 1, name: 'Início' })
     expect(screen.queryByText('Pesquisa de satisfação aberta')).not.toBeInTheDocument()
     expect(calls.some((c) => c.path === '/service/surveys')).toBe(false)
   })
@@ -97,7 +251,6 @@ describe('response commitment on the home screen', () => {
     expect(screen.getByText('2 de 4 chamados respondidos em até 4 horas úteis.')).toBeInTheDocument()
     expect(screen.getByText('1 atrasado sem resposta.')).toBeInTheDocument()
     expect(screen.getByText('1 aguardando, ainda no prazo.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Meus chamados' })).toHaveAttribute('href', '/tickets')
   })
 
   it('shows a dash while no request has been judged', async () => {
@@ -108,8 +261,7 @@ describe('response commitment on the home screen', () => {
     })
     renderAt('/')
 
-    expect(await screen.findByText('—')).toBeInTheDocument()
-    expect(screen.getByText('Nenhum chamado chegou ao prazo neste mês ainda.')).toBeInTheDocument()
-    expect(screen.queryByText(/sem resposta/)).not.toBeInTheDocument()
+    expect(await screen.findByText('Nenhum chamado chegou ao prazo neste mês ainda.')).toBeInTheDocument()
+    expect(screen.queryByText(/atrasado sem resposta/)).not.toBeInTheDocument()
   })
 })

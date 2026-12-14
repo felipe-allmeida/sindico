@@ -4,6 +4,9 @@ import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TicketAttachment, TicketMessage } from '../../../api/types'
 import { whenLabel } from '../../../lib/dates'
+import { initials } from '../../../lib/labels'
+import { Avatar } from '../../design-system/avatar/Avatar'
+import { Icon } from '../../design-system/icon/Icon'
 import { FileLink } from '../files/FileLink'
 import { bare } from './ticket'
 
@@ -11,33 +14,43 @@ type TicketConversationProps = {
   ticketId: string
   messages: TicketMessage[]
   attachments: TicketAttachment[]
+  /** The name of the person who opened it, for the messages that are neither the reader's nor the team's. */
+  openerName: string
+  /** When the request was resolved, said at the end of the conversation; null while it is not. */
+  resolvedAt: string | null
+  /** The level of the heading over the files, under the heading of the request. */
+  headingLevel: 'h3' | 'h4'
+  /** The reader's own name, for the initials beside their messages. */
+  myName: string
 }
 
-export function TicketConversation({ ticketId, messages, attachments }: TicketConversationProps): ReactElement {
+/** The messages of a request one under the other, each with who wrote it and when, and the files sent with it. */
+export function TicketConversation({ ticketId, messages, attachments, openerName, resolvedAt, headingLevel, myName }: TicketConversationProps): ReactElement {
   const { t } = useTranslation()
 
   return (
     <>
-      <Box component="ol" aria-label={t('Messages')} sx={{ ...bare, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-        {messages.map((m) => (
-          <Box component="li" key={m.id}
-            sx={[
-              { maxWidth: '85%', borderRadius: 2, border: 1, px: 2, py: 1.5 },
-              m.mine
-                ? { alignSelf: 'flex-end', borderColor: 'primary.main', bgcolor: 'primary.soft' }
-                : { alignSelf: 'flex-start', borderColor: 'divider', bgcolor: 'background.paper' },
-            ]}>
-            <Typography component="p" variant="caption" sx={{ mb: 0.5, fontWeight: 600, color: 'text.secondary' }}>
-              {m.mine ? t('You') : m.fromTeam ? t('Management team') : t('Person who opened it')} · {whenLabel(m.at)}
-            </Typography>
-            <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{m.body}</Typography>
-          </Box>
-        ))}
+      <Box component="ol" aria-label={t('Messages')} sx={{ ...bare, display: 'flex', flexDirection: 'column', gap: 2 }}>
+        {messages.map((m) => {
+          const who = m.mine ? t('You') : m.fromTeam ? t('Management team') : openerName
+          return (
+            <Box component="li" key={m.id} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+              <Avatar alt="">{m.fromTeam && !m.mine ? <Icon name="Building" size={20} /> : initials(m.mine ? myName : who)}</Avatar>
+              <Box sx={{ minWidth: 0, flex: 1 }}>
+                <Typography component="p" variant="caption" sx={{ color: 'text.secondary' }}>{who} · {whenLabel(m.at)}</Typography>
+                <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{m.body}</Typography>
+              </Box>
+            </Box>
+          )
+        })}
+        {resolvedAt && (
+          <Typography component="li" variant="caption" sx={{ color: 'text.secondary', pl: 6.5 }}>{t('Closed {{when}}', { when: whenLabel(resolvedAt) })}</Typography>
+        )}
       </Box>
 
       {attachments.length > 0 && (
         <Box component="section" aria-label={t('Files of the request')} sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-          <Typography variant="h5" component="h2" sx={{ lineHeight: 1.45 }}>{t('Files of the request')}</Typography>
+          <Typography variant="h6" component={headingLevel}>{t('Files of the request')}</Typography>
           <Box component="ul" sx={{ ...bare, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
             {attachments.map((file) => (
               <Typography component="li" variant="body2" key={file.id}>

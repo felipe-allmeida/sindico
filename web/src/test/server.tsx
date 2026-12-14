@@ -69,7 +69,7 @@ const permissions: Record<Role, string[]> = {
 }
 
 export function me(role: Role, name = 'Paula Souza'): Me {
-  return { userId: 'u1', name, condoId: 'c1', condoName: 'Residencial Jacarandá', role, permissions: permissions[role] }
+  return { userId: 'u1', name, condoId: 'c1', condoName: 'Residencial Jacarandá', role, permissions: permissions[role], email: 'paula@exemplo.com', phone: null }
 }
 
 /** The contract of a building as the API answers it, with every measured commitment in force unless said otherwise. */

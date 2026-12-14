@@ -31,6 +31,15 @@ const phone = z.string().trim()
 export const phoneSchema = z.object({ phone })
 export type PhoneForm = z.infer<typeof phoneSchema>
 
+/** What a person changes about themselves: the name, which every building sees, and the phone of this building. */
+export const accountSchema = z.object({
+  name: z.string().trim()
+    .min(1, { error: () => t('Enter the name.') })
+    .max(200, { error: () => t('The name is too long.') }),
+  phone,
+})
+export type AccountForm = z.infer<typeof accountSchema>
+
 export const newPersonSchema = z.object({
   name: z.string().trim()
     .min(1, { error: () => t('Enter the name.') })
