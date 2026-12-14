@@ -88,6 +88,14 @@ public static class MetaSignature
 public sealed record MetaMessage(string Id, string From, string Text, MetaMediaRef? Media = null, bool Unreadable = false);
 
 /// <summary>
+///     A message of ours that Meta accepted and then could not deliver.
+/// </summary>
+/// <param name="MessageId">The identifier Meta gave the message when it accepted it.</param>
+/// <param name="Code">Meta's error code, or an empty text when it gave none.</param>
+/// <param name="Title">Meta's short description of the error, or an empty text when it gave none.</param>
+public sealed record MetaDeliveryFailure(string MessageId, string Code, string Title);
+
+/// <summary>
 ///     Represents a file Meta holds for a message that was received.
 /// </summary>
 /// <param name="Id">The identifier Meta gave the file.</param>
@@ -145,6 +153,49 @@ public static class MetaPayload
                     }
 
                     found.Add(new MetaMessage(id, from, text, media, Unreadable: kind is not ("text" or "button") && media is null));
+                }
+            }
+        }
+
+        return found;
+    }
+
+    /// <summary>
+    ///     Returns the messages of ours that Meta says it could not deliver, each with the reason Meta gives.
+    ///     Statuses that are not a failure, statuses of other numbers and anything malformed are left out.
+    /// </summary>
+    /// <param name="phoneNumberId">The identifier of our number, or an empty text to accept any.</param>
+    public static IReadOnlyList<MetaDeliveryFailure> Failures(ReadOnlySpan<byte> body, string phoneNumberId)
+    {
+        List<MetaDeliveryFailure> found = [];
+        JsonDocument document;
+        try
+        {
+            document = JsonDocument.Parse(body.ToArray());
+        }
+        catch (JsonException)
+        {
+            return found;
+        }
+
+        using (document)
+        {
+            foreach (var entry in Items(document.RootElement, "entry"))
+            foreach (var change in Items(entry, "changes"))
+            {
+                if (!change.TryGetProperty("value", out var value) || value.ValueKind != JsonValueKind.Object) continue;
+                var number = value.TryGetProperty("metadata", out var metadata) ? Text(metadata, "phone_number_id") : "";
+                if (phoneNumberId.Length > 0 && number != phoneNumberId) continue;
+
+                foreach (var status in Items(value, "statuses"))
+                {
+                    if (Text(status, "status") != "failed") continue;
+                    var error = Items(status, "errors").FirstOrDefault();
+                    // Meta sends the code as a number; it is kept as written, whatever its kind.
+                    var code = error.ValueKind == JsonValueKind.Object && error.TryGetProperty("code", out var c) && c.ValueKind is JsonValueKind.Number or JsonValueKind.String
+                        ? c.ToString()
+                        : "";
+                    found.Add(new MetaDeliveryFailure(Text(status, "id"), code, Text(error, "title")));
                 }
             }
         }
