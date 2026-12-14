@@ -20,7 +20,8 @@ export function createQueryClient() {
 export function App({ client = createQueryClient() }: { client?: QueryClient }): ReactElement {
   return (
     <QueryClientProvider client={client}>
-      <BrowserRouter>
+      {/* The panel answers under /app; the root of the address is the landing page. */}
+      <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
         <AppRoutes />
       </BrowserRouter>
     </QueryClientProvider>

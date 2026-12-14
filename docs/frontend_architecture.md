@@ -22,9 +22,14 @@ web/src/
     theme.ts
     AppRoutes.tsx
     routes.tsx
+    screen.ts
     ErrorBoundary.tsx
     __tests__/
       ErrorBoundary.test.tsx
+  landing/
+    LandingPage.tsx
+    render.tsx
+    contact.ts
   layout/
     Layout.tsx
     LayoutHeader.tsx
@@ -98,6 +103,12 @@ Configure o Vitest para descobrir arquivos TypeScript exclusivamente em `src/**/
 
 Use a URL para guardar o contexto que precisa sobreviver ao recarregamento, ao retorno de uma tela ou ao compartilhamento de um link. Exemplos incluem o filtro de situação dos chamados e o mês de um relatório.
 
+
+## Página inicial e painel
+
+A raiz do endereço (`/`) é a página de apresentação do serviço; o painel responde em `/app` (`base` do Vite e `basename` do roteador). A página de apresentação fica em `landing/` e é escrita com MUI, o tema e as peças do painel, mas não roda no navegador: `scripts/build-landing.mjs` a desenha uma vez depois do build do painel e grava `dist/index.html` com os estilos dentro e nenhum script além de `/app/theme.js`. Assim ela pesa poucos kB e o texto aparece para quem busca. Em desenvolvimento, o Vite a desenha a cada pedido em `/`. Ela não usa nada que dependa do navegador (estado, efeitos, cliques): link é `href`. O número de WhatsApp do serviço fica em `landing/contact.ts`.
+
+O nginx serve a página em `/`, o painel em `/app/` e manda qualquer outro endereço para o mesmo caminho debaixo de `/app`, para os links antigos (`/tickets/123`) continuarem funcionando.
 ## Limite de erros de renderização
 
 `app/ErrorBoundary.tsx` recebe de quem o usa a interface de recuperação. O limite na raiz, em `main.tsx`, envolve `App` e oferece o recarregamento quando a falha atinge a estrutura da aplicação. O limite em `layout/Layout.tsx` envolve o `Outlet`, mantém o cabeçalho e a navegação disponíveis e permite tentar renderizar a página de novo. A navegação para outra rota limpa o erro da página anterior. A mensagem e o botão de recuperação são localizados em `components/composed/ErrorFallback.tsx`. As telas continuam tratando falhas de consulta e mutação com seus estados de erro.

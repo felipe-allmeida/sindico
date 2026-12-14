@@ -1,11 +1,38 @@
 import react from '@vitejs/plugin-react'
+import type { Plugin } from 'vite'
 import { configDefaults, defineConfig } from 'vitest/config'
 
 // The local API listens on http://localhost:5081 (src/Sindico.Api/Properties/launchSettings.json).
 const api = process.env.SINDICO_API_URL ?? 'http://localhost:5081'
 
+/**
+ * Serves the landing page at the root of the address while developing, drawn on each request from src/landing.
+ * The build writes the same page as plain HTML with scripts/build-landing.mjs.
+ */
+function landing(): Plugin {
+  return {
+    name: 'sindico-landing',
+    configureServer(server) {
+      server.middlewares.use(async (request, response, next) => {
+        if (request.url !== '/') return next()
+        try {
+          const { renderLanding } = await server.ssrLoadModule('/src/landing/render.tsx')
+          const { devFonts } = await server.ssrLoadModule('/src/landing/devFonts.ts')
+          response.setHeader('Content-Type', 'text/html; charset=utf-8')
+          response.end(renderLanding(devFonts))
+        } catch (error) {
+          next(error)
+        }
+      })
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react()],
+  // The panel answers under /app; the landing page takes the root (scripts/build-landing.mjs writes it to dist/).
+  base: '/app/',
+  build: { outDir: 'dist/app' },
+  plugins: [react(), landing()],
   server: {
     port: 5173,
     proxy: {
@@ -25,7 +52,7 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
       // main.tsx only mounts the app; stories and test helpers are not product code.
-      exclude: ['src/**/__tests__/**', 'src/**/*.stories.tsx', 'src/test/**', 'src/main.tsx'],
+      exclude: ['src/**/__tests__/**', 'src/**/*.stories.tsx', 'src/test/**', 'src/main.tsx', 'src/landing/devFonts.ts'],
       reporter: ['text', 'html', 'json-summary'],
       // Slightly below the measured values (06/12/2026), so coverage can only go up.
       // The whole site keeps the global floor. Rules and the API client sit higher, since screens are checked in the browser

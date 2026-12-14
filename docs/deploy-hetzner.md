@@ -74,7 +74,7 @@ No Google Cloud Console, em *APIs e serviços → Credenciais*, abra o Client ID
 
 ### 7. Primeiro acesso
 
-1. Abra `https://sindico.pampadevs.com` e entre com a conta de `ADMIN_EMAIL`. Ela cai na tela dos prédios.
+1. Abra `https://sindico.pampadevs.com/app` e entre com a conta de `ADMIN_EMAIL`. Ela cai na tela dos prédios.
 2. Crie o prédio e informe o e-mail do síndico. Esse e-mail precisa ser uma conta Google.
 3. O síndico entra com o Google e cadastra as pessoas do prédio.
 
