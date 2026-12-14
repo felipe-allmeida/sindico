@@ -52,10 +52,10 @@ public sealed class ReceiveMetaWebhook : IEndpoint
         // leave it marked and never answered.
         ct = CancellationToken.None;
 
-        // Temporary, to find out why answers are not delivered: what Meta says about each message it carries
-        // (sent, delivered, read or failed with its reason) is only in this body. It holds phone numbers and the
-        // text of the messages, so this line is to be removed once the reason is known.
-        logger.LogInformation("Meta called the webhook: {Body}", System.Text.Encoding.UTF8.GetString(body));
+        // Meta accepts a message with a success and only later says, here, that it could not deliver it. Without
+        // this the failure is invisible: the sending looked fine. The phone number is not logged.
+        foreach (var failure in MetaPayload.Failures(body, meta.PhoneNumberId.Trim()))
+            logger.LogError("Meta could not deliver the WhatsApp message {MessageId}: error {Code}, {Title}", failure.MessageId, failure.Code, failure.Title);
 
         foreach (var message in MetaPayload.Messages(body, meta.PhoneNumberId.Trim()))
         {

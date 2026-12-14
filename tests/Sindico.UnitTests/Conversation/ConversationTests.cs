@@ -219,6 +219,35 @@ public class MetaTests
         Assert.Equal([new MetaMessage("wamid.A", "555199990000", "Oi"), new MetaMessage("wamid.B", "555199990000", "", new MetaMediaRef("9", ""))], messages);
     }
 
+    private const string Statuses = """
+        {"entry":[{"changes":[
+          {"value":{"metadata":{"phone_number_id":"111"},"statuses":[
+            {"id":"wamid.S","status":"sent"},
+            {"id":"wamid.F","status":"failed","errors":[{"code":130497,"title":"Business account is restricted from messaging users in this country."}]},
+            {"id":"wamid.T","status":"failed","errors":[{"code":"131026"}]},
+            {"id":"wamid.N","status":"failed"}
+          ]}},
+          {"value":{"metadata":{"phone_number_id":"222"},"statuses":[{"id":"wamid.O","status":"failed","errors":[{"code":1,"title":"de outro"}]}]}}
+        ]}]}
+        """;
+
+    [Fact]
+    public void A_message_meta_could_not_deliver_is_read_with_the_reason_and_the_others_are_left_out()
+    {
+        var failures = MetaPayload.Failures(Body(Statuses), "111");
+
+        Assert.Equal(
+            [
+                new MetaDeliveryFailure("wamid.F", "130497", "Business account is restricted from messaging users in this country."),
+                new MetaDeliveryFailure("wamid.T", "131026", ""),
+                new MetaDeliveryFailure("wamid.N", "", ""),
+            ],
+            failures);
+        Assert.Empty(MetaPayload.Failures(Body(Call), ""));
+        Assert.Empty(MetaPayload.Failures(Body("not json"), ""));
+        Assert.Empty(MetaPayload.Failures(Body("""{"entry":[{"changes":[{"value":{"statuses":[{"status":"failed","errors":"x"}]}}]}]}"""), "").Where(f => f.Code.Length > 0));
+    }
+
     [Fact]
     public void Without_our_number_configured_every_number_is_read()
     {
