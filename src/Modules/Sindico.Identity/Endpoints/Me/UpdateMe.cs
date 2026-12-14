@@ -50,7 +50,7 @@ public sealed class UpdateMe : IEndpoint
         }
         else
         {
-            var key = Phone.Key(phone);
+            var key = Phone.StoredKey(phone);
             if (key is not null && await db.Set<Membership>().AnyAsync(m => m.PhoneKey == key && m.UserId != userId, ct))
                 return IdentityErrors.PhoneTaken.ToProblem(http);
             membership.SetPhone(phone);

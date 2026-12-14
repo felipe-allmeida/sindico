@@ -105,7 +105,7 @@ public sealed class Membership : ITenantOwned, IChangeTracked
 
         var digits = Domain.Phone.Normalize(phone);
         if (digits is null) return false;
-        (Phone, PhoneKey) = (digits, Domain.Phone.Key(digits));
+        (Phone, PhoneKey) = (digits, Domain.Phone.StoredKey(phone));
         return true;
     }
     public DateTimeOffset CreatedAt { get; private set; }
