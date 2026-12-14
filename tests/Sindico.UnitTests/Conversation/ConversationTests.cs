@@ -220,6 +220,45 @@ public class MetaTests
     }
 
     [Fact]
+    public void What_happened_to_a_message_we_sent_is_read_with_the_reason_of_a_failure()
+    {
+        const string call = """
+            {"entry":[{"changes":[
+              {"value":{"metadata":{"phone_number_id":"111"},"statuses":[
+                {"id":"wamid.A","status":"delivered"},
+                {"id":"wamid.B","status":"failed","errors":[{"code":131047,"title":"Re-engagement message"},{"code":1}]},
+                {"id":"wamid.C","status":"failed","errors":[{"code":"x"}]},
+                {"id":"","status":"read"},
+                {"id":"wamid.D"}
+              ]}},
+              {"value":{"metadata":{"phone_number_id":"222"},"statuses":[{"id":"wamid.Z","status":"sent"}]}}
+            ]}]}
+            """;
+
+        var statuses = MetaPayload.Statuses(Body(call), "111");
+
+        Assert.Equal(
+            [new MetaStatus("wamid.A", "delivered"), new MetaStatus("wamid.B", "failed", 131047, "Re-engagement message"), new MetaStatus("wamid.C", "failed")],
+            statuses);
+        Assert.Equal([false, true, true], statuses.Select(s => s.Failed));
+        Assert.Equal(["wamid.A"], MetaPayload.Statuses(Body(Call), "").Select(s => s.MessageId));
+        Assert.Empty(MetaPayload.Statuses(Body("not json"), ""));
+    }
+
+    [Theory]
+    [InlineData("""{"messaging_product":"whatsapp","messages":[{"id":"wamid.X"}]}""", "wamid.X")]
+    [InlineData("""{"messages":[]}""", "")]
+    [InlineData("""{"messages":[{"id":7}]}""", "")]
+    [InlineData("""{"messages":"x"}""", "")]
+    [InlineData("[]", "")]
+    [InlineData("not json", "")]
+    [InlineData("", "")]
+    public void The_identifier_of_an_accepted_message_is_read_from_the_answer_of_Meta(string body, string expected)
+    {
+        Assert.Equal(expected, MetaSender.AcceptedId(body));
+    }
+
+    [Fact]
     public void Without_our_number_configured_every_number_is_read()
     {
         Assert.Equal(["wamid.A", "wamid.B", "wamid.Z"], MetaPayload.Messages(Body(Call), "").Select(m => m.Id));

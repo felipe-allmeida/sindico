@@ -44,6 +44,16 @@ public sealed class ReceiveMetaWebhook : IEndpoint
         if (body is null || !MetaSignature.IsValid(meta.AppSecret.Trim(), body, http.Request.Headers[MetaSignature.Header]))
             return ConversationErrors.InvalidSignature.ToProblem(http);
 
+        // What happened to each answer we sent. A 200 on sending only means Meta took the message; whether it
+        // reached the phone comes here. The phone number is not logged.
+        foreach (var status in MetaPayload.Statuses(body, meta.PhoneNumberId.Trim()))
+        {
+            if (status.Failed)
+                logger.LogError("Meta could not deliver the WhatsApp message {MessageId}: error {Code}, {Title}.", status.MessageId, status.ErrorCode, status.ErrorTitle);
+            else
+                logger.LogInformation("The WhatsApp message {MessageId} is now {Status}.", status.MessageId, status.Status);
+        }
+
         foreach (var message in MetaPayload.Messages(body, meta.PhoneNumberId.Trim()))
         {
             if (message.Id.Length > InboundMessage.IdMaxLength) continue;
