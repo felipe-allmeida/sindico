@@ -29,6 +29,9 @@ public sealed class ReceiveMetaWebhook : IEndpoint
     ///         already received is not answered again, because Meta repeats a delivery it thinks was lost.
     ///     </para>
     ///     <para>
+    ///         A message that was received is answered even when Meta hangs up before the answer is ready.
+    ///     </para>
+    ///     <para>
     ///         Once the signature is valid the answer is always a success, even when a message fails: an error would
     ///         make Meta deliver the whole call again.
     ///     </para>
@@ -43,6 +46,11 @@ public sealed class ReceiveMetaWebhook : IEndpoint
         var body = await ReadAsync(http.Request.Body, ct);
         if (body is null || !MetaSignature.IsValid(meta.AppSecret.Trim(), body, http.Request.Headers[MetaSignature.Header]))
             return ConversationErrors.InvalidSignature.ToProblem(http);
+
+        // From here on the work does not stop when Meta hangs up. Meta gives up waiting after a few seconds and
+        // delivers the call again, and by then the message is already marked as received: stopping halfway would
+        // leave it marked and never answered.
+        ct = CancellationToken.None;
 
         foreach (var message in MetaPayload.Messages(body, meta.PhoneNumberId.Trim()))
         {
