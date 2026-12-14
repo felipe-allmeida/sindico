@@ -112,7 +112,7 @@ public class IdentityFlowTests(ApiFixture api)
             var response = await client.PutAsJsonAsync("/me", body);
             var answer = await response.Content.ReadAsStringAsync();
             // Without a code the whole answer is shown, so a failure says what the API sent.
-            Assert.True(response.StatusCode != HttpStatusCode.InternalServerError, answer);
+            Assert.True(response.StatusCode != HttpStatusCode.InternalServerError, string.Join(Environment.NewLine, api.Logs.Errors));
             using var json = JsonDocument.Parse(answer);
             return (response.StatusCode, json.RootElement.TryGetProperty("error_code", out var code) ? code.GetString() : answer);
         }
