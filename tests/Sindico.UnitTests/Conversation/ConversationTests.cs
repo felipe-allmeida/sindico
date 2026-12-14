@@ -245,7 +245,7 @@ public class MetaTests
             failures);
         Assert.Empty(MetaPayload.Failures(Body(Call), ""));
         Assert.Empty(MetaPayload.Failures(Body("not json"), ""));
-        Assert.Empty(MetaPayload.Failures(Body("""{"entry":[{"changes":[{"value":{"statuses":[{"status":"failed","errors":"x"}]}}]}]}"""), "").Where(f => f.Code.Length > 0));
+        Assert.Equal([new MetaDeliveryFailure("", "", "")], MetaPayload.Failures(Body("""{"entry":[{"changes":[{"value":{"statuses":[{"status":"failed","errors":"x"}]}}]}]}"""), ""));
     }
 
     [Fact]
