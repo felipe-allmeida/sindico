@@ -110,7 +110,10 @@ public class IdentityFlowTests(ApiFixture api)
         async Task<(HttpStatusCode, string?)> Put(object body)
         {
             var response = await client.PutAsJsonAsync("/me", body);
-            return (response.StatusCode, (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error_code").GetString());
+            var body = await response.Content.ReadAsStringAsync();
+            // Without a code the whole answer is shown, so a failure says what the API sent.
+            using var json = JsonDocument.Parse(body);
+            return (response.StatusCode, json.RootElement.TryGetProperty("error_code", out var code) ? code.GetString() : body);
         }
 
         Assert.Equal((HttpStatusCode.BadRequest, "identity.name_required"), await Put(new { name = "   ", phone = (string?)null }));
