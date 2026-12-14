@@ -46,6 +46,7 @@ export const ptBR: Record<string, string> = {
   'Request answered: {{subject}}': 'Chamado respondido: {{subject}}',
   'Request resolved: {{subject}}': 'Chamado resolvido: {{subject}}',
   'Loading…': 'Carregando…',
+  'Clear the search': 'Limpar a busca',
   'Condo panel': 'Painel do condomínio',
 
   // Roles and relation to the unit

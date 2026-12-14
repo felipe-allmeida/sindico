@@ -11,14 +11,21 @@ declare module '@mui/material/styles' {
     soft?: string
   }
   interface Palette {
-    /** The menu: the dark column on the side, or the bar at the bottom of a phone. */
-    rail: { main: string; contrastText: string; soft: string }
+    /**
+     * The menu: the dark column on the side, or the bar at the bottom of a phone. soft marks the open screen and what the
+     * pointer is over, muted is the name of a group of screens and line divides the parts of the menu.
+     */
+    rail: { main: string; contrastText: string; soft: string; muted: string; line: string }
     /** A state that was not judged, such as a month with nothing to measure. */
     idle: string
   }
   interface PaletteOptions {
-    rail?: { main: string; contrastText: string; soft: string }
+    rail?: { main: string; contrastText: string; soft: string; muted: string; line: string }
     idle?: string
+  }
+  interface TypeBackground {
+    /** A step above the paper: the head of a table, a count beside a name. */
+    raised: string
   }
   interface TypographyVariants {
     hero: CSSProperties
@@ -60,28 +67,28 @@ export const theme = createTheme(
     colorSchemes: {
       light: {
         palette: {
-          primary: { main: '#0a5166', contrastText: '#ffffff', soft: '#cfe6ed' },
-          success: { main: '#1e7a46', soft: '#d9f0e2' },
-          warning: { main: '#b88600', dark: '#6b4e00', soft: '#fff1c2' },
-          error: { main: '#b3261e', soft: '#fde0dd' },
-          background: { default: '#e9eef0', paper: '#ffffff' },
-          text: { primary: '#0b1a20', secondary: '#41535b' },
-          divider: '#c3ced3',
-          rail: { main: '#0a3542', contrastText: '#dbe9ee', soft: '#124a5b' },
-          idle: '#b3c0c5',
+          primary: { main: '#1f4e8c', contrastText: '#ffffff', soft: '#dfe8f4' },
+          success: { main: '#177a45', soft: '#e1f4e9' },
+          warning: { main: '#d99a00', dark: '#7a5200', soft: '#fdf0cc' },
+          error: { main: '#b8281f', soft: '#fde7e4' },
+          background: { default: '#f5f3ee', paper: '#ffffff', raised: '#efece5' },
+          text: { primary: '#141b26', secondary: '#5a6270' },
+          divider: '#dedad0',
+          rail: { main: '#14233b', contrastText: '#e6ebf3', soft: '#24406b', muted: '#a3b0c4', line: '#26385a' },
+          idle: '#c9c3b6',
         },
       },
       dark: {
         palette: {
-          primary: { main: '#5cc4dc', contrastText: '#04222b', soft: '#123a47' },
-          success: { main: '#4ade80', soft: '#12351f' },
-          warning: { main: '#facc15', dark: '#fde68a', soft: '#3b3209' },
-          error: { main: '#fca5a5', soft: '#451a1a' },
-          background: { default: '#071a20', paper: '#0e262e' },
-          text: { primary: '#e9f2f4', secondary: '#9db5bd' },
-          divider: '#1f3f4a',
-          rail: { main: '#051317', contrastText: '#c4d3d8', soft: '#153038' },
-          idle: '#3d5761',
+          primary: { main: '#8db4ee', contrastText: '#0a1830', soft: '#213a61' },
+          success: { main: '#4fd39a', soft: '#12352a' },
+          warning: { main: '#e9b020', dark: '#f2c14e', soft: '#3a3013' },
+          error: { main: '#ff9a90', soft: '#45201f' },
+          background: { default: '#0f1a2c', paper: '#17253b', raised: '#1f3049' },
+          text: { primary: '#f3efe6', secondary: '#a9b4c6' },
+          divider: '#2c3f5c',
+          rail: { main: '#0a1220', contrastText: '#f3efe6', soft: '#213a61', muted: '#9eabc0', line: '#1b2a42' },
+          idle: '#3a4a63',
         },
       },
     },

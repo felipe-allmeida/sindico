@@ -1,11 +1,14 @@
 import AccountBalanceWalletOutlined from '@mui/icons-material/AccountBalanceWalletOutlined'
+import AddOutlined from '@mui/icons-material/AddOutlined'
 import ApartmentOutlined from '@mui/icons-material/ApartmentOutlined'
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined'
 import ChatBubbleOutlineOutlined from '@mui/icons-material/ChatBubbleOutlineOutlined'
 import ChatOutlined from '@mui/icons-material/ChatOutlined'
 import CheckOutlined from '@mui/icons-material/CheckOutlined'
 import ChecklistOutlined from '@mui/icons-material/ChecklistOutlined'
+import ChevronLeftOutlined from '@mui/icons-material/ChevronLeftOutlined'
 import ChevronRightOutlined from '@mui/icons-material/ChevronRightOutlined'
+import CloseOutlined from '@mui/icons-material/CloseOutlined'
 import DraftsOutlined from '@mui/icons-material/DraftsOutlined'
 import FolderOutlined from '@mui/icons-material/FolderOutlined'
 import HomeOutlined from '@mui/icons-material/HomeOutlined'
@@ -14,10 +17,14 @@ import LogoutOutlined from '@mui/icons-material/LogoutOutlined'
 import MenuOutlined from '@mui/icons-material/MenuOutlined'
 import NotificationsOutlined from '@mui/icons-material/NotificationsOutlined'
 import PeopleOutlined from '@mui/icons-material/PeopleOutlined'
+import PersonOutlineOutlined from '@mui/icons-material/PersonOutlineOutlined'
 import PlaceOutlined from '@mui/icons-material/PlaceOutlined'
+import RefreshOutlined from '@mui/icons-material/RefreshOutlined'
 import RequestQuoteOutlined from '@mui/icons-material/RequestQuoteOutlined'
 import SearchOutlined from '@mui/icons-material/SearchOutlined'
+import ShieldOutlined from '@mui/icons-material/ShieldOutlined'
 import StarBorderOutlined from '@mui/icons-material/StarBorderOutlined'
+import UnfoldMoreOutlined from '@mui/icons-material/UnfoldMoreOutlined'
 import type { ReactElement } from 'react'
 
 /**
@@ -25,6 +32,8 @@ import type { ReactElement } from 'react'
  * not the whole set.
  */
 const icons = {
+  Add: AddOutlined,
+  Back: ChevronLeftOutlined,
   Bell: NotificationsOutlined,
   Building: ApartmentOutlined,
   Calendar: CalendarMonthOutlined,
@@ -33,6 +42,7 @@ const icons = {
   Check: CheckOutlined,
   Checklist: ChecklistOutlined,
   Chevron: ChevronRightOutlined,
+  Close: CloseOutlined,
   Folder: FolderOutlined,
   Home: HomeOutlined,
   Info: InfoOutlined,
@@ -40,10 +50,14 @@ const icons = {
   MailOpen: DraftsOutlined,
   Menu: MenuOutlined,
   People: PeopleOutlined,
+  Person: PersonOutlineOutlined,
   Pin: PlaceOutlined,
   Quotes: RequestQuoteOutlined,
+  Refresh: RefreshOutlined,
   Search: SearchOutlined,
+  Shield: ShieldOutlined,
   Star: StarBorderOutlined,
+  Switch: UnfoldMoreOutlined,
   Wallet: AccountBalanceWalletOutlined,
 } as const
 
