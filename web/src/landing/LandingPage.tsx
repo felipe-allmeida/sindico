@@ -8,6 +8,7 @@ import type { ComponentType, ReactElement, SVGProps } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Ring } from '../components/base/Ring'
 import { StatusTag, type Tone } from '../components/base/StatusTag'
+import { Chats } from './Chats'
 import { whatsAppLink } from './contact'
 import { features, questions, steps } from './content'
 
@@ -58,19 +59,28 @@ export function LandingPage({ whatsApp }: LandingPageProps): ReactElement {
           </Box>
         </Section>
 
-        <Section title={t('What the building follows on the phone')} tinted>
+        <Section title={t('What the conversation on WhatsApp looks like')} tinted>
+          <Stack spacing={2.5}>
+            <Typography variant="title" component="p" sx={{ fontWeight: 400, maxWidth: '48rem' }}>
+              {t('The resident writes as to a person, and the assistant answers at any hour. Examples with made-up data.')}
+            </Typography>
+            <Chats />
+          </Stack>
+        </Section>
+
+        <Section title={t('What the building follows on the phone')}>
           <Box component="ul" sx={{ display: 'grid', gap: 2, gridTemplateColumns: { sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' } }}>
             {features().map((feature) => <Feature key={feature.title} icon={feature.icon} title={feature.title}>{feature.text}</Feature>)}
           </Box>
         </Section>
 
-        <Section title={t('What stays with the administrator')}>
+        <Section title={t('What stays with the administrator')} tinted>
           <Typography variant="title" component="p" sx={{ fontWeight: 400, maxWidth: '48rem' }}>
             {t('Bank slips, payroll and bookkeeping stay with the administrator of the building. The system records what was paid and received, and never moves money.')}
           </Typography>
         </Section>
 
-        <Section title={t('Frequent questions')} tinted>
+        <Section title={t('Frequent questions')}>
           <Box component="dl" sx={{ display: 'grid', gap: 3, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
             {questions().map((q) => (
               <Stack key={q.title} spacing={0.5}>

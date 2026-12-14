@@ -35,3 +35,43 @@ export function questions(): Topic[] {
     { title: t('What is measured each month?'), text: t('What the contract promises: the response time for requests, the receipt of each expense and the obligations of the building up to date, among other commitments the manager sets.') },
   ]
 }
+
+/** One message of an example conversation on WhatsApp. Text between asterisks is bold, as on WhatsApp. */
+export type ChatMessage = { from: 'resident' | 'assistant'; text: string; time: string; file?: string }
+
+/** An example conversation of a resident with the assistant, with what it shows. */
+export type Chat = { title: string; messages: ChatMessage[] }
+
+/**
+ * Conversations a resident has with the assistant, written in the words the assistant really uses. Only what the
+ * assistant already does: voice messages are not read yet.
+ */
+export function chats(): Chat[] {
+  return [
+    {
+      title: t('Open a request'),
+      messages: [
+        { from: 'resident', time: '09:12', text: t('The garage gate is making a loud noise when it opens.') },
+        { from: 'assistant', time: '09:12', text: t('Request opened. Protocol: *1042*. The team answers by 16/12 at 13:12.') },
+        { from: 'assistant', time: '11:40', text: `${t('The team answered your request 1042 ("Garage gate"):')}\n\n${t('The technician comes tomorrow at 9 to adjust the motor.')}` },
+      ],
+    },
+    {
+      title: t('Question answered from the documents'),
+      messages: [
+        { from: 'resident', time: '18:03', text: t('Can I have work done in the apartment on Saturday?') },
+        { from: 'assistant', time: '18:03', text: t('According to the internal rules, work is allowed on Saturdays from 9 to 12. On weekdays, from 8 to 17.') },
+        { from: 'resident', time: '18:04', text: t('Send me the internal rules') },
+        { from: 'assistant', time: '18:04', text: t('Here is the document: Internal rules'), file: `${t('Internal rules')}.pdf` },
+      ],
+    },
+    {
+      title: t('Book a common area'),
+      messages: [
+        { from: 'resident', time: '20:15', text: t('I want to book the party room on Saturday') },
+        { from: 'assistant', time: '20:15', text: t('I asked for the booking of *Party room* for *Saturday, 19/12*. The management team confirms it and I tell you here.') },
+        { from: 'assistant', time: '21:02', text: t('Booking confirmed: *Party room* on *Saturday, 19/12*.') },
+      ],
+    },
+  ]
+}

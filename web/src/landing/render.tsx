@@ -5,7 +5,7 @@ import { renderToString } from 'react-dom/server'
 import { SiteTheme } from '../app/SiteTheme'
 import { t } from '../i18n'
 import { salesWhatsApp, whatsAppLink } from './contact'
-import { features, questions, steps } from './content'
+import { chats, features, questions, steps } from './content'
 import { LandingPage } from './LandingPage'
 
 /** The addresses of the two font files the landing page uses: the headings and the text. */
@@ -118,6 +118,7 @@ export function renderLlms(whatsApp: string = salesWhatsApp): string {
     `> ${t('A building management service in which the board and the residents follow, on their phone, the requests, the accounts and the obligations of the building.')}`,
     t('Sindico is a service by PampaDevs.'),
     `## ${t('How it works')}\n\n${list(steps())}`,
+    `## ${t('What the conversation on WhatsApp looks like')}\n\n${t('The resident writes as to a person, and the assistant answers at any hour. Examples with made-up data.')}\n\n${chats().map((chat) => `### ${chat.title}\n\n${chat.messages.map((m) => `- **${m.from === 'resident' ? t('Resident') : t('Virtual assistant')}:** ${m.text.replace(/\*/g, '').replace(/\n+/g, ' ')}`).join('\n')}`).join('\n\n')}`,
     `## ${t('What the building follows on the phone')}\n\n${list(features())}`,
     `## ${t('What stays with the administrator')}\n\n${t('Bank slips, payroll and bookkeeping stay with the administrator of the building. The system records what was paid and received, and never moves money.')}`,
     `## ${t('Frequent questions')}\n\n${questions().map((q) => `### ${q.title}\n\n${q.text}`).join('\n\n')}`,

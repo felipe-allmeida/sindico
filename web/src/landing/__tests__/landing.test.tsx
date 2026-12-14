@@ -27,6 +27,15 @@ describe('landing page', () => {
     expect(page).toContain('Conversar pelo WhatsApp')
   })
 
+  it('shows conversations on WhatsApp in the words of the assistant, with bold as WhatsApp shows it', () => {
+    const page = renderLanding(fonts, '')
+
+    expect(page).toContain('Como é a conversa no WhatsApp')
+    expect(page).toContain('Chamado aberto. Protocolo: <b>1042</b>.')
+    expect(page).toContain('Regimento interno.pdf')
+    expect(page).not.toContain('*' + 'Salão')
+  })
+
   it('without a number, offers only the way into the panel', () => {
     const page = renderLanding(fonts, '')
 
@@ -52,6 +61,7 @@ describe('what search engines and AI assistants read', () => {
 
     expect(text).toMatch(/^# Síndico\n\n> Um serviço de sindicatura/)
     expect(text).toContain('## Perguntas frequentes')
+    expect(text).toContain('- **Morador:** Posso fazer obra no apartamento no sábado?')
     expect(text).toContain('](https://wa.me/5551000000000?text=')
     expect(text).toContain('[Entrar no painel](https://sindico.pampadevs.com/app/)')
   })
