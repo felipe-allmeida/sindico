@@ -314,8 +314,6 @@ public sealed class MetaSender(
             Content = JsonContent.Create(message, options: new JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull }),
         };
         using var response = await SendAsync(request, ct);
-        if (response.IsSuccessStatusCode)
-            logger.LogInformation("Meta accepted a WhatsApp message: {Body}", await response.Content.ReadAsStringAsync(ct));
         return response.IsSuccessStatusCode;
     }
 

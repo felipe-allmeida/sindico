@@ -44,9 +44,6 @@ public sealed class ReceiveMetaWebhook : IEndpoint
         if (body is null || !MetaSignature.IsValid(meta.AppSecret.Trim(), body, http.Request.Headers[MetaSignature.Header]))
             return ConversationErrors.InvalidSignature.ToProblem(http);
 
-        // A 200 on sending only means Meta took the message: whether it reached the phone comes in these calls.
-        logger.LogInformation("Meta called the webhook: {Body}", System.Text.Encoding.UTF8.GetString(body));
-
         foreach (var message in MetaPayload.Messages(body, meta.PhoneNumberId.Trim()))
         {
             if (message.Id.Length > InboundMessage.IdMaxLength) continue;
