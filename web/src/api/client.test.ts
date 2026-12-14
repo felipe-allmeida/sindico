@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { session } from '../app/session'
+import { session } from '../app/session/session'
 import { signIn } from '../test/server'
 import { api, ApiError, errorMessage } from './client'
 

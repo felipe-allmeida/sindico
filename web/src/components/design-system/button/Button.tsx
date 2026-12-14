@@ -6,7 +6,7 @@ import { Link as RouterLink } from 'react-router'
 export type ButtonProps = Pick<
   MuiButtonProps,
   | 'children' | 'disabled' | 'loading' | 'variant' | 'color'
-  | 'size' | 'fullWidth' | 'startIcon' | 'endIcon' | 'aria-label'
+  | 'size' | 'fullWidth' | 'startIcon' | 'endIcon' | 'aria-label' | 'aria-pressed' | 'autoFocus'
 > & (
   | (Pick<MuiButtonProps, 'type' | 'onClick' | 'form' | 'name' | 'value'> & { to?: never })
   | { to: string; onClick?: MouseEventHandler<HTMLAnchorElement> }

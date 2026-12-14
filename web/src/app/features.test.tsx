@@ -37,12 +37,13 @@ describe('parts of the site turned off', () => {
     for (const gone of ['/accounts', '/procurements', '/documents', '/survey']) expect(menu).not.toContain(gone)
   })
 
-  it.each(['/accounts', '/procurements', '/procurements/p1', '/documents', '/survey'])('send who opens %s back to the start', async (path) => {
+  it.each(['/accounts', '/procurements', '/procurements/p1', '/documents', '/survey'])('show the page not found to who opens %s', async (path) => {
     signIn()
     const calls = fakeApi(routes('Resident'))
     renderAt(path)
 
-    expect(await screen.findByRole('heading', { level: 1, name: /^Olá, / })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Página não encontrada' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ir para o painel' })).toHaveAttribute('href', '/')
     expect(asked(calls)).toEqual([])
   })
 

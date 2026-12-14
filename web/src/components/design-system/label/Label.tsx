@@ -21,6 +21,7 @@ export function hasLabelHelperText(helperText: ReactNode): boolean {
 export function Label({
   htmlFor, labelId, label, helperText, helperTextId, required, disabled, error, fullWidth = true, children,
 }: LabelProps): ReactElement {
+  const hasHelperText = hasLabelHelperText(helperText)
   return (
     <Stack sx={{ width: fullWidth ? '100%' : 'fit-content', maxWidth: '100%', minWidth: 0 }}>
       <FormLabel
@@ -35,19 +36,18 @@ export function Label({
         {label}
       </FormLabel>
       {children}
-      {hasLabelHelperText(helperText) && (
-        <FormHelperText
-          component="div"
-          id={helperTextId}
-          error={error}
-          disabled={disabled}
-          aria-live="polite"
-          aria-atomic="true"
-          sx={{ m: 0, mt: 0.5 }}
-        >
-          {helperText}
-        </FormHelperText>
-      )}
+      {/* The live region is always there, empty when there is nothing to say, so a message that appears later is announced. */}
+      <FormHelperText
+        component="div"
+        id={hasHelperText ? helperTextId : undefined}
+        error={error}
+        disabled={disabled}
+        aria-live="polite"
+        aria-atomic="true"
+        sx={{ m: 0, mt: hasHelperText ? 0.5 : 0 }}
+      >
+        {hasHelperText ? helperText : null}
+      </FormHelperText>
     </Stack>
   )
 }

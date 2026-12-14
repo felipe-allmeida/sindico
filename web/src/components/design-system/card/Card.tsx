@@ -4,7 +4,7 @@ import CardActions from '@mui/material/CardActions'
 import CardContent from '@mui/material/CardContent'
 import CardHeader, { cardHeaderClasses } from '@mui/material/CardHeader'
 import Typography from '@mui/material/Typography'
-import type { MouseEventHandler, ReactElement, ReactNode } from 'react'
+import { isValidElement, type MouseEventHandler, type ReactElement, type ReactNode } from 'react'
 import { Button } from '../button/Button'
 import type { ButtonProps } from '../button/Button'
 
@@ -16,20 +16,23 @@ export type CardProps = Pick<MuiCardProps, 'variant'> & {
   title?: string
   headingLevel?: 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
   children: ReactNode
-  action?: CardAction
+  /** One action in the corner: a button the card draws, or something of its own, such as a status or a filter. */
+  action?: CardAction | ReactElement
   actions?: ReactNode
+  /** Draws the border in the brand colour, for the card that asks something of the person now. */
+  highlight?: boolean
 }
 
 export function Card({
-  title, headingLevel = 'h2', children, action, actions, variant = 'outlined',
+  title, headingLevel = 'h2', children, action, actions, variant = 'outlined', highlight,
 }: CardProps): ReactElement {
   return (
-    <MuiCard variant={variant}>
+    <MuiCard component="section" variant={variant} sx={highlight ? { borderColor: 'primary.main' } : undefined}>
       {(title || action) && (
         <CardHeader
           disableTypography
           title={title && <Typography component={headingLevel} variant="h6">{title}</Typography>}
-          action={action && (
+          action={isValidElement(action) ? action : action && (
             <Button
               {...(action.to === undefined ? { type: 'button' as const, onClick: action.onClick } : { to: action.to })}
               variant="text"

@@ -15,3 +15,13 @@ describe('List', () => {
     expect(screen.getByRole('list').tagName).toBe('UL')
   })
 })
+
+describe('List with dividers', () => {
+  it('draws a line between the items and no space around them', () => {
+    render(<List dividers><li>Notice published</li><li>Request opened</li></List>)
+    const [first, second] = screen.getAllByRole('listitem')
+    expect(screen.getByRole('list')).toHaveStyle({ paddingTop: '0px', paddingBottom: '0px' })
+    expect(first).toHaveStyle({ display: 'block', paddingTop: '0px' })
+    expect(second).toHaveStyle({ borderTopStyle: 'solid', paddingBottom: '0px' })
+  })
+})

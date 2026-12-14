@@ -18,4 +18,22 @@ describe('Row', () => {
     expect(screen.getByText('Notices')).toHaveClass('MuiGrid-grid-xs-4')
     expect(screen.getByText('Upcoming visits')).toHaveClass('MuiGrid-grid-xs-12')
   })
+
+  it('fits card columns to the available width while preserving list semantics', () => {
+    render(
+      <Row component="ul" spacing={1.5} autoColumns={{ minWidth: 340 }}>
+        <Column component="li" stretch>Requests</Column>
+        <Column component="li" stretch>Visits</Column>
+      </Row>,
+    )
+
+    expect(screen.getByRole('list')).toHaveStyle({
+      display: 'grid',
+      gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))',
+    })
+    for (const column of screen.getAllByRole('listitem')) {
+      expect(column).toHaveClass('MuiGrid-grid-xs-12')
+      expect(column).toHaveStyle({ display: 'grid' })
+    }
+  })
 })

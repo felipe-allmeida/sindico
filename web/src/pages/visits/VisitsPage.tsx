@@ -1,0 +1,52 @@
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useVisits } from '../../api/queries'
+import { errorMessage } from '../../api/client'
+import { Permission } from '../../api/types'
+import { useCurrentUser } from '../../app/session/me'
+import { Button } from '../../components/design-system/button/Button'
+import { ErrorNote } from '../../components/design-system/error-note/ErrorNote'
+import { Loading } from '../../components/design-system/loading/Loading'
+import { PageHeader } from '../../components/design-system/page-header/PageHeader'
+import { EmptyState } from '../../components/design-system/empty-state/EmptyState'
+import { currentMonth, monthName, shiftMonth } from '../../lib/dates'
+import { NewVisit } from '../../components/features/visits/NewVisit'
+import { VisitWeeksCard } from '../../components/features/visits/VisitWeeksCard'
+import { VisitCard } from '../../components/features/visits/VisitCard'
+
+export { maxPhotos } from '../../components/features/visits/visits'
+
+export function VisitsPage() {
+  const { t } = useTranslation()
+  const me = useCurrentUser()
+  const writes = me.can(Permission.ServiceWrite)
+  const [month, setMonth] = useState(currentMonth())
+  const [adding, setAdding] = useState(false)
+  const visits = useVisits(month)
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, maxWidth: 900 }}>
+      <PageHeader title={t('Visits')} description={t('The manager records here what was seen in each visit to the building. Everyone in the building sees this screen.')}>
+      {writes && !adding && <Button variant="contained" onClick={() => setAdding(true)}>{t('Record visit')}</Button>}
+      </PageHeader>
+
+      {adding && <NewVisit onClose={() => setAdding(false)} />}
+
+      <Box component="nav" aria-label={t('Month')} sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+        <Button variant="outlined" color="inherit" aria-label={t('Previous month')} onClick={() => setMonth(shiftMonth(month, -1))}>‹</Button>
+        <Typography component="b" variant="title" sx={{ minWidth: 176, textAlign: 'center', '&::first-letter': { textTransform: 'uppercase' } }}>{monthName(month)}</Typography>
+        <Button variant="outlined" color="inherit" aria-label={t('Next month')} disabled={month >= currentMonth()} onClick={() => setMonth(shiftMonth(month, 1))}>›</Button>
+      </Box>
+
+      {visits.isPending && <Loading />}
+      {visits.isError && <ErrorNote>{errorMessage(visits.error)}</ErrorNote>}
+      {visits.data && (
+        <VisitWeeksCard visits={visits.data} />
+      )}
+      {visits.data?.items.length === 0 && <EmptyState>{t('No visits recorded in these weeks.')}</EmptyState>}
+      {visits.data?.items.map((visit) => <VisitCard key={visit.id} visit={visit} writes={writes} />)}
+    </Box>
+  )
+}

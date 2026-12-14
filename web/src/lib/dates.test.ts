@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { calendarWeeks, daysBetween, fullDate, longToday, monthYear, relativeDay, shortDate, todayISO } from './dates'
+import { calendarWeeks, currentMonth, daysBetween, fullDate, longToday, monthOrCurrent, monthYear, relativeDay, shortDate, todayISO } from './dates'
 
 describe('condo dates', () => {
   it('today is the Brasília day, even when UTC has already rolled over', () => {
@@ -63,5 +63,16 @@ describe('calendarWeeks', () => {
         && days.length === last && days.every((day, i) => day === `${month}-${String(i + 1).padStart(2, '0')}`)
         && weeks.every((week) => week.every((day, column) => day === '' || (new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7 === column))
     }))
+  })
+})
+
+describe('the month in an address', () => {
+  it('keeps a past month and the current one', () => {
+    expect(monthOrCurrent('2026-01')).toBe('2026-01')
+    expect(monthOrCurrent(currentMonth())).toBe(currentMonth())
+  })
+
+  it('falls back to the current month when it is missing, malformed or still to come', () => {
+    for (const text of [null, '', '2026-13', '2026-1', 'january', '9999-12']) expect(monthOrCurrent(text)).toBe(currentMonth())
   })
 })

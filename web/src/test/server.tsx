@@ -1,10 +1,14 @@
-import { render } from '@testing-library/react'
+import createCache from '@emotion/cache'
+import { CacheProvider } from '@emotion/react'
+import { render, screen } from '@testing-library/react'
+import type { UserEvent } from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { vi } from 'vitest'
 import type { Me, Role } from '../api/types'
-import { AppRoutes } from '../app/App'
-import { session } from '../app/session'
+import { SiteTheme } from '../theme/SiteTheme'
+import { AppRoutes } from '../app/routing/AppRoutes'
+import { session } from '../app/session/session'
 
 type Handler = (body: unknown) => { status?: number; body?: unknown }
 
@@ -35,14 +39,25 @@ export function signIn() {
   session.set({ token: 't', expiresAt: new Date(Date.now() + 3_600_000).toISOString(), condoId: 'c1', role: 'Manager' })
 }
 
+/**
+ * The styles of the tests go to an element outside the page. jsdom applies every media query as if it matched,
+ * so a part shown only on a phone or only on a wide screen would be hidden from every query; the tests read
+ * the screens without styles, as a screen reader does.
+ */
+const unstyled = createCache({ key: 'test', container: document.createElement('div') })
+
 export function renderAt(path: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={[path]}>
-        <AppRoutes />
-      </MemoryRouter>
-    </QueryClientProvider>,
+    <CacheProvider value={unstyled}>
+    <SiteTheme>
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={[path]}>
+          <AppRoutes />
+        </MemoryRouter>
+      </QueryClientProvider>
+    </SiteTheme>
+    </CacheProvider>,
   )
 }
 
@@ -75,4 +90,18 @@ function formBody(form: FormData): unknown {
     else body[name] = value
   }
   return body
+}
+
+/** Picks an option of a Select of the design system as a person does: opens the list by the name of the field and clicks the option. */
+export async function choose(user: UserEvent, field: string, option: string | RegExp) {
+  await user.click(await screen.findByRole('combobox', { name: field }))
+  await user.click(await screen.findByRole('option', { name: option }))
+}
+
+/** The options of a Select of the design system as a person sees them on opening it; the list closes again. */
+export async function optionsOf(user: UserEvent, field: string): Promise<HTMLElement[]> {
+  await user.click(await screen.findByRole('combobox', { name: field }))
+  const options = await screen.findAllByRole('option')
+  await user.keyboard('{Escape}')
+  return options
 }
