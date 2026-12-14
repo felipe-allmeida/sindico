@@ -52,6 +52,11 @@ public sealed class ReceiveMetaWebhook : IEndpoint
         // leave it marked and never answered.
         ct = CancellationToken.None;
 
+        // Temporary, to find out why answers are not delivered: what Meta says about each message it carries
+        // (sent, delivered, read or failed with its reason) is only in this body. It holds phone numbers and the
+        // text of the messages, so this line is to be removed once the reason is known.
+        logger.LogInformation("Meta called the webhook: {Body}", System.Text.Encoding.UTF8.GetString(body));
+
         foreach (var message in MetaPayload.Messages(body, meta.PhoneNumberId.Trim()))
         {
             if (message.Id.Length > InboundMessage.IdMaxLength) continue;
