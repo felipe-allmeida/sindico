@@ -1,3 +1,4 @@
+using Azure.Monitor.OpenTelemetry.AspNetCore;
 using Sindico.Api.Startup;
 using Sindico.Common.Endpoints;
 using Sindico.Persistence;
@@ -8,6 +9,13 @@ var mode = RunMode.From(args);
 
 builder.Services.AddSindicoCore(builder.Configuration, builder.Environment);
 builder.Services.AddSindicoAuth(builder.Configuration, builder.Environment);
+
+// Where APPLICATIONINSIGHTS_CONNECTION_STRING is set (Azure), requests, calls to other services, failures and
+// logs go to Application Insights. Without it nothing is collected and nothing leaves the machine.
+if (!string.IsNullOrWhiteSpace(builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"]))
+{
+    builder.Services.AddOpenTelemetry().UseAzureMonitor();
+}
 
 // Where the site and the API answer on different addresses (Azure), Cors:Origins lists the addresses of the
 // site, separated by semicolons. The session goes in a header, never in a cookie, so no credentials are allowed.
