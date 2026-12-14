@@ -1,3 +1,5 @@
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -6,12 +8,12 @@ export type ReceiptLineProps = { expenses: number; withReceipt: number; percent:
 
 export function ReceiptLine({ expenses, withReceipt, percent }: ReceiptLineProps): ReactElement {
   const { t } = useTranslation()
-  if (percent === null) return <p className="text-muted">{t('No expenses in this month.')}</p>
+  if (percent === null) return <Typography sx={{ color: 'text.secondary' }}>{t('No expenses in this month.')}</Typography>
   const missing = expenses - withReceipt
   return (
-    <p>
-      <b className="font-semibold">{t('{{withReceipt}} of {{count}} expenses with a receipt ({{percent}}%).', { withReceipt, count: expenses, percent })}</b>{' '}
-      {missing > 0 && <span className="font-semibold text-danger">{t('{{count}} without a receipt.', { count: missing })}</span>}
-    </p>
+    <Typography>
+      <Box component="b" sx={{ fontWeight: 600 }}>{t('{{withReceipt}} of {{count}} expenses with a receipt ({{percent}}%).', { withReceipt, count: expenses, percent })}</Box>{' '}
+      {missing > 0 && <Box component="span" sx={{ fontWeight: 600, color: 'error.main' }}>{t('{{count}} without a receipt.', { count: missing })}</Box>}
+    </Typography>
   )
 }

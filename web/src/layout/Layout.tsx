@@ -1,3 +1,4 @@
+import Box from '@mui/material/Box'
 import type { ReactElement } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { useMe } from '../api/queries'
@@ -15,23 +16,23 @@ export function Layout(): ReactElement {
   const me = useMe()
   const location = useLocation()
 
-  if (me.isPending) return <div className="p-8"><Loading /></div>
-  if (me.isError) return <div className="p-8"><ErrorNote>{errorMessage(me.error)}</ErrorNote></div>
+  if (me.isPending) return <Box sx={{ p: 4 }}><Loading /></Box>
+  if (me.isError) return <Box sx={{ p: 4 }}><ErrorNote>{errorMessage(me.error)}</ErrorNote></Box>
 
   return (
     <MeContext.Provider value={withPermissions(me.data)}>
-      <div className="min-h-full md:grid md:grid-cols-[108px_minmax(0,1fr)] print:block">
+      <Box sx={{ minHeight: '100%', display: { md: 'grid' }, gridTemplateColumns: { md: '108px minmax(0,1fr)' }, '@media print': { display: 'block' } }}>
         <LayoutNavigation />
-        <div className="min-w-0">
+        <Box sx={{ minWidth: 0 }}>
           <LayoutHeader />
-          <main className="px-4 pb-28 pt-5 md:px-8 md:pb-12 md:pt-7">
+          <Box component="main" sx={{ px: { xs: 2, md: 4 }, pt: { xs: 2.5, md: 3.5 }, pb: { xs: 14, md: 6 } }}>
             {/* A screen that fails to draw leaves the menu and the header; going to another screen forgets the failure. */}
             <ErrorBoundary resetKey={location.pathname} fallback={(retry) => <ErrorFallback scope="page" onRecover={retry} />}>
               <Outlet />
             </ErrorBoundary>
-          </main>
-        </div>
-      </div>
+          </Box>
+        </Box>
+      </Box>
     </MeContext.Provider>
   )
 }

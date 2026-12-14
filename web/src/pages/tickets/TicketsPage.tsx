@@ -1,3 +1,6 @@
+import Box from '@mui/material/Box'
+import ButtonBase from '@mui/material/ButtonBase'
+import Typography from '@mui/material/Typography'
 import { useState, type ReactElement } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -14,9 +17,15 @@ import { Page } from '../../components/base/Page'
 import { PageHeader } from '../../components/composed/PageHeader'
 import { NewTicket } from '../../components/features/tickets/NewTicket'
 import { TicketRow } from '../../components/features/tickets/TicketRow'
-import { cx } from '../../lib/cx'
 import { ticketStatusLabel, ticketStatuses, unitLabel } from '../../lib/labels'
 import type { NewTicketForm } from '../../lib/schemas'
+
+/** A status to filter by, as a pill; the one picked is filled with the colour of the site. */
+const filterSx = {
+  borderRadius: 999, border: 1, borderColor: 'divider', px: 1.5, py: 0.5, typography: 'body2', fontWeight: 600, color: 'text.secondary',
+  '&:hover': { borderColor: 'primary.main' },
+  '&[aria-pressed="true"]': { borderColor: 'primary.main', bgcolor: 'primary.soft', color: 'primary.main' },
+} as const
 
 export function TicketsPage(): ReactElement {
   const { t } = useTranslation()
@@ -53,18 +62,17 @@ export function TicketsPage(): ReactElement {
       {opening && <NewTicket onSubmit={send} onClose={() => setOpening(false)} pending={open.isPending}
         error={open.isError ? errorMessage(open.error) : undefined} />}
 
-      <div role="group" aria-label={t('Filter by status')} className="flex flex-wrap gap-2">
+      <Box role="group" aria-label={t('Filter by status')} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
         {(['', ...ticketStatuses] as const).map((s) => (
-          <button key={s || 'all'} type="button" aria-pressed={status === s} onClick={() => setStatus(s)}
-            className={cx('rounded-full border px-3 py-1 text-small font-semibold', status === s ? 'border-accent bg-accent-soft text-accent' : 'border-line text-muted hover:border-accent')}>
+          <ButtonBase key={s || 'all'} type="button" aria-pressed={status === s} onClick={() => setStatus(s)} sx={filterSx}>
             {s ? ticketStatusLabel(s) : t('All')}
-          </button>
+          </ButtonBase>
         ))}
-      </div>
+      </Box>
 
       {tickets.isPending && <Loading />}
       {tickets.isError && <ErrorNote>{errorMessage(tickets.error)}</ErrorNote>}
-      {tickets.data?.length === 0 && <p className="text-muted">{status ? t('No request with this status.') : t('No requests yet.')}</p>}
+      {tickets.data?.length === 0 && <Typography sx={{ color: 'text.secondary' }}>{status ? t('No request with this status.') : t('No requests yet.')}</Typography>}
       {tickets.data && tickets.data.length > 0 && (
         <Card>
           <List>

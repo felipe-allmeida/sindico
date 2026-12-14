@@ -1,10 +1,10 @@
+import Box from '@mui/material/Box'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink } from 'react-router'
 import { Permission } from '../../../api/types'
 import { useCurrentUser } from '../../../app/me'
-import { cx } from '../../../lib/cx'
-import { chip, chipOff, chipOn } from './chips'
+import { chipSx } from './chips'
 
 /** The screens of the accounts, one beside the other, with the one that is open marked. */
 export function FinanceLinks(): ReactElement {
@@ -17,10 +17,10 @@ export function FinanceLinks(): ReactElement {
     { to: '/accounts/import', label: t('Import statement'), show: me.can(Permission.FinanceWrite) },
   ]
   return (
-    <nav aria-label={t('Screens of the accounts')} className="flex flex-wrap gap-2">
+    <Box component="nav" aria-label={t('Screens of the accounts')} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
       {links.filter((link) => link.show).map((link) => (
-        <NavLink key={link.to} to={link.to} end className={({ isActive }) => cx(chip, isActive ? chipOn : chipOff)}>{link.label}</NavLink>
+        <Box key={link.to} component={NavLink} to={link.to} end sx={chipSx}>{link.label}</Box>
       ))}
-    </nav>
+    </Box>
   )
 }

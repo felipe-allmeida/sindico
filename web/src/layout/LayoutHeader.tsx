@@ -1,9 +1,13 @@
+import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
+import Typography from '@mui/material/Typography'
 import type { ReactElement } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useCurrentUser } from '../app/me'
 import { session } from '../app/session'
+import { noPrint } from '../app/theme'
 import { ThemePicker } from '../components/composed/ThemePicker'
 import { LogoutIcon } from '../components/icons'
 import { roleLabel } from '../lib/labels'
@@ -26,29 +30,30 @@ export function LayoutHeader(): ReactElement {
   return (
     <>
       {session.cameFromAdmin() && (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 bg-rail px-4 py-2 print:hidden text-caption text-rail-ink md:px-8">
+        <Box role="status" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 2, rowGap: 0.5, bgcolor: 'rail.main', color: 'rail.contrastText', px: { xs: 2, md: 4 }, py: 1, typography: 'caption', ...noPrint }}>
           <span>{t('You are in this building as administrator, with the powers of the manager.')}</span>
-          <button type="button" onClick={backToBuildings} className="min-h-[36px] rounded-full border border-rail-soft px-3 font-semibold hover:bg-rail-soft">
+          <Button variant="outlined" color="inherit" size="small" onClick={backToBuildings} sx={{ minHeight: 36, borderColor: 'rail.soft', '&:hover': { bgcolor: 'rail.soft' } }}>
             {t('Back to buildings')}
-          </button>
-        </div>
+          </Button>
+        </Box>
       )}
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line bg-surface px-4 py-3 print:hidden md:px-8">
-        <div className="min-w-0">
-          <b className="block truncate font-display text-title leading-tight">{me.condoName}</b>
-          <span className="text-caption text-muted">{t('Condo panel')}</span>
-        </div>
-        <div className="flex items-center gap-3 text-caption">
-          <ThemePicker className="max-md:hidden" />
-          <span className="text-right leading-tight">
-            <b className="block font-semibold">{me.name}</b>
-            <span className="text-muted">{roleLabel(me.role)}</span>
-          </span>
-          <button type="button" onClick={signOut} className="hidden min-h-[40px] items-center gap-1.5 rounded-full border border-line px-3 font-semibold hover:bg-accent-soft md:flex">
-            <LogoutIcon width={16} height={16} /> {t('Sign out')}
-          </button>
-        </div>
-      </header>
+      <Box component="header" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 2, rowGap: 0.5, borderBottom: 1, borderColor: 'divider', bgcolor: 'background.paper', px: { xs: 2, md: 4 }, py: 1.5, ...noPrint }}>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography component="b" variant="title" noWrap sx={{ display: 'block', lineHeight: 1.2 }}>{me.condoName}</Typography>
+          <Typography component="span" variant="caption" sx={{ color: 'text.secondary' }}>{t('Condo panel')}</Typography>
+        </Box>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, typography: 'caption' }}>
+          <ThemePicker sx={{ display: { xs: 'none', md: 'inline-flex' } }} />
+          <Box component="span" sx={{ textAlign: 'right', lineHeight: 1.2 }}>
+            <Box component="b" sx={{ display: 'block', fontWeight: 600 }}>{me.name}</Box>
+            <Box component="span" sx={{ color: 'text.secondary' }}>{roleLabel(me.role)}</Box>
+          </Box>
+          <Button variant="outlined" color="inherit" onClick={signOut} startIcon={<LogoutIcon width={16} height={16} />}
+            sx={{ display: { xs: 'none', md: 'inline-flex' }, borderColor: 'divider', typography: 'caption', fontWeight: 600, '&:hover': { bgcolor: 'primary.soft' } }}>
+            {t('Sign out')}
+          </Button>
+        </Box>
+      </Box>
     </>
   )
 }

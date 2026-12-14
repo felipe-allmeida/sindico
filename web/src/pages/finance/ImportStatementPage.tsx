@@ -1,3 +1,5 @@
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate } from 'react-router'
@@ -54,10 +56,10 @@ export function ImportStatementPage() {
 
       {!done && (
         <Card title={t('1. Choose the file')}>
-          <form onSubmit={(event) => { event.preventDefault(); if (file) preview.mutate({ file, account }) }} noValidate className="flex flex-col gap-4">
+          <Box component="form" onSubmit={(event) => { event.preventDefault(); if (file) preview.mutate({ file, account }) }} noValidate sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {accounts.length > 0 && (
               <Field label={t('Account of this statement')} htmlFor="import-account" hint={t('The administrator has one statement for each account and each month. General is what every part of the building shares.')}>
-                <Select id="import-account" className="sm:max-w-[280px]" value={account} onChange={(event) => { setAccount(event.target.value); preview.reset() }}>
+                <Select id="import-account" sx={{ maxWidth: { sm: 280 } }} value={account} onChange={(event) => { setAccount(event.target.value); preview.reset() }}>
                   {['', ...accounts].map((option) => <option key={option} value={option}>{accountLabel(option)}</option>)}
                 </Select>
               </Field>
@@ -67,34 +69,34 @@ export function ImportStatementPage() {
             </Field>
             {preview.isError && <ErrorNote>{errorMessage(preview.error)}</ErrorNote>}
             {!preview.data && (
-              <div>
+              <Box>
                 <Button type="submit" disabled={!file || preview.isPending}>{preview.isPending ? t('Reading…') : t('Check the file')}</Button>
-              </div>
+              </Box>
             )}
-          </form>
+          </Box>
         </Card>
       )}
 
       {shown && (
         <Card title={done ? t('Statement imported') : t('2. Check and confirm')}>
-          <div className="flex flex-col gap-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Overview statement={shown} done={!!done} accounts={accounts} />
             {confirm.isError && <ErrorNote>{errorMessage(confirm.error)}</ErrorNote>}
             {!done && (
-              <div className="flex flex-wrap gap-2">
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
                 <Button disabled={(shown.new === 0 && !fund) || confirm.isPending} onClick={() => file && confirm.mutate({ file, account })}>
                   {confirm.isPending ? t('Importing…') : fund ? t('Record the balance of the fund') : t('Import {{count}} entries', { count: shown.new })}
                 </Button>
                 <Button variant="ghost" onClick={restart}>{t('Choose another file')}</Button>
-              </div>
+              </Box>
             )}
             {done && (
-              <div className="flex flex-wrap gap-2">
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
                 <LinkButton to={`/accounts/summary?month=${done.lastDate.slice(0, 7)}`}>{t('See the summary of {{month}}', { month: monthName(done.lastDate.slice(0, 7)) })}</LinkButton>
                 <Button variant="ghost" onClick={restart}>{t('Import another file')}</Button>
-              </div>
+              </Box>
             )}
-          </div>
+          </Box>
         </Card>
       )}
 
@@ -110,15 +112,15 @@ export function ImportStatementPage() {
         {imports.data && imports.data.length > 0 && (
           <List>
             {imports.data.map((record) => (
-              <ListItem key={record.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <span className="min-w-0">
-                  <b className="block break-words font-semibold">{record.fileName || t('Statement')}</b>
-                  <span className="flex flex-wrap items-center gap-2 text-caption text-muted">
+              <ListItem key={record.id} sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 2, rowGap: 0.5 }}>
+                <Box component="span" sx={{ minWidth: 0 }}>
+                  <Box component="b" sx={{ display: 'block', overflowWrap: 'anywhere', fontWeight: 600 }}>{record.fileName || t('Statement')}</Box>
+                  <Box component="span" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, typography: 'caption', color: 'text.secondary' }}>
                     {accounts.length > 0 && <Tag>{accountLabel(record.account)}</Tag>}
                     <span>{t('{{from}} to {{to}}', { from: fullDate(record.firstDate), to: fullDate(record.lastDate) })}</span>
-                  </span>
-                </span>
-                <span className="text-small text-muted">{record.entries === 0 ? t('Balance of the fund') : t('{{count}} entries', { count: record.entries })}</span>
+                  </Box>
+                </Box>
+                <Typography component="span" variant="body2" sx={{ color: 'text.secondary' }}>{record.entries === 0 ? t('Balance of the fund') : t('{{count}} entries', { count: record.entries })}</Typography>
               </ListItem>
             ))}
           </List>
@@ -150,37 +152,37 @@ function Overview({ statement, done, accounts }: { statement: StatementImport; d
 
   return (
     <>
-      <p>
+      <Typography>
         {t('{{file}}: {{from}} to {{to}}, account {{account}}.', {
           file: statement.fileName, from: fullDate(statement.firstDate), to: fullDate(statement.lastDate), account: accountLabel(statement.account),
         })}
-      </p>
+      </Typography>
       {otherAccount && !done && (
-        <p><StatusTag tone="wait">{t('Attention')}</StatusTag> {t('The file says it is of the account "{{named}}". Check the account chosen above before importing.', { named })}</p>
+        <Typography><StatusTag tone="wait">{t('Attention')}</StatusTag> {t('The file says it is of the account "{{named}}". Check the account chosen above before importing.', { named })}</Typography>
       )}
       {fund && (
-        <p>{t('This file is the statement of the reserve fund. Only the balance of the fund is kept, for the panel; its {{count}} lines do not become entries.', { count: statement.fileLines })}</p>
+        <Typography>{t('This file is the statement of the reserve fund. Only the balance of the fund is kept, for the panel; its {{count}} lines do not become entries.', { count: statement.fileLines })}</Typography>
       )}
       {opening !== null && before !== null && opening === before && (
-        <p><StatusTag tone="good">{t('Checked')}</StatusTag> {t('The file opens with {{amount}}, the same balance the month before closed with.', { amount: formatCents(opening) })}</p>
+        <Typography><StatusTag tone="good">{t('Checked')}</StatusTag> {t('The file opens with {{amount}}, the same balance the month before closed with.', { amount: formatCents(opening) })}</Typography>
       )}
       {opening !== null && before !== null && opening !== before && (
-        <p><StatusTag tone="wait">{t('Attention')}</StatusTag> {t('The file opens with {{opening}}, but the month before closed with {{before}} in the statement imported here. Check whether that month was imported after it closed.', { opening: formatCents(opening), before: formatCents(before) })}</p>
+        <Typography><StatusTag tone="wait">{t('Attention')}</StatusTag> {t('The file opens with {{opening}}, but the month before closed with {{before}} in the statement imported here. Check whether that month was imported after it closed.', { opening: formatCents(opening), before: formatCents(before) })}</Typography>
       )}
-      <div className="flex flex-wrap gap-2">
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
         {fund && <StatusTag tone="good">{done ? t('Balance of the fund recorded') : t('Balance of the fund read')}</StatusTag>}
         {!fund && <StatusTag tone="good">{done ? t('{{count}} entries imported', { count: statement.new }) : t('{{count}} new entries', { count: statement.new })}</StatusTag>}
         {statement.repeated > 0 && <StatusTag tone="off">{t('{{count}} already imported, left out', { count: statement.repeated })}</StatusTag>}
         {statement.invalid > 0 && <StatusTag tone="bad">{t('{{count}} with a problem, left out', { count: statement.invalid })}</StatusTag>}
-      </div>
-      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      </Box>
+      <Box component="dl" sx={{ m: 0, display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', sm: 'repeat(2, minmax(0, 1fr))', xl: 'repeat(3, minmax(0, 1fr))' }, gap: 1.5 }}>
         {!fund && <Total label={t('Income')} value={formatCents(statement.incomeCents)} />}
         {!fund && <Total label={t('Expenses')} value={formatCents(statement.expenseCents)} />}
         <Total label={t('Balance')} value={informed(statement.closingBalanceCents)} negative={(statement.closingBalanceCents ?? 0) < 0} note={missing(statement.closingBalanceCents)} />
         <Total label={t('Reserve fund')} value={informed(statement.reserveFundCents)} note={missing(statement.reserveFundCents)} />
         <Total label={t('Events fund')} value={informed(statement.eventsFundCents)} note={missing(statement.eventsFundCents)} />
         <Total label={t('Late fees owed')} value={informed(statement.delinquencyCents)} note={missing(statement.delinquencyCents)} />
-      </dl>
+      </Box>
     </>
   )
 }
@@ -188,14 +190,14 @@ function Overview({ statement, done, accounts }: { statement: StatementImport; d
 function Line({ line }: { line: ImportLine }) {
   const { t } = useTranslation()
   return (
-    <ListItem className="flex flex-col gap-1">
+    <ListItem sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
       <EntryLine entry={{ ...line, account: '' }} />
-      <div className="flex flex-wrap items-center gap-2 pl-16 text-caption text-muted">
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, pl: 8, typography: 'caption', color: 'text.secondary' }}>
         <Tag>{entryCategoryLabel(line.category)}</Tag>
         {line.competenceMonth && <Tag>{t('Of {{month}}', { month: monthName(line.competenceMonth) })}</Tag>}
         {line.status === 'Repeated' && <StatusTag tone="off">{t('Already imported')}</StatusTag>}
         {line.status === 'Invalid' && <StatusTag tone="bad">{line.error ?? t('Left out')}</StatusTag>}
-      </div>
+      </Box>
     </ListItem>
   )
 }

@@ -5,7 +5,7 @@ Esta é a estrutura de referência para criar e reorganizar páginas, componente
 ## Pacotes para componentes e ícones
 
 - **Componentes.** React e TypeScript definem os componentes em arquivos `.tsx`. O `react-dom` renderiza a aplicação no navegador.
-- **Estilos.** O plugin `@tailwindcss/vite` integra o Tailwind ao Vite. As cores, fontes e escalas ficam em [`web/src/index.css`](../web/src/index.css).
+- **Estilos.** O Material UI (`@mui/material`, com Emotion) desenha as peças. O tema, com as cores claras e escuras, as fontes, os tamanhos de texto e os cantos, fica em [`web/src/app/theme.ts`](../web/src/app/theme.ts); as telas usam `sx` com os nomes do tema, sem `className`.
 - **Formulários.** O `react-hook-form` gerencia os campos e o envio. Os esquemas do Zod se conectam ao formulário pelo `zodResolver` de `@hookform/resolvers`.
 - **Ícones.** O conjunto em [`web/src/components/icons.tsx`](../web/src/components/icons.tsx) usa componentes React que renderizam SVG diretamente, como `HomeIcon` e `BellIcon`.
 
@@ -16,9 +16,10 @@ As dependências e suas versões estão em [`web/package.json`](../web/package.j
 ```text
 web/src/
   main.tsx
-  index.css
   app/
     App.tsx
+    SiteTheme.tsx
+    theme.ts
     AppRoutes.tsx
     routes.tsx
     ErrorBoundary.tsx
@@ -61,7 +62,7 @@ web/src/
 
 | Local | Responsabilidade |
 | --- | --- |
-| `app/` | Provedores, sessão, funcionalidades do piloto, registro de rotas e limite de erros de renderização. |
+| `app/` | Provedores, tema do MUI, sessão, funcionalidades do piloto, registro de rotas e limite de erros de renderização. |
 | `layout/` | Estrutura do painel do condomínio, com cabeçalho, navegação e área de conteúdo da rota. |
 | `pages/<domain>/` | Composição da tela, parâmetros de rota, filtros na URL, navegação e estados da tela. |
 | `components/base/` | Componentes básicos de interface, como `Button`, `Card` e `Field`. |
@@ -103,9 +104,9 @@ Use a URL para guardar o contexto que precisa sobreviver ao recarregamento, ao r
 
 ## Tema claro e escuro
 
-As paletas existentes em `index.css` seguem a preferência do sistema operacional. Os componentes usam classes semânticas como `bg-surface` e `text-ink`.
+As paletas clara e escura ficam em `app/theme.ts`, como `colorSchemes` do MUI com variáveis CSS. As telas usam os nomes da paleta no `sx`, como `background.paper` e `text.primary`.
 
-A seleção manual prevista para o cabeçalho oferece Sistema, Claro e Escuro. A preferência fica no `localStorage` e o tema efetivo é aplicado em `data-theme` no elemento `<html>` antes da primeira renderização, por um script servido na mesma origem. Os tokens de cor e as variantes `dark:` seguem esse atributo. A seleção manual fica para uma etapa própria.
+O seletor do cabeçalho (`ThemePicker`) oferece Sistema, Claro e Escuro pelo `useColorScheme` do MUI. A escolha fica no `localStorage`, na chave `theme`, e o tema efetivo vai para `data-theme` no elemento `<html>`. O script `public/theme.js`, servido na mesma origem, aplica esse atributo antes da primeira renderização, para que a escolha escura não pisque clara.
 
 ## Exemplo de referência
 

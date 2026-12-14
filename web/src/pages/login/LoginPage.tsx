@@ -1,3 +1,6 @@
+import Box from '@mui/material/Box'
+import MuiLink from '@mui/material/Link'
+import Typography from '@mui/material/Typography'
 import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -14,6 +17,11 @@ import { Input } from '../../components/base/Input'
 import { loadGoogle } from '../../lib/google'
 import { codeSchema, emailSchema, type CodeForm, type EmailForm } from '../../lib/schemas'
 
+/** A step of the sign-in, under the name of the panel. */
+const stepSx = { mt: 2.5, display: 'flex', flexDirection: 'column', gap: 2 } as const
+/** A small action under the form, underlined like a link. */
+const smallLink = { typography: 'body2', textUnderlineOffset: 4 } as const
+
 export function LoginPage() {
   const { t } = useTranslation()
   const [email, setEmail] = useState<string | null>(null)
@@ -22,28 +30,29 @@ export function LoginPage() {
   const emailCode = options.data?.emailCode ?? true
 
   return (
-    <div className="grid min-h-full place-items-center px-4 py-10">
-      <div className="w-full max-w-[400px] rounded-card border border-line bg-surface p-7">
-        <p className="font-display text-body font-bold text-accent">{t('Condo panel')}</p>
-        <h1 className="mt-1 text-headline leading-tight">{t('Sign in to the panel')}</h1>
+    <Box sx={{ display: 'grid', minHeight: '100%', placeItems: 'center', px: 2, py: 5 }}>
+      <Box sx={{ width: '100%', maxWidth: 400, borderRadius: 2, border: 1, borderColor: 'divider', bgcolor: 'background.paper', p: 3.5 }}>
+        <Typography variant="h5" component="p" sx={{ lineHeight: 1.45, color: 'primary.main' }}>{t('Condo panel')}</Typography>
+        <Typography variant="headline" component="h1" sx={{ mt: 0.5, lineHeight: 1.25 }}>{t('Sign in to the panel')}</Typography>
         {options.isPending ? (
-          <p role="status" className="mt-5 text-muted">{t('Loading…')}</p>
+          <Typography role="status" sx={{ mt: 2.5, color: 'text.secondary' }}>{t('Loading…')}</Typography>
         ) : email !== null ? (
           <CodeStep email={email} onBack={() => setEmail(null)} />
         ) : (
           <>
             {googleClientId && <GoogleStep clientId={googleClientId} />}
             {googleClientId && emailCode && (
-              <p className="mt-5 flex items-center gap-3 text-small text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+              <Typography variant="body2"
+                sx={{ mt: 2.5, display: 'flex', alignItems: 'center', gap: 1.5, color: 'text.secondary', '&::before, &::after': { content: '""', height: '1px', flex: 1, bgcolor: 'divider' } }}>
                 {t('or')}
-              </p>
+              </Typography>
             )}
             {emailCode && <EmailStep onSent={setEmail} autoFocus={!googleClientId} />}
-            {!googleClientId && !emailCode && <div className="mt-5"><ErrorNote>{t('Signing in is not available right now. Try again later.')}</ErrorNote></div>}
+            {!googleClientId && !emailCode && <Box sx={{ mt: 2.5 }}><ErrorNote>{t('Signing in is not available right now. Try again later.')}</ErrorNote></Box>}
           </>
         )}
-      </div>
-    </div>
+      </Box>
+    </Box>
   )
 }
 
@@ -94,11 +103,11 @@ function GoogleStep({ clientId }: { clientId: string }) {
   }, [clientId, t])
 
   return (
-    <div className="mt-5 flex flex-col gap-3">
-      <p className="text-muted">{t('Use the Google account of the e-mail registered in your building.')}</p>
-      <div ref={holder} className="flex min-h-[44px] justify-center" />
+    <Box sx={{ ...stepSx, gap: 1.5 }}>
+      <Typography sx={{ color: 'text.secondary' }}>{t('Use the Google account of the e-mail registered in your building.')}</Typography>
+      <Box ref={holder} sx={{ display: 'flex', minHeight: 44, justifyContent: 'center' }} />
       {failure && <ErrorNote>{failure}</ErrorNote>}
-    </div>
+    </Box>
   )
 }
 
@@ -119,15 +128,15 @@ function EmailStep({ onSent, autoFocus }: { onSent: (email: string) => void; aut
   })
 
   return (
-    <form onSubmit={submit} noValidate className="mt-5 flex flex-col gap-4">
-      <p className="text-muted">{t('We send a 6-digit code to your e-mail. There is no password.')}</p>
+    <Box component="form" onSubmit={submit} noValidate sx={stepSx}>
+      <Typography sx={{ color: 'text.secondary' }}>{t('We send a 6-digit code to your e-mail. There is no password.')}</Typography>
       <Field label={t('E-mail')} htmlFor="email" error={error}>
         <Input id="email" type="email" autoComplete="email" autoFocus={autoFocus} aria-invalid={!!error} aria-describedby={error ? 'email-error' : undefined}
           {...form.register('email')} />
       </Field>
       {failure && <ErrorNote>{failure}</ErrorNote>}
       <Button type="submit" disabled={form.formState.isSubmitting}>{t('Get code')}</Button>
-    </form>
+    </Box>
   )
 }
 
@@ -159,24 +168,24 @@ function CodeStep({ email, onBack }: { email: string; onBack: () => void }) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="mt-5 flex flex-col gap-4">
-      <p className="text-muted">
+    <Box component="form" onSubmit={submit} noValidate sx={stepSx}>
+      <Typography sx={{ color: 'text.secondary' }}>
         <Trans i18nKey="If <bold>{{email}}</bold> has access, the code arrives in a moment. It is valid for 10 minutes."
-          values={{ email }} components={{ bold: <b className="text-ink" /> }} />
-      </p>
+          values={{ email }} components={{ bold: <Box component="b" sx={{ color: 'text.primary' }} /> }} />
+      </Typography>
       <Field label={t('Code')} htmlFor="code" error={error}
         hint={import.meta.env.DEV ? t('In development the code appears in the API log.') : undefined}>
         <Input id="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus aria-invalid={!!error}
           aria-describedby={error ? 'code-error' : undefined}
-          className="text-center font-display text-heading tracking-[0.35em]" {...form.register('code')} />
+          sx={{ typography: 'heading', fontWeight: 400, '& input': { textAlign: 'center', letterSpacing: '0.35em' } }} {...form.register('code')} />
       </Field>
       {failure && <ErrorNote>{failure}</ErrorNote>}
-      {resent && <p role="status" className="text-small text-muted">{t('We sent a new code.')}</p>}
+      {resent && <Typography role="status" variant="body2" sx={{ color: 'text.secondary' }}>{t('We sent a new code.')}</Typography>}
       <Button type="submit" disabled={form.formState.isSubmitting}>{t('Sign in')}</Button>
-      <div className="flex justify-between text-small">
-        <button type="button" className="underline underline-offset-4" onClick={onBack}>{t('Use another e-mail')}</button>
-        <button type="button" className="underline underline-offset-4" onClick={resend}>{t('Resend code')}</button>
-      </div>
-    </form>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+        <MuiLink component="button" type="button" sx={smallLink} onClick={onBack}>{t('Use another e-mail')}</MuiLink>
+        <MuiLink component="button" type="button" sx={smallLink} onClick={resend}>{t('Resend code')}</MuiLink>
+      </Box>
+    </Box>
   )
 }

@@ -1,3 +1,6 @@
+import Box from '@mui/material/Box'
+import Link from '@mui/material/Link'
+import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -6,6 +9,7 @@ import { useAttachReceipt, useRecordEntry, useStatement, useVoidEntry } from '..
 import { errorMessage } from '../../api/client'
 import { Permission, type Entry, type EntryCategory, type Statement } from '../../api/types'
 import { useCurrentUser } from '../../app/me'
+import { visuallyHidden } from '../../app/theme'
 import { FileField, acceptedFiles } from '../../components/features/files/FileField'
 import { FileLink } from '../../components/features/files/FileLink'
 import { Button } from '../../components/base/Button'
@@ -13,8 +17,8 @@ import { Card } from '../../components/base/Card'
 import { ErrorNote } from '../../components/base/ErrorNote'
 import { Field } from '../../components/base/Field'
 import { Loading } from '../../components/base/Loading'
+import { StatusTag } from '../../components/base/StatusTag'
 import { Tag } from '../../components/base/Tag'
-import { cx } from '../../lib/cx'
 import { List, ListItem } from '../../components/base/List'
 import { PageHeader } from '../../components/composed/PageHeader'
 import { Input } from '../../components/base/Input'
@@ -67,11 +71,11 @@ export function AccountsPage() {
       {statement.data && <Totals statement={chosen === null ? statement.data : { ...statement.data, ...withUnits(totalsOf(entries), units.cents) }} />}
       {units.count > 0 && (
         <Card>
-          <p className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <span><b className="font-semibold">{t('Payments of the units')}</b> <span className="text-muted">{t('{{count}} payments in the month', { count: units.count })}</span></span>
-            <span className="font-semibold">{formatCents(units.cents)}</span>
-          </p>
-          <p className="text-caption text-muted">{t('What each unit paid is shown only to who takes care of the accounts. Here it comes as one sum, already inside the income above.')}</p>
+          <Typography sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 2, rowGap: 0.5 }}>
+            <span><Box component="b" sx={{ fontWeight: 600 }}>{t('Payments of the units')}</Box> <Box component="span" sx={{ color: 'text.secondary' }}>{t('{{count}} payments in the month', { count: units.count })}</Box></span>
+            <Box component="span" sx={{ fontWeight: 600 }}>{formatCents(units.cents)}</Box>
+          </Typography>
+          <Typography variant="caption" component="p" sx={{ color: 'text.secondary' }}>{t('What each unit paid is shown only to who takes care of the accounts. Here it comes as one sum, already inside the income above.')}</Typography>
         </Card>
       )}
       {statement.data && entries.length === 0 && units.count === 0 && <EmptyState>{t('No entries in this month.')}</EmptyState>}
@@ -96,15 +100,18 @@ function Totals({ statement }: { statement: Statement }) {
   const { incomeCents, expenseCents, resultCents, expenses, withReceipt, receiptPercent } = statement
   return (
     <>
-      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <Box component="dl" sx={{ m: 0, display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', sm: 'repeat(3, minmax(0, 1fr))' }, gap: 1.5 }}>
         <Total label={t('Income')} value={formatCents(incomeCents)} />
         <Total label={t('Expenses')} value={formatCents(expenseCents)} />
         <Total label={t('Result of the month')} value={formatCents(resultCents)} negative={resultCents < 0} />
-      </dl>
+      </Box>
       <ReceiptLine expenses={expenses} withReceipt={withReceipt} percent={receiptPercent} />
     </>
   )
 }
+
+/** A cancelled entry stays in the list, crossed out and faded. */
+const voidedSx = { textDecoration: 'line-through', opacity: 0.6 } as const
 
 function EntryRow({ entry, writes, parts }: { entry: Entry; writes: boolean; parts: boolean }) {
   const { t } = useTranslation()
@@ -114,39 +121,40 @@ function EntryRow({ entry, writes, parts }: { entry: Entry; writes: boolean; par
   const inputId = `receipt-${entry.id}`
 
   return (
-    <ListItem className="flex flex-col gap-1.5">
-      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <span className="w-12 flex-none text-small text-muted">{shortDate(entry.date)}</span>
-        <span className="min-w-0 flex-1 basis-56">
-          <b className={cx('block font-semibold', entry.voided && 'line-through opacity-60')}>{entry.description}</b>
-          <span className="flex flex-wrap items-center gap-2 text-caption text-muted">
+    <ListItem sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 2, rowGap: 0.5 }}>
+        <Typography component="span" variant="body2" sx={{ width: 48, flex: 'none', color: 'text.secondary' }}>{shortDate(entry.date)}</Typography>
+        <Box component="span" sx={{ minWidth: 0, flex: '1 1 224px' }}>
+          <Box component="b" sx={[{ display: 'block', fontWeight: 600 }, entry.voided && voidedSx]}>{entry.description}</Box>
+          <Box component="span" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, typography: 'caption', color: 'text.secondary' }}>
             {parts && <Tag>{accountLabel(entry.account)}</Tag>}
             <Tag>{entryCategoryLabel(entry.category)}</Tag>
             {entry.supplier && <span>{entry.supplier}</span>}
-          </span>
-        </span>
-        <span className={cx('whitespace-nowrap font-semibold tabular-nums', entry.voided && 'line-through opacity-60')}>
+          </Box>
+        </Box>
+        <Box component="span" sx={[{ whiteSpace: 'nowrap', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }, entry.voided && voidedSx]}>
           {expense ? '− ' : '+ '}{formatCents(entry.amountCents)}
-        </span>
-      </div>
+        </Box>
+      </Box>
 
-      {entry.voided && <p className="pl-16 text-small text-muted">{t('Cancelled: {{reason}}', { reason: entry.voidReason })}</p>}
+      {entry.voided && <Typography variant="body2" sx={{ pl: 8, color: 'text.secondary' }}>{t('Cancelled: {{reason}}', { reason: entry.voidReason })}</Typography>}
 
       {!entry.voided && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pl-16 text-small">
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 2, rowGap: 0.5, pl: 8, typography: 'body2' }}>
           {entry.receiptFileId && <FileLink path={`/finance/files/${entry.receiptFileId}`}>{t('See receipt')}</FileLink>}
-          {expense && !entry.receiptFileId && <span className="rounded-full bg-danger-soft px-2.5 py-0.5 text-caption font-semibold text-danger">{t('No receipt')}</span>}
+          {expense && !entry.receiptFileId && <StatusTag tone="bad">{t('No receipt')}</StatusTag>}
           {writes && expense && !entry.receiptFileId && (
-            <label htmlFor={inputId} className={cx('cursor-pointer font-semibold text-accent underline underline-offset-4', attach.isPending && 'opacity-60')}>
+            <Box component="label" htmlFor={inputId}
+              sx={{ cursor: 'pointer', fontWeight: 600, color: 'primary.main', textDecoration: 'underline', textUnderlineOffset: 4, opacity: attach.isPending ? 0.6 : undefined }}>
               {attach.isPending ? t('Sending…') : t('Attach receipt')}
-              <input id={inputId} type="file" accept={acceptedFiles} className="sr-only" disabled={attach.isPending}
-                onChange={(e) => { const file = e.target.files?.[0]; if (file) attach.mutate({ id: entry.id, file }) }} />
-            </label>
+              <Box component="input" id={inputId} type="file" accept={acceptedFiles} sx={visuallyHidden} disabled={attach.isPending}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => { const file = e.target.files?.[0]; if (file) attach.mutate({ id: entry.id, file }) }} />
+            </Box>
           )}
           {writes && !voiding && (
-            <button type="button" onClick={() => setVoiding(true)} className="text-muted underline underline-offset-4">{t('Cancel entry')}</button>
+            <Link component="button" type="button" onClick={() => setVoiding(true)} sx={{ color: 'text.secondary', textUnderlineOffset: 4 }}>{t('Cancel entry')}</Link>
           )}
-        </div>
+        </Box>
       )}
       {attach.isError && <ErrorNote>{errorMessage(attach.error)}</ErrorNote>}
       {voiding && !entry.voided && <VoidForm entry={entry} onClose={() => setVoiding(false)} />}
@@ -167,17 +175,18 @@ function VoidForm({ entry, onClose }: { entry: Entry; onClose: () => void }) {
   })
 
   return (
-    <form onSubmit={submit} noValidate className="ml-16 flex flex-col gap-2 rounded-field border border-line p-3">
+    <Box component="form" onSubmit={submit} noValidate
+      sx={{ ml: 8, display: 'flex', flexDirection: 'column', gap: 1, borderRadius: 1, border: 1, borderColor: 'divider', p: 1.5 }}>
       <Field label={t('Why this entry is being cancelled')} htmlFor={id} error={error}
         hint={t('The entry stays in the list, crossed out, with this reason.')}>
         <Input id={id} aria-invalid={!!error} {...form.register('reason')} />
       </Field>
       {cancel.isError && <ErrorNote>{errorMessage(cancel.error)}</ErrorNote>}
-      <div className="flex gap-2">
+      <Box sx={{ display: 'flex', gap: 1 }}>
         <Button type="submit" variant="danger" disabled={cancel.isPending}>{t('Cancel entry')}</Button>
         <Button variant="ghost" onClick={onClose}>{t('Keep entry')}</Button>
-      </div>
-    </form>
+      </Box>
+    </Box>
   )
 }
 
@@ -202,15 +211,15 @@ function NewEntry({ accounts, onClose }: { accounts: string[]; onClose: () => vo
 
   return (
     <Card title={t('Add entry')}>
-      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <Box component="form" onSubmit={submit} noValidate sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         {accounts.length > 0 && (
           <Field label={t('Account')} htmlFor="entry-account" hint={t('General is what every part of the building shares.')}>
-            <Select id="entry-account" className="sm:max-w-[280px]" {...form.register('account')}>
+            <Select id="entry-account" sx={{ maxWidth: { sm: 280 } }} {...form.register('account')}>
               {['', ...accounts].map((option) => <option key={option} value={option}>{accountLabel(option)}</option>)}
             </Select>
           </Field>
         )}
-        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_170px_170px]">
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { sm: 'minmax(0, 1fr) 170px 170px' } }}>
           <Field label={t('Type')} htmlFor="entry-category">
             <Select id="entry-category" {...form.register('category')}>
               <optgroup label={t('Expenses')}>
@@ -227,26 +236,26 @@ function NewEntry({ accounts, onClose }: { accounts: string[]; onClose: () => vo
           <Field label={t('Amount (R$)')} htmlFor="entry-amount" error={errors.amount?.message}>
             <Input id="entry-amount" inputMode="decimal" placeholder="0,00" aria-invalid={!!errors.amount} {...form.register('amount')} />
           </Field>
-        </div>
+        </Box>
         <Field label={t('Description')} htmlFor="entry-description" error={errors.description?.message}>
           <Input id="entry-description" aria-invalid={!!errors.description} {...form.register('description')} />
         </Field>
         {expense && (
-          <div className="grid gap-4 sm:grid-cols-2">
+          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { sm: 'repeat(2, minmax(0, 1fr))' } }}>
             <Field label={t('Supplier (optional)')} htmlFor="entry-supplier" error={errors.supplier?.message}>
               <Input id="entry-supplier" aria-invalid={!!errors.supplier} {...form.register('supplier')} />
             </Field>
             <Field label={t('Receipt')} htmlFor="entry-receipt" hint={t('PDF or photo, up to 10 MB. It can also be attached later.')}>
               <FileField id="entry-receipt" onChange={setReceipt} />
             </Field>
-          </div>
+          </Box>
         )}
         {record.isError && <ErrorNote>{errorMessage(record.error)}</ErrorNote>}
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button type="submit" disabled={record.isPending}>{record.isPending ? t('Sending…') : t('Record entry')}</Button>
           <Button variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
-        </div>
-      </form>
+        </Box>
+      </Box>
     </Card>
   )
 }

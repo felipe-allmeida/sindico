@@ -1,3 +1,6 @@
+import Box from '@mui/material/Box'
+import Link from '@mui/material/Link'
+import Typography from '@mui/material/Typography'
 import { useState, type ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { download, errorMessage } from '../../../api/client'
@@ -27,11 +30,12 @@ export function FileLink({ path, children }: FileLinkProps): ReactElement {
   }
 
   return (
-    <span className="inline-flex flex-wrap items-baseline gap-x-2">
-      <button type="button" onClick={open} disabled={state === 'loading'} className="font-semibold text-accent underline underline-offset-4 disabled:opacity-60">
+    <Box component="span" sx={{ display: 'inline-flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 1 }}>
+      <Link component="button" type="button" onClick={open} disabled={state === 'loading'}
+        sx={{ fontWeight: 600, color: 'primary.main', textUnderlineOffset: 4, '&:disabled': { opacity: 0.6 } }}>
         {state === 'loading' ? t('Opening…') : children}
-      </button>
-      {state !== 'idle' && state !== 'loading' && <span role="alert" className="text-caption font-semibold text-danger">{state}</span>}
-    </span>
+      </Link>
+      {state !== 'idle' && state !== 'loading' && <Typography component="span" role="alert" variant="caption" sx={{ fontWeight: 600, color: 'error.main' }}>{state}</Typography>}
+    </Box>
   )
 }

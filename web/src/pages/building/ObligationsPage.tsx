@@ -1,3 +1,7 @@
+import Box from '@mui/material/Box'
+import Link from '@mui/material/Link'
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -72,24 +76,24 @@ function ObligationRow({ obligation, writes }: { obligation: Obligation; writes:
   const last = obligation.completions[0]
 
   return (
-    <ListItem className="flex flex-col gap-1.5">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <span className="min-w-0 flex-1 basis-56">
-          <b className="block font-semibold">{obligation.title}</b>
-          <span className="flex flex-wrap items-center gap-2 text-caption text-muted">
+    <ListItem sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 2, rowGap: 0.5 }}>
+        <Box component="span" sx={{ minWidth: 0, flex: '1 1 224px' }}>
+          <Box component="b" sx={{ display: 'block', fontWeight: 600 }}>{obligation.title}</Box>
+          <Box component="span" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, typography: 'caption', color: 'text.secondary' }}>
             <Tag>{obligationCategoryLabel(obligation.category)}</Tag>
             <span>{recurrenceLabel(obligation.recurrenceMonths)}</span>
-          </span>
-        </span>
+          </Box>
+        </Box>
         <StatusTag tone={obligationTone(obligation.state)}>
           {obligationLabel(obligation)}
         </StatusTag>
-      </div>
+      </Box>
 
-      {obligation.notes && <p className="whitespace-pre-wrap text-small text-muted">{obligation.notes}</p>}
-      {obligation.cancelReason && <p className="text-small text-muted">{t('Cancelled: {{reason}}', { reason: obligation.cancelReason })}</p>}
+      {obligation.notes && <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', color: 'text.secondary' }}>{obligation.notes}</Typography>}
+      {obligation.cancelReason && <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('Cancelled: {{reason}}', { reason: obligation.cancelReason })}</Typography>}
       {last && (
-        <p className="flex flex-wrap items-baseline gap-x-3 text-small text-muted">
+        <Typography variant="body2" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 1.5, color: 'text.secondary' }}>
           <span>
             {last.onTime
               ? t('Last done on {{date}}, on time.', { date: fullDate(last.doneOn) })
@@ -97,14 +101,14 @@ function ObligationRow({ obligation, writes }: { obligation: Obligation; writes:
             {last.note && ` ${last.note}`}
           </span>
           {last.documentId && <FileLink path={`/building/documents/${last.documentId}/file`}>{t('See proof')}</FileLink>}
-        </p>
+        </Typography>
       )}
 
       {writes && action === 'none' && (
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-small">
-          <button type="button" onClick={() => setAction('done')} className="font-semibold text-accent underline underline-offset-4">{t('Mark as done')}</button>
-          <button type="button" onClick={() => setAction('cancel')} className="text-muted underline underline-offset-4">{t('It no longer applies')}</button>
-        </div>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 2, rowGap: 0.5, typography: 'body2' }}>
+          <Link component="button" type="button" onClick={() => setAction('done')} sx={{ fontWeight: 600, color: 'primary.main', textUnderlineOffset: 4 }}>{t('Mark as done')}</Link>
+          <Link component="button" type="button" onClick={() => setAction('cancel')} sx={{ color: 'text.secondary', textUnderlineOffset: 4 }}>{t('It no longer applies')}</Link>
+        </Box>
       )}
       {action === 'done' && <DoneForm obligation={obligation} onClose={() => setAction('none')} />}
       {action === 'cancel' && <CancelForm obligation={obligation} onClose={() => setAction('none')} />}
@@ -127,30 +131,30 @@ function DoneForm({ obligation, onClose }: { obligation: Obligation; onClose: ()
   })
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-3 rounded-field border border-line p-3">
-      <div className="grid gap-3 sm:grid-cols-[170px_minmax(0,1fr)]">
+    <Stack component="form" onSubmit={submit} noValidate sx={{ gap: 1.5, borderRadius: 1, border: 1, borderColor: 'divider', p: 1.5 }}>
+      <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { sm: '170px minmax(0, 1fr)' } }}>
         <Field label={t('Done on')} htmlFor={`done-on-${id}`} error={errors.doneOn?.message}>
           <Input id={`done-on-${id}`} type="date" max={todayISO()} aria-invalid={!!errors.doneOn} {...form.register('doneOn')} />
         </Field>
         <Field label={t('Note (optional)')} htmlFor={`done-note-${id}`} error={errors.note?.message}>
           <Input id={`done-note-${id}`} aria-invalid={!!errors.note} {...form.register('note')} />
         </Field>
-      </div>
+      </Box>
       <Field label={t('Proof (optional)')} htmlFor={`done-file-${id}`}
         hint={t('PDF or photo, up to 10 MB. It is also saved in Documents, under permits and reports.')}>
         <FileField id={`done-file-${id}`} onChange={setFile} />
       </Field>
-      <p className="text-caption text-muted">
+      <Typography variant="caption" component="p" sx={{ color: 'text.secondary' }}>
         {obligation.recurrenceMonths > 0
           ? t('The next due date is counted from the day it was done.')
           : t('This obligation happens once, so it will be closed.')}
-      </p>
+      </Typography>
       {complete.isError && <ErrorNote>{errorMessage(complete.error)}</ErrorNote>}
-      <div className="flex gap-2">
+      <Box sx={{ display: 'flex', gap: 1 }}>
         <Button type="submit" disabled={complete.isPending}>{complete.isPending ? t('Sending…') : t('Mark as done')}</Button>
         <Button variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
-      </div>
-    </form>
+      </Box>
+    </Stack>
   )
 }
 
@@ -167,17 +171,17 @@ function CancelForm({ obligation, onClose }: { obligation: Obligation; onClose: 
   })
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-2 rounded-field border border-line p-3">
+    <Stack component="form" onSubmit={submit} noValidate sx={{ gap: 1, borderRadius: 1, border: 1, borderColor: 'divider', p: 1.5 }}>
       <Field label={t('Why this obligation no longer applies')} htmlFor={id} error={error}
         hint={t('It moves to the closed list with this reason.')}>
         <Input id={id} aria-invalid={!!error} {...form.register('reason')} />
       </Field>
       {cancel.isError && <ErrorNote>{errorMessage(cancel.error)}</ErrorNote>}
-      <div className="flex gap-2">
+      <Box sx={{ display: 'flex', gap: 1 }}>
         <Button type="submit" variant="danger" disabled={cancel.isPending}>{t('Close obligation')}</Button>
         <Button variant="ghost" onClick={onClose}>{t('Keep it')}</Button>
-      </div>
-    </form>
+      </Box>
+    </Stack>
   )
 }
 
@@ -200,12 +204,12 @@ function NewObligation({ onClose }: { onClose: () => void }) {
 
   return (
     <Card title={t('Add obligation')}>
-      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <Stack component="form" onSubmit={submit} noValidate sx={{ gap: 2 }}>
         <Field label={t('What must be done')} htmlFor="obligation-title" error={errors.title?.message}
           hint={t('For example: elevator report, fire department permit, building insurance.')}>
           <Input id="obligation-title" aria-invalid={!!errors.title} {...form.register('title')} />
         </Field>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { sm: 'repeat(3, minmax(0, 1fr))' } }}>
           <Field label={t('Category')} htmlFor="obligation-category">
             <Select id="obligation-category" {...form.register('category')}>
               {obligationCategories.map((c) => <option key={c} value={c}>{obligationCategoryLabel(c)}</option>)}
@@ -219,16 +223,16 @@ function NewObligation({ onClose }: { onClose: () => void }) {
               {recurrences.map((m) => <option key={m} value={m}>{recurrenceLabel(m)}</option>)}
             </Select>
           </Field>
-        </div>
+        </Box>
         <Field label={t('Notes (optional)')} htmlFor="obligation-notes" error={errors.notes?.message}>
           <Textarea id="obligation-notes" rows={2} aria-invalid={!!errors.notes} {...form.register('notes')} />
         </Field>
         {create.isError && <ErrorNote>{errorMessage(create.error)}</ErrorNote>}
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button type="submit" disabled={create.isPending}>{t('Save obligation')}</Button>
           <Button variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
-        </div>
-      </form>
+        </Box>
+      </Stack>
     </Card>
   )
 }

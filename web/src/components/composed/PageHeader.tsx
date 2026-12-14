@@ -1,3 +1,5 @@
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
 import type { ReactElement, ReactNode } from 'react'
 
 export type PageHeaderProps = {
@@ -10,12 +12,12 @@ export type PageHeaderProps = {
 /** The name of a screen, a line about it and its main action. */
 export function PageHeader({ title, description, children }: PageHeaderProps): ReactElement {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-3">
+    <Box component="header" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1.5 }}>
       <div>
-        <h1 className="text-display leading-tight">{title}</h1>
-        {description && <p className="text-muted">{description}</p>}
+        <Typography variant="display" component="h1">{title}</Typography>
+        {description && <Typography sx={{ color: 'text.secondary' }}>{description}</Typography>}
       </div>
       {children}
-    </header>
+    </Box>
   )
 }

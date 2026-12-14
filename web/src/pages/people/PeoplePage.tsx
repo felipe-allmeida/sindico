@@ -1,3 +1,6 @@
+import Box from '@mui/material/Box'
+import Link from '@mui/material/Link'
+import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -24,6 +27,9 @@ import { phoneLabel } from '../../lib/phone'
 import { newPersonSchema, phoneSchema, type NewPersonForm, type PhoneForm } from '../../lib/schemas'
 import type { Member } from '../../api/types'
 
+/** A text kept on one line, cut with an ellipsis when it does not fit. */
+const truncate = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const
+
 export function PeoplePage() {
   const { t } = useTranslation()
   const me = useCurrentUser()
@@ -40,10 +46,10 @@ export function PeoplePage() {
   return (
     <Page>
       <PageHeader title={t('People')} description={members.data && t('{{count}} people', { count: members.data.length })}>
-        <div className="flex flex-wrap items-center gap-3">
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
           {notice && <Done>{notice}</Done>}
           {canManage && !adding && <Button onClick={() => { setAdding(true); setNotice(null) }}>{t('Add person')}</Button>}
-        </div>
+        </Box>
       </PageHeader>
 
       {adding && <NewPerson onClose={() => setAdding(false)} onDone={(name) => { setNotice(t('{{name}} was registered.', { name })); setAdding(false) }} />}
@@ -54,26 +60,29 @@ export function PeoplePage() {
         <Card>
           <List>
             {members.data.map((m) => (
-              <ListItem key={m.userId} className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] sm:items-center">
+              <ListItem key={m.userId} sx={{
+                display: 'grid', alignItems: { xs: 'start', sm: 'center' }, columnGap: 1.5, rowGap: 1,
+                gridTemplateColumns: { xs: 'auto minmax(0, 1fr)', sm: 'auto minmax(0, 1fr) minmax(0, 1fr)' },
+              }}>
                 <Avatar name={m.name} />
-                <div className="flex flex-col gap-1">
-                  <b className="block truncate font-semibold">{m.name}</b>
-                  <span className="block truncate text-caption text-muted">{m.email}</span>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                  <Box component="b" sx={{ display: 'block', fontWeight: 600, ...truncate }}>{m.name}</Box>
+                  <Box component="span" sx={{ display: 'block', typography: 'caption', color: 'text.secondary', ...truncate }}>{m.email}</Box>
                   <PhoneLine member={m} canManage={canManage} />
-                </div>
-                <div className="col-start-2 flex flex-wrap items-center gap-x-3 gap-y-1 sm:col-start-3 sm:justify-end">
+                </Box>
+                <Box sx={{ gridColumnStart: { xs: 2, sm: 3 }, display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1.5, rowGap: 0.5, justifyContent: { sm: 'flex-end' } }}>
                   {(unitsOf.get(m.userId) ?? []).map((label) => (
-                    <Tag key={label}><span className="block wrap-anywhere whitespace-normal">{label}</span></Tag>
+                    <Tag key={label}><Box component="span" sx={{ display: 'block', overflowWrap: 'anywhere', whiteSpace: 'normal' }}>{label}</Box></Tag>
                   ))}
-                  <span className="text-small text-muted">{roleLabel(m.role)}</span>
-                </div>
+                  <Typography component="span" variant="body2" sx={{ color: 'text.secondary' }}>{roleLabel(m.role)}</Typography>
+                </Box>
               </ListItem>
             ))}
           </List>
         </Card>
       )}
-      <p className="text-caption text-muted">{t('Each person signs in with a code sent to this e-mail. Residents do not see this list.')}</p>
-      <p className="text-caption text-muted">{t('The phone is what recognizes the person on WhatsApp. A number that is not registered here sees nothing of the building.')}</p>
+      <Typography variant="caption" component="p" sx={{ color: 'text.secondary' }}>{t('Each person signs in with a code sent to this e-mail. Residents do not see this list.')}</Typography>
+      <Typography variant="caption" component="p" sx={{ color: 'text.secondary' }}>{t('The phone is what recognizes the person on WhatsApp. A number that is not registered here sees nothing of the building.')}</Typography>
     </Page>
   )
 }
@@ -89,16 +98,16 @@ function PhoneLine({ member, canManage }: { member: Member; canManage: boolean }
 
   if (!editing) {
     return (
-      <span className="flex flex-wrap items-center gap-x-3 text-caption text-muted">
+      <Box component="span" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1.5, typography: 'caption', color: 'text.secondary' }}>
         <span>{member.phone ? phoneLabel(member.phone) : t('No phone')}</span>
         {canManage && (
-          <button type="button" className="underline underline-offset-4"
+          <Link component="button" type="button" sx={{ textUnderlineOffset: 4 }}
             aria-label={t('Change the phone of {{name}}', { name: member.name })}
             onClick={() => { form.reset({ phone: member.phone ? phoneLabel(member.phone) : '' }); save.reset(); setEditing(true) }}>
             {member.phone ? t('Change') : t('Add phone')}
-          </button>
+          </Link>
         )}
-      </span>
+      </Box>
     )
   }
 
@@ -108,16 +117,16 @@ function PhoneLine({ member, canManage }: { member: Member; canManage: boolean }
   })
 
   return (
-    <form onSubmit={submit} noValidate className="mt-2 flex flex-col gap-2">
+    <Box component="form" onSubmit={submit} noValidate sx={{ mt: 1, display: 'flex', flexDirection: 'column', gap: 1 }}>
       <Field label={t('Phone of {{name}}', { name: member.name })} htmlFor={field} error={error} hint={t('Leave it empty to remove the phone.')}>
         <Input id={field} type="tel" inputMode="tel" autoComplete="off" autoFocus aria-invalid={!!error} {...form.register('phone')} />
       </Field>
       {save.isError && <ErrorNote>{errorMessage(save.error)}</ErrorNote>}
-      <div className="flex gap-2">
+      <Box sx={{ display: 'flex', gap: 1 }}>
         <Button type="submit" disabled={save.isPending}>{t('Save')}</Button>
         <Button variant="ghost" onClick={() => setEditing(false)}>{t('Cancel')}</Button>
-      </div>
-    </form>
+      </Box>
+    </Box>
   )
 }
 
@@ -147,8 +156,8 @@ function NewPerson({ onClose, onDone }: { onClose: () => void; onDone: (name: st
 
   return (
     <Card title={t('Add person')}>
-      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-        <div className="grid gap-4 sm:grid-cols-2">
+      <Box component="form" onSubmit={submit} noValidate sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { sm: 'repeat(2, minmax(0, 1fr))' } }}>
           <Field label={t('Name')} htmlFor="name" error={errors.name?.message}>
             <Input id="name" autoComplete="off" aria-invalid={!!errors.name} {...form.register('name')} />
           </Field>
@@ -163,7 +172,7 @@ function NewPerson({ onClose, onDone }: { onClose: () => void; onDone: (name: st
           <Field label={t('Phone with WhatsApp (optional)')} htmlFor="person-phone" error={errors.phone?.message}>
             <Input id="person-phone" type="tel" inputMode="tel" autoComplete="off" aria-invalid={!!errors.phone} {...form.register('phone')} />
           </Field>
-          <div className="grid grid-cols-2 gap-3 sm:col-span-2">
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.5, gridColumn: { sm: 'span 2' } }}>
             <Field label={t('Unit (optional)')} htmlFor="unit">
               <Select id="unit" {...form.register('unitId')}>
                 <option value="">{t('None')}</option>
@@ -175,14 +184,14 @@ function NewPerson({ onClose, onDone }: { onClose: () => void; onDone: (name: st
                 {kinds.map((k) => <option key={k} value={k}>{kindLabel(k)}</option>)}
               </Select>
             </Field>
-          </div>
-        </div>
+          </Box>
+        </Box>
         {failure && <ErrorNote>{errorMessage(failure)}</ErrorNote>}
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button type="submit" disabled={add.isPending || assign.isPending}>{t('Register')}</Button>
           <Button variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
-        </div>
-      </form>
+        </Box>
+      </Box>
     </Card>
   )
 }

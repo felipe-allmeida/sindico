@@ -1,3 +1,5 @@
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
@@ -68,11 +70,11 @@ export function MonthSummaryPage() {
 
       {data && data.entries > 0 && (
         <>
-          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Box component="dl" sx={{ m: 0, display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', sm: 'repeat(3, minmax(0, 1fr))' }, gap: 1.5 }}>
             <Total label={t('Income')} value={formatCents(data.incomeCents)} note={data.previous ? against(data.incomeCents, data.previous.incomeCents, before) : undefined} />
             <Total label={t('Expenses')} value={formatCents(data.expenseCents)} note={data.previous ? against(data.expenseCents, data.previous.expenseCents, before) : undefined} />
             <Total label={t('Result of the month')} value={formatCents(data.resultCents)} negative={data.resultCents < 0} />
-          </dl>
+          </Box>
 
           {writes && data.findings && <Findings month={month} findings={data.findings} parts={data.accounts.length > 0} />}
 
@@ -100,13 +102,13 @@ function Changes({ summary }: { summary: MonthSummary }) {
       {summary.changes.map((change) => {
         const up = change.cents > change.previousCents
         return (
-          <ListItem key={change.category} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <b className="font-semibold">{entryCategoryLabel(change.category)}</b>
-            <span className="text-small">
+          <ListItem key={change.category} sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 2, rowGap: 0.5 }}>
+            <Box component="b" sx={{ fontWeight: 600 }}>{entryCategoryLabel(change.category)}</Box>
+            <Typography component="span" variant="body2">
               {up
                 ? t('Up {{amount}}: from {{before}} to {{now}}', { amount: formatCents(change.cents - change.previousCents), before: formatCents(change.previousCents), now: formatCents(change.cents) })
                 : t('Down {{amount}}: from {{before}} to {{now}}', { amount: formatCents(change.previousCents - change.cents), before: formatCents(change.previousCents), now: formatCents(change.cents) })}
-            </span>
+            </Typography>
           </ListItem>
         )
       })}
@@ -161,38 +163,39 @@ function FindingItem({ month, finding, parts }: { month: string; finding: Findin
   }
 
   return (
-    <ListItem className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2">
+    <ListItem sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
         {finding.verdict === null && <StatusTag tone="wait">{t('To check')}</StatusTag>}
         {finding.verdict === 'Cleared' && <StatusTag tone="good">{t('Checked, it is right')}</StatusTag>}
         {finding.verdict === 'Problem' && <StatusTag tone="bad">{t('Problem')}</StatusTag>}
-        <b className="font-semibold">{title}</b>
+        <Box component="b" sx={{ fontWeight: 600 }}>{title}</Box>
         {parts && <Tag>{accountLabel(finding.account)}</Tag>}
-      </div>
-      <p className="text-small">{reason}</p>
-      <div className="flex flex-col gap-2 border-l-2 border-line pl-3">
+      </Box>
+      <Typography variant="body2">{reason}</Typography>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, borderLeft: 2, borderColor: 'divider', pl: 1.5 }}>
         {finding.entries.map((entry) => <EntryLine key={entry.id} entry={entry} />)}
-      </div>
-      {finding.verdict !== null && finding.note && <p className="text-small text-muted">{t('Note: {{note}}', { note: finding.note })}</p>}
+      </Box>
+      {finding.verdict !== null && finding.note && <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('Note: {{note}}', { note: finding.note })}</Typography>}
 
       {verdict === null && (
-        <div className="flex flex-wrap gap-2">
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
           <Button variant="ghost" onClick={() => setVerdict('Cleared')}>{t('It is right')}</Button>
           <Button variant="ghost" onClick={() => setVerdict('Problem')}>{t('It is a problem')}</Button>
-        </div>
+        </Box>
       )}
       {verdict !== null && (
-        <form onSubmit={(event) => { event.preventDefault(); void save() }} className="flex flex-col gap-2 rounded-field border border-line p-3">
+        <Box component="form" onSubmit={(event) => { event.preventDefault(); void save() }}
+          sx={{ display: 'flex', flexDirection: 'column', gap: 1, borderRadius: 1, border: 1, borderColor: 'divider', p: 1.5 }}>
           <Field label={verdict === 'Cleared' ? t('Why it is right (optional)') : t('What the problem is (optional)')} htmlFor={id}
             hint={t('The note stays with this item for whoever looks at the month later.')}>
             <Input id={id} maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} />
           </Field>
           {review.isError && <ErrorNote>{errorMessage(review.error)}</ErrorNote>}
-          <div className="flex flex-wrap gap-2">
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
             <Button type="submit" disabled={review.isPending}>{verdict === 'Cleared' ? t('Mark as right') : t('Mark as a problem')}</Button>
             <Button variant="ghost" onClick={() => setVerdict(null)}>{t('Cancel')}</Button>
-          </div>
-        </form>
+          </Box>
+        </Box>
       )}
     </ListItem>
   )

@@ -1,4 +1,3 @@
-import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { configDefaults, defineConfig } from 'vitest/config'
 
@@ -6,7 +5,7 @@ import { configDefaults, defineConfig } from 'vitest/config'
 const api = process.env.SINDICO_API_URL ?? 'http://localhost:5081'
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react()],
   server: {
     port: 5173,
     proxy: {

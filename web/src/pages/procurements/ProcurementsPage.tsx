@@ -1,7 +1,9 @@
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Link, useNavigate } from 'react-router'
+import { Link as RouterLink, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useCreateProcurement, useProcurements } from '../../api/queries'
 import { errorMessage } from '../../api/client'
@@ -55,15 +57,18 @@ function ProcurementRow({ procurement }: { procurement: Procurement }) {
   const chosen = procurement.quotes.find((q) => q.id === procurement.chosenQuoteId)
   return (
     <ListItem>
-      <Link to={`/procurements/${procurement.id}`} className="-mx-2 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-field px-2 py-1 hover:bg-accent-soft">
-        <span className="min-w-0 flex-1 basis-56">
-          <b className="block truncate font-semibold">{procurement.title}</b>
-          <span className="text-caption text-muted">
+      <Box component={RouterLink} to={`/procurements/${procurement.id}`} sx={{
+        mx: -1, display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 2, rowGap: 0.5, borderRadius: 1, px: 1, py: 0.5,
+        color: 'inherit', textDecoration: 'none', '&:hover': { bgcolor: 'primary.soft' },
+      }}>
+        <Box component="span" sx={{ minWidth: 0, flex: '1 1 224px' }}>
+          <Box component="b" sx={{ display: 'block', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{procurement.title}</Box>
+          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
             {chosen ? t('Chosen: {{supplier}}, {{amount}}', { supplier: chosen.supplier, amount: formatCents(chosen.amountCents) }) : t('Gathering quotes')}
-          </span>
-        </span>
+          </Typography>
+        </Box>
         <QuotesBadge procurement={procurement} />
-      </Link>
+      </Box>
     </ListItem>
   )
 }
@@ -82,7 +87,7 @@ function NewProcurement({ onClose }: { onClose: () => void }) {
 
   return (
     <Card title={t('New hiring')}>
-      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <Box component="form" onSubmit={submit} noValidate sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <Field label={t('What is being hired or bought')} htmlFor="procurement-title" error={errors.title?.message}>
           <Input id="procurement-title" aria-invalid={!!errors.title} {...form.register('title')} />
         </Field>
@@ -90,11 +95,11 @@ function NewProcurement({ onClose }: { onClose: () => void }) {
           <Textarea id="procurement-description" rows={3} aria-invalid={!!errors.description} {...form.register('description')} />
         </Field>
         {create.isError && <ErrorNote>{errorMessage(create.error)}</ErrorNote>}
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button type="submit" disabled={create.isPending}>{t('Create hiring')}</Button>
           <Button variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
-        </div>
-      </form>
+        </Box>
+      </Box>
     </Card>
   )
 }

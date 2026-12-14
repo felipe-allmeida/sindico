@@ -1,4 +1,7 @@
-import { useState } from 'react'
+import Box from '@mui/material/Box'
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
+import { useState, type ChangeEvent } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslation } from 'react-i18next'
@@ -29,7 +32,7 @@ export function NoticesPage() {
   const notices = useNotices()
 
   return (
-    <div className="flex max-w-reading flex-col gap-5">
+    <Stack sx={{ maxWidth: 820, gap: 2.5 }}>
       <PageHeader title={t('Notices')} description={t('What the management team has to tell the whole building.')}>
       {writes && !writing && <Button onClick={() => setWriting(true)}>{t('Write notice')}</Button>}
       </PageHeader>
@@ -40,7 +43,7 @@ export function NoticesPage() {
       {notices.isError && <ErrorNote>{errorMessage(notices.error)}</ErrorNote>}
       {notices.data?.length === 0 && <EmptyState>{t('No notices at the moment.')}</EmptyState>}
       {notices.data?.map((notice) => <NoticeCard key={notice.id} notice={notice} writes={writes} />)}
-    </div>
+    </Stack>
   )
 }
 
@@ -49,25 +52,34 @@ function NoticeCard({ notice, writes }: { notice: Notice; writes: boolean }) {
 
   return (
     <Card>
-      <article className="flex flex-col gap-2">
-        <h2 className="text-title font-bold leading-snug">{notice.title}</h2>
-        <p className="text-caption text-muted">{t('Published {{when}}', { when: whenLabel(notice.publishedAt) })}</p>
-        <p className="whitespace-pre-wrap break-words">{notice.body}</p>
+      <Stack component="article" sx={{ gap: 1 }}>
+        <Typography variant="title" component="h2" sx={{ lineHeight: 1.375 }}>{notice.title}</Typography>
+        <Typography variant="caption" component="p" sx={{ color: 'text.secondary' }}>{t('Published {{when}}', { when: whenLabel(notice.publishedAt) })}</Typography>
+        <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{notice.body}</Typography>
         {!!notice.attachments?.length && (
-          <ul className="flex flex-col gap-1" aria-label={t('Files of the notice')}>
+          <Box component="ul" aria-label={t('Files of the notice')} sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
             {notice.attachments.map((file) => (
               <li key={file.id}><FileLink path={`/building/notices/${notice.id}/attachments/${file.id}/file`}>{file.fileName}</FileLink></li>
             ))}
-          </ul>
+          </Box>
         )}
-        {writes && notice.delivery && <p className="text-caption text-muted">{deliveryLabel(notice.delivery, t)}</p>}
-      </article>
+        {writes && notice.delivery && <Typography variant="caption" component="p" sx={{ color: 'text.secondary' }}>{deliveryLabel(notice.delivery, t)}</Typography>}
+      </Stack>
     </Card>
   )
 }
 
 /** The most files one notice takes, the same limit the API applies. */
 const maxFiles = 5
+
+/** A field of files: its button a rounded outline, then the names of the files chosen. */
+const fileInput = {
+  display: 'block', width: '100%', typography: 'body2', color: 'text.secondary',
+  '&::file-selector-button': {
+    font: 'inherit', fontWeight: 600, color: 'text.primary', bgcolor: 'background.paper', cursor: 'pointer',
+    mr: 1.5, px: 1.5, py: 0.75, borderRadius: 999, border: 1, borderColor: 'divider',
+  },
+} as const
 
 /** How the sending by WhatsApp went, in one line. Parts with nobody are left out. */
 function deliveryLabel(delivery: NoticeDelivery, t: TFunction): string {
@@ -96,7 +108,7 @@ function NewNotice({ onClose }: { onClose: () => void }) {
 
   return (
     <Card title={t('Write notice')}>
-      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <Stack component="form" onSubmit={submit} noValidate sx={{ gap: 2 }}>
         <Field label={t('Title')} htmlFor="notice-title" error={errors.title?.message}>
           <Input id="notice-title" aria-invalid={!!errors.title} {...form.register('title')} />
         </Field>
@@ -106,15 +118,15 @@ function NewNotice({ onClose }: { onClose: () => void }) {
         </Field>
         <Field label={t('Files (optional)')} htmlFor="notice-files" error={tooMany ? t('A notice takes at most 5 files.') : undefined}
           hint={t('Photos or PDF documents, up to 5. They go with the notice on WhatsApp.')}>
-          <input id="notice-files" type="file" multiple accept={acceptedFiles} onChange={(e) => setFiles([...(e.target.files ?? [])])}
-            className="block w-full text-small text-muted file:mr-3 file:rounded-full file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:font-semibold file:text-ink" />
+          <Box component="input" id="notice-files" type="file" multiple accept={acceptedFiles}
+            onChange={(e: ChangeEvent<HTMLInputElement>) => setFiles([...(e.target.files ?? [])])} sx={fileInput} />
         </Field>
         {publish.isError && <ErrorNote>{errorMessage(publish.error)}</ErrorNote>}
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button type="submit" disabled={publish.isPending}>{t('Publish to the building')}</Button>
           <Button variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
-        </div>
-      </form>
+        </Box>
+      </Stack>
     </Card>
   )
 }

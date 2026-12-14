@@ -1,3 +1,5 @@
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -6,13 +8,13 @@ export type ObligationsLineProps = { open: number; overdue: number; dueSoon: num
 
 export function ObligationsLine({ open, overdue, dueSoon }: ObligationsLineProps): ReactElement {
   const { t } = useTranslation()
-  if (open === 0) return <p className="text-muted">{t('No obligations registered yet.')}</p>
+  if (open === 0) return <Typography sx={{ color: 'text.secondary' }}>{t('No obligations registered yet.')}</Typography>
   return (
-    <p>
+    <Typography>
       {overdue === 0
-        ? <b className="font-semibold">{t('Nothing overdue among {{count}} obligations.', { count: open })}</b>
-        : <b className="font-semibold text-danger">{t('{{count}} obligations overdue.', { count: overdue })}</b>}{' '}
-      {dueSoon > 0 && <span className="text-muted">{t('{{count}} due in the next 30 days.', { count: dueSoon })}</span>}
-    </p>
+        ? <Box component="b" sx={{ fontWeight: 600 }}>{t('Nothing overdue among {{count}} obligations.', { count: open })}</Box>
+        : <Box component="b" sx={{ fontWeight: 600, color: 'error.main' }}>{t('{{count}} obligations overdue.', { count: overdue })}</Box>}{' '}
+      {dueSoon > 0 && <Box component="span" sx={{ color: 'text.secondary' }}>{t('{{count}} due in the next 30 days.', { count: dueSoon })}</Box>}
+    </Typography>
   )
 }

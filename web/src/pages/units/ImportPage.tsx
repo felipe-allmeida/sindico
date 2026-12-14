@@ -1,3 +1,6 @@
+import Box from '@mui/material/Box'
+import Link from '@mui/material/Link'
+import Typography from '@mui/material/Typography'
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCheckRoster, useReadRoster, useSaveRoster } from '../../api/queries'
@@ -21,6 +24,15 @@ import { StatusTag } from '../../components/base/StatusTag'
 import { kindLabel, kinds, unitLabel } from '../../lib/labels'
 import { blocks, corrected, lineStatus, lineTone, problemLabel, rosterTemplate, summarize, toEntry } from '../../lib/roster'
 
+/** The screen read from top to bottom, no wider than a line is comfortable to read. */
+const readingSx = { maxWidth: 820, display: 'flex', flexDirection: 'column', gap: 2.5 } as const
+
+/** Short lines one under the other, without bullets. */
+const listSx = { m: 0, p: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 0.5 } as const
+
+/** A small action under a line of the file, underlined like a link. */
+const lineActionSx = { typography: 'body2', textUnderlineOffset: 4, '&:disabled': { opacity: 0.6 } } as const
+
 /**
  * Brings the units and the people of a building from a spreadsheet or a PDF: the file is read, the team looks at
  * what was understood, corrects what is wrong, and only then the list is saved.
@@ -36,10 +48,10 @@ export function ImportPage() {
 
   if (!me.can(Permission.UnitsWrite) || !me.can(Permission.MembersManage)) {
     return (
-      <div className="flex max-w-reading flex-col gap-5">
+      <Box sx={readingSx}>
         <DetailHeader back="/units" backLabel={t('Units')} title={t('Import units and people')} />
         <EmptyState>{t('Only the management team imports units and people.')}</EmptyState>
-      </div>
+      </Box>
     )
   }
 
@@ -57,9 +69,9 @@ export function ImportPage() {
   }
 
   return (
-    <div className="flex max-w-reading flex-col gap-5">
+    <Box sx={readingSx}>
       <DetailHeader back="/units" backLabel={t('Units')} title={t('Import units and people')}>
-        <p className="text-muted">{t('Send the list of the building. You check what was understood before anything is saved.')}</p>
+        <Typography sx={{ color: 'text.secondary' }}>{t('Send the list of the building. You check what was understood before anything is saved.')}</Typography>
       </DetailHeader>
 
       {outcome && <Saved outcome={outcome} onAgain={startOver} />}
@@ -81,7 +93,7 @@ export function ImportPage() {
             if (result) setOutcome(result)
           }} />
       )}
-    </div>
+    </Box>
   )
 }
 
@@ -99,24 +111,24 @@ function ChooseFile({ pending, error, onRead }: { pending: boolean; error: strin
 
   return (
     <Card title={t('The file')}>
-      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <Box component="form" onSubmit={submit} noValidate sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <Field label={t('Spreadsheet or PDF')} htmlFor="roster-file" error={missing ? t('Choose the file to import.') : undefined}
           hint={t('Excel (.xlsx), CSV or PDF, up to 10 MB. One line per unit, with the name, the e-mail, the phone and the role of the person when there is one.')}>
           <FileField id="roster-file" accept={acceptedRosters} onChange={(chosen) => { setFile(chosen); setMissing(false) }} />
         </Field>
         <Field label={t('Part of the building (optional)')} htmlFor="roster-part"
           hint={t('For the lines that do not say the part: Residencial, Comercial, Estacionamento. Leave empty in a single condo.')}>
-          <Input id="roster-part" className="sm:max-w-[280px]" maxLength={20} value={part} onChange={(e) => setPart(e.target.value)} />
+          <Input id="roster-part" sx={{ maxWidth: { sm: 280 } }} maxLength={20} value={part} onChange={(e) => setPart(e.target.value)} />
         </Field>
         {pending && <Loading label={t('Reading the file… A PDF or a spreadsheet out of the usual can take a minute or two.')} />}
         {error && <ErrorNote>{error}</ErrorNote>}
-        <div className="flex flex-wrap gap-2">
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
           <Button type="submit" disabled={pending}>{pending ? t('Reading…') : t('Read the file')}</Button>
           <Button variant="ghost" onClick={() => saveText(rosterTemplate(), t('units-and-people-template.csv'))}>{t('Download the template')}</Button>
-        </div>
-        <p className="text-caption text-muted">{t('No list yet? Download the template, fill one line per unit in Excel and send it here. A list in this format is read without mistakes.')}</p>
-        <p className="text-caption text-muted">{t('The file is not kept. People enter as residents and are known by the e-mail, so importing the same list again duplicates nobody.')}</p>
-      </form>
+        </Box>
+        <Typography variant="caption" component="p" sx={{ color: 'text.secondary' }}>{t('No list yet? Download the template, fill one line per unit in Excel and send it here. A list in this format is read without mistakes.')}</Typography>
+        <Typography variant="caption" component="p" sx={{ color: 'text.secondary' }}>{t('The file is not kept. People enter as residents and are known by the e-mail, so importing the same list again duplicates nobody.')}</Typography>
+      </Box>
     </Card>
   )
 }
@@ -159,24 +171,24 @@ function Preview({ roster, checking, saving, error, onChange, onSave, onDiscard 
   return (
     <>
       <Card title={t('What was understood')}>
-        <div className="flex flex-col gap-3">
-          <p className="text-muted">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+          <Typography sx={{ color: 'text.secondary' }}>
             {roster.source === 'Model'
               ? t('The file was read by the automatic reading, which can make mistakes. Compare the lines with the original.')
               : t('The file was read straight from the columns of the spreadsheet.')}
-          </p>
-          <ul className="flex flex-col gap-1">
-            <li><b className="font-semibold">{t('{{count}} units', { count: summary.units })}</b>: {t('{{fresh}} new, {{known}} already registered', { fresh: summary.newUnits, known: summary.units - summary.newUnits })}</li>
-            <li><b className="font-semibold">{t('{{count}} people', { count: summary.people })}</b>: {t('{{fresh}} new, {{known}} already registered', { fresh: summary.newPeople, known: summary.people - summary.newPeople })}</li>
-            <li><b className="font-semibold">{t('{{count}} links between person and unit', { count: summary.links })}</b>: {t('{{fresh}} new, {{known}} already registered', { fresh: summary.newLinks, known: summary.links - summary.newLinks })}</li>
+          </Typography>
+          <Box component="ul" sx={listSx}>
+            <li><Box component="b" sx={{ fontWeight: 600 }}>{t('{{count}} units', { count: summary.units })}</Box>: {t('{{fresh}} new, {{known}} already registered', { fresh: summary.newUnits, known: summary.units - summary.newUnits })}</li>
+            <li><Box component="b" sx={{ fontWeight: 600 }}>{t('{{count}} people', { count: summary.people })}</Box>: {t('{{fresh}} new, {{known}} already registered', { fresh: summary.newPeople, known: summary.people - summary.newPeople })}</li>
+            <li><Box component="b" sx={{ fontWeight: 600 }}>{t('{{count}} links between person and unit', { count: summary.links })}</Box>: {t('{{fresh}} new, {{known}} already registered', { fresh: summary.newLinks, known: summary.links - summary.newLinks })}</li>
             {summary.leftOut > 0 && <li>{t('{{count}} people stay out for lack of an e-mail.', { count: summary.leftOut })}</li>}
-          </ul>
-          <div className="flex flex-wrap gap-2">
+          </Box>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
             {summary.blocked > 0 && <StatusTag tone="bad">{t('{{count}} lines to correct', { count: summary.blocked })}</StatusTag>}
             {summary.doubts > 0 && <StatusTag tone="wait">{t('{{count}} lines to look at', { count: summary.doubts })}</StatusTag>}
             {attention === 0 && <StatusTag tone="good">{t('No doubts')}</StatusTag>}
-          </div>
-        </div>
+          </Box>
+        </Box>
       </Card>
 
       <Card title={t('Lines')} action={attention > 0 && (
@@ -186,7 +198,7 @@ function Preview({ roster, checking, saving, error, onChange, onSave, onDiscard 
         {shown.length === 0 && <EmptyState>{t('No line left to look at.')}</EmptyState>}
         <List>
           {shown.map(({ line, index }) => (
-            <ListItem key={index} className="flex flex-col gap-2">
+            <ListItem key={index} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               {editing === index
                 ? <EditLine line={line} index={index} pending={checking} onSave={(entry) => replace(index, entry)} onCancel={() => setEditing(null)} />
                 : <Line line={line} busy={busy || editing !== null} onEdit={() => setEditing(index)} onRemove={() => replace(index, null)} />}
@@ -196,17 +208,17 @@ function Preview({ roster, checking, saving, error, onChange, onSave, onDiscard 
       </Card>
 
       <Card>
-        <div className="flex flex-col gap-3">
-          {summary.blocked > 0 && <p className="text-small font-semibold text-danger">{t('Correct or remove the lines in red before saving.')}</p>}
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+          {summary.blocked > 0 && <Typography variant="body2" sx={{ fontWeight: 600, color: 'error.main' }}>{t('Correct or remove the lines in red before saving.')}</Typography>}
           {error && <ErrorNote>{error}</ErrorNote>}
           {checking && <Loading label={t('Checking…')} />}
-          <div className="flex flex-wrap items-center gap-3">
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
             <Button onClick={onSave} disabled={busy || summary.blocked > 0 || lines.length === 0}>
               {saving ? t('Saving…') : t('Save {{count}} lines', { count: lines.length })}
             </Button>
             <Confirm as="link" label={t('Choose another file')} question={t('The corrections made here are lost.')} yes={t('Yes, discard')} onConfirm={onDiscard} />
-          </div>
-        </div>
+          </Box>
+        </Box>
       </Card>
     </>
   )
@@ -220,27 +232,27 @@ function Line({ line, busy, onEdit, onRemove }: { line: RosterLine; busy: boolea
 
   return (
     <>
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <b className="font-display text-title">{unit}</b>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 1.5, rowGap: 0.5 }}>
+        <Typography component="b" variant="title">{unit}</Typography>
         <StatusTag tone={lineTone(line)}>{lineStatus(line)}</StatusTag>
-      </div>
+      </Box>
       {person
-        ? <p className="min-w-0 break-words"><b className="font-semibold">{person}</b> <span className="text-muted">· {kindLabel(line.kind || 'Owner')}</span></p>
-        : <p className="text-muted">{t('Nobody linked')}</p>}
-      {contact && <p className="min-w-0 break-words text-caption text-muted">{contact}</p>}
+        ? <Typography sx={{ minWidth: 0, overflowWrap: 'anywhere' }}><Box component="b" sx={{ fontWeight: 600 }}>{person}</Box> <Box component="span" sx={{ color: 'text.secondary' }}>· {kindLabel(line.kind || 'Owner')}</Box></Typography>
+        : <Typography sx={{ color: 'text.secondary' }}>{t('Nobody linked')}</Typography>}
+      {contact && <Typography variant="caption" component="p" sx={{ minWidth: 0, overflowWrap: 'anywhere', color: 'text.secondary' }}>{contact}</Typography>}
       {line.problems.length > 0 && (
-        <ul className="flex flex-col gap-1">
+        <Box component="ul" sx={listSx}>
           {line.problems.map((problem) => (
-            <li key={problem} className={blocks(problem) ? 'text-small font-semibold text-danger' : 'text-small text-flag'}>{problemLabel(problem, line)}</li>
+            <Typography component="li" variant="body2" key={problem} sx={blocks(problem) ? { fontWeight: 600, color: 'error.main' } : { color: 'warning.dark' }}>{problemLabel(problem, line)}</Typography>
           ))}
-        </ul>
+        </Box>
       )}
-      <div className="flex flex-wrap gap-4">
-        <button type="button" disabled={busy} className="text-small underline underline-offset-4 disabled:opacity-60" onClick={onEdit}
-          aria-label={t('Correct the line of {{unit}}', { unit: [unit, person].filter(Boolean).join(', ') })}>{t('Correct')}</button>
-        <button type="button" disabled={busy} className="text-small text-muted underline underline-offset-4 disabled:opacity-60" onClick={onRemove}
-          aria-label={t('Remove the line of {{unit}} from the list', { unit: [unit, person].filter(Boolean).join(', ') })}>{t('Remove from the list')}</button>
-      </div>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
+        <Link component="button" type="button" disabled={busy} sx={lineActionSx} onClick={onEdit}
+          aria-label={t('Correct the line of {{unit}}', { unit: [unit, person].filter(Boolean).join(', ') })}>{t('Correct')}</Link>
+        <Link component="button" type="button" disabled={busy} sx={[lineActionSx, { color: 'text.secondary' }]} onClick={onRemove}
+          aria-label={t('Remove the line of {{unit}} from the list', { unit: [unit, person].filter(Boolean).join(', ') })}>{t('Remove from the list')}</Link>
+      </Box>
     </>
   )
 }
@@ -252,8 +264,8 @@ function EditLine({ line, index, pending, onSave, onCancel }: { line: RosterLine
   const set = (name: keyof RosterEntry) => (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setValues({ ...values, [name]: event.target.value })
 
   return (
-    <form noValidate className="flex flex-col gap-3 rounded-box bg-paper p-3" onSubmit={(event) => { event.preventDefault(); onSave(corrected(values)) }}>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+    <Box component="form" noValidate sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, borderRadius: 1.5, bgcolor: 'background.default', p: 1.5 }} onSubmit={(event) => { event.preventDefault(); onSave(corrected(values)) }}>
+      <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(3, minmax(0, 1fr))' } }}>
         <Field label={t('Unit number')} htmlFor={field('number')}>
           <Input id={field('number')} autoFocus maxLength={20} value={values.number} onChange={set('number')} />
         </Field>
@@ -263,8 +275,8 @@ function EditLine({ line, index, pending, onSave, onCancel }: { line: RosterLine
         <Field label={t('Part of the building (optional)')} htmlFor={field('part')}>
           <Input id={field('part')} maxLength={20} value={values.part} onChange={set('part')} />
         </Field>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      </Box>
+      <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { sm: 'repeat(2, minmax(0, 1fr))' } }}>
         <Field label={t('Name')} htmlFor={field('name')}>
           <Input id={field('name')} autoComplete="off" value={values.name} onChange={set('name')} />
         </Field>
@@ -280,12 +292,12 @@ function EditLine({ line, index, pending, onSave, onCancel }: { line: RosterLine
         <Field label={t('Phone with WhatsApp (optional)')} htmlFor={field('phone')}>
           <Input id={field('phone')} type="tel" inputMode="tel" autoComplete="off" value={values.phone} onChange={set('phone')} />
         </Field>
-      </div>
-      <div className="flex gap-2">
+      </Box>
+      <Box sx={{ display: 'flex', gap: 1 }}>
         <Button type="submit" disabled={pending}>{pending ? t('Checking…') : t('Check again')}</Button>
         <Button variant="ghost" onClick={onCancel}>{t('Cancel')}</Button>
-      </div>
-    </form>
+      </Box>
+    </Box>
   )
 }
 
@@ -295,19 +307,19 @@ function Saved({ outcome, onAgain }: { outcome: RosterOutcome; onAgain: () => vo
 
   return (
     <Card title={nothing ? t('Nothing new in this list') : t('List saved')}>
-      <div className="flex flex-col gap-3">
-        <ul role="status" className="flex flex-col gap-1">
-          <li><b className="font-semibold text-good">{t('{{count}} units created.', { count: outcome.unitsCreated })}</b> {outcome.unitsExisting > 0 && t('{{count}} already existed.', { count: outcome.unitsExisting })}</li>
-          <li><b className="font-semibold text-good">{t('{{count}} people registered.', { count: outcome.peopleAdded })}</b> {outcome.peopleKnown > 0 && t('{{count}} were already in the building.', { count: outcome.peopleKnown })}</li>
-          <li><b className="font-semibold text-good">{t('{{count}} links created between person and unit.', { count: outcome.linksCreated })}</b> {outcome.linksExisting > 0 && t('{{count}} already existed.', { count: outcome.linksExisting })}</li>
-          {outcome.peopleLeftOut > 0 && <li className="text-flag">{t('{{count}} people stayed out for lack of an e-mail. Register them on the People screen when you have it.', { count: outcome.peopleLeftOut })}</li>}
-        </ul>
-        <div className="flex flex-wrap gap-2">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+        <Box component="ul" role="status" sx={listSx}>
+          <li><Box component="b" sx={{ fontWeight: 600, color: 'success.main' }}>{t('{{count}} units created.', { count: outcome.unitsCreated })}</Box> {outcome.unitsExisting > 0 && t('{{count}} already existed.', { count: outcome.unitsExisting })}</li>
+          <li><Box component="b" sx={{ fontWeight: 600, color: 'success.main' }}>{t('{{count}} people registered.', { count: outcome.peopleAdded })}</Box> {outcome.peopleKnown > 0 && t('{{count}} were already in the building.', { count: outcome.peopleKnown })}</li>
+          <li><Box component="b" sx={{ fontWeight: 600, color: 'success.main' }}>{t('{{count}} links created between person and unit.', { count: outcome.linksCreated })}</Box> {outcome.linksExisting > 0 && t('{{count}} already existed.', { count: outcome.linksExisting })}</li>
+          {outcome.peopleLeftOut > 0 && <Box component="li" sx={{ color: 'warning.dark' }}>{t('{{count}} people stayed out for lack of an e-mail. Register them on the People screen when you have it.', { count: outcome.peopleLeftOut })}</Box>}
+        </Box>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
           <LinkButton to="/units">{t('See the units')}</LinkButton>
           <LinkButton variant="ghost" to="/people">{t('See the people')}</LinkButton>
           <Button variant="ghost" onClick={onAgain}>{t('Import another file')}</Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
     </Card>
   )
 }

@@ -1,14 +1,24 @@
+import Box from '@mui/material/Box'
+import MuiLink from '@mui/material/Link'
+import Typography from '@mui/material/Typography'
+import type { Theme } from '@mui/material/styles'
 import { Link, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useContract, useObligations, useProcurements, useStatement, useSurveys, useTicketSummary, useVisits } from '../../api/queries'
 import { features, shownContract } from '../../app/features'
 import { useCurrentUser } from '../../app/me'
+import { noPrint } from '../../app/theme'
 import { Button } from '../../components/base/Button'
 import { Loading } from '../../components/base/Loading'
 import { StatusTag } from '../../components/base/StatusTag'
 import { currentMonth, monthName, monthOrCurrent, shiftMonth, todayISO, fullDate } from '../../lib/dates'
 import { averageLabel } from '../../lib/labels'
 import { reportRows, reportStateLabel, reportTone } from '../../lib/report'
+
+/** A block of the report: a surface with a line around it and the corners of a card. */
+const box = { borderRadius: 2, border: 1, borderColor: 'divider', bgcolor: 'background.paper' }
+/** A cell of the table of promises. */
+const cell = { px: 2, py: 1.5 }
 
 /** The service report of a month: each promise of the contract next to what happened, made to be printed. */
 export function ReportPage() {
@@ -36,69 +46,70 @@ export function ReportPage() {
   const judged = rows?.filter((r) => r.state !== 'none').length ?? 0
 
   return (
-    <div className="flex max-w-[900px] flex-col gap-5">
-      <header className="flex flex-wrap items-start justify-between gap-3">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, maxWidth: 900 }}>
+      <Box component="header" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1.5 }}>
         <div>
-          <h1 className="text-display leading-tight">{t('Service report')}</h1>
-          <p className="text-muted first-letter:uppercase">{t('{{building}}, {{month}}', { building: me.condoName, month: monthName(month) })}</p>
+          <Typography variant="display" component="h1" sx={{ lineHeight: 1.25 }}>{t('Service report')}</Typography>
+          <Typography sx={{ color: 'text.secondary', '&::first-letter': { textTransform: 'uppercase' } }}>{t('{{building}}, {{month}}', { building: me.condoName, month: monthName(month) })}</Typography>
         </div>
-        <div className="flex flex-wrap items-center gap-2 print:hidden">
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, ...noPrint }}>
           <Button variant="ghost" aria-label={t('Previous month')} onClick={() => setMonth(shiftMonth(month, -1))}>‹</Button>
           <Button variant="ghost" aria-label={t('Next month')} disabled={month >= currentMonth()} onClick={() => setMonth(shiftMonth(month, 1))}>›</Button>
           <Button onClick={() => window.print()}>{t('Print')}</Button>
-        </div>
-      </header>
+        </Box>
+      </Box>
 
       {!rows ? <Loading /> : (
         <>
-          <p className="rounded-card border border-line bg-surface p-5 text-title">
+          {/* The size of a title in the font and weight of the text: only the count is bold. */}
+          <Typography variant="title" component="p" sx={[box, { p: 2.5, fontFamily: (theme: Theme) => theme.typography.fontFamily, fontWeight: 400 }]}>
             {judged === 0
               ? t('There was nothing to measure in this month yet.')
-              : <b className="font-semibold">{t('{{kept}} of {{count}} promises kept in the month.', { kept, count: judged })}</b>}
-          </p>
+              : <Box component="b" sx={{ fontWeight: 600 }}>{t('{{kept}} of {{count}} promises kept in the month.', { kept, count: judged })}</Box>}
+          </Typography>
 
-          <div className="overflow-x-auto rounded-card border border-line bg-surface">
-            <table className="w-full min-w-[620px] border-collapse text-left text-small">
+          <Box sx={[box, { overflowX: 'auto' }]}>
+            <Box component="table" sx={{ width: '100%', minWidth: 620, borderCollapse: 'collapse', textAlign: 'left', typography: 'body2' }}>
               <thead>
-                <tr className="border-b border-line text-caption text-muted">
-                  <th scope="col" className="px-4 py-3 font-semibold">{t('What was promised')}</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">{t('What happened')}</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">{t('Standing')}</th>
-                </tr>
+                <Box component="tr" sx={{ borderBottom: 1, borderColor: 'divider', typography: 'caption', color: 'text.secondary' }}>
+                  <Box component="th" scope="col" sx={[cell, { fontWeight: 600 }]}>{t('What was promised')}</Box>
+                  <Box component="th" scope="col" sx={[cell, { fontWeight: 600 }]}>{t('What happened')}</Box>
+                  <Box component="th" scope="col" sx={[cell, { fontWeight: 600 }]}>{t('Standing')}</Box>
+                </Box>
               </thead>
               <tbody>
                 {rows.map((row) => (
-                  <tr key={row.key} className="border-b border-line last:border-0">
-                    <th scope="row" className="px-4 py-3 align-top font-semibold">{row.promise}</th>
-                    <td className="px-4 py-3 align-top">{row.result}</td>
-                    <td className="px-4 py-3 align-top">
+                  <Box component="tr" key={row.key} sx={{ borderBottom: 1, borderColor: 'divider', '&:last-child': { borderBottom: 0 } }}>
+                    <Box component="th" scope="row" sx={[cell, { verticalAlign: 'top', fontWeight: 600 }]}>{row.promise}</Box>
+                    <Box component="td" sx={[cell, { verticalAlign: 'top' }]}>{row.result}</Box>
+                    <Box component="td" sx={[cell, { verticalAlign: 'top' }]}>
                       <StatusTag tone={reportTone(row.state)}>
                         {reportStateLabel(row.state)}
                       </StatusTag>
-                    </td>
-                  </tr>
+                    </Box>
+                  </Box>
                 ))}
               </tbody>
-            </table>
-          </div>
+            </Box>
+          </Box>
 
-          {features.survey && <section className="rounded-card border border-line bg-surface p-5">
-            <h2 className="text-body font-semibold text-muted">{t('Satisfaction of the residents')}</h2>
-            <p className="mt-1">
+          {features.survey && <Box component="section" sx={[box, { p: 2.5 }]}>
+            <Typography component="h2" sx={{ fontFamily: (theme: Theme) => theme.typography.title.fontFamily, fontWeight: 600, color: 'text.secondary' }}>{t('Satisfaction of the residents')}</Typography>
+            <Typography sx={{ mt: 0.5 }}>
               {lastSurvey?.result
                 ? lastSurvey.answers === 0
                   ? t('Nobody answered "{{title}}".', { title: lastSurvey.title })
                   : t('Average {{average}} out of 5 in "{{title}}", with {{count}} answers.', { average: averageLabel(lastSurvey.result), title: lastSurvey.title, count: lastSurvey.answers })
                 : t('No survey has been closed yet.')}
-            </p>
-          </section>}
+            </Typography>
+          </Box>}
 
-          <p className="text-caption text-muted">
+          <Typography variant="caption" component="p" sx={{ color: 'text.secondary' }}>
             {t('Issued on {{date}}. Requests, visits, receipts and hirings are those of the month; obligations are as they stand on the day of issue. Each request is judged against the deadline in force when it was opened.', { date: fullDate(todayISO()) })}
-          </p>
-          <p className="print:hidden"><Link to="/commitments" className="underline underline-offset-4">‹ {t('Back to commitments')}</Link></p>
+          </Typography>
+          <Typography sx={noPrint}><MuiLink component={Link} to="/commitments" sx={{ textUnderlineOffset: 4 }}>‹ {t('Back to commitments')}</MuiLink></Typography>
         </>
       )}
-    </div>
+    </Box>
   )
 }

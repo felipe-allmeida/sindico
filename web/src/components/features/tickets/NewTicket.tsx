@@ -1,3 +1,4 @@
+import Box from '@mui/material/Box'
 import type { ReactElement } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -30,8 +31,8 @@ export function NewTicket({ onSubmit, onClose, pending, error }: NewTicketProps)
 
   return (
     <Card title={t('Open request')}>
-      <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
-        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_220px]">
+      <Box component="form" onSubmit={form.handleSubmit(onSubmit)} noValidate sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { sm: 'minmax(0, 1fr) 220px' } }}>
           <Field label={t('Subject')} htmlFor="subject" error={errors.subject?.message}>
             <Input id="subject" aria-invalid={!!errors.subject} {...form.register('subject')} />
           </Field>
@@ -40,17 +41,17 @@ export function NewTicket({ onSubmit, onClose, pending, error }: NewTicketProps)
               {categories.map((c) => <option key={c} value={c}>{categoryLabel(c)}</option>)}
             </Select>
           </Field>
-        </div>
+        </Box>
         <Field label={t('What happened')} htmlFor="body" error={errors.body?.message}
           hint={t('For an emergency, such as a gas leak or a stuck elevator, call the emergency phone instead.')}>
           <Textarea id="body" rows={4} aria-invalid={!!errors.body} {...form.register('body')} />
         </Field>
         {error && <ErrorNote>{error}</ErrorNote>}
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button type="submit" disabled={pending}>{t('Send request')}</Button>
           <Button variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
-        </div>
-      </form>
+        </Box>
+      </Box>
     </Card>
   )
 }

@@ -1,5 +1,6 @@
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
 import type { ReactElement } from 'react'
-import { cx } from '../../../lib/cx'
 
 export type TotalProps = {
   label: string
@@ -12,10 +13,12 @@ export type TotalProps = {
 /** One number of the accounts with its name. It sits inside a description list. */
 export function Total({ label, value, negative, note }: TotalProps): ReactElement {
   return (
-    <div className="rounded-card border border-line bg-surface p-4">
-      <dt className="text-small font-semibold text-muted">{label}</dt>
-      <dd className={cx('mt-1 break-words font-display text-headline font-bold leading-tight', negative && 'text-danger')}>{value}</dd>
-      {note && <dd className="mt-1 text-caption text-muted">{note}</dd>}
-    </div>
+    <Box sx={{ borderRadius: 2, border: 1, borderColor: 'divider', bgcolor: 'background.paper', p: 2 }}>
+      <Typography component="dt" variant="body2" sx={{ fontWeight: 600, color: 'text.secondary' }}>{label}</Typography>
+      <Typography component="dd" variant="headline" sx={{ m: 0, mt: 0.5, overflowWrap: 'anywhere', fontWeight: 700, lineHeight: 1.25, color: negative ? 'error.main' : undefined }}>
+        {value}
+      </Typography>
+      {note && <Typography component="dd" variant="caption" sx={{ display: 'block', m: 0, mt: 0.5, color: 'text.secondary' }}>{note}</Typography>}
+    </Box>
   )
 }

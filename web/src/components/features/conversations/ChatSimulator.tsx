@@ -1,7 +1,10 @@
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
 import { useState, type ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { errorMessage } from '../../../api/client'
 import { useSimulateChat } from '../../../api/queries'
+import { visuallyHidden } from '../../../app/theme'
 import { Button } from '../../base/Button'
 import { Card } from '../../base/Card'
 import { ErrorNote } from '../../base/ErrorNote'
@@ -40,31 +43,38 @@ export function ChatSimulator(): ReactElement {
 
   return (
     <Card title={t('Conversation simulator')}>
-      <p className="mb-4 text-small text-muted">
+      <Typography variant="body2" sx={{ mb: 2, color: 'text.secondary' }}>
         {t('Write as if you were a person on WhatsApp. Nothing is sent to Meta, but what you do is real: a request opened here is opened in the building.')}
-      </p>
-      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      </Typography>
+      <Box component="form" onSubmit={submit} noValidate sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <Field label={t('Phone of the person')} htmlFor="sim-phone" hint={t('The phone registered for the person in the building.')}>
           <Input id="sim-phone" type="tel" inputMode="tel" autoComplete="off" value={phone}
             onChange={(e) => { setPhone(e.target.value); setLines([]) }} />
         </Field>
         {lines.length > 0 && (
-          <ol aria-label={t('Conversation')} className="flex flex-col gap-2 rounded-box border border-line bg-bg p-3">
+          <Box component="ol" aria-label={t('Conversation')}
+            sx={{ listStyle: 'none', m: 0, display: 'flex', flexDirection: 'column', gap: 1, borderRadius: 1.5, border: 1, borderColor: 'divider', p: 1.5 }}>
             {lines.map((line) => (
-              <li key={line.id} className={`max-w-[85%] whitespace-pre-line rounded-box px-3 py-2 text-small ${line.from === 'person' ? 'self-end bg-accent-soft' : 'self-start border border-line bg-surface'}`}>
-                <span className="sr-only">{line.from === 'person' ? t('Person:') : t('Service:')} </span>
+              <Typography component="li" variant="body2" key={line.id}
+                sx={[
+                  { maxWidth: '85%', whiteSpace: 'pre-line', borderRadius: 1.5, px: 1.5, py: 1 },
+                  line.from === 'person'
+                    ? { alignSelf: 'flex-end', bgcolor: 'primary.soft' }
+                    : { alignSelf: 'flex-start', border: 1, borderColor: 'divider', bgcolor: 'background.paper' },
+                ]}>
+                <Box component="span" sx={visuallyHidden}>{line.from === 'person' ? t('Person:') : t('Service:')} </Box>
                 {line.text}
-              </li>
+              </Typography>
             ))}
-          </ol>
+          </Box>
         )}
         {send.isError && <ErrorNote>{errorMessage(send.error)}</ErrorNote>}
-        <div className="flex gap-2">
-          <label htmlFor="sim-text" className="sr-only">{t('Message')}</label>
-          <Input id="sim-text" autoComplete="off" className="flex-1" placeholder={t('Message')} value={text} onChange={(e) => setText(e.target.value)} />
+        <Box sx={{ display: 'flex', gap: 1 }}>
+          <Box component="label" htmlFor="sim-text" sx={visuallyHidden}>{t('Message')}</Box>
+          <Input id="sim-text" autoComplete="off" sx={{ flex: 1 }} placeholder={t('Message')} value={text} onChange={(e) => setText(e.target.value)} />
           <Button type="submit" disabled={!ready}>{t('Send')}</Button>
-        </div>
-      </form>
+        </Box>
+      </Box>
     </Card>
   )
 }

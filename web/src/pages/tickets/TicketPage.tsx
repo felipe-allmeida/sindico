@@ -1,6 +1,10 @@
+import Box from '@mui/material/Box'
+import MuiLink from '@mui/material/Link'
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Link, useParams } from 'react-router'
+import { Link as RouterLink, useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useMembers, usePostMessage, useResolveTicket, useTicket, useUnits } from '../../api/queries'
 import { errorMessage } from '../../api/client'
@@ -12,7 +16,6 @@ import { ErrorNote } from '../../components/base/ErrorNote'
 import { Field } from '../../components/base/Field'
 import { Loading } from '../../components/base/Loading'
 import { Tag } from '../../components/base/Tag'
-import { cx } from '../../lib/cx'
 import { Textarea } from '../../components/base/Textarea'
 import { Page } from '../../components/base/Page'
 import { DetailHeader } from '../../components/composed/DetailHeader'
@@ -21,6 +24,9 @@ import { whenLabel } from '../../lib/dates'
 import { categoryLabel, ticketStatusLabel, unitLabel } from '../../lib/labels'
 import { messageSchema, type MessageForm } from '../../lib/schemas'
 import { ResponseBadge } from '../../components/features/tickets/ResponseBadge'
+
+/** A list drawn without bullets or the space the browser gives it. */
+const bare = { listStyle: 'none', m: 0, p: 0 } as const
 
 export function TicketPage() {
   const { t } = useTranslation()
@@ -39,10 +45,10 @@ export function TicketPage() {
 
   if (details.isPending) return <Loading />
   if (details.isError) return (
-    <div className="flex flex-col gap-3">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
       <ErrorNote>{errorMessage(details.error)}</ErrorNote>
-      <Link to="/tickets" className="underline underline-offset-4">{t('Back to requests')}</Link>
-    </div>
+      <MuiLink component={RouterLink} to="/tickets" sx={{ textUnderlineOffset: 4 }}>{t('Back to requests')}</MuiLink>
+    </Box>
   )
 
   const { ticket, messages, attachments = [] } = details.data
@@ -53,88 +59,94 @@ export function TicketPage() {
   return (
     <Page>
       <DetailHeader back="/tickets" backLabel={t('Back to requests')} title={ticket.subject}>
-        <p className="text-small text-muted">{t('Protocol {{number}}', { number: ticket.number })}</p>
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('Protocol {{number}}', { number: ticket.number })}</Typography>
       </DetailHeader>
 
       {/* The conversation on one side, and what the request is and where it stands on the other. */}
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
-      <div className="flex flex-col gap-5">
-      <ol className="flex flex-col gap-3" aria-label={t('Messages')}>
+      <Box sx={{ display: 'grid', alignItems: 'start', gap: 2.5, gridTemplateColumns: { lg: 'minmax(0, 1fr) 360px' } }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+      <Box component="ol" aria-label={t('Messages')} sx={{ ...bare, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         {messages.map((m) => (
-          <li key={m.id} className={cx('max-w-[85%] rounded-card border px-4 py-3', m.mine ? 'self-end border-accent bg-accent-soft' : 'self-start border-line bg-surface')}>
-            <p className="mb-1 text-caption font-semibold text-muted">
+          <Box component="li" key={m.id}
+            sx={[
+              { maxWidth: '85%', borderRadius: 2, border: 1, px: 2, py: 1.5 },
+              m.mine
+                ? { alignSelf: 'flex-end', borderColor: 'primary.main', bgcolor: 'primary.soft' }
+                : { alignSelf: 'flex-start', borderColor: 'divider', bgcolor: 'background.paper' },
+            ]}>
+            <Typography component="p" variant="caption" sx={{ mb: 0.5, fontWeight: 600, color: 'text.secondary' }}>
               {m.mine ? t('You') : m.fromTeam ? t('Management team') : t('Person who opened it')} · {whenLabel(m.at)}
-            </p>
-            <p className="whitespace-pre-wrap break-words">{m.body}</p>
-          </li>
+            </Typography>
+            <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{m.body}</Typography>
+          </Box>
         ))}
-      </ol>
+      </Box>
 
       {attachments.length > 0 && (
-        <section className="flex flex-col gap-1" aria-label={t('Files of the request')}>
-          <h2 className="text-body font-bold">{t('Files of the request')}</h2>
-          <ul className="flex flex-col gap-1">
+        <Box component="section" aria-label={t('Files of the request')} sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+          <Typography variant="h5" component="h2" sx={{ lineHeight: 1.45 }}>{t('Files of the request')}</Typography>
+          <Box component="ul" sx={{ ...bare, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
             {attachments.map((file) => (
-              <li key={file.id} className="text-small">
+              <Typography component="li" variant="body2" key={file.id}>
                 <FileLink path={`/tickets/${ticket.id}/attachments/${file.id}/file`}>{file.fileName}</FileLink>
-                <span className="text-muted"> · {whenLabel(file.at)}</span>
-              </li>
+                <Box component="span" sx={{ color: 'text.secondary' }}> · {whenLabel(file.at)}</Box>
+              </Typography>
             ))}
-          </ul>
-        </section>
+          </Box>
+        </Box>
       )}
 
       <Card>
-        <form onSubmit={send} noValidate className="flex flex-col gap-3">
+        <Box component="form" onSubmit={send} noValidate sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           <Field label={answering ? t('Answer') : t('New message')} htmlFor="reply" error={bodyError}
             hint={resolved && !answering ? t('Sending a message reopens the request.') : undefined}>
             <Textarea id="reply" rows={3} aria-invalid={!!bodyError} {...form.register('body')} />
           </Field>
           {post.isError && <ErrorNote>{errorMessage(post.error)}</ErrorNote>}
-          <Button type="submit" disabled={post.isPending} className="w-fit">{t('Send')}</Button>
-        </form>
+          <Button type="submit" disabled={post.isPending} sx={{ width: 'fit-content' }}>{t('Send')}</Button>
+        </Box>
       </Card>
-      </div>
+      </Box>
 
-      <aside className="flex flex-col gap-3">
+      <Stack component="aside" spacing={1.5}>
         <Card title={t('Status')}>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold">{ticketStatusLabel(ticket.status)}</span>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+            <Box component="span" sx={{ fontWeight: 600 }}>{ticketStatusLabel(ticket.status)}</Box>
             <ResponseBadge ticket={ticket} />
-          </div>
+          </Box>
           {resolve.isError && <ErrorNote>{errorMessage(resolve.error)}</ErrorNote>}
           {!resolved && (
-            <Button className="mt-3" disabled={resolve.isPending} onClick={() => resolve.mutate()}>{t('Close the request')}</Button>
+            <Button sx={{ mt: 1.5 }} disabled={resolve.isPending} onClick={() => resolve.mutate()}>{t('Close the request')}</Button>
           )}
-          {resolved && answering && <p className="mt-2 text-small text-muted">{t('Sending a message reopens the request.')}</p>}
+          {resolved && answering && <Typography variant="body2" sx={{ mt: 1, color: 'text.secondary' }}>{t('Sending a message reopens the request.')}</Typography>}
         </Card>
 
         <Card title={t('Details')}>
-          <dl className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-3 gap-y-2 text-small">
-            <dt className="text-muted">{t('Protocol')}</dt>
-            <dd>{ticket.number}</dd>
-            <dt className="text-muted">{t('Category')}</dt>
-            <dd><Tag>{categoryLabel(ticket.category)}</Tag></dd>
-            <dt className="text-muted">{t('Opened by')}</dt>
-            <dd>{mine ? t('You') : answering ? <Opener userId={ticket.openedByUserId} /> : t('Person of the building')}</dd>
+          <Box component="dl" sx={{ m: 0, display: 'grid', gridTemplateColumns: '110px minmax(0, 1fr)', columnGap: 1.5, rowGap: 1, typography: 'body2' }}>
+            <Box component="dt" sx={{ color: 'text.secondary' }}>{t('Protocol')}</Box>
+            <Box component="dd" sx={{ m: 0 }}>{ticket.number}</Box>
+            <Box component="dt" sx={{ color: 'text.secondary' }}>{t('Category')}</Box>
+            <Box component="dd" sx={{ m: 0 }}><Tag>{categoryLabel(ticket.category)}</Tag></Box>
+            <Box component="dt" sx={{ color: 'text.secondary' }}>{t('Opened by')}</Box>
+            <Box component="dd" sx={{ m: 0 }}>{mine ? t('You') : answering ? <Opener userId={ticket.openedByUserId} /> : t('Person of the building')}</Box>
             {ticket.firstResponseAt === null && <>
-              <dt className="text-muted">{t('Answer by')}</dt>
-              <dd>{whenLabel(ticket.responseDueAt)}</dd>
+              <Box component="dt" sx={{ color: 'text.secondary' }}>{t('Answer by')}</Box>
+              <Box component="dd" sx={{ m: 0 }}>{whenLabel(ticket.responseDueAt)}</Box>
             </>}
-          </dl>
+          </Box>
         </Card>
 
         <Card title={t('Timeline')}>
-          <ol className="flex flex-col gap-3">
+          <Box component="ol" sx={{ ...bare, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <Step done label={t('Opened {{when}}', { when: whenLabel(ticket.openedAt) })} />
             <Step done={ticket.firstResponseAt !== null}
               label={ticket.firstResponseAt ? t('First answer {{when}}', { when: whenLabel(ticket.firstResponseAt) }) : t('Waiting for the first answer')} />
             <Step done={resolved}
               label={resolved && ticket.resolvedAt ? t('Closed {{when}}', { when: whenLabel(ticket.resolvedAt) }) : t('Not closed yet')} />
-          </ol>
+          </Box>
         </Card>
-      </aside>
-      </div>
+      </Stack>
+      </Box>
     </Page>
   )
 }
@@ -142,10 +154,11 @@ export function TicketPage() {
 /** One moment of the request: a filled dot when it happened, an empty one while it is still to come. */
 function Step({ done, label }: { done: boolean; label: string }) {
   return (
-    <li className={cx('flex items-start gap-3 text-small', !done && 'text-muted')}>
-      <span aria-hidden className={cx('mt-1.5 size-2.5 flex-none rounded-full border', done ? 'border-good bg-good' : 'border-line')} />
+    <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, typography: 'body2', color: done ? undefined : 'text.secondary' }}>
+      <Box component="span" aria-hidden
+        sx={{ mt: 0.75, width: 10, height: 10, flex: 'none', borderRadius: '50%', border: 1, borderColor: done ? 'success.main' : 'divider', bgcolor: done ? 'success.main' : undefined }} />
       <span>{label}</span>
-    </li>
+    </Box>
   )
 }
 
@@ -156,5 +169,5 @@ function Opener({ userId }: { userId: string }) {
   const units = useUnits()
   const name = members.data?.find((m) => m.userId === userId)?.name ?? t('Person of the building')
   const homes = (units.data ?? []).filter((u) => u.residents.some((r) => r.userId === userId)).map(unitLabel)
-  return <>{name}{homes.length > 0 && <span className="block text-caption text-muted">{homes.join(', ')}</span>}</>
+  return <>{name}{homes.length > 0 && <Typography component="span" variant="caption" sx={{ display: 'block', color: 'text.secondary' }}>{homes.join(', ')}</Typography>}</>
 }

@@ -1,8 +1,11 @@
+import Box from '@mui/material/Box'
+import ButtonBase from '@mui/material/ButtonBase'
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { calendarWeeks, fullDate, monthName, shiftMonth } from '../../lib/dates'
 import { Button } from '../base/Button'
-import { cx } from '../../lib/cx'
 
 /** What one day of the calendar holds. A mark is shown only when its number is above zero or its text is set. */
 export interface DayMarks {
@@ -44,50 +47,57 @@ export function MonthCalendar({ month, onMonth, marks, selected, onSelect, today
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-2">
+    <Stack spacing={1.5}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
         <Button variant="ghost" onClick={() => onMonth(shiftMonth(month, -1))} aria-label={t('Previous month')}>‹</Button>
-        <h3 className="text-title font-semibold first-letter:uppercase" aria-live="polite">{monthName(month)}</h3>
+        <Typography variant="title" component="h3" aria-live="polite" sx={{ fontWeight: 600, '&::first-letter': { textTransform: 'uppercase' } }}>{monthName(month)}</Typography>
         <Button variant="ghost" onClick={() => onMonth(shiftMonth(month, 1))} aria-label={t('Next month')}>›</Button>
-      </div>
-      <div className="grid grid-cols-7 gap-1 text-center text-caption font-semibold text-muted" aria-hidden="true">
+      </Box>
+      <Box aria-hidden="true" sx={{ ...week, textAlign: 'center', typography: 'caption', fontWeight: 600, color: 'text.secondary' }}>
         {weekdays.map((d) => <span key={d}>{d}</span>)}
-      </div>
-      <div className="grid grid-cols-7 gap-1">
+      </Box>
+      <Box sx={week}>
         {calendarWeeks(month).flat().map((day, index) => {
           if (day === '') return <span key={`pad-${index}`} />
           const m = marks[day] ?? noMarks
+          const chosen = day === selected
           return (
-            <button key={day} type="button" onClick={() => onSelect(day)} aria-pressed={day === selected} aria-label={describe(day, m)}
-              className={cx(
-                'flex min-h-14 flex-col items-start gap-0.5 rounded-field border p-1.5 text-left text-caption leading-tight transition sm:min-h-20',
-                day === selected ? 'border-ink ring-1 ring-ink' : 'border-line hover:border-muted',
-                day < today && 'opacity-50',
-              )}>
-              <span className={cx('text-small font-semibold', day === today && 'underline underline-offset-4')}>{Number(day.slice(8))}</span>
-              {m.draw && <Mark dot="bg-ink" text={t('Draw')} />}
-              {m.conflicts > 0 && <Mark dot="bg-danger" text={t('Conflict')} className="text-danger" />}
-              {m.confirmed > 0 && <Mark dot="bg-good" text={t('{{count}} confirmed', { count: m.confirmed })} />}
-              {m.waiting > 0 && <Mark dot="bg-warn" text={t('{{count}} waiting', { count: m.waiting })} />}
-            </button>
+            <ButtonBase key={day} onClick={() => onSelect(day)} aria-pressed={chosen} aria-label={describe(day, m)}
+              sx={{
+                display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 0.25,
+                minHeight: { xs: 56, sm: 80 }, borderRadius: 1, border: 1, p: 0.75, textAlign: 'left', typography: 'caption', lineHeight: 1.25,
+                borderColor: chosen ? 'text.primary' : 'divider', boxShadow: chosen ? (th) => `0 0 0 1px ${th.vars?.palette.text.primary}` : undefined,
+                opacity: day < today ? 0.5 : 1, '&:hover': chosen ? undefined : { borderColor: 'text.secondary' },
+              }}>
+              <Typography component="span" variant="body2" sx={{ fontWeight: 600, textDecoration: day === today ? 'underline' : undefined, textUnderlineOffset: 4 }}>
+                {Number(day.slice(8))}
+              </Typography>
+              {m.draw && <Mark dot="text.primary" text={t('Draw')} />}
+              {m.conflicts > 0 && <Mark dot="error.main" text={t('Conflict')} color="error.main" />}
+              {m.confirmed > 0 && <Mark dot="success.main" text={t('{{count}} confirmed', { count: m.confirmed })} />}
+              {m.waiting > 0 && <Mark dot="warning.main" text={t('{{count}} waiting', { count: m.waiting })} />}
+            </ButtonBase>
           )
         })}
-      </div>
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-caption text-muted">
-        <li><Mark dot="bg-good" text={t('Confirmed')} always /></li>
-        <li><Mark dot="bg-warn" text={t('Waiting for approval')} always /></li>
-        <li><Mark dot="bg-danger" text={t('More than one request for the same slot')} always /></li>
-        <li><Mark dot="bg-ink" text={t('Given by a draw')} always /></li>
-      </ul>
-    </div>
+      </Box>
+      <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', flexWrap: 'wrap', columnGap: 2, rowGap: 0.5, typography: 'caption', color: 'text.secondary' }}>
+        <li><Mark dot="success.main" text={t('Confirmed')} always /></li>
+        <li><Mark dot="warning.main" text={t('Waiting for approval')} always /></li>
+        <li><Mark dot="error.main" text={t('More than one request for the same slot')} always /></li>
+        <li><Mark dot="text.primary" text={t('Given by a draw')} always /></li>
+      </Box>
+    </Stack>
   )
 }
 
-function Mark({ dot, text, className, always = false }: { dot: string; text: string; className?: string; always?: boolean }) {
+/** Seven columns of the same width, Monday to Sunday. */
+const week = { display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 0.5 } as const
+
+function Mark({ dot, text, color, always = false }: { dot: string; text: string; color?: string; always?: boolean }) {
   return (
-    <span className={cx('flex items-center gap-1', className)}>
-      <span className={cx('size-2 shrink-0 rounded-full', dot)} />
-      <span className={cx('truncate', !always && 'hidden sm:inline')}>{text}</span>
-    </span>
+    <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color, maxWidth: '100%' }}>
+      <Box component="span" sx={{ width: 8, height: 8, flexShrink: 0, borderRadius: '50%', bgcolor: dot }} />
+      <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: always ? 'inline' : { xs: 'none', sm: 'inline' } }}>{text}</Box>
+    </Box>
   )
 }

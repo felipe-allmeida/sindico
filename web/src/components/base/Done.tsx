@@ -1,10 +1,11 @@
+import Typography from '@mui/material/Typography'
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react'
 
 export type DoneProps = { children: ReactNode }
 
 /** A few words beside the button just pressed, saying that it worked. */
 export function Done({ children }: DoneProps): ReactElement {
-  return <span role="status" className="text-small font-semibold text-good">{children}</span>
+  return <Typography component="span" role="status" variant="body2" sx={{ fontWeight: 600, color: 'success.main' }}>{children}</Typography>
 }
 
 /** The words of a Done, which leave by themselves after a while. */

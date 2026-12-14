@@ -1,3 +1,5 @@
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
 import { partLabel } from '../../lib/labels'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -45,11 +47,11 @@ export function UnitsPage() {
   return (
     <Page>
       <PageHeader title={t('Units')} description={units.data && t('{{count}} units', { count: units.data.length })}>
-        <div className="flex flex-wrap items-center gap-3">
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
           {notice && <Done>{notice}</Done>}
           {canImport && !adding && <LinkButton variant="ghost" to="/units/import">{t('Import from a file')}</LinkButton>}
           {canWrite && !adding && <Button onClick={() => { setAdding(true); setNotice(null) }}>{t('Add units')}</Button>}
-        </div>
+        </Box>
       </PageHeader>
 
       {adding && <NewUnits onClose={() => setAdding(false)} onDone={(text) => { setNotice(text); setAdding(false) }} />}
@@ -89,12 +91,12 @@ function NewUnits({ onClose, onDone }: { onClose: () => void; onDone: (notice: s
 
   return (
     <Card title={t('Add units')}>
-      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <Box component="form" onSubmit={submit} noValidate sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <Field label={t('Part of the building (optional)')} htmlFor="part" error={errors.part?.message}
           hint={t('For a building with more than one condo: Residencial, Comercial, Estacionamento. Leave empty in a single condo.')}>
-          <Input id="part" className="sm:max-w-[280px]" aria-invalid={!!errors.part} {...form.register('part')} />
+          <Input id="part" sx={{ maxWidth: { sm: 280 } }} aria-invalid={!!errors.part} {...form.register('part')} />
         </Field>
-        <div className="grid gap-4 sm:grid-cols-[180px_minmax(0,1fr)]">
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { sm: '180px minmax(0, 1fr)' } }}>
           <Field label={t('Block (optional)')} htmlFor="block" error={errors.block?.message} hint={t('Leave empty in a single building.')}>
             <Input id="block" aria-invalid={!!errors.block} {...form.register('block')} />
           </Field>
@@ -103,13 +105,13 @@ function NewUnits({ onClose, onDone }: { onClose: () => void; onDone: (notice: s
             <Textarea id="numbers" rows={2} aria-invalid={!!errors.numbers}
               aria-describedby={errors.numbers ? 'numbers-error' : undefined} {...form.register('numbers')} />
           </Field>
-        </div>
+        </Box>
         {create.isError && <ErrorNote>{errorMessage(create.error)}</ErrorNote>}
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button type="submit" disabled={create.isPending}>{t('Create units')}</Button>
           <Button variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
-        </div>
-      </form>
+        </Box>
+      </Box>
     </Card>
   )
 }
@@ -133,34 +135,34 @@ function UnitRow({ unit, names, members, canWrite }: { unit: Unit; names: Map<st
   }
 
   return (
-    <ListItem className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <b className="w-20 font-display text-title">{unit.number}</b>
-        <ul className="flex min-w-0 flex-1 flex-wrap gap-2">
-          {unit.residents.length === 0 && <li className="text-muted">{t('Nobody linked')}</li>}
+    <ListItem sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 2, rowGap: 1 }}>
+        <Typography component="b" variant="title" sx={{ width: 80 }}>{unit.number}</Typography>
+        <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none', display: 'flex', minWidth: 0, flex: 1, flexWrap: 'wrap', gap: 1 }}>
+          {unit.residents.length === 0 && <Box component="li" sx={{ color: 'text.secondary' }}>{t('Nobody linked')}</Box>}
           {unit.residents.map((r) => {
             const name = names.get(r.userId) ?? t('Person')
             return (
-              <li key={r.userId} className="inline-flex items-center gap-2 rounded-full border border-line py-1 pl-3 pr-1.5 text-small">
-                <span><b className="font-semibold">{name}</b> <span className="text-muted">· {kindLabel(r.kind)}</span></span>
+              <Box component="li" key={r.userId} sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, borderRadius: 999, border: 1, borderColor: 'divider', py: 0.5, pl: 1.5, pr: 0.75, typography: 'body2' }}>
+                <span><Box component="b" sx={{ fontWeight: 600 }}>{name}</Box> <Box component="span" sx={{ color: 'text.secondary' }}>· {kindLabel(r.kind)}</Box></span>
                 {canWrite && (
                   <Confirm as="icon" label="×" name={t('Remove {{name}} from unit {{unit}}', { name, unit: label })} yes={t('Yes, take it back')}
-                    pending={remove.isPending} onConfirm={() => remove.mutate({ unitId: unit.id, userId: r.userId })} className="pr-1.5" />
+                    pending={remove.isPending} onConfirm={() => remove.mutate({ unitId: unit.id, userId: r.userId })} sx={{ pr: 0.75 }} />
                 )}
-              </li>
+              </Box>
             )
           })}
-        </ul>
+        </Box>
         {canWrite && !linking && (
-          <Button variant="ghost" className="!px-3 !py-1 !text-small" onClick={() => setLinking(true)}
+          <Button variant="ghost" sx={{ minHeight: 0, px: 1.5, py: 0.5, typography: 'body2', fontWeight: 600 }} onClick={() => setLinking(true)}
             aria-label={t('Link a person to unit {{unit}}', { unit: label })}>{t('Link person')}</Button>
         )}
-      </div>
+      </Box>
 
       {linking && (
-        <div className="flex flex-wrap items-end gap-3 rounded-box bg-paper p-3">
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 1.5, borderRadius: 1.5, bgcolor: 'background.default', p: 1.5 }}>
           {available.length === 0 ? (
-            <p className="flex-1 text-muted">{t('Everyone registered is already linked to this unit. Register the person on the People screen first.')}</p>
+            <Typography sx={{ flex: 1, color: 'text.secondary' }}>{t('Everyone registered is already linked to this unit. Register the person on the People screen first.')}</Typography>
           ) : (
             <>
               <Field label={t('Person')} htmlFor={`person-${unit.id}`}>
@@ -178,7 +180,7 @@ function UnitRow({ unit, names, members, canWrite }: { unit: Unit; names: Map<st
             </>
           )}
           <Button variant="ghost" onClick={() => setLinking(false)}>{t('Cancel')}</Button>
-        </div>
+        </Box>
       )}
       {failure && <ErrorNote>{errorMessage(failure)}</ErrorNote>}
     </ListItem>

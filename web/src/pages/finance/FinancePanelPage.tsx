@@ -1,3 +1,5 @@
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
 import { useFinancePanel } from '../../api/queries'
 import { errorMessage } from '../../api/client'
@@ -64,7 +66,7 @@ export function FinancePanelPage() {
 
       {imported !== null && accounts.map((account) => (
         <Card key={account.account} title={accountLabel(account.account)}
-          action={account.balanceOn && <span className="text-caption text-muted">{t('Statement up to {{date}}', { date: fullDate(account.balanceOn) })}</span>}>
+          action={account.balanceOn && <Typography variant="caption" sx={{ color: 'text.secondary' }}>{t('Statement up to {{date}}', { date: fullDate(account.balanceOn) })}</Typography>}>
           {hasNumbers(account)
             ? <Numbers position={account} />
             : <EmptyState>{t('No statement of this account was imported yet.')}</EmptyState>}
@@ -72,9 +74,9 @@ export function FinancePanelPage() {
       ))}
 
       {imported !== null && (
-        <p className="text-small text-muted">
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
           {t('These numbers are read from the statements of the administrator: the system does not move money and does not charge anyone. Last statement imported on {{date}}.', { date: fullDate(imported.slice(0, 10)) })}
-        </p>
+        </Typography>
       )}
     </Page>
   )
@@ -85,11 +87,11 @@ function Numbers({ position }: { position: AccountPosition }) {
   const shown = (cents: number | null) => (cents === null ? '—' : formatCents(cents))
   const missing = (cents: number | null) => (cents === null ? t('Not informed in the statement') : undefined)
   return (
-    <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <Box component="dl" sx={{ m: 0, display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', sm: 'repeat(2, minmax(0, 1fr))', xl: 'repeat(4, minmax(0, 1fr))' }, gap: 1.5 }}>
       <Total label={t('Balance')} value={shown(position.balanceCents)} negative={(position.balanceCents ?? 0) < 0} note={missing(position.balanceCents)} />
       <Total label={t('Reserve fund')} value={shown(position.reserveFundCents)} note={missing(position.reserveFundCents)} />
       <Total label={t('Events fund')} value={shown(position.eventsFundCents)} note={missing(position.eventsFundCents)} />
       <Total label={t('Late fees owed')} value={shown(position.delinquencyCents)} note={missing(position.delinquencyCents) ?? t('As informed by the administrator')} />
-    </dl>
+    </Box>
   )
 }

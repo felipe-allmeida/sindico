@@ -1,17 +1,28 @@
+import Box from '@mui/material/Box'
+import ButtonBase from '@mui/material/ButtonBase'
+import Typography from '@mui/material/Typography'
 import { useState, type ReactElement } from 'react'
 import { NavLink } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useCurrentUser } from '../app/me'
 import { isOn, routes, type AppRoute, type MenuEntry } from '../app/routes'
+import { noPrint } from '../app/theme'
 import { ThemePicker } from '../components/composed/ThemePicker'
 import { LogoutIcon, MenuIcon } from '../components/icons'
-import { cx } from '../lib/cx'
 import { roleLabel } from '../lib/labels'
 import { useSignOut } from './useSignOut'
 
 /** The phone bar shows three screen shortcuts alongside More. */
 const onPhoneBar = 3
-const navItemClass = 'flex min-h-[58px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-box px-1 py-1.5 text-center text-caption font-medium leading-tight md:flex-none'
+
+/** One entry of the menu: an icon over its name, a tall target for a thumb. */
+const navItem = {
+  display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 0.5,
+  minHeight: 58, minWidth: 0, flex: { xs: 1, md: 'none' }, borderRadius: 1.5, px: 0.5, py: 0.75,
+  textAlign: 'center', typography: 'caption', fontWeight: 500, lineHeight: 1.2, color: 'inherit', textDecoration: 'none',
+  opacity: 0.85, '&:hover': { bgcolor: 'rail.soft', opacity: 1 },
+  '&.active': { bgcolor: 'primary.soft', color: 'primary.main', opacity: 1 },
+} as const
 
 type Entry = AppRoute & { menu: MenuEntry }
 
@@ -28,47 +39,46 @@ export function LayoutNavigation(): ReactElement {
   const others = entries.slice(onPhoneBar)
 
   const link = ({ path, menu: { label, icon: Icon, end } }: Entry) => (
-    <NavLink
-      key={path}
-      to={path}
-      end={end}
-      onClick={() => setOpen(false)}
-      className={({ isActive }) =>
-        cx(navItemClass,
-          isActive ? 'bg-accent-soft text-accent' : 'opacity-85 hover:bg-rail-soft hover:opacity-100')
-      }
-    >
+    <ButtonBase key={path} component={NavLink} to={path} end={end} onClick={() => setOpen(false)} sx={navItem}>
       <Icon width={22} height={22} />
-      <span className="max-w-full">{label(t, me.can)}</span>
-    </NavLink>
+      <Box component="span" sx={{ maxWidth: '100%' }}>{label(t, me.can)}</Box>
+    </ButtonBase>
   )
 
   return (
-    <aside className="z-20 print:hidden bg-rail text-rail-ink max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:border-t max-md:border-rail-soft md:sticky md:top-0 md:h-screen md:overflow-y-auto md:py-3">
-      <nav aria-label={t('Screens')} className="relative flex gap-1 px-1.5 py-1 md:flex-col md:px-2 md:py-0">
+    <Box component="aside" sx={{
+      zIndex: 20, bgcolor: 'rail.main', color: 'rail.contrastText', ...noPrint,
+      position: { xs: 'fixed', md: 'sticky' }, insetInline: { xs: 0 }, bottom: { xs: 0 }, top: { md: 0 },
+      borderTop: { xs: 1, md: 0 }, borderColor: { xs: 'rail.soft' }, height: { md: '100vh' }, overflowY: { md: 'auto' }, py: { md: 1.5 },
+    }}>
+      <Box component="nav" aria-label={t('Screens')} sx={{ position: 'relative', display: 'flex', flexDirection: { md: 'column' }, gap: 0.5, px: { xs: 0.75, md: 1 }, py: { xs: 0.5, md: 0 } }}>
         {shortcuts.map(link)}
-        <button type="button" aria-expanded={open} aria-controls="more-navigation" onClick={() => setOpen(!open)}
-          className={cx(navItemClass, 'md:hidden', open ? 'bg-rail-soft' : 'opacity-85')}>
+        <ButtonBase aria-expanded={open} aria-controls="more-navigation" onClick={() => setOpen(!open)}
+          sx={{ ...navItem, display: { md: 'none' }, ...(open && { bgcolor: 'rail.soft', opacity: 1 }) }}>
           <MenuIcon width={22} height={22} />
           {t('More')}
-        </button>
-        <div id="more-navigation" className={cx(open ? 'max-md:grid' : 'max-md:hidden',
-          'max-md:absolute max-md:inset-x-0 max-md:bottom-full max-md:max-h-[75dvh] max-md:grid-cols-3 max-md:gap-1 max-md:overflow-y-auto max-md:rounded-t-card max-md:border-t max-md:border-rail-soft max-md:bg-rail max-md:p-3 md:contents')}>
-          <p className="col-span-3 border-b border-rail-soft px-2 pb-3 text-small leading-tight md:hidden">
-            <b className="block font-semibold">{me.name}</b>
-            <span className="opacity-85">{roleLabel(me.role)}</span>
-          </p>
+        </ButtonBase>
+        <Box id="more-navigation" sx={{
+          display: { xs: open ? 'grid' : 'none', md: 'contents' },
+          position: { xs: 'absolute' }, insetInline: { xs: 0 }, bottom: { xs: '100%' }, maxHeight: { xs: '75dvh' },
+          gridTemplateColumns: { xs: 'repeat(3, minmax(0, 1fr))' }, gap: 0.5, overflowY: { xs: 'auto' },
+          borderRadius: 2, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, borderTop: { xs: 1 }, borderColor: { xs: 'rail.soft' }, bgcolor: { xs: 'rail.main' }, p: { xs: 1.5 },
+        }}>
+          <Typography variant="body2" sx={{ gridColumn: 'span 3', borderBottom: 1, borderColor: 'rail.soft', px: 1, pb: 1.5, lineHeight: 1.25, display: { md: 'none' } }}>
+            <Box component="b" sx={{ display: 'block', fontWeight: 600 }}>{me.name}</Box>
+            <Box component="span" sx={{ opacity: 0.85 }}>{roleLabel(me.role)}</Box>
+          </Typography>
           {others.map(link)}
-          <label className="col-span-3 flex items-center justify-between gap-3 px-2 py-1 text-small font-semibold md:hidden">
-            {t('Theme')}
+          <Box sx={{ gridColumn: 'span 3', display: { xs: 'flex', md: 'none' }, alignItems: 'center', justifyContent: 'space-between', gap: 1.5, px: 1, py: 0.5 }}>
+            <Typography component="span" variant="body2" sx={{ fontWeight: 600 }}>{t('Theme')}</Typography>
             <ThemePicker />
-          </label>
-          <button type="button" onClick={signOut} className={cx(navItemClass, 'opacity-85 hover:bg-rail-soft hover:opacity-100 md:hidden')}>
+          </Box>
+          <ButtonBase onClick={signOut} sx={{ ...navItem, display: { md: 'none' } }}>
             <LogoutIcon width={22} height={22} />
-            <span className="max-w-full">{t('Sign out')}</span>
-          </button>
-        </div>
-      </nav>
-    </aside>
+            <Box component="span" sx={{ maxWidth: '100%' }}>{t('Sign out')}</Box>
+          </ButtonBase>
+        </Box>
+      </Box>
+    </Box>
   )
 }

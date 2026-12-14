@@ -1,3 +1,6 @@
+import FormLabel from '@mui/material/FormLabel'
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
 import type { ReactElement, ReactNode } from 'react'
 
 export type FieldProps = {
@@ -12,11 +15,11 @@ export type FieldProps = {
 /** A field with its label, its hint and its error. */
 export function Field({ label, htmlFor, error, hint, children }: FieldProps): ReactElement {
   return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={htmlFor} className="text-small font-semibold text-muted">{label}</label>
+    <Stack spacing={0.5} sx={{ minWidth: 0 }}>
+      <FormLabel htmlFor={htmlFor} sx={{ typography: 'body2', fontWeight: 600, color: 'text.secondary' }}>{label}</FormLabel>
       {children}
-      {hint && !error && <p className="text-caption text-muted">{hint}</p>}
-      {error && <p id={`${htmlFor}-error`} className="text-caption font-semibold text-danger">{error}</p>}
-    </div>
+      {hint && !error && <Typography variant="caption" sx={{ color: 'text.secondary' }}>{hint}</Typography>}
+      {error && <Typography id={`${htmlFor}-error`} variant="caption" sx={{ fontWeight: 600, color: 'error.main' }}>{error}</Typography>}
+    </Stack>
   )
 }

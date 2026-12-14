@@ -1,3 +1,7 @@
+import Box from '@mui/material/Box'
+import Link from '@mui/material/Link'
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -35,7 +39,7 @@ export function DocumentsPage() {
     .filter((group) => group.items.length > 0)
 
   return (
-    <div className="flex max-w-reading flex-col gap-5">
+    <Stack sx={{ maxWidth: 820, gap: 2.5 }}>
       <PageHeader title={t('Documents')} description={t('Minutes, convention, house rules, permits and contracts of the building.')}>
       {writes && !adding && <Button onClick={() => setAdding(true)}>{t('Add document')}</Button>}
       </PageHeader>
@@ -52,7 +56,7 @@ export function DocumentsPage() {
           </List>
         </Card>
       ))}
-    </div>
+    </Stack>
   )
 }
 
@@ -61,47 +65,50 @@ function DocumentRow({ document, writes }: { document: BuildingDocument; writes:
   const remove = useRemoveDocument()
   const answer = useAnswerFromDocument()
   const reading = !document.useInAnswers ? null
-    : document.reading === 'Ready' ? { tone: 'text-good', text: t('The assistant answers residents from this document.') }
-    : document.reading === 'Failed' ? { tone: 'text-danger', text: t('The text of this document could not be read.') }
-    : { tone: 'text-muted', text: t('Reading the text of the document. A long scanned document takes a few minutes.') }
+    : document.reading === 'Ready' ? { tone: 'success.main', text: t('The assistant answers residents from this document.') }
+    : document.reading === 'Failed' ? { tone: 'error.main', text: t('The text of this document could not be read.') }
+    : { tone: 'text.secondary', text: t('Reading the text of the document. A long scanned document takes a few minutes.') }
 
   return (
-    <ListItem className="flex flex-col gap-1.5">
-      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <span className="min-w-0 flex-1 basis-56">
+    <ListItem sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 2, rowGap: 0.5 }}>
+        <Box component="span" sx={{ minWidth: 0, flex: '1 1 224px' }}>
           <FileLink path={`/building/documents/${document.id}/file`}>{document.title}</FileLink>
-        </span>
-        <span className="whitespace-nowrap text-caption text-muted">
+        </Box>
+        <Typography variant="caption" component="span" sx={{ whiteSpace: 'nowrap', color: 'text.secondary' }}>
           {t('{{type}}, {{size}}, added on {{date}}', {
             type: document.contentType === 'application/pdf' ? 'PDF' : t('Image'),
             size: fileSize(document.size),
             date: fullDate(todayISO(new Date(document.uploadedAt))),
           })}
-        </span>
-      </div>
-      {writes && reading && <p className={`text-small ${reading.tone}`}>{reading.text}</p>}
+        </Typography>
+      </Box>
+      {writes && reading && <Typography variant="body2" sx={{ color: reading.tone }}>{reading.text}</Typography>}
       {remove.isError && <ErrorNote>{errorMessage(remove.error)}</ErrorNote>}
       {answer.isError && <ErrorNote>{errorMessage(answer.error)}</ErrorNote>}
       {writes && (
-        <div className="flex flex-wrap gap-x-4 gap-y-1">
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 2, rowGap: 0.5 }}>
           {(!document.useInAnswers || document.reading === 'Failed') && (
-            <button type="button" disabled={answer.isPending} onClick={() => answer.mutate({ id: document.id, use: true })}
-              className="text-small text-muted underline underline-offset-4">
+            <Link component="button" type="button" variant="body2" disabled={answer.isPending} onClick={() => answer.mutate({ id: document.id, use: true })}
+              sx={smallLink}>
               {document.useInAnswers ? t('Try to read it again') : t('Let the assistant answer from it')}
-            </button>
+            </Link>
           )}
           {document.useInAnswers && (
-            <button type="button" disabled={answer.isPending} onClick={() => answer.mutate({ id: document.id, use: false })}
-              className="text-small text-muted underline underline-offset-4">{t('Stop answering from it')}</button>
+            <Link component="button" type="button" variant="body2" disabled={answer.isPending} onClick={() => answer.mutate({ id: document.id, use: false })}
+              sx={smallLink}>{t('Stop answering from it')}</Link>
           )}
           <Confirm as="link" label={t('Remove')} name={t('Remove {{title}}', { title: document.title })}
             question={t('Residents will stop seeing this document.')} yes={t('Remove document')}
             pending={remove.isPending} onConfirm={() => remove.mutate(document.id)} />
-        </div>
+        </Box>
       )}
     </ListItem>
   )
 }
+
+/** A small action under a document: underlined, in the muted colour. */
+const smallLink = { color: 'text.secondary', textUnderlineOffset: 4, '&:disabled': { cursor: 'default' } } as const
 
 function NewDocument({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation()
@@ -125,8 +132,8 @@ function NewDocument({ onClose }: { onClose: () => void }) {
 
   return (
     <Card title={t('Add document')}>
-      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_240px]">
+      <Stack component="form" onSubmit={submit} noValidate sx={{ gap: 2 }}>
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { sm: 'minmax(0, 1fr) 240px' } }}>
           <Field label={t('Title')} htmlFor="document-title" error={errors.title?.message}>
             <Input id="document-title" aria-invalid={!!errors.title} {...form.register('title')} />
           </Field>
@@ -135,22 +142,22 @@ function NewDocument({ onClose }: { onClose: () => void }) {
               {documentCategories.map((c) => <option key={c} value={c}>{documentCategoryLabel(c)}</option>)}
             </Select>
           </Field>
-        </div>
+        </Box>
         <Field label={t('File')} htmlFor="document-file" error={missing ? t('Choose a file.') : undefined} hint={t('PDF or photo, up to 60 MB.')}>
           <FileField id="document-file" onChange={(chosen) => { setFile(chosen); setMissing(false) }} />
         </Field>
-        <div className="flex flex-col gap-1">
-          <Checkbox className="font-semibold" checked={useInAnswers} onChange={(event) => setUseInAnswers(event.target.checked)}>
+        <Stack sx={{ gap: 0.5 }}>
+          <Checkbox sx={{ fontWeight: 600 }} checked={useInAnswers} onChange={(event) => setUseInAnswers(event.target.checked)}>
             {t('The WhatsApp assistant may answer residents from this document')}
           </Checkbox>
-          <p className="text-small text-muted">{t('The text is read once, by artificial intelligence, including scanned pages. Leave it off for documents with personal data.')}</p>
-        </div>
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('The text is read once, by artificial intelligence, including scanned pages. Leave it off for documents with personal data.')}</Typography>
+        </Stack>
         {upload.isError && <ErrorNote>{errorMessage(upload.error)}</ErrorNote>}
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button type="submit" disabled={upload.isPending}>{upload.isPending ? t('Sending…') : t('Add document')}</Button>
           <Button variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
-        </div>
-      </form>
+        </Box>
+      </Stack>
     </Card>
   )
 }

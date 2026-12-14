@@ -1,3 +1,4 @@
+import Stack from '@mui/material/Stack'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../base/Button'
@@ -14,9 +15,9 @@ export type ErrorFallbackProps = {
 export function ErrorFallback({ scope, onRecover }: ErrorFallbackProps): ReactElement {
   const { t } = useTranslation()
   return (
-    <div className="flex flex-col items-start gap-3">
+    <Stack spacing={1.5} sx={{ alignItems: 'flex-start' }}>
       <ErrorNote>{scope === 'page' ? t('This screen could not be shown. The menu still works.') : t('Something went wrong. Try again.')}</ErrorNote>
       <Button onClick={onRecover}>{scope === 'page' ? t('Try again') : t('Reload the page')}</Button>
-    </div>
+    </Stack>
   )
 }

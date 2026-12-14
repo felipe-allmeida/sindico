@@ -1,3 +1,5 @@
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
 import type { ReactElement } from 'react'
 import type { Entry } from '../../../api/types'
 import { shortDate } from '../../../lib/dates'
@@ -14,16 +16,16 @@ export type EntryLineProps = {
 /** An entry in one or two lines: the day, what it is, who was paid, and the amount. */
 export function EntryLine({ entry, parts }: EntryLineProps): ReactElement {
   return (
-    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-      <span className="w-12 flex-none text-small text-muted">{shortDate(entry.date)}</span>
-      <span className="min-w-0 flex-1 basis-40">
-        <b className="block break-words font-semibold">{entry.description}</b>
-        <span className="flex flex-wrap items-center gap-2 text-caption text-muted">
+    <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 1.5, rowGap: 0.5 }}>
+      <Typography component="span" variant="body2" sx={{ width: 48, flex: 'none', color: 'text.secondary' }}>{shortDate(entry.date)}</Typography>
+      <Box component="span" sx={{ minWidth: 0, flex: '1 1 160px' }}>
+        <Box component="b" sx={{ display: 'block', overflowWrap: 'anywhere', fontWeight: 600 }}>{entry.description}</Box>
+        <Box component="span" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, typography: 'caption', color: 'text.secondary' }}>
           {parts && <Tag>{accountLabel(entry.account)}</Tag>}
           {entry.supplier && <span>{entry.supplier}</span>}
-        </span>
-      </span>
-      <span className="whitespace-nowrap font-semibold tabular-nums">{entry.kind === 'Expense' ? '− ' : '+ '}{formatCents(entry.amountCents)}</span>
-    </div>
+        </Box>
+      </Box>
+      <Box component="span" sx={{ whiteSpace: 'nowrap', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{entry.kind === 'Expense' ? '− ' : '+ '}{formatCents(entry.amountCents)}</Box>
+    </Box>
   )
 }

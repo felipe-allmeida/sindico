@@ -1,3 +1,6 @@
+import Box from '@mui/material/Box'
+import ButtonBase from '@mui/material/ButtonBase'
+import Typography from '@mui/material/Typography'
 import { ChatSimulator } from '../../components/features/conversations/ChatSimulator'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -20,6 +23,9 @@ import { PageHeader } from '../../components/composed/PageHeader'
 import { Input } from '../../components/base/Input'
 import { fullDate } from '../../lib/dates'
 import { newCondoSchema, type NewCondoForm } from '../../lib/schemas'
+
+/** A number counted in a building, large under its name. */
+const countSx = { fontWeight: 700, lineHeight: 1.25 } as const
 
 /** The screen of the people who run the service: every building, a way in and a way to create one. */
 export function AdminPage() {
@@ -46,23 +52,27 @@ export function AdminPage() {
   }
 
   return (
-    <div className="min-h-full">
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 bg-rail px-4 py-3 text-rail-ink md:px-8">
+    <Box sx={{ minHeight: '100%' }}>
+      <Box component="header" sx={{
+        display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 2, rowGap: 0.5,
+        bgcolor: 'rail.main', color: 'rail.contrastText', px: { xs: 2, md: 4 }, py: 1.5,
+      }}>
         <div>
-          <b className="block font-display text-title leading-tight">{t('Service administration')}</b>
-          <span className="text-caption opacity-85">{t('Above every building')}</span>
+          <Typography component="b" variant="title" sx={{ display: 'block', lineHeight: 1.25 }}>{t('Service administration')}</Typography>
+          <Typography component="span" variant="caption" sx={{ opacity: 0.85 }}>{t('Above every building')}</Typography>
         </div>
-        <button type="button" onClick={logout} className="flex min-h-[40px] items-center gap-1.5 rounded-full border border-rail-soft px-3 text-caption font-semibold hover:bg-rail-soft">
+        <ButtonBase type="button" onClick={logout}
+          sx={{ display: 'flex', minHeight: 40, alignItems: 'center', gap: 0.75, borderRadius: 999, border: 1, borderColor: 'rail.soft', px: 1.5, typography: 'caption', fontWeight: 600, '&:hover': { bgcolor: 'rail.soft' } }}>
           <LogoutIcon width={16} height={16} /> {t('Sign out')}
-        </button>
-      </header>
+        </ButtonBase>
+      </Box>
 
-      <main className="mx-auto flex max-w-[980px] flex-col gap-5 px-4 py-6 md:px-8 md:py-8">
+      <Box component="main" sx={{ mx: 'auto', display: 'flex', flexDirection: 'column', gap: 2.5, maxWidth: 980, px: { xs: 2, md: 4 }, py: { xs: 3, md: 4 } }}>
         <PageHeader title={t('Buildings')} description={condos.data && t('{{count}} buildings', { count: condos.data.length })}>
-          <div className="flex flex-wrap items-center gap-3">
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
             {notice && <Done>{notice}</Done>}
             {!adding && <Button onClick={() => { setAdding(true); setNotice(null) }}>{t('New building')}</Button>}
-          </div>
+          </Box>
         </PageHeader>
 
         {adding && <NewCondo onClose={() => setAdding(false)} onDone={(name) => { setNotice(t('{{name}} was created. The manager signs in with the e-mail given.', { name })); setAdding(false) }} />}
@@ -70,33 +80,42 @@ export function AdminPage() {
 
         {condos.isPending && <Loading />}
         {condos.isError && <ErrorNote>{errorMessage(condos.error)}</ErrorNote>}
-        {condos.data?.length === 0 && <Card><p className="text-muted">{t('No building yet. Create the first one.')}</p></Card>}
+        {condos.data?.length === 0 && <Card><Typography sx={{ color: 'text.secondary' }}>{t('No building yet. Create the first one.')}</Typography></Card>}
         {condos.data && condos.data.length > 0 && (
-          <ul className="flex flex-col gap-3">
+          <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             {condos.data.map((condo) => (
-              <li key={condo.id} className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-card border border-line bg-surface p-5">
-                <div className="min-w-[220px] flex-1">
-                  <h2 className="truncate text-heading leading-tight">{condo.name}</h2>
-                  <p className="text-small text-muted">
+              <Box component="li" key={condo.id} sx={{
+                display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 3, rowGap: 1.5,
+                borderRadius: 2, border: 1, borderColor: 'divider', bgcolor: 'background.paper', p: 2.5,
+              }}>
+                <Box sx={{ minWidth: 220, flex: 1 }}>
+                  <Typography variant="heading" component="h2" noWrap sx={{ lineHeight: 1.25 }}>{condo.name}</Typography>
+                  <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                     {condo.managers.length > 0 ? t('Manager: {{names}}', { names: condo.managers.join(', ') }) : t('No manager')}
                     {' · '}{t('since {{date}}', { date: fullDate(condo.createdAt.slice(0, 10)) })}
-                  </p>
-                </div>
-                <dl className="flex gap-6 text-small">
-                  <div><dt className="text-muted">{t('Units')}</dt><dd className="font-display text-heading font-bold leading-tight">{condo.units}</dd></div>
-                  <div><dt className="text-muted">{t('People')}</dt><dd className="font-display text-heading font-bold leading-tight">{condo.people}</dd></div>
-                </dl>
+                  </Typography>
+                </Box>
+                <Box component="dl" sx={{ m: 0, display: 'flex', gap: 3, typography: 'body2' }}>
+                  <div>
+                    <Box component="dt" sx={{ color: 'text.secondary' }}>{t('Units')}</Box>
+                    <Typography component="dd" variant="heading" sx={countSx}>{condo.units}</Typography>
+                  </div>
+                  <div>
+                    <Box component="dt" sx={{ color: 'text.secondary' }}>{t('People')}</Box>
+                    <Typography component="dd" variant="heading" sx={countSx}>{condo.people}</Typography>
+                  </div>
+                </Box>
                 <Button variant="ghost" disabled={enter.isPending} onClick={() => open(condo)} aria-label={t('Enter {{name}}', { name: condo.name })}>
                   {t('Enter')}
                 </Button>
-              </li>
+              </Box>
             ))}
-          </ul>
+          </Box>
         )}
-        <p className="text-caption text-muted">{t('Entering a building gives you the powers of its manager. Each entry is written to the access log of that building.')}</p>
+        <Typography component="p" variant="caption" sx={{ color: 'text.secondary' }}>{t('Entering a building gives you the powers of its manager. Each entry is written to the access log of that building.')}</Typography>
         <ChatSimulator />
-      </main>
-    </div>
+      </Box>
+    </Box>
   )
 }
 
@@ -116,11 +135,11 @@ function NewCondo({ onClose, onDone }: { onClose: () => void; onDone: (name: str
 
   return (
     <Card title={t('New building')}>
-      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <Box component="form" onSubmit={submit} noValidate sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <Field label={t('Name of the building')} htmlFor="condo-name" error={errors.condoName?.message}>
           <Input id="condo-name" autoComplete="off" autoFocus aria-invalid={!!errors.condoName} {...form.register('condoName')} />
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { sm: 'repeat(2, minmax(0, 1fr))' } }}>
           <Field label={t('Name of the manager')} htmlFor="manager-name" error={errors.managerName?.message}>
             <Input id="manager-name" autoComplete="off" aria-invalid={!!errors.managerName} {...form.register('managerName')} />
           </Field>
@@ -128,13 +147,13 @@ function NewCondo({ onClose, onDone }: { onClose: () => void; onDone: (name: str
             hint={t('If this e-mail already has an account, the same person becomes the manager here too.')}>
             <Input id="manager-email" type="email" autoComplete="off" aria-invalid={!!errors.managerEmail} {...form.register('managerEmail')} />
           </Field>
-        </div>
+        </Box>
         {create.isError && <ErrorNote>{errorMessage(create.error)}</ErrorNote>}
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button type="submit" disabled={create.isPending}>{t('Create building')}</Button>
           <Button variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
-        </div>
-      </form>
+        </Box>
+      </Box>
     </Card>
   )
 }

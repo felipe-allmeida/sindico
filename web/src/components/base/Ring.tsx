@@ -1,7 +1,9 @@
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
 import type { ReactElement } from 'react'
 import { percentTone } from '../../lib/labels'
+import { toneColor } from './StatusTag'
 
-const ringStroke = { good: 'stroke-good', wait: 'stroke-warn', bad: 'stroke-danger', off: '' }
 const ringLength = 2 * Math.PI * 42
 
 export type RingProps = {
@@ -12,16 +14,19 @@ export type RingProps = {
 
 /** A share from 0 to 100 drawn as a ring, with the number in the middle. The colour follows percentTone. */
 export function Ring({ percent, size = 88 }: RingProps): ReactElement {
+  const stroke = percent === null ? undefined : toneColor[percentTone(percent)]
   return (
-    <span className="relative inline-grid flex-none place-items-center" style={{ width: size, height: size }}>
-      <svg viewBox="0 0 100 100" aria-hidden className="absolute inset-0 -rotate-90">
-        <circle cx="50" cy="50" r="42" fill="none" strokeWidth="10" className="stroke-line" />
+    <Box component="span" sx={{ position: 'relative', display: 'inline-grid', placeItems: 'center', flex: 'none', width: size, height: size }}>
+      <Box component="svg" viewBox="0 0 100 100" aria-hidden sx={{ position: 'absolute', inset: 0, transform: 'rotate(-90deg)' }}>
+        <Box component="circle" cx="50" cy="50" r="42" fill="none" strokeWidth="10" sx={{ stroke: (t) => t.vars?.palette.divider }} />
         {percent !== null && percent > 0 && (
-          <circle cx="50" cy="50" r="42" fill="none" strokeWidth="10" strokeLinecap="round"
-            strokeDasharray={`${(ringLength * Math.min(percent, 100)) / 100} ${ringLength}`} className={ringStroke[percentTone(percent)]} />
+          <Box component="circle" cx="50" cy="50" r="42" fill="none" strokeWidth="10" strokeLinecap="round"
+            strokeDasharray={`${(ringLength * Math.min(percent, 100)) / 100} ${ringLength}`} sx={{ stroke: stroke ? `var(--mui-palette-${stroke.replace('.', '-')})` : undefined }} />
         )}
-      </svg>
-      <b className="relative font-display text-heading font-bold tabular-nums leading-none">{percent === null ? '—' : `${percent}%`}</b>
-    </span>
+      </Box>
+      <Typography component="b" variant="heading" sx={{ position: 'relative', fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>
+        {percent === null ? '—' : `${percent}%`}
+      </Typography>
+    </Box>
   )
 }

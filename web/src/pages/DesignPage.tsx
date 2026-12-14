@@ -1,3 +1,7 @@
+import Box from '@mui/material/Box'
+import Link from '@mui/material/Link'
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Permission } from '../api/types'
@@ -7,7 +11,7 @@ import * as icons from '../components/icons'
 import { currentMonth, todayISO } from '../lib/dates'
 import { Avatar } from '../components/base/Avatar'
 import { Button, LinkButton } from '../components/base/Button'
-import { Card } from '../components/base/Card'
+import { Card, CardLink } from '../components/base/Card'
 import { Checkbox } from '../components/base/Checkbox'
 import { Confirm } from '../components/composed/Confirm'
 import { Done, useDone } from '../components/base/Done'
@@ -28,56 +32,69 @@ import { StatusTag } from '../components/base/StatusTag'
 import { Tag } from '../components/base/Tag'
 import { Textarea } from '../components/base/Textarea'
 import { ThemePicker } from '../components/composed/ThemePicker'
-import { cx } from '../lib/cx'
+const corners = [['tag', 0.75], ['field', 1], ['box', 1.5], ['card', 2], ['full', 999]] as const
+const steps = [0.5, 1, 1.5, 2, 2.5, 4] as const
 
-const corners = ['rounded-tag', 'rounded-field', 'rounded-box', 'rounded-card', 'rounded-full'] as const
-const steps = [1, 2, 3, 4, 5, 8] as const
+/** A name in code, small and set apart from the text. */
+const code = { fontFamily: 'monospace', typography: 'caption', fontWeight: 600 } as const
 
 /** A fact of the system on one line: its name in code, and what it is for. */
 function Fact({ name, children }: { name: string; children: ReactNode }) {
   return (
-    <ListItem className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-      <code className="w-44 flex-none text-caption font-semibold">{name}</code>
-      <span className="min-w-0 flex-1 basis-56 text-small text-muted">{children}</span>
+    <ListItem sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 2, rowGap: 0.5 }}>
+      <Box component="code" sx={{ ...code, width: 176, flex: 'none' }}>{name}</Box>
+      <Typography component="span" variant="body2" sx={{ minWidth: 0, flex: '1 1 224px', color: 'text.secondary' }}>{children}</Typography>
     </ListItem>
   )
 }
 
 /** The value a colour has now, which changes with the theme. */
 function colourValue(name: string) {
-  return getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim()
+  return getComputedStyle(document.documentElement).getPropertyValue(`--mui-palette-${name.replace('.', '-')}`).trim()
 }
 
 /** A group of the reference, which the index on the side points to. */
 function Group({ id, title, about, children }: { id: string; title: string; about: string; children: ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="flex scroll-mt-4 flex-col gap-3">
-      <div className="border-b border-line pb-2">
-        <h2 id={`${id}-title`} className="text-heading font-bold leading-tight">{title}</h2>
-        <p className="text-small text-muted">{about}</p>
-      </div>
+    <Stack component="section" id={id} aria-labelledby={`${id}-title`} spacing={1.5} sx={{ scrollMarginTop: 16 }}>
+      <Box sx={{ borderBottom: 1, borderColor: 'divider', pb: 1 }}>
+        <Typography id={`${id}-title`} variant="heading" component="h2" sx={{ fontWeight: 700 }}>{title}</Typography>
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>{about}</Typography>
+      </Box>
       {children}
-    </section>
+    </Stack>
   )
 }
 
 /** One piece of the reference: the components by name, when each is used, and how they look, on a stage of their own. */
 function Piece({ names, use, children }: { names: string; use: string; children: ReactNode }) {
   return (
-    <article className="mb-3 break-inside-avoid overflow-hidden rounded-card border border-line bg-surface">
-      <div className="flex flex-col gap-2 p-5">
-        <h3 className="flex flex-wrap gap-1.5">
-          {names.split(', ').map((name) => <code key={name} className="rounded-tag bg-accent-soft px-2 py-0.5 text-small font-semibold text-accent">{name}</code>)}
-        </h3>
-        <p className="text-small text-muted">{use}</p>
-      </div>
-      <div className="flex flex-col gap-4 border-t border-line bg-paper p-5">{children}</div>
-    </article>
+    <Box component="article" sx={{ mb: 1.5, breakInside: 'avoid', overflow: 'hidden', borderRadius: 2, border: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
+      <Stack spacing={1} sx={{ p: 2.5 }}>
+        <Box component="h3" sx={{ m: 0, display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
+          {names.split(', ').map((name) => (
+            <Box component="code" key={name} sx={{ borderRadius: 0.75, bgcolor: 'primary.soft', color: 'primary.main', px: 1, py: 0.25, typography: 'body2', fontFamily: 'monospace', fontWeight: 600 }}>{name}</Box>
+          ))}
+        </Box>
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>{use}</Typography>
+      </Stack>
+      <Stack spacing={2} sx={{ borderTop: 1, borderColor: 'divider', bgcolor: 'background.default', p: 2.5 }}>{children}</Stack>
+    </Box>
   )
 }
 
 function Row({ children }: { children: ReactNode }) {
-  return <div className="flex flex-wrap items-center gap-3">{children}</div>
+  return <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>{children}</Box>
+}
+
+/** Two columns of pieces on a wide screen. */
+function Columns({ children }: { children: ReactNode }) {
+  return <Box sx={{ columnCount: { xl: 2 }, columnGap: 1.5 }}>{children}</Box>
+}
+
+/** A dashed box that stands for some content in a sample of a layout. */
+function Placeholder({ children }: { children: ReactNode }) {
+  return <Typography variant="body2" sx={{ borderRadius: 1.5, border: '1px dashed', borderColor: 'divider', p: 1.5, color: 'text.secondary' }}>{children}</Typography>
 }
 
 /**
@@ -102,37 +119,37 @@ export function DesignPage() {
   }
 
   const colours = [
-    [t('Surfaces'), ['paper', 'surface', 'line', 'rail']],
-    [t('Text'), ['ink', 'muted']],
-    [t('Accent'), ['accent', 'accent-soft']],
-    [t('Right'), ['good', 'good-soft']],
-    [t('Attention'), ['warn', 'flag', 'flag-soft']],
-    [t('Failure'), ['danger', 'danger-soft']],
+    [t('Surfaces'), ['background.default', 'background.paper', 'divider', 'rail.main']],
+    [t('Text'), ['text.primary', 'text.secondary']],
+    [t('Accent'), ['primary.main', 'primary.soft']],
+    [t('Right'), ['success.main', 'success.soft']],
+    [t('Attention'), ['warning.main', 'warning.dark', 'warning.soft']],
+    [t('Failure'), ['error.main', 'error.soft']],
   ] as const
   const sizes = [
-    ['text-hero', 40, t('The greeting of the home.')],
-    ['text-display', 32, t('The name of a screen.')],
-    ['text-headline', 28, t('The name of one item, on its own screen.')],
-    ['text-heading', 22, t('A group of a screen, and a number that stands out.')],
-    ['text-title', 17, t('The name of a card.')],
-    ['text-body', 15, t('Text. It is the size of everything that asks for none.')],
-    ['text-small', 14, t('Labels of fields, hints and second lines.')],
-    ['text-caption', 13, t('Dates, tags and what comes with a line.')],
+    ['hero', 40, t('The greeting of the home.')],
+    ['display', 32, t('The name of a screen.')],
+    ['headline', 28, t('The name of one item, on its own screen.')],
+    ['heading', 22, t('A group of a screen, and a number that stands out.')],
+    ['title', 17, t('The name of a card.')],
+    ['body1', 15, t('Text. It is the size of everything that asks for none.')],
+    ['body2', 14, t('Labels of fields, hints and second lines.')],
+    ['caption', 13, t('Dates, tags and what comes with a line.')],
   ] as const
   const spaces = {
-    1: t('Inside a small piece: an icon and its word, a tag.'),
-    2: t('Between a label and its field, and between buttons side by side.'),
-    3: t('Between cards, and above and below each item of a list.'),
-    4: t('Between the fields of a form.'),
-    5: t('Inside a card, and between the blocks of a screen.'),
-    8: t('The margin of the screen on a wide display.'),
+    0.5: t('Inside a small piece: an icon and its word, a tag.'),
+    1: t('Between a label and its field, and between buttons side by side.'),
+    1.5: t('Between cards, and above and below each item of a list.'),
+    2: t('Between the fields of a form.'),
+    2.5: t('Inside a card, and between the blocks of a screen.'),
+    4: t('The margin of the screen on a wide display.'),
   }
   const cornerUse = {
-    'rounded-tag': t('Tags and small marks.'),
-    'rounded-field': t('Fields and notes of error.'),
-    'rounded-box': t('A box inside a card.'),
-    'rounded-card': t('Cards.'),
-    'rounded-full': t('Buttons, status and avatars.'),
+    tag: t('Tags and small marks.'),
+    field: t('Fields and notes of error.'),
+    box: t('A box inside a card.'),
+    card: t('Cards.'),
+    full: t('Buttons, status and avatars.'),
   }
   const groups = [
     ['foundations', t('Foundations'), t('The colours and the text sizes everything else is made of.')],
@@ -152,129 +169,129 @@ export function DesignPage() {
         <StatusTag tone="off">{t('Development only')}</StatusTag>
       </PageHeader>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[180px_minmax(0,1fr)]">
-        <nav aria-label={t('On this screen')} className="flex gap-1 overflow-x-auto lg:sticky lg:top-4 lg:flex-col">
+      <Box sx={{ display: 'grid', alignItems: 'start', gap: 3, gridTemplateColumns: { lg: '180px minmax(0,1fr)' } }}>
+        <Box component="nav" aria-label={t('On this screen')} sx={{ display: 'flex', gap: 0.5, overflowX: 'auto', position: { lg: 'sticky' }, top: { lg: 16 }, flexDirection: { lg: 'column' } }}>
           {groups.map(([id, title]) => (
-            <a key={id} href={`#${id}`} className="whitespace-nowrap rounded-field px-3 py-2 text-small font-semibold text-muted hover:bg-accent-soft hover:text-accent">{title}</a>
+            <Link key={id} href={`#${id}`} underline="none" sx={{ whiteSpace: 'nowrap', borderRadius: 1, px: 1.5, py: 1, typography: 'body2', fontWeight: 600, color: 'text.secondary', '&:hover': { bgcolor: 'primary.soft', color: 'primary.main' } }}>{title}</Link>
           ))}
-        </nav>
+        </Box>
 
-        <div className="flex min-w-0 flex-col gap-10">
+        <Stack spacing={5} sx={{ minWidth: 0 }}>
           <Group {...group('foundations')}>
             <Piece names={t('Colours')} use={t('Colours have names and change by themselves in the dark theme. Green is right, yellow is attention, red is failure. The accent is never a status.')}>
-              <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
+              <Box sx={{ display: 'grid', columnGap: 3, rowGap: 2.5, gridTemplateColumns: { sm: 'repeat(2, minmax(0, 1fr))', xl: 'repeat(3, minmax(0, 1fr))' } }}>
                 {colours.map(([family, names]) => (
-                  <div key={family} className="flex flex-col gap-2">
-                    <b className="text-caption font-semibold text-muted">{family}</b>
-                    <ul className="flex overflow-hidden rounded-box border border-line">
-                      {names.map((name) => <li key={name} className="h-14 flex-1" style={{ background: `var(--${name})` }} />)}
-                    </ul>
-                    <ul className="flex flex-col gap-0.5">
+                  <Stack key={family} spacing={1}>
+                    <Typography component="b" variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>{family}</Typography>
+                    <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', overflow: 'hidden', borderRadius: 1.5, border: 1, borderColor: 'divider' }}>
+                      {names.map((name) => <Box component="li" key={name} sx={{ height: 56, flex: 1, bgcolor: name }} />)}
+                    </Box>
+                    <Stack component="ul" spacing={0.25} sx={{ listStyle: 'none', m: 0, p: 0 }}>
                       {names.map((name) => (
-                        <li key={name} className="flex items-center justify-between gap-2 text-caption">
+                        <Box component="li" key={name} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, typography: 'caption' }}>
                           <code>{name}</code>
-                          <code className="text-muted">{colourValue(name)}</code>
-                        </li>
+                          <Box component="code" sx={{ color: 'text.secondary' }}>{colourValue(name)}</Box>
+                        </Box>
                       ))}
-                    </ul>
-                  </div>
+                    </Stack>
+                  </Stack>
                 ))}
-              </div>
+              </Box>
             </Piece>
 
 <Piece names={t('Typography')} use={t('Two families, three weights and eight sizes with names. A screen never writes a size in pixels.')}>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="flex flex-col gap-1 rounded-box border border-line bg-surface p-4">
-                  <span className="font-display text-hero font-bold leading-none">Aa 0123</span>
-                  <code className="text-caption font-semibold">font-display · Space Grotesk</code>
-                  <span className="text-small text-muted">{t('Titles and numbers that stand out.')}</span>
-                </div>
-                <div className="flex flex-col gap-1 rounded-box border border-line bg-surface p-4">
-                  <span className="text-hero leading-none">Aa 0123</span>
-                  <code className="text-caption font-semibold">font-body · Inter</code>
-                  <span className="text-small text-muted">{t('Everything else. It is the family of a text that asks for none.')}</span>
-                </div>
-              </div>
+              <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { sm: 'repeat(2, minmax(0, 1fr))' } }}>
+                <Stack spacing={0.5} sx={{ borderRadius: 1.5, border: 1, borderColor: 'divider', bgcolor: 'background.paper', p: 2 }}>
+                  <Typography component="span" variant="hero" sx={{ lineHeight: 1 }}>Aa 0123</Typography>
+                  <Box component="code" sx={code}>hero … title · Space Grotesk</Box>
+                  <Typography component="span" variant="body2" sx={{ color: 'text.secondary' }}>{t('Titles and numbers that stand out.')}</Typography>
+                </Stack>
+                <Stack spacing={0.5} sx={{ borderRadius: 1.5, border: 1, borderColor: 'divider', bgcolor: 'background.paper', p: 2 }}>
+                  <Typography component="span" variant="hero" sx={{ fontFamily: 'inherit', fontWeight: 400, lineHeight: 1 }}>Aa 0123</Typography>
+                  <Box component="code" sx={code}>body1 … caption · Inter</Box>
+                  <Typography component="span" variant="body2" sx={{ color: 'text.secondary' }}>{t('Everything else. It is the family of a text that asks for none.')}</Typography>
+                </Stack>
+              </Box>
               <List>
                 {sizes.map(([name, px, use]) => (
-                  <ListItem key={name} className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                    <code className="w-36 flex-none text-caption font-semibold">{name} · {px}</code>
-                    <span className={cx(name, 'min-w-0 flex-1 basis-56 truncate leading-tight', px >= 17 && 'font-display font-bold')}>{t('Building management')}</span>
-                    <span className="w-full text-small text-muted xl:w-64">{use}</span>
+                  <ListItem key={name} sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 2, rowGap: 0.5 }}>
+                    <Box component="code" sx={{ ...code, width: 144, flex: 'none' }}>{name} · {px}</Box>
+                    <Typography component="span" variant={name} noWrap sx={{ minWidth: 0, flex: '1 1 224px', lineHeight: 1.25 }}>{t('Building management')}</Typography>
+                    <Typography component="span" variant="body2" sx={{ width: { xs: '100%', xl: 256 }, color: 'text.secondary' }}>{use}</Typography>
                   </ListItem>
                 ))}
               </List>
               <List>
-                <Fact name="font-normal · 400"><span className="text-body text-ink">{t('Text.')}</span></Fact>
-                <Fact name="font-semibold · 600"><span className="text-body font-semibold text-ink">{t('Labels, buttons and what stands out in a line.')}</span></Fact>
-                <Fact name="font-bold · 700"><span className="text-body font-bold text-ink">{t('Titles and names of cards.')}</span></Fact>
-                <Fact name="line-height 1.45">{t('The line of a text.')}</Fact>
-                <Fact name="leading-tight">{t('The line of a title, which may break in two.')}</Fact>
-                <Fact name="leading-none">{t('The line of a number that stands alone.')}</Fact>
+                <Fact name="fontWeight 400"><Box component="span" sx={{ typography: 'body1', color: 'text.primary' }}>{t('Text.')}</Box></Fact>
+                <Fact name="fontWeight 600"><Box component="span" sx={{ typography: 'body1', fontWeight: 600, color: 'text.primary' }}>{t('Labels, buttons and what stands out in a line.')}</Box></Fact>
+                <Fact name="fontWeight 700"><Box component="span" sx={{ typography: 'body1', fontWeight: 700, color: 'text.primary' }}>{t('Titles and names of cards.')}</Box></Fact>
+                <Fact name="lineHeight 1.45">{t('The line of a text.')}</Fact>
+                <Fact name="lineHeight 1.25">{t('The line of a title, which may break in two.')}</Fact>
+                <Fact name="lineHeight 1">{t('The line of a number that stands alone.')}</Fact>
               </List>
             </Piece>
 
-            <div className="xl:columns-2 xl:gap-3">
+            <Columns>
               <Piece names={t('Spacing')} use={t('Spaces go in steps of 4 pixels, and six steps do nearly everything. A screen never writes a space in pixels.')}>
-                <ul className="flex flex-col gap-3">
+                <Stack component="ul" spacing={1.5} sx={{ listStyle: 'none', m: 0, p: 0 }}>
                   {steps.map((step) => (
-                    <li key={step} className="flex items-center gap-4">
-                      <code className="w-20 flex-none text-caption font-semibold">{step} · {step * 4}px</code>
-                      <span className="h-4 flex-none rounded-tag bg-accent" style={{ width: step * 4 }} />
-                      <span className="min-w-0 flex-1 text-small text-muted">{spaces[step]}</span>
-                    </li>
+                    <Box component="li" key={step} sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                      <Box component="code" sx={{ ...code, width: 80, flex: 'none' }}>{step} · {step * 8}px</Box>
+                      <Box component="span" sx={{ height: 16, flex: 'none', borderRadius: 0.75, bgcolor: 'primary.main', width: step * 8 }} />
+                      <Typography component="span" variant="body2" sx={{ minWidth: 0, flex: 1, color: 'text.secondary' }}>{spaces[step]}</Typography>
+                    </Box>
                   ))}
-                </ul>
+                </Stack>
               </Piece>
 
               <Piece names={t('Corners')} use={t('Corners have the name of what they round. The bigger the piece, the rounder its corner.')}>
-                <ul className="flex flex-col gap-3">
-                  {corners.map((corner) => (
-                    <li key={corner} className="flex items-center gap-4">
-                      <span className={cx('h-12 w-20 flex-none border-2 border-accent bg-accent-soft', corner)} />
-                      <span className="flex min-w-0 flex-col">
-                        <code className="text-caption font-semibold">{corner}</code>
-                        <span className="text-small text-muted">{cornerUse[corner]}</span>
-                      </span>
-                    </li>
+                <Stack component="ul" spacing={1.5} sx={{ listStyle: 'none', m: 0, p: 0 }}>
+                  {corners.map(([corner, radius]) => (
+                    <Box component="li" key={corner} sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                      <Box component="span" sx={{ height: 48, width: 80, flex: 'none', border: 2, borderColor: 'primary.main', bgcolor: 'primary.soft', borderRadius: radius }} />
+                      <Stack component="span" sx={{ minWidth: 0 }}>
+                        <Box component="code" sx={code}>borderRadius {radius} · {corner}</Box>
+                        <Typography component="span" variant="body2" sx={{ color: 'text.secondary' }}>{cornerUse[corner]}</Typography>
+                      </Stack>
+                    </Box>
                   ))}
-                </ul>
+                </Stack>
               </Piece>
 
               <Piece names={t('Icons')} use={t('Icons are drawn in line and take the colour of the text around them. 16 beside a word, 22 in the menu. An icon never goes without words.')}>
-                <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: 1.5, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(4, minmax(0, 1fr))' } }}>
                   {Object.entries(icons).map(([name, Icon]) => (
-                    <li key={name} className="flex flex-col items-center gap-1.5 rounded-box border border-line bg-surface p-3 text-center">
+                    <Stack component="li" key={name} spacing={0.75} sx={{ alignItems: 'center', borderRadius: 1.5, border: 1, borderColor: 'divider', bgcolor: 'background.paper', p: 1.5, textAlign: 'center' }}>
                       <Icon width={22} height={22} />
-                      <code className="max-w-full truncate text-caption text-muted">{name}</code>
-                    </li>
+                      <Box component="code" sx={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', typography: 'caption', color: 'text.secondary' }}>{name}</Box>
+                    </Stack>
                   ))}
-                </ul>
+                </Box>
               </Piece>
 
               <Piece names={t('Layout and depth')} use={t('How a screen sits on a display, and how one surface is told from another.')}>
                 <List>
-                  <Fact name="max-w-reading · 820px">{t('A screen read or filled in from top to bottom: a form, one item.')}</Fact>
+                  <Fact name="maxWidth 820px">{t('A screen read or filled in from top to bottom: a form, one item.')}</Fact>
                   <Fact name="md · 768px">{t('From here the menu goes to the side.')}</Fact>
                   <Fact name="lg · 1024px">{t('From here a screen may have two columns.')}</Fact>
                   <Fact name="xl · 1280px">{t('From here a grid of cards gets one more column.')}</Fact>
-                  <Fact name="border-line">{t('A line tells one surface from another. There are no shadows.')}</Fact>
+                  <Fact name="borderColor divider">{t('A line tells one surface from another. There are no shadows.')}</Fact>
                   <Fact name=":focus-visible">{t('What the keyboard is on gets a ring of 2 pixels in the accent colour.')}</Fact>
                 </List>
               </Piece>
-            </div>
+            </Columns>
           </Group>
 
           <Group {...group('structure')}>
-            <div className="xl:columns-2 xl:gap-3">
+            <Columns>
               <Piece names="Page, PageHeader, DetailHeader" use={t('Page holds a screen. PageHeader is its name, a line about it and its main action, as at the top of this one. DetailHeader is for the screen of one item, with the way back to the list.')}>
-        <p className="text-small text-muted">{t('One main action for each screen, on the right of the name.')}</p>
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('One main action for each screen, on the right of the name.')}</Typography>
       </Piece>
-              <Piece names="Card, List, ListItem" use={t('Card is a block of the screen, with a name and one action. List puts things one under the other with a line between them.')}>
-        <Card title={t('People')} action={<Button variant="ghost">{t('Add person')}</Button>}>
+              <Piece names="Card, CardLink, List, ListItem" use={t('Card is a block of the screen, with a name and one action. List puts things one under the other with a line between them.')}>
+        <Card title={t('People')} action={<CardLink to="/people">{t('Open the list')}</CardLink>}>
           <List>
-            <ListItem className="flex items-center gap-3"><Avatar name="Marina Duarte" /> Marina Duarte</ListItem>
-            <ListItem className="flex items-center gap-3"><Avatar name="Paulo Reis" /> Paulo Reis</ListItem>
+            <ListItem sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}><Avatar name="Marina Duarte" /> Marina Duarte</ListItem>
+            <ListItem sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}><Avatar name="Paulo Reis" /> Paulo Reis</ListItem>
           </List>
         </Card>
       </Piece>
@@ -282,15 +299,15 @@ export function DesignPage() {
         <EmptyState action={<Button variant="ghost">{t('Add person')}</Button>}>{t('Nobody registered yet.')}</EmptyState>
       </Piece>
               <Piece names="Split" use={t('Two columns on a wide screen, the narrow one on the side named, and one column on a phone.')}>
-        <Split side="right" aside={<div className="rounded-box border border-dashed border-line p-3 text-small text-muted">aside</div>}>
-          <div className="rounded-box border border-dashed border-line p-3 text-small text-muted">children</div>
+        <Split side="right" aside={<Placeholder>aside</Placeholder>}>
+          <Placeholder>children</Placeholder>
         </Split>
       </Piece>
-            </div>
+            </Columns>
           </Group>
 
           <Group {...group('actions')}>
-            <div className="xl:columns-2 xl:gap-3">
+            <Columns>
               <Piece names="Button, LinkButton" use={t('The filled button is the main action, one for each screen or form. The outlined one is for the rest. The red one is for what removes or closes. LinkButton is a link to another screen that looks like a button.')}>
         <Row>
           <Button>{t('Save')}</Button>
@@ -306,18 +323,18 @@ export function DesignPage() {
         </Row>
         <Row>
           <Confirm as="link" label={t('Remove')} yes={t('Yes, remove it')} onConfirm={() => setConfirmed(t('Removed'))} />
-          <span className="inline-flex items-center gap-2 rounded-full border border-line py-1 pl-3 pr-1.5 text-small">
+          <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, borderRadius: 999, border: 1, borderColor: 'divider', py: 0.5, pl: 1.5, pr: 0.75, typography: 'body2' }}>
             Marina Duarte
             <Confirm as="icon" label="×" name={t('Remove')} yes={t('Yes, take it back')} onConfirm={() => setConfirmed(t('Removed'))} />
-          </span>
+          </Box>
           {confirmed && <Done>{confirmed}</Done>}
         </Row>
       </Piece>
-            </div>
+            </Columns>
           </Group>
 
           <Group {...group('forms')}>
-            <div className="xl:columns-2 xl:gap-3">
+            <Columns>
               <Piece names="Field, Input, Select, Textarea" use={t('Every field goes inside a Field, which gives it the label, the hint and the error. A screen never styles a field by hand.')}>
         <Field label={t('Name')} htmlFor="design-name" hint={t('As it is written on the door.')}>
           <Input id="design-name" placeholder="Marina Duarte" />
@@ -339,11 +356,11 @@ export function DesignPage() {
         <Checkbox defaultChecked>{t('The management team confirms each booking.')}</Checkbox>
         <RadioGroup name="design-period" value={period} onChange={setPeriod} options={[['day', t('Whole day')], ['shift', t('By shift')]]} />
       </Piece>
-            </div>
+            </Columns>
           </Group>
 
           <Group {...group('feedback')}>
-            <div className="xl:columns-2 xl:gap-3">
+            <Columns>
               <Piece names="Done, useDone, ErrorNote, Loading" use={t('Done says that it worked, beside the button pressed, and leaves by itself. ErrorNote says what failed and stays. Loading holds the place while the data comes.')}>
         <Row>
           <Button variant="ghost" onClick={() => setDone(t('Saved'))}>{t('Save')}</Button>
@@ -374,7 +391,7 @@ export function DesignPage() {
           <Avatar name="Paulo Reis" />
         </Row>
       </Piece>
-            </div>
+            </Columns>
           </Group>
 
           <Group {...group('calendar')}>
@@ -382,8 +399,8 @@ export function DesignPage() {
         <MonthCalendar month={month} onMonth={setMonth} marks={marks} selected={day} onSelect={setDay} today={today} />
       </Piece>
           </Group>
-        </div>
-      </div>
+        </Stack>
+      </Box>
     </Page>
   )
 }

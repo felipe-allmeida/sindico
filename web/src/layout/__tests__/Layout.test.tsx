@@ -48,7 +48,8 @@ it('lets the person pick light or dark in the header, and remembers it on this d
   expect(document.documentElement.dataset.theme).toBe('dark')
   expect(localStorage.getItem('theme')).toBe('dark')
 
+  // Back to the system, the look follows the device again: light here, since the tests run on a light device.
   await user.selectOptions(picker, 'Sistema')
-  expect(document.documentElement).not.toHaveAttribute('data-theme')
-  expect(localStorage.getItem('theme')).toBeNull()
+  expect(document.documentElement.dataset.theme).toBe('light')
+  expect(localStorage.getItem('theme')).toBe('system')
 })

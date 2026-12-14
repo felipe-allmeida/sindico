@@ -1,12 +1,23 @@
+import OutlinedInput from '@mui/material/OutlinedInput'
+import type { SxProps, Theme } from '@mui/material/styles'
 import type { ComponentProps, ReactElement } from 'react'
-import { cx } from '../../lib/cx'
 
-/** The look shared by Input, Select and Textarea. */
-export const inputClass =
-  'w-full rounded-field border border-line bg-surface px-3 py-2 text-ink placeholder:text-muted/70 disabled:bg-paper disabled:text-muted aria-[invalid=true]:border-danger'
+export type InputProps = Omit<ComponentProps<'input'>, 'size'> & { sx?: SxProps<Theme> }
 
-export type InputProps = ComponentProps<'input'>
-
-export function Input({ className, ...props }: InputProps): ReactElement {
-  return <input {...props} className={cx(inputClass, className)} />
+/**
+ * A line of text in the MUI outline. Every attribute of the input, its ref included, reaches the input itself,
+ * so a form library registers it as it would a plain input.
+ */
+export function Input({ sx, ref, disabled, ...input }: InputProps): ReactElement {
+  return (
+    <OutlinedInput
+      size="small"
+      fullWidth
+      disabled={disabled}
+      error={input['aria-invalid'] === true || input['aria-invalid'] === 'true'}
+      inputRef={ref}
+      inputProps={input}
+      sx={sx}
+    />
+  )
 }

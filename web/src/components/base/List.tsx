@@ -1,18 +1,22 @@
+import Box from '@mui/material/Box'
+import type { SxProps, Theme } from '@mui/material/styles'
 import type { ReactElement, ReactNode } from 'react'
-import { cx } from '../../lib/cx'
 
 export type ListProps = {
   children: ReactNode
-  className?: string
+  sx?: SxProps<Theme>
 }
-
 export type ListItemProps = ListProps
 
 /** Things one under the other, with a line between them. */
-export function List({ children, className }: ListProps): ReactElement {
-  return <ul className={cx('flex flex-col divide-y divide-line', className)}>{children}</ul>
+export function List({ children, sx }: ListProps): ReactElement {
+  return (
+    <Box component="ul" sx={[{ listStyle: 'none', m: 0, p: 0, display: 'flex', flexDirection: 'column', '& > li + li': { borderTop: 1, borderColor: 'divider' } }, ...(Array.isArray(sx) ? sx : [sx])]}>
+      {children}
+    </Box>
+  )
 }
 
-export function ListItem({ children, className }: ListItemProps): ReactElement {
-  return <li className={cx('py-3 first:pt-0 last:pb-0', className)}>{children}</li>
+export function ListItem({ children, sx }: ListItemProps): ReactElement {
+  return <Box component="li" sx={[{ py: 1.5, '&:first-of-type': { pt: 0 }, '&:last-of-type': { pb: 0 } }, ...(Array.isArray(sx) ? sx : [sx])]}>{children}</Box>
 }

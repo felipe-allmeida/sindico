@@ -1,3 +1,8 @@
+import Box from '@mui/material/Box'
+import Link from '@mui/material/Link'
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
+import type { Theme } from '@mui/material/styles'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -12,7 +17,6 @@ import { Done, useDone } from '../../components/base/Done'
 import { ErrorNote } from '../../components/base/ErrorNote'
 import { Field } from '../../components/base/Field'
 import { Loading } from '../../components/base/Loading'
-import { cx } from '../../lib/cx'
 import { PageHeader } from '../../components/composed/PageHeader'
 import { List, ListItem } from '../../components/base/List'
 import { StatusTag } from '../../components/base/StatusTag'
@@ -26,6 +30,13 @@ import { MonthCalendar, noMarks, type DayMarks } from '../../components/composed
 import { fullDate, todayISO } from '../../lib/dates'
 
 const tone = { Confirmed: 'good', Pending: 'wait', Refused: 'bad', Cancelled: 'off' } as const
+
+/** A note under a booking or a field, in the muted colour. */
+const muted = { color: 'text.secondary' } as const
+/** A heading the size of the text around it, in the font of the headings. */
+const smallHeading = { fontWeight: 600, fontFamily: (theme: Theme) => theme.typography.title.fontFamily } as const
+/** A row of buttons that wraps on a narrow screen. */
+const actions = { display: 'flex', flexWrap: 'wrap', gap: 1 } as const
 
 /** The bookings of the common areas: asking for one, following your own, and the agenda the team decides on. */
 export function ReservationsPage() {
@@ -55,21 +66,21 @@ export function ReservationsPage() {
         <>
           <Split side="left" aside={
             <Card title={t('New booking')}>
-              {bookable.length > 0 ? <AskForm areas={bookable} /> : <p className="text-muted">{t('No area is booked here yet.')}</p>}
+              {bookable.length > 0 ? <AskForm areas={bookable} /> : <Typography sx={muted}>{t('No area is booked here yet.')}</Typography>}
               {elsewhere.length > 0 && (
-                <div className="mt-4 border-t border-line pt-4">
-                  <h3 className="mb-1 text-body font-semibold">{t('Booked somewhere else')}</h3>
-                  <ul className="flex flex-col gap-1 text-body">
+                <Box sx={{ mt: 2, borderTop: 1, borderColor: 'divider', pt: 2 }}>
+                  <Typography component="h3" sx={{ ...smallHeading, mb: 0.5 }}>{t('Booked somewhere else')}</Typography>
+                  <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', flexDirection: 'column', gap: 0.5, typography: 'body1' }}>
                     {elsewhere.map((area) => (
                       <li key={area.id}>
                         {area.booking?.link
-                          ? <a href={area.booking.link} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-4">{area.name}</a>
-                          : <span className="font-semibold">{area.name}</span>}
-                        {area.booking?.notes && <span className="block text-small text-muted">{area.booking.notes}</span>}
+                          ? <Link href={area.booking.link} target="_blank" rel="noopener noreferrer" sx={{ fontWeight: 600, textUnderlineOffset: 4 }}>{area.name}</Link>
+                          : <Box component="span" sx={{ fontWeight: 600 }}>{area.name}</Box>}
+                        {area.booking?.notes && <Typography component="span" variant="body2" sx={{ ...muted, display: 'block' }}>{area.booking.notes}</Typography>}
                       </li>
                     ))}
-                  </ul>
-                </div>
+                  </Box>
+                </Box>
               )}
             </Card>
           }>
@@ -132,25 +143,25 @@ function Agenda({ areas, reservations, draws }: { areas: CommonArea[]; reservati
 
   return (
     <Card title={t('Agenda')} action={areas.length > 1 ? (
-      <Select className="w-auto py-1.5" aria-label={t('Area of the agenda')} value={areaId} onChange={(e) => setAreaId(e.target.value)}>
+      <Select sx={{ width: 'auto', '& .MuiNativeSelect-select': { py: 0.75 } }} aria-label={t('Area of the agenda')} value={areaId} onChange={(e) => setAreaId(e.target.value)}>
         <option value="">{t('All areas')}</option>
         {areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
       </Select>
     ) : undefined}>
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
+      <Box sx={{ display: 'grid', alignItems: 'start', gap: 2.5, gridTemplateColumns: { xl: 'minmax(0, 1fr) minmax(0, 360px)' } }}>
         <MonthCalendar month={month} onMonth={setMonth} marks={marks} selected={day} onSelect={setDay} today={today} />
-        <section className="flex flex-col gap-3" aria-label={t('Day chosen')}>
-          <h3 className="text-title font-semibold first-letter:uppercase">{fullDate(day)}</h3>
+        <Stack component="section" aria-label={t('Day chosen')} sx={{ gap: 1.5 }}>
+          <Typography variant="title" component="h3" sx={{ fontWeight: 600, '&::first-letter': { textTransform: 'uppercase' } }}>{fullDate(day)}</Typography>
           {drawsOfDay.map((d) => <DrawLine key={d.id} draw={d} />)}
-          {ofDay.length === 0 && drawsOfDay.length === 0 && <p className="text-muted">{day < today ? t('Nothing kept for this day.') : t('Free day: no booking and no request.')}</p>}
+          {ofDay.length === 0 && drawsOfDay.length === 0 && <Typography sx={muted}>{day < today ? t('Nothing kept for this day.') : t('Free day: no booking and no request.')}</Typography>}
           {ofDay.length > 0 && (
             <List>
               {ofDay.map((r) => <ListItem key={r.id}><Line reservation={r} team rivals={rivalsOf(r, reservations)} draw={drawOf(r, openDraws)} /></ListItem>)}
             </List>
           )}
           {day >= today && areas.length > 0 && <DrawForm key={`${day}-${areaId}`} areas={areas} areaId={areaId} day={day} />}
-        </section>
-      </div>
+        </Stack>
+      </Box>
     </Card>
   )
 }
@@ -162,23 +173,23 @@ function DrawLine({ draw }: { draw: Draw }) {
   const name = `${draw.title}, ${draw.areaName}`
 
   return (
-    <div className="flex flex-col gap-1.5 rounded-box border border-line p-3">
-      <h4 className="font-semibold">{t('Draw: {{title}}', { title: draw.title })}</h4>
-      <p className="text-small text-muted">
+    <Stack sx={{ gap: 0.75, borderRadius: 1.5, border: 1, borderColor: 'divider', p: 1.5 }}>
+      <Typography component="h4" sx={{ fontWeight: 600 }}>{t('Draw: {{title}}', { title: draw.title })}</Typography>
+      <Typography variant="body2" sx={muted}>
         {draw.areaName} · {draw.open ? t('{{count}} requests entered', { count: draw.entries ?? 0 }) : t('Draw already run.')}
-      </p>
+      </Typography>
       {act.isError && <ErrorNote>{errorMessage(act.error)}</ErrorNote>}
       {draw.open && (
-        <div className="mt-1 flex flex-wrap gap-2">
+        <Box sx={{ ...actions, mt: 0.5 }}>
           <Confirm as="primary" label={t('Run the draw')} name={t('Run the draw of {{name}}', { name })} yes={t('Run it now')} pending={act.isPending}
             question={t('The draw picks one request for the day, or one for each shift, and refuses the others. Everyone is told on WhatsApp. It cannot be undone.')}
             onConfirm={() => act.mutate({ id: draw.id, action: 'run' })} />
           <Confirm as="ghost" label={t('Take back the draw')} name={t('Take back the draw of {{name}}', { name })} yes={t('Yes, take it back')} pending={act.isPending}
             question={t('The day goes back to the usual rule. The requests already made are kept.')}
             onConfirm={() => act.mutate({ id: draw.id, action: 'remove' })} />
-        </div>
+        </Box>
       )}
-    </div>
+    </Stack>
   )
 }
 
@@ -191,7 +202,7 @@ function DrawForm({ areas, areaId, day }: { areas: CommonArea[]; areaId: string;
   const [title, setTitle] = useState('')
   const [missing, setMissing] = useState(false)
 
-  if (!open) return <Button variant="ghost" className="w-fit" onClick={() => setOpen(true)}>{t('Give this day by a draw')}</Button>
+  if (!open) return <Button variant="ghost" sx={{ width: 'fit-content' }} onClick={() => setOpen(true)}>{t('Give this day by a draw')}</Button>
 
   async function submit(event: React.FormEvent) {
     event.preventDefault()
@@ -202,8 +213,8 @@ function DrawForm({ areas, areaId, day }: { areas: CommonArea[]; areaId: string;
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-3 rounded-box border border-line p-3">
-      <p className="text-small text-muted">{t('Who asks for this day waits. When you run the draw, one request is picked and the others are refused.')}</p>
+    <Stack component="form" onSubmit={submit} noValidate sx={{ gap: 1.5, borderRadius: 1.5, border: 1, borderColor: 'divider', p: 1.5 }}>
+      <Typography variant="body2" sx={muted}>{t('Who asks for this day waits. When you run the draw, one request is picked and the others are refused.')}</Typography>
       {areas.length > 1 && (
         <Field label={t('Area of the draw')} htmlFor="draw-area">
           <Select id="draw-area" value={area} onChange={(e) => setArea(e.target.value)}>
@@ -215,11 +226,11 @@ function DrawForm({ areas, areaId, day }: { areas: CommonArea[]; areaId: string;
         <Input id="draw-title" maxLength={60} aria-invalid={missing} value={title} onChange={(e) => setTitle(e.target.value)} />
       </Field>
       {save.isError && <ErrorNote>{errorMessage(save.error)}</ErrorNote>}
-      <div className="flex flex-wrap gap-2">
+      <Box sx={actions}>
         <Button type="submit" disabled={save.isPending}>{t('Mark the draw')}</Button>
         <Button variant="ghost" onClick={() => setOpen(false)}>{t('Go back')}</Button>
-      </div>
-    </form>
+      </Box>
+    </Stack>
   )
 }
 
@@ -239,20 +250,20 @@ function Line({ reservation: r, team = false, rivals = 0, draw }: { reservation:
   const name = `${r.areaName}, ${fullDate(r.date)}`
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-semibold">{r.areaName}</h3>
+    <Stack sx={{ gap: 0.75 }}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+        <Typography component="h3" sx={smallHeading}>{r.areaName}</Typography>
         <StatusTag tone={tone[r.status]}>{statusLabel(t, r.status)}</StatusTag>
-      </div>
-      <p className="text-body">{when}</p>
-      {who && <p className="text-small text-muted">{t('For {{name}}', { name: who })}</p>}
-      {r.note && <p className="whitespace-pre-line text-small text-muted">{r.note}</p>}
-      {r.answer && <p className="text-small">{t('Reason: {{reason}}', { reason: r.answer })}</p>}
-      {r.cause === 'OtherConfirmed' && <p className="text-small">{t('Another booking was confirmed for it.')}</p>}
-      {r.cause === 'NotDrawn' && <p className="text-small">{t('The day went to a draw and this request was not drawn.')}</p>}
-      {draw && <p className="text-small font-semibold">{t('Waits for the draw: {{title}}', { title: draw.title })}</p>}
+      </Box>
+      <Typography>{when}</Typography>
+      {who && <Typography variant="body2" sx={muted}>{t('For {{name}}', { name: who })}</Typography>}
+      {r.note && <Typography variant="body2" sx={{ ...muted, whiteSpace: 'pre-line' }}>{r.note}</Typography>}
+      {r.answer && <Typography variant="body2">{t('Reason: {{reason}}', { reason: r.answer })}</Typography>}
+      {r.cause === 'OtherConfirmed' && <Typography variant="body2">{t('Another booking was confirmed for it.')}</Typography>}
+      {r.cause === 'NotDrawn' && <Typography variant="body2">{t('The day went to a draw and this request was not drawn.')}</Typography>}
+      {draw && <Typography variant="body2" sx={{ fontWeight: 600 }}>{t('Waits for the draw: {{title}}', { title: draw.title })}</Typography>}
       {team && !draw && rivals > 0 && (
-        <p className="text-small font-semibold text-danger">{t('{{count}} more requests for the same slot. Confirming one refuses the others.', { count: rivals })}</p>
+        <Typography variant="body2" sx={{ fontWeight: 600, color: 'error.main' }}>{t('{{count}} more requests for the same slot. Confirming one refuses the others.', { count: rivals })}</Typography>
       )}
       {decide.isError && <ErrorNote>{errorMessage(decide.error)}</ErrorNote>}
       {open && team && !r.mine && (
@@ -260,7 +271,7 @@ function Line({ reservation: r, team = false, rivals = 0, draw }: { reservation:
           placeholder={t('Reason, if you refuse or cancel (optional)')} aria-label={t('Reason for {{name}}', { name })} />
       )}
       {open && (
-        <div className="mt-1 flex flex-wrap gap-2">
+        <Box sx={{ ...actions, mt: 0.5 }}>
           {team && r.status === 'Pending' && <>
             {!draw && <Button disabled={decide.isPending} onClick={() => decide.mutate({ id: r.id, action: 'confirm' })} aria-label={t('Confirm {{name}}', { name })}>{t('Confirm')}</Button>}
             <Button variant="ghost" disabled={decide.isPending} onClick={() => decide.mutate({ id: r.id, action: 'refuse', reason })} aria-label={t('Refuse {{name}}', { name })}>{t('Refuse')}</Button>
@@ -268,9 +279,9 @@ function Line({ reservation: r, team = false, rivals = 0, draw }: { reservation:
           {(r.mine || (team && r.status === 'Confirmed')) && (
             <Button variant="ghost" disabled={decide.isPending} onClick={() => decide.mutate({ id: r.id, action: 'cancel', reason })} aria-label={t('Cancel {{name}}', { name })}>{t('Cancel booking')}</Button>
           )}
-        </div>
+        </Box>
       )}
-    </div>
+    </Stack>
   )
 }
 
@@ -310,13 +321,13 @@ function AskForm({ areas }: { areas: CommonArea[] }) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+    <Stack component="form" onSubmit={submit} noValidate sx={{ gap: 2 }}>
       <Field label={t('Area')} htmlFor="booking-area">
         <Select id="booking-area" value={area.id} onChange={(e) => { setAreaId(e.target.value); setShift('') }}>
           {areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
         </Select>
       </Field>
-      <div className={cx('grid gap-4', byShift && 'sm:grid-cols-2')}>
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: byShift ? { sm: 'repeat(2, minmax(0, 1fr))' } : undefined }}>
         <Field label={t('Day')} htmlFor="booking-date" error={missing ? t('Choose the day and, when the area has shifts, the shift.') : dayTaken ? t('This day is already booked.') : undefined}>
           <Input id="booking-date" type="date" min={todayISO()} value={date} onChange={(e) => setDate(e.target.value)} />
         </Field>
@@ -332,22 +343,22 @@ function AskForm({ areas }: { areas: CommonArea[] }) {
             </Select>
           </Field>
         )}
-      </div>
+      </Box>
       <Field label={t('Note')} htmlFor="booking-note" hint={t('Optional. Something the management team should know.')}>
         <Textarea id="booking-note" rows={2} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
       </Field>
-      {area.booking?.notes && <p className="whitespace-pre-line text-small text-muted">{area.booking.notes}</p>}
-      {draw && <p className="text-small font-semibold">{t('This day is given by a draw ({{title}}). Your request enters the draw.', { title: draw.title })}</p>}
-      {!draw && askedThatDay && <p className="text-small font-semibold">{t('Someone already asked for it. The management team chooses which request to confirm.')}</p>}
-      {limit !== null && <p className="text-small text-muted">{t('Each person can have up to {{count}} bookings of this area in a month.', { count: limit })}</p>}
-      <p className="text-small text-muted">
+      {area.booking?.notes && <Typography variant="body2" sx={{ ...muted, whiteSpace: 'pre-line' }}>{area.booking.notes}</Typography>}
+      {draw && <Typography variant="body2" sx={{ fontWeight: 600 }}>{t('This day is given by a draw ({{title}}). Your request enters the draw.', { title: draw.title })}</Typography>}
+      {!draw && askedThatDay && <Typography variant="body2" sx={{ fontWeight: 600 }}>{t('Someone already asked for it. The management team chooses which request to confirm.')}</Typography>}
+      {limit !== null && <Typography variant="body2" sx={muted}>{t('Each person can have up to {{count}} bookings of this area in a month.', { count: limit })}</Typography>}
+      <Typography variant="body2" sx={muted}>
         {area.booking?.needsApproval === false ? t('A free day or shift is confirmed at once.') : t('The management team confirms each booking.')}
-      </p>
+      </Typography>
       {ask.isError && <ErrorNote>{errorMessage(ask.error)}</ErrorNote>}
-      <div className="flex flex-wrap items-center gap-3">
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
         <Button type="submit" disabled={ask.isPending}>{ask.isPending ? t('Sending…') : t('Book')}</Button>
         {done && <Done>{done}</Done>}
-      </div>
-    </form>
+      </Box>
+    </Stack>
   )
 }

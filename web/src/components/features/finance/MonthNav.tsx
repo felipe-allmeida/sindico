@@ -1,3 +1,5 @@
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { currentMonth, monthName, shiftMonth } from '../../../lib/dates'
@@ -13,10 +15,13 @@ export type MonthNavProps = {
 export function MonthNav({ month, onChange }: MonthNavProps): ReactElement {
   const { t } = useTranslation()
   return (
-    <nav aria-label={t('Month')} className="flex items-center gap-3">
+    <Box component="nav" aria-label={t('Month')} sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
       <Button variant="ghost" aria-label={t('Previous month')} onClick={() => onChange(shiftMonth(month, -1))}>‹</Button>
-      <b className="min-w-0 flex-1 text-center font-display text-title first-letter:uppercase sm:min-w-[11rem] sm:flex-none">{monthName(month)}</b>
+      <Typography component="b" variant="title"
+        sx={{ minWidth: { xs: 0, sm: 176 }, flex: { xs: 1, sm: 'none' }, textAlign: 'center', '&::first-letter': { textTransform: 'uppercase' } }}>
+        {monthName(month)}
+      </Typography>
       <Button variant="ghost" aria-label={t('Next month')} disabled={month >= currentMonth()} onClick={() => onChange(shiftMonth(month, 1))}>›</Button>
-    </nav>
+    </Box>
   )
 }

@@ -1,7 +1,10 @@
+import Box from '@mui/material/Box'
+import Link from '@mui/material/Link'
+import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Link, useParams } from 'react-router'
+import { Link as RouterLink, useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useAddQuote, useDecideProcurement, useProcurement } from '../../api/queries'
 import { errorMessage } from '../../api/client'
@@ -15,7 +18,6 @@ import { ErrorNote } from '../../components/base/ErrorNote'
 import { Field } from '../../components/base/Field'
 import { Loading } from '../../components/base/Loading'
 import { Tag } from '../../components/base/Tag'
-import { cx } from '../../lib/cx'
 import { List, ListItem } from '../../components/base/List'
 import { Textarea } from '../../components/base/Textarea'
 import { Input } from '../../components/base/Input'
@@ -36,10 +38,10 @@ export function ProcurementPage() {
 
   if (details.isPending) return <Loading />
   if (details.isError) return (
-    <div className="flex flex-col gap-3">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
       <ErrorNote>{errorMessage(details.error)}</ErrorNote>
-      <Link to="/procurements" className="underline underline-offset-4">{t('Back to hirings')}</Link>
-    </div>
+      <Link component={RouterLink} to="/procurements" sx={{ textUnderlineOffset: 4 }}>{t('Back to hirings')}</Link>
+    </Box>
   )
 
   const procurement = details.data
@@ -48,21 +50,21 @@ export function ProcurementPage() {
   const missing = procurement.requiredQuotes - procurement.quotes.length
 
   return (
-    <div className="flex max-w-reading flex-col gap-5">
+    <Box sx={{ maxWidth: 820, display: 'flex', flexDirection: 'column', gap: 2.5 }}>
       <DetailHeader back="/procurements" backLabel={t('Back to hirings')} title={procurement.title}>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-small text-muted">
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1.5, rowGap: 1, typography: 'body2', color: 'text.secondary' }}>
           <span>{decided ? t('Decided {{when}}', { when: whenLabel(procurement.decidedAt!) }) : t('Gathering quotes')}</span>
           <QuotesBadge procurement={procurement} />
-        </div>
-        {procurement.description && <p className="whitespace-pre-wrap">{procurement.description}</p>}
+        </Box>
+        {procurement.description && <Typography sx={{ whiteSpace: 'pre-wrap' }}>{procurement.description}</Typography>}
       </DetailHeader>
 
       {!decided && missing > 0 && (
-        <p className="text-muted">{t('{{count}} more quotes are needed to reach three.', { count: missing })}</p>
+        <Typography sx={{ color: 'text.secondary' }}>{t('{{count}} more quotes are needed to reach three.', { count: missing })}</Typography>
       )}
       {decided && procurement.justification && (
         <Card title={t('Why this quote was chosen')}>
-          <p className="whitespace-pre-wrap">{procurement.justification}</p>
+          <Typography sx={{ whiteSpace: 'pre-wrap' }}>{procurement.justification}</Typography>
         </Card>
       )}
 
@@ -79,7 +81,7 @@ export function ProcurementPage() {
       </Card>
 
       {writes && <NewQuote id={procurement.id} />}
-    </div>
+    </Box>
   )
 }
 
@@ -88,20 +90,20 @@ function QuoteRow({ quote, cheapest, chosen, onChoose, children }: {
 }) {
   const { t } = useTranslation()
   return (
-    <ListItem className={cx('flex flex-col gap-2', chosen && '-mx-2 rounded-field bg-accent-soft px-2')}>
-      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <span className="min-w-0 flex-1 basis-56">
-          <b className="font-semibold">{quote.supplier}</b>{' '}
+    <ListItem sx={[{ display: 'flex', flexDirection: 'column', gap: 1 }, chosen && { mx: -1, borderRadius: 1, bgcolor: 'primary.soft', px: 1 }]}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 2, rowGap: 0.5 }}>
+        <Box component="span" sx={{ minWidth: 0, flex: '1 1 224px' }}>
+          <Box component="b" sx={{ fontWeight: 600 }}>{quote.supplier}</Box>{' '}
           {chosen && <Tag>{t('Chosen')}</Tag>} {cheapest && <Tag>{t('Lowest price')}</Tag>}
-          {quote.notes && <span className="block whitespace-pre-wrap text-small text-muted">{quote.notes}</span>}
-        </span>
-        <span className="whitespace-nowrap font-semibold tabular-nums">{formatCents(quote.amountCents)}</span>
-      </div>
+          {quote.notes && <Typography component="span" variant="body2" sx={{ display: 'block', whiteSpace: 'pre-wrap', color: 'text.secondary' }}>{quote.notes}</Typography>}
+        </Box>
+        <Box component="span" sx={{ whiteSpace: 'nowrap', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{formatCents(quote.amountCents)}</Box>
+      </Box>
       {(quote.fileId || onChoose) && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-small">
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 2, rowGap: 0.5, typography: 'body2' }}>
           {quote.fileId && <FileLink path={`/finance/files/${quote.fileId}`}>{t('See quote document')}</FileLink>}
-          {onChoose && <button type="button" onClick={onChoose} className="font-semibold text-accent underline underline-offset-4">{t('Choose this quote')}</button>}
-        </div>
+          {onChoose && <Link component="button" type="button" onClick={onChoose} sx={{ fontWeight: 600, color: 'primary.main', textUnderlineOffset: 4 }}>{t('Choose this quote')}</Link>}
+        </Box>
       )}
       {children}
     </ListItem>
@@ -123,7 +125,8 @@ function Decision({ procurement, quote, onClose }: { procurement: Procurement; q
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-2 rounded-field border border-line bg-surface p-3">
+    <Box component="form" onSubmit={submit} noValidate
+      sx={{ display: 'flex', flexDirection: 'column', gap: 1, borderRadius: 1, border: 1, borderColor: 'divider', bgcolor: 'background.paper', p: 1.5 }}>
       <Field htmlFor={fieldId} error={missing ? t('Explain the choice.') : undefined}
         label={required ? t('Why this quote (required)') : t('Why this quote (optional)')}
         hint={required
@@ -133,11 +136,11 @@ function Decision({ procurement, quote, onClose }: { procurement: Procurement; q
           onChange={(e) => { setJustification(e.target.value); setMissing(false) }} />
       </Field>
       {decide.isError && <ErrorNote>{errorMessage(decide.error)}</ErrorNote>}
-      <div className="flex flex-wrap gap-2">
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
         <Button type="submit" disabled={decide.isPending}>{t('Confirm {{supplier}}', { supplier: quote.supplier })}</Button>
         <Button variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
-      </div>
-    </form>
+      </Box>
+    </Box>
   )
 }
 
@@ -161,15 +164,15 @@ function NewQuote({ id }: { id: string }) {
 
   return (
     <Card title={t('Add quote')}>
-      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_170px]">
+      <Box component="form" onSubmit={submit} noValidate sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { sm: 'minmax(0, 1fr) 170px' } }}>
           <Field label={t('Supplier')} htmlFor="quote-supplier" error={errors.supplier?.message}>
             <Input id="quote-supplier" aria-invalid={!!errors.supplier} {...form.register('supplier')} />
           </Field>
           <Field label={t('Amount (R$)')} htmlFor="quote-amount" error={errors.amount?.message}>
             <Input id="quote-amount" inputMode="decimal" placeholder="0,00" aria-invalid={!!errors.amount} {...form.register('amount')} />
           </Field>
-        </div>
+        </Box>
         <Field label={t('What is included, term and warranty (optional)')} htmlFor="quote-notes" error={errors.notes?.message}>
           <Textarea id="quote-notes" rows={2} aria-invalid={!!errors.notes} {...form.register('notes')} />
         </Field>
@@ -177,8 +180,8 @@ function NewQuote({ id }: { id: string }) {
           <FileField key={round} id="quote-file" onChange={setFile} />
         </Field>
         {add.isError && <ErrorNote>{errorMessage(add.error)}</ErrorNote>}
-        <div><Button type="submit" disabled={add.isPending}>{add.isPending ? t('Sending…') : t('Add quote')}</Button></div>
-      </form>
+        <Box><Button type="submit" disabled={add.isPending}>{add.isPending ? t('Sending…') : t('Add quote')}</Button></Box>
+      </Box>
     </Card>
   )
 }

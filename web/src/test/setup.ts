@@ -4,6 +4,14 @@ import { afterEach, beforeEach, expect } from 'vitest'
 import { features } from '../app/features'
 import i18n from '../i18n'
 
+// jsdom has no media queries; the device is light and wide, so MUI follows the light scheme.
+if (!window.matchMedia) {
+  window.matchMedia = (query: string) => ({
+    matches: false, media: query, onchange: null,
+    addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
+  })
+}
+
 // Any text shown without a pt-BR translation fails the test that rendered it.
 const missing: string[] = []
 i18n.options.saveMissing = true
@@ -16,6 +24,7 @@ beforeEach(allOn)
 afterEach(() => {
   cleanup()
   sessionStorage.clear()
+  localStorage.clear()
   const found = missing.splice(0)
   expect(found, 'texts without a pt-BR translation').toEqual([])
 })

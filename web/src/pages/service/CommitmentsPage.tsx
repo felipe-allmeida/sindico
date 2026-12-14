@@ -1,3 +1,7 @@
+import Box from '@mui/material/Box'
+import MuiLink from '@mui/material/Link'
+import Typography from '@mui/material/Typography'
+import type { Theme } from '@mui/material/styles'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -9,6 +13,7 @@ import { Permission, type Contract } from '../../api/types'
 import { features, shownContract } from '../../app/features'
 import { useCurrentUser } from '../../app/me'
 import { Button } from '../../components/base/Button'
+import { Checkbox } from '../../components/base/Checkbox'
 import { ErrorNote } from '../../components/base/ErrorNote'
 import { Field } from '../../components/base/Field'
 import { Loading } from '../../components/base/Loading'
@@ -25,6 +30,15 @@ import { contractSchema, type ContractForm } from '../../lib/schemas'
 import { ReceiptLine } from '../../components/features/finance/ReceiptLine'
 import { ObligationsLine } from '../../components/features/building/ObligationsLine'
 import { VisitsLine } from '../../components/features/service/VisitsLine'
+
+/** A block of the screen: a surface with a line around it and the corners of a card. */
+const box = { borderRadius: 2, border: 1, borderColor: 'divider', bgcolor: 'background.paper', p: 2.5 }
+/** The name of a block, at the size of the text and in the font of the headings. */
+const blockName = { fontFamily: (theme: Theme) => theme.typography.title.fontFamily, fontWeight: 600, color: 'text.secondary' }
+/** A paragraph that takes the size of the text around it. */
+const line = { m: 0 }
+/** A link to another screen under a block, underlined a little below the text. */
+const linkSx = { textUnderlineOffset: 4 }
 
 export function CommitmentsPage() {
   const { t } = useTranslation()
@@ -44,30 +58,31 @@ export function CommitmentsPage() {
 
       <Promised contract={contract.data} />
 
-      <nav aria-label={t('Month')} className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex max-w-full items-center gap-3">
+      <Box component="nav" aria-label={t('Month')}
+        sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'flex-start', sm: 'center' }, justifyContent: { sm: 'space-between' }, gap: 1.5 }}>
+        <Box sx={{ display: 'flex', maxWidth: '100%', alignItems: 'center', gap: 1.5 }}>
           <Button variant="ghost" aria-label={t('Previous month')} onClick={() => setMonth(shiftMonth(month, -1))}>‹</Button>
-          <b className="w-44 min-w-0 text-center font-display text-title first-letter:uppercase">{monthName(month)}</b>
+          <Typography component="b" variant="title" sx={{ width: 176, minWidth: 0, textAlign: 'center', '&::first-letter': { textTransform: 'uppercase' } }}>{monthName(month)}</Typography>
           <Button variant="ghost" aria-label={t('Next month')} disabled={month >= currentMonth()} onClick={() => setMonth(shiftMonth(month, 1))}>›</Button>
-        </div>
-        <Link to="/report" className="text-small underline underline-offset-4">{t('Open the report of the month')} ›</Link>
-      </nav>
+        </Box>
+        <MuiLink component={Link} to="/report" variant="body2" sx={linkSx}>{t('Open the report of the month')} ›</MuiLink>
+      </Box>
 
       {contract.isError && <ErrorNote>{errorMessage(contract.error)}</ErrorNote>}
       {terms && (terms.responseEnabled || terms.receiptsEnabled || terms.visitsEnabled) && (
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+        <Commitments>
           {terms.responseEnabled && (
             <Commitment title={t('Answer in {{count}} business hours', { count: summary.data?.targetHours ?? terms.responseHours })} percent={summary.data?.onTimePercent ?? null} to="/tickets" link={t('See requests')} loading={summary.isPending}>
               {summary.data && (() => {
                 const { onTime, late, overdue, targetHours } = summary.data
                 const judged = onTime + late + overdue
                 return (
-                  <p className={judged === 0 ? 'text-muted' : undefined}>
+                  <Box component="p" sx={[line, judged === 0 && { color: 'text.secondary' }]}>
                     {judged === 0
                       ? t('No request reached the deadline in this month.')
-                      : <b className="font-semibold">{t('{{onTime}} of {{count}} requests answered within {{hours}} business hours.', { onTime, count: judged, hours: targetHours })}</b>}
-                    {overdue > 0 && <b className="font-semibold text-danger"> {t('{{count}} late without an answer.', { count: overdue })}</b>}
-                  </p>
+                      : <Box component="b" sx={{ fontWeight: 600 }}>{t('{{onTime}} of {{count}} requests answered within {{hours}} business hours.', { onTime, count: judged, hours: targetHours })}</Box>}
+                    {overdue > 0 && <Box component="b" sx={{ fontWeight: 600, color: 'error.main' }}> {t('{{count}} late without an answer.', { count: overdue })}</Box>}
+                  </Box>
                 )
               })()}
             </Commitment>
@@ -84,13 +99,14 @@ export function CommitmentsPage() {
               {visits.data && <VisitsLine visits={visits.data} />}
             </Commitment>
           )}
-        </div>
+        </Commitments>
       )}
 
       {terms && terms.custom.length > 0 && <Written contract={terms} month={month} />}
 
-      {(terms?.obligationsEnabled || features.survey) && <h2 className="mt-2 text-title font-bold">{t('As it stands today')}</h2>}
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+      {/* The space above the heading is padding: the page spaces its blocks with margins of its own. */}
+      {(terms?.obligationsEnabled || features.survey) && <Typography variant="title" component="h2" sx={{ pt: 1 }}>{t('As it stands today')}</Typography>}
+      <Commitments>
         {terms?.obligationsEnabled && (
           <Commitment title={t('Obligations of the building up to date')} value={obligations.data ? String(obligations.data.overdue) : '—'}
             unit={obligations.data ? t('overdue', { count: obligations.data.overdue }) : undefined}
@@ -102,12 +118,12 @@ export function CommitmentsPage() {
         {features.survey && <Commitment title={t('Satisfaction of the residents')} value={lastSurvey?.result ? averageLabel(lastSurvey.result) : '—'}
           unit={lastSurvey ? t('out of 5') : undefined} to="/survey" link={t('See surveys')} loading={surveys.isPending}>
           {surveys.data && (lastSurvey?.result
-            ? <p>{lastSurvey.answers === 0
+            ? <Box component="p" sx={line}>{lastSurvey.answers === 0
               ? t('Nobody answered "{{title}}".', { title: lastSurvey.title })
-              : t('{{percent}}% satisfied in "{{title}}", with {{count}} answers.', { percent: lastSurvey.result.satisfiedPercent, title: lastSurvey.title, count: lastSurvey.answers })}</p>
-            : <p className="text-muted">{t('No survey has been closed yet.')}</p>)}
+              : t('{{percent}}% satisfied in "{{title}}", with {{count}} answers.', { percent: lastSurvey.result.satisfiedPercent, title: lastSurvey.title, count: lastSurvey.answers })}</Box>
+            : <Box component="p" sx={[line, { color: 'text.secondary' }]}>{t('No survey has been closed yet.')}</Box>)}
         </Commitment>}
-      </div>
+      </Commitments>
     </Page>
   )
 }
@@ -120,18 +136,18 @@ function Promised({ contract }: { contract: Contract | undefined }) {
   const list = contract ? promises(shownContract(contract)) : []
 
   return (
-    <div className="rounded-card border border-line bg-surface p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-body font-semibold text-muted">{t('What was promised')}</p>
+    <Box sx={box}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1.5 }}>
+        <Typography sx={{ fontWeight: 600, color: 'text.secondary' }}>{t('What was promised')}</Typography>
         {me.can(Permission.ContractWrite) && contract && !editing && <Button variant="ghost" onClick={() => setEditing(true)}>{t('Change the contract')}</Button>}
-      </div>
+      </Box>
       {!contract ? <Loading /> : editing ? <ContractEditor contract={contract} onClose={() => setEditing(false)} />
-        : list.length === 0 ? <p className="mt-2 text-muted">{t('This contract has no commitments yet.')}</p> : (
-          <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-body">
+        : list.length === 0 ? <Typography sx={{ mt: 1, color: 'text.secondary' }}>{t('This contract has no commitments yet.')}</Typography> : (
+          <Box component="ul" sx={{ mt: 1, mb: 0, pl: 2.5, display: 'flex', flexDirection: 'column', gap: 0.5, listStyleType: 'disc', typography: 'body1' }}>
             {list.map((p) => <li key={p.key}>{p.text}</li>)}
-          </ul>
+          </Box>
         )}
-    </div>
+    </Box>
   )
 }
 
@@ -143,14 +159,15 @@ function Written({ contract, month }: { contract: Contract; month: string }) {
   const marks = me.can(Permission.ContractWrite)
 
   return (
-    <section className="rounded-card border border-line bg-surface p-5">
-      <h2 className="text-body font-semibold text-muted">{t('Other commitments of the contract')}</h2>
-      <p className="text-caption text-muted">{t('The system cannot measure these. Each month the manager says whether each one was kept.')}</p>
-      <ul className="mt-2 flex flex-col">
+    <Box component="section" sx={box}>
+      <Typography component="h2" sx={blockName}>{t('Other commitments of the contract')}</Typography>
+      <Typography variant="caption" component="p" sx={{ color: 'text.secondary' }}>{t('The system cannot measure these. Each month the manager says whether each one was kept.')}</Typography>
+      <Box component="ul" sx={{ listStyle: 'none', mt: 1, mb: 0, p: 0, display: 'flex', flexDirection: 'column' }}>
         {contract.custom.map((c) => (
-          <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-line py-2.5 last:border-0">
-            <span className="min-w-0 text-body">{c.text}</span>
-            <span className="flex flex-wrap items-center gap-2">
+          <Box component="li" key={c.id}
+            sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1, borderBottom: 1, borderColor: 'divider', py: 1.25, '&:last-child': { borderBottom: 0 } }}>
+            <Box component="span" sx={{ minWidth: 0 }}>{c.text}</Box>
+            <Box component="span" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
               <StatusTag tone={c.kept === null ? 'off' : c.kept ? 'good' : 'bad'}>
                 {c.kept === null ? t('Not marked') : c.kept ? t('Kept') : t('Not kept')}
               </StatusTag>
@@ -161,14 +178,23 @@ function Written({ contract, month }: { contract: Contract; month: string }) {
                   {kept ? t('Was kept') : t('Was not kept')}
                 </Button>
               ))}
-            </span>
-          </li>
+            </Box>
+          </Box>
         ))}
-      </ul>
+      </Box>
       {mark.isError && <ErrorNote>{errorMessage(mark.error)}</ErrorNote>}
-    </section>
+    </Box>
   )
 }
+
+/** A group of fields without the frame a browser draws around it. */
+const fieldset = { m: 0, p: 0, border: 0, minWidth: 0 }
+/** The name of a group of fields. */
+const legend = { p: 0, fontWeight: 600, color: 'text.secondary' }
+/** One commitment the system measures: whether it is in the contract, and its numbers. */
+const row = { display: 'flex', flexDirection: 'column', gap: 1, borderBottom: 1, borderColor: 'divider', py: 1.5, '&:last-child': { borderBottom: 0 } }
+/** The box that puts a commitment in the contract, with its name in bold. */
+const toggleSx = { fontWeight: 600 }
 
 function ContractEditor({ contract, onClose }: { contract: Contract; onClose: () => void }) {
   const { t } = useTranslation()
@@ -180,29 +206,30 @@ function ContractEditor({ contract, onClose }: { contract: Contract; onClose: ()
   })
   const written = useFieldArray({ control: form.control, name: 'custom', keyName: 'key' })
   const errors = form.formState.errors
-  const check = 'size-4 accent-accent'
-  const row = 'flex flex-col gap-2 border-b border-line py-3 last:border-0'
-  const toggle = 'flex items-center gap-2 text-body font-semibold'
+  // The box is drawn from the value of the form, which the form also writes into the input itself.
+  const toggle = (name: 'responseEnabled' | 'visitsEnabled' | 'receiptsEnabled' | 'quotesEnabled' | 'obligationsEnabled') =>
+    ({ ...form.register(name), checked: form.watch(name), sx: toggleSx })
 
   return (
-    <form noValidate className="mt-3 flex flex-col gap-4" onSubmit={form.handleSubmit((values) => change.mutate(values, { onSuccess: onClose }))}>
-      <fieldset>
-        <legend className="text-small font-semibold text-muted">{t('Commitments the system measures')}</legend>
-        <p className="text-caption text-muted">{t('Leave checked only what the contract of this building promises.')}</p>
+    <Box component="form" noValidate sx={{ mt: 1.5, display: 'flex', flexDirection: 'column', gap: 2 }}
+      onSubmit={form.handleSubmit((values) => change.mutate(values, { onSuccess: onClose }))}>
+      <Box component="fieldset" sx={fieldset}>
+        <Typography component="legend" variant="body2" sx={legend}>{t('Commitments the system measures')}</Typography>
+        <Typography variant="caption" component="p" sx={{ color: 'text.secondary' }}>{t('Leave checked only what the contract of this building promises.')}</Typography>
 
-        <div className={row}>
-          <label className={toggle}><input type="checkbox" className={check} {...form.register('responseEnabled')} />{t('Answer every request within a deadline')}</label>
-          <div className="sm:max-w-xs">
+        <Box sx={row}>
+          <Checkbox {...toggle('responseEnabled')}>{t('Answer every request within a deadline')}</Checkbox>
+          <Box sx={{ maxWidth: { sm: 320 } }}>
             <Field label={t('Business hours to answer a request')} htmlFor="contract-hours" error={errors.responseHours?.message}>
               <Input id="contract-hours" type="number" inputMode="numeric" min={1} max={72} {...form.register('responseHours', { valueAsNumber: true })} />
             </Field>
-          </div>
-        </div>
+          </Box>
+        </Box>
 
         {features.visits && (
-        <div className={row}>
-          <label className={toggle}><input type="checkbox" className={check} {...form.register('visitsEnabled')} />{t('Visit the building')}</label>
-          <div className="grid grid-cols-1 gap-3 sm:max-w-md sm:grid-cols-2">
+        <Box sx={row}>
+          <Checkbox {...toggle('visitsEnabled')}>{t('Visit the building')}</Checkbox>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 1.5, maxWidth: { sm: 448 } }}>
             <Field label={t('Number of visits')} htmlFor="contract-visits" error={errors.visitsCount?.message}>
               <Input id="contract-visits" type="number" inputMode="numeric" min={1} max={31} {...form.register('visitsCount', { valueAsNumber: true })} />
             </Field>
@@ -212,78 +239,83 @@ function ContractEditor({ contract, onClose }: { contract: Contract; onClose: ()
                 <option value="Month">{t('Month')}</option>
               </Select>
             </Field>
-          </div>
-        </div>
+          </Box>
+        </Box>
         )}
 
         {features.accounts && (
-          <div className={row}>
-            <label className={toggle}><input type="checkbox" className={check} {...form.register('receiptsEnabled')} />{t('Show the receipt of every expense')}</label>
-          </div>
+          <Box sx={row}>
+            <Checkbox {...toggle('receiptsEnabled')}>{t('Show the receipt of every expense')}</Checkbox>
+          </Box>
         )}
 
         {features.procurements && (
-          <div className={row}>
-            <label className={toggle}><input type="checkbox" className={check} {...form.register('quotesEnabled')} />{t('Gather quotes for every hiring')}</label>
-            <div className="sm:max-w-xs">
+          <Box sx={row}>
+            <Checkbox {...toggle('quotesEnabled')}>{t('Gather quotes for every hiring')}</Checkbox>
+            <Box sx={{ maxWidth: { sm: 320 } }}>
               <Field label={t('Quotes for every hiring')} htmlFor="contract-quotes" error={errors.requiredQuotes?.message}>
                 <Input id="contract-quotes" type="number" inputMode="numeric" min={1} max={5} {...form.register('requiredQuotes', { valueAsNumber: true })} />
               </Field>
-            </div>
-          </div>
+            </Box>
+          </Box>
         )}
 
-        <div className={row}>
-          <label className={toggle}><input type="checkbox" className={check} {...form.register('obligationsEnabled')} />{t('Keep the obligations of the building up to date')}</label>
-        </div>
-      </fieldset>
+        <Box sx={row}>
+          <Checkbox {...toggle('obligationsEnabled')}>{t('Keep the obligations of the building up to date')}</Checkbox>
+        </Box>
+      </Box>
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="text-small font-semibold text-muted">{t('Commitments written by the manager')}</legend>
-        <p className="text-caption text-muted">{t('The system cannot measure these. Each month the manager says whether each one was kept.')}</p>
+      <Box component="fieldset" sx={[fieldset, { display: 'flex', flexDirection: 'column', gap: 1 }]}>
+        <Typography component="legend" variant="body2" sx={legend}>{t('Commitments written by the manager')}</Typography>
+        <Typography variant="caption" component="p" sx={{ color: 'text.secondary' }}>{t('The system cannot measure these. Each month the manager says whether each one was kept.')}</Typography>
         {written.fields.map((field, index) => (
-          <div key={field.key} className="flex items-start gap-2">
-            <div className="min-w-0 flex-1">
+          <Box key={field.key} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+            <Box sx={{ minWidth: 0, flex: 1 }}>
               <Field label={t('Commitment {{number}}', { number: index + 1 })} htmlFor={`contract-custom-${index}`} error={errors.custom?.[index]?.text?.message}>
                 <Input id={`contract-custom-${index}`} maxLength={200} {...form.register(`custom.${index}.text`)} />
               </Field>
-            </div>
-            <Button variant="ghost" className="mt-6" aria-label={t('Remove commitment {{number}}', { number: index + 1 })} onClick={() => written.remove(index)}>{t('Remove')}</Button>
-          </div>
+            </Box>
+            <Button variant="ghost" sx={{ mt: 3 }} aria-label={t('Remove commitment {{number}}', { number: index + 1 })} onClick={() => written.remove(index)}>{t('Remove')}</Button>
+          </Box>
         ))}
         {written.fields.length < 10 && (
           <div><Button variant="ghost" onClick={() => written.append({ text: '' })}>{t('Add a commitment')}</Button></div>
         )}
-      </fieldset>
+      </Box>
 
-      <p className="text-small text-muted">{t('The change applies from now on. Requests already opened keep the deadline they had. Everyone in the building sees the new terms.')}</p>
+      <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('The change applies from now on. Requests already opened keep the deadline they had. Everyone in the building sees the new terms.')}</Typography>
       {change.isError && <ErrorNote>{errorMessage(change.error)}</ErrorNote>}
-      <div className="flex flex-wrap gap-2">
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
         <Button type="submit" disabled={change.isPending}>{t('Save contract')}</Button>
         <Button type="button" variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
-      </div>
-    </form>
+      </Box>
+    </Box>
   )
+}
+
+/** The commitments side by side on a wide screen, one under the other on a narrow one. */
+function Commitments({ children }: { children: ReactNode }) {
+  return <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' }, gap: 1.5 }}>{children}</Box>
 }
 
 function Commitment({ title, value, percent, unit, to, link, loading, children }: {
   title: string; value?: string; percent?: number | null; unit?: string; to: string; link: string; loading: boolean; children: ReactNode
 }) {
   return (
-    <section className="flex flex-col rounded-card border border-line bg-surface p-5">
-      <h2 className="text-body font-semibold text-muted">{title}</h2>
+    <Box component="section" sx={[box, { display: 'flex', flexDirection: 'column' }]}>
+      <Typography component="h2" sx={blockName}>{title}</Typography>
       {loading ? <Loading /> : (
         <>
-          {percent !== undefined ? <div className="mt-3"><Ring percent={percent} size={104} /></div> : (
-            <p className="mt-2 flex items-baseline gap-2">
-              <b className="font-display text-hero font-bold leading-none">{value}</b>
-              {unit && <span className="text-muted">{unit}</span>}
-            </p>
+          {percent !== undefined ? <Box sx={{ mt: 1.5 }}><Ring percent={percent} size={104} /></Box> : (
+            <Typography sx={{ mt: 1, display: 'flex', alignItems: 'baseline', gap: 1 }}>
+              <Typography component="b" variant="hero" sx={{ lineHeight: 1 }}>{value}</Typography>
+              {unit && <Box component="span" sx={{ color: 'text.secondary' }}>{unit}</Box>}
+            </Typography>
           )}
-          <div className="mt-3 text-small">{children}</div>
+          <Typography variant="body2" component="div" sx={{ mt: 1.5 }}>{children}</Typography>
         </>
       )}
-      <Link to={to} className="mt-auto pt-3 text-small underline underline-offset-4">{link} ›</Link>
-    </section>
+      <MuiLink component={Link} to={to} variant="body2" sx={[linkSx, { mt: 'auto', pt: 1.5 }]}>{link} ›</MuiLink>
+    </Box>
   )
 }

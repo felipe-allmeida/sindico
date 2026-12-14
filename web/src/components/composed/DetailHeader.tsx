@@ -1,5 +1,8 @@
+import Link from '@mui/material/Link'
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
 import type { ReactElement, ReactNode } from 'react'
-import { Link } from 'react-router'
+import { Link as RouterLink } from 'react-router'
 
 export type DetailHeaderProps = {
   /** The address of the list this item belongs to. */
@@ -12,10 +15,10 @@ export type DetailHeaderProps = {
 /** The top of a screen about one thing: the way back to the list, its name, and what is known about it. */
 export function DetailHeader({ back, backLabel, title, children }: DetailHeaderProps): ReactElement {
   return (
-    <header className="flex flex-col gap-2">
-      <Link to={back} className="w-fit text-small text-muted underline underline-offset-4">‹ {backLabel}</Link>
-      <h1 className="text-headline leading-tight">{title}</h1>
+    <Stack component="header" spacing={1}>
+      <Link component={RouterLink} to={back} variant="body2" sx={{ width: 'fit-content', color: 'text.secondary', textUnderlineOffset: 4 }}>‹ {backLabel}</Link>
+      <Typography variant="headline" component="h1">{title}</Typography>
       {children}
-    </header>
+    </Stack>
   )
 }

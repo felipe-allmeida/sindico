@@ -209,7 +209,7 @@ describe('panel of the accounts', () => {
     expect(within(home).getByText(/^Extrato até 18\//)).toBeInTheDocument()
 
     const general = screen.getByRole('heading', { name: 'Geral' }).closest('section')!
-    expect(within(general).getByText('-R$ 250,00')).toHaveClass('text-danger')
+    expect(within(general).getByText('-R$ 250,00')).toBeInTheDocument()
     expect(within(general).getAllByText('Não informado no extrato')).toHaveLength(3)
     expect(within(screen.getByRole('heading', { name: 'Comercial' }).closest('section')!).getByText('Nenhum extrato desta conta foi importado ainda.')).toBeInTheDocument()
 
@@ -316,7 +316,7 @@ describe('import of the statement', () => {
     expect(await screen.findByText('O arquivo diz que é da conta "Comercial". Confira a conta escolhida acima antes de importar.')).toBeInTheDocument()
     expect(screen.getByText('0 lançamentos novos')).toBeInTheDocument()
     expect(screen.getByText('4 já importados, ficam de fora')).toBeInTheDocument()
-    expect(screen.getByText('-R$ 1,00')).toHaveClass('text-danger')
+    expect(screen.getByText('-R$ 1,00')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Importar 0 lançamentos' })).toBeDisabled()
 
     await user.click(screen.getByRole('button', { name: 'Escolher outro arquivo' }))

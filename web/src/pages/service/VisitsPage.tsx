@@ -1,3 +1,6 @@
+import Box from '@mui/material/Box'
+import MuiLink from '@mui/material/Link'
+import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -12,13 +15,12 @@ import { Card } from '../../components/base/Card'
 import { ErrorNote } from '../../components/base/ErrorNote'
 import { Field } from '../../components/base/Field'
 import { Loading } from '../../components/base/Loading'
-import { cx } from '../../lib/cx'
 import { PageHeader } from '../../components/composed/PageHeader'
 import { StatusTag } from '../../components/base/StatusTag'
 import { Input } from '../../components/base/Input'
 import { Textarea } from '../../components/base/Textarea'
 import { EmptyState } from '../../components/composed/EmptyState'
-import { List } from '../../components/base/List'
+import { List, ListItem } from '../../components/base/List'
 import { currentMonth, fullDate, monthName, shiftMonth, todayISO, whenLabel } from '../../lib/dates'
 import { shrinkPhoto } from '../../lib/images'
 import { weekLabel, weekStateLabel, weekTone } from '../../lib/labels'
@@ -27,6 +29,11 @@ import { VisitsLine } from '../../components/features/service/VisitsLine'
 
 /** The most photos a visit takes, as the API enforces. */
 export const maxPhotos = 8
+
+/** A small form inside a visit, framed by a line. */
+const innerForm = { display: 'flex', flexDirection: 'column', borderRadius: 1, border: 1, borderColor: 'divider', p: 1.5 }
+/** The buttons at the end of a form, side by side. */
+const actions = { display: 'flex', gap: 1 }
 
 export function VisitsPage() {
   const { t } = useTranslation()
@@ -37,18 +44,18 @@ export function VisitsPage() {
   const visits = useVisits(month)
 
   return (
-    <div className="flex max-w-[900px] flex-col gap-5">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, maxWidth: 900 }}>
       <PageHeader title={t('Visits')} description={t('The manager records here what was seen in each visit to the building. Everyone in the building sees this screen.')}>
       {writes && !adding && <Button onClick={() => setAdding(true)}>{t('Record visit')}</Button>}
       </PageHeader>
 
       {adding && <NewVisit onClose={() => setAdding(false)} />}
 
-      <nav aria-label={t('Month')} className="flex items-center gap-3">
+      <Box component="nav" aria-label={t('Month')} sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
         <Button variant="ghost" aria-label={t('Previous month')} onClick={() => setMonth(shiftMonth(month, -1))}>‹</Button>
-        <b className="min-w-[11rem] text-center font-display text-title first-letter:uppercase">{monthName(month)}</b>
+        <Typography component="b" variant="title" sx={{ minWidth: 176, textAlign: 'center', '&::first-letter': { textTransform: 'uppercase' } }}>{monthName(month)}</Typography>
         <Button variant="ghost" aria-label={t('Next month')} disabled={month >= currentMonth()} onClick={() => setMonth(shiftMonth(month, 1))}>›</Button>
-      </nav>
+      </Box>
 
       {visits.isPending && <Loading />}
       {visits.isError && <ErrorNote>{errorMessage(visits.error)}</ErrorNote>}
@@ -56,25 +63,25 @@ export function VisitsPage() {
         <Card title={t('Weeks of the month')}>
           <VisitsLine visits={visits.data} />
           <Weeks weeks={visits.data.weeks} />
-          <p className="mt-3 text-caption text-muted">{t('A week runs from Monday to Sunday and counts in the month of its Monday.')}</p>
+          <Typography variant="caption" component="p" sx={{ mt: 1.5, color: 'text.secondary' }}>{t('A week runs from Monday to Sunday and counts in the month of its Monday.')}</Typography>
         </Card>
       )}
       {visits.data?.items.length === 0 && <EmptyState>{t('No visits recorded in these weeks.')}</EmptyState>}
       {visits.data?.items.map((visit) => <VisitCard key={visit.id} visit={visit} writes={writes} />)}
-    </div>
+    </Box>
   )
 }
 
 function Weeks({ weeks }: { weeks: Visits['weeks'] }) {
   return (
-    <List className="mt-3">
+    <List sx={{ mt: 1.5 }}>
       {weeks.map((week) => (
-        <li key={week.start} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2 first:pt-0 last:pb-0">
-          <span className="font-semibold tabular-nums">{weekLabel(week)}</span>
+        <ListItem key={week.start} sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 2, rowGap: 0.5, py: 1 }}>
+          <Box component="span" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{weekLabel(week)}</Box>
           <StatusTag tone={weekTone(week.state)}>
             {weekStateLabel(week.state)}
           </StatusTag>
-        </li>
+        </ListItem>
       ))}
     </List>
   )
@@ -87,35 +94,37 @@ function VisitCard({ visit, writes }: { visit: Visit; writes: boolean }) {
 
   return (
     <Card>
-      <article className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h2 className={cx('text-title font-bold leading-snug', voided && 'text-muted line-through')}>{t('Visit on {{date}}', { date: fullDate(visit.date) })}</h2>
-          <span className="text-caption text-muted">{t('Recorded {{when}}', { when: whenLabel(visit.recordedAt) })}</span>
-        </div>
-        {voided && <p className="font-semibold text-danger">{t('Cancelled: {{reason}}', { reason: visit.voidReason })}</p>}
-        <p className={cx('whitespace-pre-wrap break-words', voided && 'text-muted')}>{visit.notes}</p>
+      <Box component="article" sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 1.5, rowGap: 0.5 }}>
+          <Typography variant="title" component="h2" sx={[{ lineHeight: 1.375 }, voided && { color: 'text.secondary', textDecoration: 'line-through' }]}>
+            {t('Visit on {{date}}', { date: fullDate(visit.date) })}
+          </Typography>
+          <Typography variant="caption" sx={{ color: 'text.secondary' }}>{t('Recorded {{when}}', { when: whenLabel(visit.recordedAt) })}</Typography>
+        </Box>
+        {voided && <Typography sx={{ fontWeight: 600, color: 'error.main' }}>{t('Cancelled: {{reason}}', { reason: visit.voidReason })}</Typography>}
+        <Typography sx={[{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }, voided && { color: 'text.secondary' }]}>{visit.notes}</Typography>
         {!voided && visit.photos.length > 0 && (
-          <ul className="flex flex-wrap gap-2" aria-label={t('Photos')}>
+          <Box component="ul" aria-label={t('Photos')} sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', flexWrap: 'wrap', gap: 1 }}>
             {visit.photos.map((photo, index) => (
               <li key={photo.id}>
                 <Photo path={`/service/visits/${visit.id}/photos/${photo.id}`}
                   label={t('Photo {{number}} of the visit on {{date}}', { number: index + 1, date: fullDate(visit.date) })} />
               </li>
             ))}
-          </ul>
+          </Box>
         )}
 
         {writes && !voided && action === 'none' && (
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-small">
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 2, rowGap: 0.5, typography: 'body2' }}>
             {visit.photos.length < maxPhotos && (
-              <button type="button" onClick={() => setAction('photos')} className="font-semibold text-accent underline underline-offset-4">{t('Add photos')}</button>
+              <MuiLink component="button" type="button" onClick={() => setAction('photos')} sx={{ fontWeight: 600, color: 'primary.main', textUnderlineOffset: 4 }}>{t('Add photos')}</MuiLink>
             )}
-            <button type="button" onClick={() => setAction('void')} className="text-muted underline underline-offset-4">{t('Cancel visit')}</button>
-          </div>
+            <MuiLink component="button" type="button" onClick={() => setAction('void')} sx={{ color: 'text.secondary', textUnderlineOffset: 4 }}>{t('Cancel visit')}</MuiLink>
+          </Box>
         )}
         {action === 'photos' && <PhotosForm visit={visit} onClose={() => setAction('none')} />}
         {action === 'void' && <VoidForm visit={visit} onClose={() => setAction('none')} />}
-      </article>
+      </Box>
     </Card>
   )
 }
@@ -129,13 +138,19 @@ function PhotosField({ id, room, onChange }: { id: string; room: number; onChang
     <Field label={t('Photos (optional)')} htmlFor={id}
       error={cut ? t('Only the first {{count}} photos will be sent.', { count: room }) : undefined}
       hint={t('Up to {{count}} photos. They are made smaller before being sent.', { count: room })}>
-      <input id={id} type="file" multiple accept={acceptedPhotos}
-        onChange={(e) => {
+      <Box component="input" id={id} type="file" multiple accept={acceptedPhotos}
+        onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
           const chosen = [...(e.target.files ?? [])]
           setCut(chosen.length > room)
           onChange(chosen.slice(0, room))
         }}
-        className="block w-full text-small text-muted file:mr-3 file:rounded-full file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:font-semibold file:text-ink" />
+        sx={{
+          display: 'block', width: '100%', typography: 'body2', color: 'text.secondary',
+          '&::file-selector-button': {
+            font: 'inherit', mr: 1.5, borderRadius: 999, border: 1, borderColor: 'divider', bgcolor: 'background.paper',
+            px: 1.5, py: 0.75, fontWeight: 600, color: 'text.primary',
+          },
+        }} />
     </Field>
   )
 }
@@ -160,14 +175,14 @@ function PhotosForm({ visit, onClose }: { visit: Visit; onClose: () => void }) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-3 rounded-field border border-line p-3">
+    <Box component="form" onSubmit={submit} noValidate sx={[innerForm, { gap: 1.5 }]}>
       <PhotosField id={id} room={maxPhotos - visit.photos.length} onChange={setPhotos} />
       {add.data && add.data.failedPhotos > 0 && <FailedPhotos count={add.data.failedPhotos} />}
-      <div className="flex gap-2">
+      <Box sx={actions}>
         <Button type="submit" disabled={add.isPending || photos.length === 0}>{add.isPending ? t('Sending…') : t('Send photos')}</Button>
         <Button variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
-      </div>
-    </form>
+      </Box>
+    </Box>
   )
 }
 
@@ -184,17 +199,17 @@ function VoidForm({ visit, onClose }: { visit: Visit; onClose: () => void }) {
   })
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-2 rounded-field border border-line p-3">
+    <Box component="form" onSubmit={submit} noValidate sx={[innerForm, { gap: 1 }]}>
       <Field label={t('Why this visit is being cancelled')} htmlFor={id} error={error}
         hint={t('It stays in the list with this reason and stops counting for the week.')}>
         <Input id={id} aria-invalid={!!error} {...form.register('reason')} />
       </Field>
       {cancel.isError && <ErrorNote>{errorMessage(cancel.error)}</ErrorNote>}
-      <div className="flex gap-2">
+      <Box sx={actions}>
         <Button type="submit" variant="danger" disabled={cancel.isPending}>{t('Cancel visit')}</Button>
         <Button variant="ghost" onClick={onClose}>{t('Keep it')}</Button>
-      </div>
-    </form>
+      </Box>
+    </Box>
   )
 }
 
@@ -216,33 +231,33 @@ function NewVisit({ onClose }: { onClose: () => void }) {
   if (failed > 0) {
     return (
       <Card title={t('Visit recorded')}>
-        <div className="flex flex-col items-start gap-3">
+        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1.5 }}>
           <FailedPhotos count={failed} />
           <Button variant="ghost" onClick={onClose}>{t('Close')}</Button>
-        </div>
+        </Box>
       </Card>
     )
   }
 
   return (
     <Card title={t('Record visit')}>
-      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-        <div className="max-w-[200px]">
+      <Box component="form" onSubmit={submit} noValidate sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box sx={{ maxWidth: 200 }}>
           <Field label={t('Day of the visit')} htmlFor="visit-date" error={errors.date?.message}>
             <Input id="visit-date" type="date" max={todayISO()} aria-invalid={!!errors.date} {...form.register('date')} />
           </Field>
-        </div>
+        </Box>
         <Field label={t('What was seen')} htmlFor="visit-notes" error={errors.notes?.message}
           hint={t('The whole building reads this. A visit cannot be edited afterwards, only cancelled.')}>
           <Textarea id="visit-notes" rows={5} aria-invalid={!!errors.notes} {...form.register('notes')} />
         </Field>
         <PhotosField id="visit-photos" room={maxPhotos} onChange={setPhotos} />
         {record.isError && <ErrorNote>{errorMessage(record.error)}</ErrorNote>}
-        <div className="flex gap-2">
+        <Box sx={actions}>
           <Button type="submit" disabled={record.isPending}>{record.isPending ? t('Sending…') : t('Save visit')}</Button>
           <Button variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
-        </div>
-      </form>
+        </Box>
+      </Box>
     </Card>
   )
 }

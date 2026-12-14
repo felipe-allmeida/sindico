@@ -1,9 +1,12 @@
+import Box from '@mui/material/Box'
+import MuiLink from '@mui/material/Link'
+import Typography from '@mui/material/Typography'
+import type { Theme } from '@mui/material/styles'
 import type { ReactNode, ReactElement } from 'react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useConversationSummary, useTicketOverview } from '../../../api/queries'
-import { cardHeaderLinkStyle } from '../../base/Card'
-import { Card } from '../../base/Card'
+import { Card, CardLink } from '../../base/Card'
 import { List } from '../../base/List'
 import { EmptyState } from '../../composed/EmptyState'
 import { whenLabel } from '../../../lib/dates'
@@ -11,16 +14,20 @@ import { categoryLabel } from '../../../lib/labels'
 
 function Rows({ rows }: { rows: [string, ReactNode][] }) {
   return (
-    <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1.5 text-small">
+    <Box component="dl" sx={{ m: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', columnGap: 2, rowGap: 0.75, typography: 'body2' }}>
       {rows.map(([label, value]) => (
-        <div key={label} className="contents">
-          <dt className="text-muted">{label}</dt>
-          <dd className="text-right font-semibold tabular-nums">{value}</dd>
-        </div>
+        <Box key={label} sx={{ display: 'contents' }}>
+          <Box component="dt" sx={{ color: 'text.secondary' }}>{label}</Box>
+          <Box component="dd" sx={{ m: 0, textAlign: 'right', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{value}</Box>
+        </Box>
       ))}
-    </dl>
+    </Box>
   )
 }
+
+/** A line of a list that opens the item, lit on hover. */
+const rowLink = { mx: -1, display: 'block', borderRadius: 1, p: 1, '&:hover': { bgcolor: 'primary.soft' } }
+const when = { display: 'block', color: 'text.secondary' }
 
 /** What the team has to look at: how the assistant is used, what it could not answer and the requests that stay open. */
 export function ServicePanel(): ReactElement {
@@ -29,10 +36,10 @@ export function ServicePanel(): ReactElement {
   const requests = useTicketOverview()
 
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))] gap-3">
+    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: 1.5 }}>
       {assistant.data && (
         <Card title={t('WhatsApp assistant, last {{count}} days', { count: assistant.data.days })}
-          action={<Link to="/conversations" className={cardHeaderLinkStyle}>{t('See conversations')}</Link>}>
+          action={<CardLink to="/conversations">{t('See conversations')}</CardLink>}>
           <Rows rows={[
             [t('People who wrote'), assistant.data.people],
             [t('Messages received'), assistant.data.messages],
@@ -44,20 +51,20 @@ export function ServicePanel(): ReactElement {
       )}
 
       {assistant.data && (
-        <Card title={t('Questions without an answer')} action={<Link to="/info" className={cardHeaderLinkStyle}>{t('Building information')}</Link>}>
+        <Card title={t('Questions without an answer')} action={<CardLink to="/info">{t('Building information')}</CardLink>}>
           {assistant.data.unanswered.length === 0 ? <EmptyState>{t('No question was left without an answer.')}</EmptyState> : (
             <>
               <List>
                 {assistant.data.unanswered.map((q) => (
                   <li key={q.userId + q.at}>
-                    <Link to={`/conversations/${q.userId}`} className="-mx-2 block rounded-field px-2 py-2 hover:bg-accent-soft">
-                      <span className="line-clamp-2">{q.text}</span>
-                      <span className="block text-caption text-muted">{whenLabel(q.at)}</span>
-                    </Link>
+                    <MuiLink component={Link} to={`/conversations/${q.userId}`} underline="none" sx={rowLink}>
+                      <Box component="span" sx={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{q.text}</Box>
+                      <Typography component="span" variant="caption" sx={when}>{whenLabel(q.at)}</Typography>
+                    </MuiLink>
                   </li>
                 ))}
               </List>
-              <p className="mt-2 text-caption text-muted">{t('Register the answer in the common areas or in a document and the assistant starts answering it.')}</p>
+              <Typography variant="caption" component="p" sx={{ mt: 1, color: 'text.secondary' }}>{t('Register the answer in the common areas or in a document and the assistant starts answering it.')}</Typography>
             </>
           )}
         </Card>
@@ -65,17 +72,21 @@ export function ServicePanel(): ReactElement {
 
       {requests.data && (
         <Card title={t('Requests open for more than {{count}} days', { count: requests.data.stalledDays })}
-          action={<Link to="/tickets" className={cardHeaderLinkStyle}>{t('See requests')}</Link>}>
+          action={<CardLink to="/tickets">{t('See requests')}</CardLink>}>
           {requests.data.stalled === 0 ? <EmptyState>{t('No request is waiting that long.')}</EmptyState> : (
             <>
-              <p className="mb-1 text-headline font-bold leading-none text-warn tabular-nums">{requests.data.stalled}</p>
+              {/* A number in the font of the text, not of the headings. */}
+              <Typography variant="headline" component="p"
+                sx={{ mb: 0.5, fontFamily: (theme: Theme) => theme.typography.fontFamily, fontWeight: 700, lineHeight: 1, color: 'warning.main', fontVariantNumeric: 'tabular-nums' }}>
+                {requests.data.stalled}
+              </Typography>
               <List>
                 {requests.data.oldest.map((ticket) => (
                   <li key={ticket.id}>
-                    <Link to={`/tickets/${ticket.id}`} className="-mx-2 block rounded-field px-2 py-2 hover:bg-accent-soft">
-                      <span className="block truncate font-semibold">{ticket.subject}</span>
-                      <span className="block text-caption text-muted">{t('Protocol {{number}}', { number: ticket.number })} · {t('opened {{when}}', { when: whenLabel(ticket.openedAt) })}</span>
-                    </Link>
+                    <MuiLink component={Link} to={`/tickets/${ticket.id}`} underline="none" sx={rowLink}>
+                      <Typography component="span" noWrap sx={{ display: 'block', fontWeight: 600 }}>{ticket.subject}</Typography>
+                      <Typography component="span" variant="caption" sx={when}>{t('Protocol {{number}}', { number: ticket.number })} · {t('opened {{when}}', { when: whenLabel(ticket.openedAt) })}</Typography>
+                    </MuiLink>
                   </li>
                 ))}
               </List>
@@ -89,13 +100,13 @@ export function ServicePanel(): ReactElement {
           {requests.data.opened === 0 ? <EmptyState>{t('No request was opened in the period.')}</EmptyState> : (
             <Rows rows={requests.data.byCategory.map((c) => [categoryLabel(c.category), c.count])} />
           )}
-          <p className="mt-3 text-small text-muted">
+          <Typography variant="body2" sx={{ mt: 1.5, color: 'text.secondary' }}>
             {requests.data.averageResolutionHours === null
               ? t('No request was resolved in the period.')
               : t('{{resolved}} resolved, in {{hours}} hours on average from opening.', { resolved: requests.data.resolved, hours: requests.data.averageResolutionHours })}
-          </p>
+          </Typography>
         </Card>
       )}
-    </div>
+    </Box>
   )
 }

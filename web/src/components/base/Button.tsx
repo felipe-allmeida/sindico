@@ -1,29 +1,30 @@
-import type { ButtonHTMLAttributes, ReactElement } from 'react'
+import MuiButton, { type ButtonProps as MuiButtonProps } from '@mui/material/Button'
+import type { ReactElement } from 'react'
 import { Link, type LinkProps } from 'react-router'
-import { cx } from '../../lib/cx'
 
 /** The filled button is the main action, the outlined one is for the rest, the red one removes or closes. */
 export type ButtonVariant = 'primary' | 'ghost' | 'danger'
 
-export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant }
-
-export type LinkButtonProps = LinkProps & { variant?: ButtonVariant }
-
-function buttonClass(variant: ButtonVariant, className?: string) {
-  return cx(
-    'inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-body font-semibold transition disabled:cursor-not-allowed disabled:opacity-50',
-    variant === 'primary' && 'bg-accent text-accent-ink hover:brightness-110',
-    variant === 'ghost' && 'border border-line bg-surface text-ink hover:bg-accent-soft',
-    variant === 'danger' && 'border border-danger bg-surface text-danger hover:bg-danger-soft',
-    className,
-  )
+export type ButtonProps = Omit<MuiButtonProps, 'variant' | 'color' | 'href'> & { variant?: ButtonVariant }
+export type LinkButtonProps = Omit<MuiButtonProps<typeof Link>, 'variant' | 'color' | 'component'> & Pick<LinkProps, 'to' | 'state' | 'replace'> & {
+  variant?: ButtonVariant
 }
 
-export function Button({ variant = 'primary', className, ...props }: ButtonProps): ReactElement {
-  return <button type="button" {...props} className={buttonClass(variant, className)} />
+/** How each kind of button is drawn in MUI. */
+function look(variant: ButtonVariant): Pick<MuiButtonProps, 'variant' | 'color'> {
+  if (variant === 'primary') return { variant: 'contained', color: 'primary' }
+  if (variant === 'danger') return { variant: 'outlined', color: 'error' }
+  return { variant: 'outlined', color: 'inherit' }
+}
+
+/** The outlined neutral button takes the colour of the line, not of the text, for its border. */
+const ghostSx = { borderColor: 'divider', bgcolor: 'background.paper', '&:hover': { bgcolor: 'primary.soft' } }
+
+export function Button({ variant = 'primary', sx, ...props }: ButtonProps): ReactElement {
+  return <MuiButton type="button" {...look(variant)} {...props} sx={[variant === 'ghost' && ghostSx, ...(Array.isArray(sx) ? sx : [sx])]} />
 }
 
 /** A link to another screen that looks like a button. */
-export function LinkButton({ variant = 'primary', className, ...props }: LinkButtonProps): ReactElement {
-  return <Link {...props} className={buttonClass(variant, className)} />
+export function LinkButton({ variant = 'primary', sx, ...props }: LinkButtonProps): ReactElement {
+  return <MuiButton component={Link} {...look(variant)} {...props} sx={[variant === 'ghost' && ghostSx, ...(Array.isArray(sx) ? sx : [sx])]} />
 }

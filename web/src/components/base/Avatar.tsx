@@ -1,5 +1,5 @@
+import MuiAvatar from '@mui/material/Avatar'
 import type { ReactElement } from 'react'
-import { cx } from '../../lib/cx'
 import { initials } from '../../lib/labels'
 
 export type AvatarProps = {
@@ -10,14 +10,14 @@ export type AvatarProps = {
 /** A person, by the initials of their name. */
 export function Avatar({ name, large }: AvatarProps): ReactElement {
   return (
-    <span
+    <MuiAvatar
       aria-hidden
-      className={cx(
-        'grid flex-none place-items-center rounded-full bg-accent-soft font-bold text-accent',
-        large ? 'h-14 w-14 text-title' : 'h-9 w-9 text-caption',
-      )}
+      sx={{
+        bgcolor: 'primary.soft', color: 'primary.main', fontWeight: 700, flex: 'none',
+        width: large ? 56 : 36, height: large ? 56 : 36, typography: large ? 'title' : 'caption',
+      }}
     >
       {initials(name)}
-    </span>
+    </MuiAvatar>
   )
 }
