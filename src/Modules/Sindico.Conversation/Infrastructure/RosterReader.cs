@@ -105,6 +105,7 @@ public sealed class ClaudeRosterReader(IOptions<AnthropicOptions> options, ILogg
                 OutputConfig = new OutputConfig { Effort = Effort.Low, Format = new JsonOutputFormat { Schema = Schema } },
                 Messages = [new UserMessageParam { Content = new List<ContentBlockParam> { file } }],
             }, cancellationToken: limit.Token);
+            ClaudeUsage.Log(logger, "roster reader", _options.ReadingModel.Trim(), response.Usage.InputTokens, response.Usage.OutputTokens, response.Usage.CacheReadInputTokens, response.Usage.CacheCreationInputTokens);
 
             if (response.StopReason != StopReason.EndTurn)
             {

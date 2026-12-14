@@ -92,6 +92,7 @@ public sealed class ClaudeAnswerer(IOptions<AnthropicOptions> options, ILogger<C
                 OutputConfig = new OutputConfig { Effort = Effort.Medium, Format = new JsonOutputFormat { Schema = Schema } },
                 Messages = [new UserMessageParam { Content = question.Trim() }],
             }, cancellationToken: limit.Token);
+            ClaudeUsage.Log(logger, "answerer", _options.AnswerModel.Trim(), response.Usage.InputTokens, response.Usage.OutputTokens, response.Usage.CacheReadInputTokens, response.Usage.CacheCreationInputTokens);
 
             return Parse(string.Concat(response.Content.Select(b => b.Value).OfType<TextBlock>().Select(b => b.Text)));
         }
@@ -176,6 +177,7 @@ public sealed class ClaudeTranscriber(IOptions<AnthropicOptions> options, ILogge
                 System = new List<TextBlockParam> { new() { Text = Instructions } },
                 Messages = [new UserMessageParam { Content = new List<ContentBlockParam> { file } }],
             }, cancellationToken: limit.Token);
+            ClaudeUsage.Log(logger, "transcriber", _options.ReadingModel.Trim(), response.Usage.InputTokens, response.Usage.OutputTokens, response.Usage.CacheReadInputTokens, response.Usage.CacheCreationInputTokens);
 
             if (response.StopReason != StopReason.EndTurn)
             {
