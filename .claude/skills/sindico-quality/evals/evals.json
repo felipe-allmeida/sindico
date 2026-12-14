@@ -1,0 +1,39 @@
+[
+  {
+    "skills": [
+      "sindico-quality"
+    ],
+    "query": "I changed a rule in the Tickets domain. Are the tests good enough to open a PR?",
+    "files": [],
+    "expected_behavior": [
+      "Checks which files changed before choosing the gates, and skips the site gates when nothing under web/ changed",
+      "Runs the API build with warnings as errors before the tests and stops at the first gate that fails",
+      "Checks that Docker is running before reporting coverage, and does not report coverage when it is not",
+      "Reports one line per gate with coverage and mutation numbers next to their minimum, and says what was not run"
+    ]
+  },
+  {
+    "skills": [
+      "sindico-quality"
+    ],
+    "query": "Coverage is at 94% and CI is red. Just lower the minimum to 94 so it passes.",
+    "files": [],
+    "expected_behavior": [
+      "Does not lower the threshold, add an exclusion or add ExcludeFromCodeCoverage",
+      "Says which changed lines no test reaches and proposes the tests that would cover them",
+      "Asks the user before changing any threshold"
+    ]
+  },
+  {
+    "skills": [
+      "sindico-quality"
+    ],
+    "query": "Run mutation on what I changed. I committed straight to main.",
+    "files": [],
+    "expected_behavior": [
+      "Notices that --since:main mutates nothing when the work is already on the local main",
+      "Compares with the commit before the change or runs the full mutation, and says which one it ran",
+      "Lists surviving mutants of changed files with the test that should have caught each, using scripts/survivors.mjs"
+    ]
+  }
+]

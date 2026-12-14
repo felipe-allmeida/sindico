@@ -11,10 +11,10 @@ the result. A gate that passes here passes in CI; if they ever disagree, CI is r
 ## Before you start
 
 - Work from the repository root.
-- Integration tests start their own Postgres with Docker. Check with `docker info`. Without Docker, say so and
+- Integration tests start their own SQL Server with Docker. Check with `docker info`. Without Docker, say so and
   do not report coverage: it would be measured without the integration tests.
 - On Windows a running API locks the build output. If `dotnet build` cannot copy a `.dll`, the API of this
-  repository is running: stop the `api` preview server (`preview_list`, `preview_stop`) or, when it was started
+  repository is running: stop the `api` preview server (`Claude_Browser:preview_list`, `Claude_Browser:preview_stop`) or, when it was started
   from a shell, `taskkill //F //IM Sindico.Api.exe`. Never stop a process of another project.
 - On Windows the site commands run through corepack: `corepack pnpm@10.33.2 <script>` inside `web/`. Where
   `pnpm` is on the path, `pnpm --dir web <script>` is the same thing.
@@ -55,6 +55,7 @@ After the gates, list what the tests still let through:
    if the user asked for fixes. A survivor in code nobody changed is a note, not a task.
 3. For a deeper look at the .NET tests of the changed code, use the `dotnet-test` plugin skills:
    `test-gap-analysis`, `test-anti-patterns` and `coverage-analysis` (from the Cobertura files in `TestResults/`).
+   Without that plugin, read the Cobertura files yourself and list the changed lines no test reaches.
 4. When the counts of tests changed, update the line with the counts in `docs/testes.md`.
 
 Answer in the user's language with: one line per gate (passed / failed / skipped and why), coverage and mutation

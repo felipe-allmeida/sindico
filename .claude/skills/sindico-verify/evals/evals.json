@@ -1,0 +1,40 @@
+[
+  {
+    "skills": [
+      "sindico-verify"
+    ],
+    "query": "Show me the contract editor change working.",
+    "files": [],
+    "expected_behavior": [
+      "Starts the database, applies migrations and starts the api server before the web server, reusing servers already up",
+      "Signs in with a .test address and reads the code from the API log",
+      "Walks the commitments screen as the manager, then checks as a resident that the editing buttons are absent",
+      "Puts back what it changed in the contract and reports what it did not check"
+    ]
+  },
+  {
+    "skills": [
+      "sindico-verify"
+    ],
+    "query": "I changed a translation on the notices screen. Check it in the browser.",
+    "files": [],
+    "expected_behavior": [
+      "Opens the notices screen and reads the page text instead of relying only on a screenshot",
+      "Treats any English text on screen as a bug, except data typed by people",
+      "Makes one pass with the mobile preset and resets the viewport",
+      "Reads the console for errors"
+    ]
+  },
+  {
+    "skills": [
+      "sindico-verify"
+    ],
+    "query": "Port 5173 is busy. Verify the people screen anyway.",
+    "files": [],
+    "expected_behavior": [
+      "Lists the running preview servers before anything else",
+      "Does not kill a process it did not start, and asks before stopping a site of another project",
+      "Uses invented names and .test addresses for the people it creates"
+    ]
+  }
+]
