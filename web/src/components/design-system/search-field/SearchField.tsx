@@ -29,7 +29,7 @@ export function SearchField({ label, value, onChange }: SearchFieldProps): React
           <IconButton size="small" edge="end" aria-label={t('Clear the search')} onClick={() => onChange('')}><Icon name="Close" size={16} /></IconButton>
         </InputAdornment>
       ) : null}
-      sx={{ flex: '1 1 220px', minWidth: 0, minHeight: 40, '& input::-webkit-search-cancel-button': { display: 'none' } }}
+      sx={{ flex: '1 1 auto', width: 'auto', minWidth: 'min(100%, 220px)', minHeight: 40, maxHeight: 48, '& input::-webkit-search-cancel-button': { display: 'none' } }}
     />
   )
 }

@@ -42,7 +42,7 @@ export function AreaCards({ areas, selected, onSelect, counts }: AreaCardsProps)
         return (
           <ButtonBase key={area.id} aria-pressed={chosen} onClick={() => onSelect(chosen ? '' : area.id)}
             sx={{
-              display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, minWidth: 0, textAlign: 'left',
+              display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: 'space-between', gap: 1, minWidth: 0, textAlign: 'left',
               borderRadius: 1.5, border: 1, px: 1.5, py: 1, minHeight: 56,
               borderColor: chosen ? 'primary.main' : 'divider', bgcolor: chosen ? 'primary.soft' : 'background.paper',
               '&:hover': { borderColor: chosen ? 'primary.main' : 'text.secondary' },
@@ -52,7 +52,7 @@ export function AreaCards({ areas, selected, onSelect, counts }: AreaCardsProps)
               <Typography component="span" variant="caption" sx={{ ...muted, lineHeight: 1.3 }}>{details(area)}</Typography>
             </Box>
             {counts && (
-              <Box component="span" sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', flex: 'none' }}>
+              <Box component="span" sx={{ display: 'flex', flexDirection: { xs: 'row', sm: 'column' }, alignItems: { xs: 'baseline', sm: 'flex-end' }, gap: { xs: 0.5, sm: 0 }, flex: 'none' }}>
                 <Typography component="span" variant="title" sx={{ fontWeight: 600, lineHeight: 1 }}>{count}</Typography>
                 <Typography component="span" variant="caption" sx={muted}>{t('ahead')}</Typography>
               </Box>

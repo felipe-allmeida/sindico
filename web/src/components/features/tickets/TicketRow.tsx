@@ -39,7 +39,7 @@ export function TicketRow({ ticket, opener, to = `/tickets/${ticket.id}`, select
               .filter(Boolean).join(' · ')}
           </Typography>
         </Box>
-        <Box component="span" sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 0.5 }}>
+        <Box component="span" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1, rowGap: 0.5 }}>
           <Typography component="span" variant="caption" sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>{whenLabel(ticket.openedAt)}</Typography>
           <ResponseBadge ticket={ticket} />
         </Box>
