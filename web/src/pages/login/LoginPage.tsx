@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSignInOptions } from '../../api/queries'
 import { ErrorNote } from '../../components/design-system/error-note/ErrorNote'
+import type { CondoChoice } from '../../components/features/login/login'
+import { CondoStep } from '../../components/features/login/CondoStep'
 import { CodeStep } from '../../components/features/login/CodeStep'
 import { GoogleStep } from '../../components/features/login/GoogleStep'
 import { EmailStep } from '../../components/features/login/EmailStep'
@@ -11,6 +13,7 @@ import { EmailStep } from '../../components/features/login/EmailStep'
 export function LoginPage() {
   const { t } = useTranslation()
   const [email, setEmail] = useState<string | null>(null)
+  const [choice, setChoice] = useState<CondoChoice | null>(null)
   const options = useSignInOptions()
   const googleClientId = options.data?.googleClientId ?? null
   const emailCode = options.data?.emailCode ?? true
@@ -22,11 +25,13 @@ export function LoginPage() {
         <Typography variant="headline" component="h1" sx={{ mt: 0.5, lineHeight: 1.25 }}>{t('Sign in to the panel')}</Typography>
         {options.isPending ? (
           <Typography role="status" sx={{ mt: 2.5, color: 'text.secondary' }}>{t('Loading…')}</Typography>
+        ) : choice !== null ? (
+          <CondoStep choice={choice} onBack={() => { setChoice(null); setEmail(null) }} />
         ) : email !== null ? (
-          <CodeStep email={email} onBack={() => setEmail(null)} />
+          <CodeStep email={email} onBack={() => setEmail(null)} onChoose={setChoice} />
         ) : (
           <>
-            {googleClientId && <GoogleStep clientId={googleClientId} />}
+            {googleClientId && <GoogleStep clientId={googleClientId} onChoose={setChoice} />}
             {googleClientId && emailCode && (
               <Typography variant="body2"
                 sx={{ mt: 2.5, display: 'flex', alignItems: 'center', gap: 1.5, color: 'text.secondary', '&::before, &::after': { content: '""', height: '1px', flex: 1, bgcolor: 'divider' } }}>

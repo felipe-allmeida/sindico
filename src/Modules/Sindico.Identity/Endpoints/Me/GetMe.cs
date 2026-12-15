@@ -3,6 +3,7 @@ using Sindico.Common.Endpoints;
 using Sindico.Common.Security;
 using Sindico.Identity.Contracts;
 using Sindico.Identity.Domain;
+using Sindico.Identity.Endpoints.Auth;
 using Sindico.Persistence;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -18,9 +19,12 @@ namespace Sindico.Identity.Endpoints.Me;
 ///     The phone that recognizes the person on WhatsApp in the condo of the session, as digits with the country code,
 ///     or <see langword="null" />.
 /// </param>
+/// <param name="Condos">
+///     Every condo the person belongs to. The condo of the session is not among them when an administrator entered it.
+/// </param>
 public sealed record MeResponse(
     string UserId, string Name, string CondoId, string CondoName, string Role, IReadOnlyList<string> Permissions,
-    string Email, string? Phone);
+    string Email, string? Phone, IReadOnlyList<CondoOfPerson> Condos);
 
 public sealed class GetMe : IEndpoint
 {
@@ -53,6 +57,6 @@ public sealed class GetMe : IEndpoint
             userId, person?.Name ?? "", condoId, condoName ?? "",
             user.FindFirstValue(IdentityClaims.Role) ?? "",
             user.FindAll(Permissions.ClaimType).Select(c => c.Value).Order(StringComparer.Ordinal).ToList(),
-            person?.Email ?? "", phone));
+            person?.Email ?? "", phone, await SessionStart.CondosOfAsync(uid, db, ct)));
     }
 }

@@ -48,6 +48,6 @@ public sealed class GoogleSignIn : IEndpoint
             await db.SaveChangesAsync(ct);
         }
 
-        return await SessionStart.ForAsync(user, address, request.CondoId, db, tokens, admins.Value, http, ct);
+        return (await SessionStart.ForAsync(user, address, request.CondoId, db, tokens, admins.Value, http, ct)).Response;
     }
 }

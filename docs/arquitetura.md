@@ -63,6 +63,7 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 - Login por código de 6 números enviado ao e-mail, válido por 10 minutos, de uso único, travado após 5 erros.
 - Login com Google (`POST /auth/google`): o botão do Google devolve um comprovante (ID token) à página, e a API confere com a biblioteca do Google a assinatura, a validade e se ele foi emitido para o nosso Client ID (`Google:ClientId`). Só vale e-mail confirmado pelo Google. Não há senha nem segredo do Google guardado no sistema.
 - Os dois caminhos terminam no mesmo lugar (`Endpoints/Auth/SessionStart.cs`): só entra e-mail cadastrado em um prédio ou na lista de administradores. Uma conta Google desconhecida não cria ninguém.
+- Quem está em mais de um condomínio escolhe em qual entrar logo depois do código ou do Google, e troca depois pelo nome do condomínio no topo do menu ou em Minha conta (`POST /auth/switch-condo`). A sessão nova traz o papel da pessoa naquele condomínio e termina na mesma hora da anterior.
 - O site pergunta à API quais entradas existem (`GET /auth/options`). Sem Client ID o botão do Google não aparece; sem serviço de e-mail configurado, a entrada por código fica desligada.
 - A sessão é um token JWT com o condomínio, o papel e as permissões (`recurso:ação`).
 - Papéis: morador, conselheiro, equipe do síndico e síndico. A tabela de quem pode o quê está em `Sindico.Identity/Domain/Role.cs`.

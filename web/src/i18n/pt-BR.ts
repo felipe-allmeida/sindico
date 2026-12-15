@@ -141,6 +141,7 @@ export const ptBR: Record<string, string> = {
   'We sent a new code.': 'Enviamos um código novo.',
   'Sign in': 'Entrar',
   'Use another e-mail': 'Usar outro e-mail',
+  'Which condo do you want to open?': 'Em qual condomínio você quer entrar?',
   'Resend code': 'Reenviar código',
 
   // Home
@@ -900,6 +901,8 @@ export const ptBR: Record<string, string> = {
   'Assistant answers': 'Assistente usa',
   'Assistant reading': 'Assistente lendo',
   'Reading failed': 'Leitura falhou',
+  'No text': 'Sem texto',
+  'There is no text in this file for the assistant to use. Residents still see the document.': 'Não há texto neste arquivo para a assistente usar. Os moradores continuam vendo o documento.',
   'The WhatsApp assistant answers from this document': 'A assistente do WhatsApp responde com este documento',
   'Residents see the document, but the assistant does not answer from it.': 'Os moradores veem o documento, mas a assistente não responde com ele.',
 

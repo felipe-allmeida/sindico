@@ -40,6 +40,10 @@ public enum DocumentReading
     Waiting = 1,
     Ready = 2,
     Failed = 3,
+    /// <summary>
+    ///     The file was read to the end and has nothing written in it, as a photo of the building.
+    /// </summary>
+    NoText = 4,
 }
 
 /// <summary>
@@ -122,18 +126,23 @@ public sealed class Document : ITenantOwned, IChangeTracked
     }
 
     /// <summary>
-    ///     Marks the document to answer questions or stops using it. Marking a document that has no text yet puts
+    ///     Marks the document to answer questions or stops using it. Marking a document that was not read to the end yet puts
     ///     it to wait for the reading, and returns <see langword="true" /> when it has to go to the line.
     /// </summary>
     public bool Answer(bool use)
     {
         UseInAnswers = use;
-        if (!use || Reading == DocumentReading.Ready) return false;
+        if (!use || Reading is DocumentReading.Ready or DocumentReading.NoText) return false;
         Reading = DocumentReading.Waiting;
         return true;
     }
 
     public void FinishReading() => Reading = DocumentReading.Ready;
+
+    /// <summary>
+    ///     Records that the file was read and has nothing written in it, which is not a failure.
+    /// </summary>
+    public void FindNoText() => Reading = DocumentReading.NoText;
 
     public void FailReading() => Reading = DocumentReading.Failed;
 

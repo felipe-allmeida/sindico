@@ -17,6 +17,13 @@ public sealed class VerifyCode : IEndpoint
     public void Map(IEndpointRouteBuilder app) =>
         app.MapPost("/auth/verify-code", Handle).AllowAnonymous().WithTags("Auth");
 
+    /// <summary>
+    ///     Starts the session of a person who typed the code sent to their e-mail.
+    /// </summary>
+    /// <remarks>
+    ///     A person of several condos is asked to choose one and sends the same code again with the choice, so the
+    ///     code is only spent when the sign-in ends.
+    /// </remarks>
     private static async Task<IResult> Handle(
         VerifyCodeRequest request, AppDbContext db, ITokenIssuer tokens, IOptions<AdminOptions> admins, TimeProvider clock,
         HttpContext http, CancellationToken ct)
@@ -35,11 +42,15 @@ public sealed class VerifyCode : IEndpoint
             return IdentityErrors.InvalidCode.ToProblem(http);
 
         var outcome = loginCode.TryConsume(request.Code, now);
-        await db.SaveChangesAsync(ct);
         if (outcome != LoginCodeOutcome.Accepted)
+        {
+            await db.SaveChangesAsync(ct);
             return IdentityErrors.InvalidCode.ToProblem(http);
+        }
 
         var user = await db.Set<User>().FirstAsync(u => u.Email == address, ct);
-        return await SessionStart.ForAsync(user, address, request.CondoId, db, tokens, admins.Value, http, ct);
+        var (response, mustChoose) = await SessionStart.ForAsync(user, address, request.CondoId, db, tokens, admins.Value, http, ct);
+        if (!mustChoose) await db.SaveChangesAsync(ct);
+        return response;
     }
 }
