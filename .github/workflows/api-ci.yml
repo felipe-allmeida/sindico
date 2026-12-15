@@ -20,10 +20,7 @@ jobs:
         run: scripts/api-coverage.sh --no-build
       - name: Coverage summary
         if: always()
-        run: |
-          cat TestResults/report/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY" || true
-          cat TestResults/report/Summary.txt || true
-          awk '/<class /{match($0,/filename="[^"]*"/); f=substr($0,RSTART+10,RLENGTH-11)} /<line number=.*hits="0"/{match($0,/number="[0-9]+"/); print f ":" substr($0,RSTART+8,RLENGTH-9)}' TestResults/report/Cobertura.xml | sort -u || true
+        run: cat TestResults/report/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY" || true
       - name: Vulnerable NuGet packages
         run: scripts/api-dependency-audit.sh
 

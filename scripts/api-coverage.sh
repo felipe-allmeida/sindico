@@ -14,7 +14,7 @@ dotnet test --settings coverage.runsettings --results-directory TestResults "$@"
 dotnet tool run reportgenerator \
   -reports:"TestResults/**/coverage.cobertura.xml" \
   -targetdir:TestResults/report \
-  -reporttypes:"Html;JsonSummary;TextSummary;MarkdownSummaryGithub;Cobertura" \
+  -reporttypes:"Html;JsonSummary;TextSummary;MarkdownSummaryGithub" \
   -verbosity:Warning
 
 line=$(jq '.summary.linecoverage' TestResults/report/Summary.json)
