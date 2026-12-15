@@ -49,7 +49,7 @@ Fora do repositório, em artefatos:
 
 ## Como rodar na sua máquina
 
-Precisa de .NET 10, Docker e Node com pnpm 10.
+Precisa de .NET 11, Docker e Node com pnpm 10.
 
 1. Suba o banco (SQL Server na porta 1434):
 

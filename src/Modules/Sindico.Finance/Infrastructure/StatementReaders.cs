@@ -287,7 +287,7 @@ public sealed class SheetStatementReader : IStatementReader
     /// </summary>
     public static long? CentsOf(SheetCell cell)
     {
-        if (cell.Number is { } number) return Math.Abs(number) > Money.MaxCents ? null : ToCents((decimal)number);
+        if (cell.Number is { } number) return Math.Abs(number) > Money.MaxCents ? null : ToCents(AsShown(number));
         var text = (cell.Text ?? "").Replace("R$", "", StringComparison.OrdinalIgnoreCase).Replace(" ", "", StringComparison.Ordinal).Replace(" ", "", StringComparison.Ordinal);
         if (text.Length == 0) return null;
         var negative = text.StartsWith('-') || text.StartsWith('(') || text.EndsWith('-');
@@ -296,6 +296,16 @@ public sealed class SheetStatementReader : IStatementReader
         if (!decimal.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value)) return null;
         return ToCents(negative ? -value : value);
     }
+
+    /// <summary>
+    ///     Returns a number of a sheet as the spreadsheet shows it, with 15 significant digits.
+    /// </summary>
+    /// <remarks>
+    ///     Since .NET 11 a cast from <see cref="double" /> to <see cref="decimal" /> keeps every binary digit, so 10.045,
+    ///     stored as 10.04499999…, would lose a cent when rounded.
+    /// </remarks>
+    private static decimal AsShown(double number) =>
+        decimal.Parse(number.ToString("G15", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture);
 
     private static long? ToCents(decimal value) =>
         Math.Abs(value) > Money.MaxCents ? null : (long)Math.Round(value * 100, MidpointRounding.AwayFromZero);

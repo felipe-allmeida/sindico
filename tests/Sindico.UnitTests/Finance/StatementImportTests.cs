@@ -265,6 +265,7 @@ public class StatementImportTests
     {
         Assert.Null(SheetStatementReader.CentsOf(new SheetCell("1e30", 1e30)));
         Assert.Equal(1_005, SheetStatementReader.CentsOf(new SheetCell("10.045", 10.045)));
+        Assert.Equal(1_005, SheetStatementReader.CentsOf(new SheetCell("10.045", 10.044999999999998)));
         Assert.Null(SheetStatementReader.DateOf(new SheetCell("0", 0)));
         Assert.Null(SheetStatementReader.DateOf(new SheetCell("9999999", 9_999_999)));
         Assert.Equal(new DateOnly(2026, 11, 5), SheetStatementReader.DateOf(new SheetCell("46331.75", 46331.75)));

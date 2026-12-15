@@ -12,7 +12,7 @@ flowchart LR
     equipe["Síndico, equipe e conselho<br/>navegador"]
     subgraph sindico["Sindico"]
         web["Site<br/>React, Vite, Material UI"]
-        api["API<br/>.NET 10, um arquivo por caso de uso"]
+        api["API<br/>.NET 11, um arquivo por caso de uso"]
         worker["Worker<br/>mesmo programa, --worker<br/>(sem tarefas ainda)"]
         db[("PostgreSQL 17<br/>dados de todos os condomínios")]
     end
