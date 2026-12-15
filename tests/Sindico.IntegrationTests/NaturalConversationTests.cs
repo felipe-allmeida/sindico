@@ -10,6 +10,7 @@ namespace Sindico.IntegrationTests;
 ///     Covers the conversation in free text and the files a person sends, with the model scripted by each test.
 /// </summary>
 [Collection(ApiCollection.Name)]
+[Trait("Category", "Integration")]
 public class NaturalConversationTests(ApiFixture api) : IDisposable
 {
     private static int _next = Random.Shared.Next(100_000_000, 190_000_000);
