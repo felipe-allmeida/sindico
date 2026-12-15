@@ -23,6 +23,7 @@ import { Skeleton } from '../../components/design-system/skeleton/Skeleton'
 import { Tabs } from '../../components/design-system/tabs/Tabs'
 import { MoreMenu } from '../../components/design-system/more-menu/MoreMenu'
 import { Segmented } from '../../components/design-system/segmented/Segmented'
+import { Accordion } from '../../components/design-system/accordion/Accordion'
 import { Button } from '../../components/design-system/button/Button'
 import { Card } from '../../components/design-system/card/Card'
 import { Checkbox } from '../../components/design-system/checkbox/Checkbox'
@@ -43,6 +44,7 @@ import { Ring } from '../../components/design-system/ring/Ring'
 import { Select } from '../../components/design-system/select/Select'
 import { Split } from '../../components/design-system/split/Split'
 import { StatusTag } from '../../components/design-system/status-tag/StatusTag'
+import { Stepper } from '../../components/design-system/stepper/Stepper'
 import { Tag } from '../../components/design-system/tag/Tag'
 import { Textarea } from '../../components/design-system/textarea/Textarea'
 import { ThemePicker } from '../../components/design-system/theme-picker/ThemePicker'
@@ -94,6 +96,7 @@ export function DesignPage() {
     [t('Right'), ['success.main', 'success.soft']],
     [t('Attention'), ['warning.main', 'warning.dark', 'warning.soft']],
     [t('Failure'), ['error.main', 'error.soft']],
+    [t('WhatsApp'), ['whatsapp.main', 'whatsapp.contrastText']],
   ] as const
   const sizes = [
     ['hero', 40, t('The greeting of the home.')],
@@ -291,6 +294,12 @@ export function DesignPage() {
                 </LayoutRow>
               </Piece>
             </Columns>
+            <Piece names="Stepper" use={t('A stepper shows the order of a process that people read from start to finish.')}>
+              <Stepper steps={[
+                { title: t('First conversation'), text: t('Tell us about your condominium and what needs attention right now.') },
+                { title: t('Proposal for the condominium'), text: t('We send a proposal with the scope of the service, the price and how the work will be organized.') },
+              ]} />
+            </Piece>
           </Group>
 
           <Group {...group('actions')}>
@@ -336,6 +345,11 @@ export function DesignPage() {
       </Piece>
               <Piece names="ThemePicker" use={t('The look of the site: the one of the system, light or dark. It applies at once and stays on this device. It sits on My account; the menu of the person has it too.')}>
         <ThemePicker />
+              </Piece>
+              <Piece names="Accordion" use={t('An accordion lets people open the answer they want to read. The native version also works on a static page.')}>
+        <Accordion title={t('Does the resident need to install an app?')} native>
+          {t('No. The resident talks to the building through WhatsApp: opens requests, reads the notices and asks about the building.')}
+        </Accordion>
               </Piece>
               <Piece names="Checkbox, RadioGroup" use={t('Checkbox is a yes or no. RadioGroup is one choice among a few, all in sight; with many choices, use Select.')}>
         <Checkbox label={t('The management team confirms each booking.')} defaultChecked />
