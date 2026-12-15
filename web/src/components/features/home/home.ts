@@ -42,9 +42,9 @@ export function percentChangeOf(current: number | undefined, previous: number | 
   return changeOf(Math.round(((current - previous) / previous) * 100), 0, better, '%')
 }
 
-/** Cents as short reais for a tile, such as "R$ 41,3 mil" in pt-BR. */
+/** Cents as short reais for a tile or an axis, such as "R$ 41,3 mil" or "R$ 50 mil" in pt-BR. */
 export function compactCents(cents: number): string {
-  return new Intl.NumberFormat(i18n.language, { style: 'currency', currency: 'BRL', notation: 'compact', maximumFractionDigits: 1 }).format(cents / 100).replace(/\s/g, ' ')
+  return new Intl.NumberFormat(i18n.language, { style: 'currency', currency: 'BRL', notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 1 }).format(cents / 100).replace(/\s/g, ' ')
 }
 
 /** Requests opened and resolved in one week, the week named by its Monday. */

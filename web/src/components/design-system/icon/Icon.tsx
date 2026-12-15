@@ -1,6 +1,8 @@
 import AccountBalanceWalletOutlined from '@mui/icons-material/AccountBalanceWalletOutlined'
 import AddOutlined from '@mui/icons-material/AddOutlined'
 import ApartmentOutlined from '@mui/icons-material/ApartmentOutlined'
+import ArrowUpwardOutlined from '@mui/icons-material/ArrowUpwardOutlined'
+import MoreHorizOutlined from '@mui/icons-material/MoreHorizOutlined'
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined'
 import ChatBubbleOutlineOutlined from '@mui/icons-material/ChatBubbleOutlineOutlined'
 import ChatOutlined from '@mui/icons-material/ChatOutlined'
@@ -34,6 +36,7 @@ import type { ReactElement } from 'react'
  */
 const icons = {
   Add: AddOutlined,
+  ArrowUp: ArrowUpwardOutlined,
   Back: ChevronLeftOutlined,
   Bell: NotificationsOutlined,
   Building: ApartmentOutlined,
@@ -50,6 +53,7 @@ const icons = {
   Logout: LogoutOutlined,
   MailOpen: DraftsOutlined,
   Menu: MenuOutlined,
+  More: MoreHorizOutlined,
   People: PeopleOutlined,
   Person: PersonOutlineOutlined,
   Pin: PlaceOutlined,

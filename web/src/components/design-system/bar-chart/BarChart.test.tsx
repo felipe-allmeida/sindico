@@ -23,6 +23,7 @@ describe('BarChart', () => {
     const figure = screen.getByRole('figure', { name: 'Ticket counts' })
     expect(figure).toHaveAccessibleDescription(cartesianProps.description)
     expect(figure.querySelectorAll('.MuiBarChart-element')).toHaveLength(3)
+    expect(within(figure).getAllByText('Month', { selector: 'text, tspan' })).not.toHaveLength(0)
     const summary = within(figure).getByText('View ticket data')
     summary.focus()
     expect(summary).toHaveFocus()
@@ -34,5 +35,17 @@ describe('BarChart', () => {
     expect(within(table).getByRole('rowheader', { name: 'January' })).toBeInTheDocument()
     expect(within(table).getByRole('cell', { name: '12' })).toBeInTheDocument()
     expect(within(table).getByRole('cell', { name: '8' })).toBeInTheDocument()
+  })
+
+  it('in a card that names it, keeps the name and the numbers for screen readers only, written as asked', () => {
+    const { dataLabel: _, ...props } = cartesianProps
+    render(<BarChart {...props} compact formatValue={(value) => `${value} un.`} />)
+
+    const figure = screen.getByRole('figure', { name: 'Ticket counts' })
+    expect(within(figure).queryByText('Month', { selector: 'text, tspan' })).not.toBeInTheDocument()
+    expect(figure.querySelector('details')).toBeNull()
+    const table = within(figure).getByRole('table', { name: 'Ticket counts' })
+    expect(within(table).getByRole('cell', { name: '12 un.' })).toBeInTheDocument()
+    expect(within(figure).getByRole('region')).not.toHaveAttribute('tabindex')
   })
 })

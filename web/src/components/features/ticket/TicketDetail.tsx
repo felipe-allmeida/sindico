@@ -2,17 +2,19 @@ import Box from '@mui/material/Box'
 import MuiLink from '@mui/material/Link'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { useRef, type ReactElement, type ReactNode } from 'react'
+import { useState, type ReactElement, type ReactNode } from 'react'
 import { Link as RouterLink } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useResolveTicket, useTicket } from '../../../api/queries'
 import { errorMessage } from '../../../api/client'
 import { Permission } from '../../../api/types'
 import { useCurrentUser } from '../../../app/session/me'
+import { greetingName } from '../../../lib/labels'
 import { Button } from '../../design-system/button/Button'
 import { Confirm } from '../../design-system/confirm/Confirm'
 import { DetailHeader } from '../../design-system/detail-header/DetailHeader'
 import { ErrorNote } from '../../design-system/error-note/ErrorNote'
+import { MoreMenu } from '../../design-system/more-menu/MoreMenu'
 import { Page } from '../../design-system/page/Page'
 import { Skeleton } from '../../design-system/skeleton/Skeleton'
 import { useOpener } from './Opener'
@@ -29,15 +31,15 @@ export type TicketDetailProps = {
 }
 
 /**
- * One request: its actions at the top (answer, resolve), what it is and where it stands, the conversation and the box
- * to write in. Beside the list on a wide screen; alone, with the way back, on a phone.
+ * One request: its protocol and a menu of its actions on the top line, its subject, what it is and where it stands,
+ * the conversation and the box to write in. Beside the list on a wide screen; alone, with the way back, on a phone.
  */
 export function TicketDetail({ id, back, standalone = false }: TicketDetailProps): ReactElement {
   const { t } = useTranslation()
   const me = useCurrentUser()
   const details = useTicket(id)
   const resolve = useResolveTicket(id)
-  const field = useRef<HTMLTextAreaElement>(null)
+  const [closing, setClosing] = useState(false)
   const ticket = details.data?.ticket
   const mine = ticket?.openedByUserId === me.userId
   const answering = me.can(Permission.TicketsHandle) && !mine
@@ -48,7 +50,7 @@ export function TicketDetail({ id, back, standalone = false }: TicketDetailProps
     ? <Page>{children}</Page>
     : (
       <Box component="article" aria-label={ticket?.subject} sx={{
-        minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2.5, p: 2.5, border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'background.paper',
+        minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, p: 2.5, border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'background.paper',
       }}>
         {children}
       </Box>
@@ -68,34 +70,38 @@ export function TicketDetail({ id, back, standalone = false }: TicketDetailProps
   const { ticket: request, messages, attachments = [] } = details.data
   const resolved = request.status === 'Resolved'
 
-  const actions = (
-    <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 2, rowGap: 1 }}>
-      <Typography variant="body2" sx={{ color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>{t('Protocol {{number}}', { number: request.number })}</Typography>
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
-        <Button variant="outlined" color="inherit" onClick={() => field.current?.focus()}>{answering ? t('Answer it') : t('Write')}</Button>
-        {!resolved && (
-          <Confirm as="ghost" label={t('Close the request')} yes={t('Close it')} pending={resolve.isPending} onConfirm={() => resolve.mutate()}
-            question={answering ? t('The person who opened it is told.') : t('A new message reopens it.')} />
-        )}
-      </Box>
-    </Box>
+  const top = (
+    <>
+      <Typography variant="caption" sx={{ color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>{t('Protocol {{number}}', { number: request.number })}</Typography>
+      {!resolved && (
+        <Box sx={{ ml: 'auto', my: -0.5 }}>
+          <MoreMenu label={t('More actions')} items={[{ label: t('Close the request'), onClick: () => setClosing(true) }]} />
+        </Box>
+      )}
+    </>
+  )
+
+  const confirm = closing && !resolved && (
+    <Confirm asking onBack={() => setClosing(false)} label={t('Close the request')} name={t('Close the request')} yes={t('Close it')}
+      pending={resolve.isPending} onConfirm={() => { setClosing(false); resolve.mutate() }}
+      question={answering ? t('The person who opened it is told.') : t('A new message reopens it.')} />
   )
 
   return frame(
     <>
       {standalone
-        ? <DetailHeader back={back} backLabel={t('Back to requests')} title={request.subject}>{actions}</DetailHeader>
+        ? <DetailHeader back={back} backLabel={t('Back to requests')} title={request.subject} top={top}>{confirm}</DetailHeader>
         : (
           <Stack component="header" spacing={1}>
-            <Typography variant="headline" component="h2" sx={{ overflowWrap: 'anywhere' }}>{request.subject}</Typography>
-            {actions}
+            <Box sx={{ display: 'flex', alignItems: 'center', columnGap: 1.5, minHeight: 32 }}>{top}</Box>
+            <Typography variant="heading" component="h2" sx={{ overflowWrap: 'anywhere' }}>{request.subject}</Typography>
+            {confirm}
           </Stack>
         )}
       {resolve.isError && <ErrorNote>{errorMessage(resolve.error)}</ErrorNote>}
 
-      <TicketFacts ticket={request} openedBy={mine ? t('You') : answering ? (
-        <>{opener.name}{opener.homes.length > 0 && <Typography component="span" variant="caption" sx={{ display: 'block', color: 'text.secondary' }}>{opener.homes.join(', ')}</Typography>}</>
-      ) : t('Person of the building')} />
+      <TicketFacts ticket={request} unit={answering ? opener.homes.join(', ') : ''}
+        openedBy={mine ? t('You') : answering ? opener.name : t('Person of the building')} />
 
       <Box component="section" aria-label={t('Conversation')} sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 2, borderTop: 1, borderColor: 'divider' }}>
         <Typography variant="h6" component={sub}>
@@ -103,7 +109,8 @@ export function TicketDetail({ id, back, standalone = false }: TicketDetailProps
         </Typography>
         <TicketConversation ticketId={request.id} messages={messages} attachments={attachments} openerName={opener.name}
           resolvedAt={resolved ? request.resolvedAt : null} headingLevel={standalone ? 'h3' : 'h4'} myName={me.name} />
-        <TicketComposer ticketId={request.id} answering={answering} resolved={resolved} fieldRef={field} />
+        <TicketComposer ticketId={request.id} answering={answering} resolved={resolved} myName={me.name}
+          replyTo={answering && opener.found ? greetingName(opener.name) : ''} />
       </Box>
     </>,
   )

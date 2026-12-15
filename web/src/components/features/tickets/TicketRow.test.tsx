@@ -4,29 +4,48 @@ import { describe, expect, it } from 'vitest'
 import type { Ticket } from '../../../api/types'
 import { TicketRow } from './TicketRow'
 
+const hour = 3_600_000
+
 function ticket(overrides: Partial<Ticket> = {}): Ticket {
   return {
-    id: 't1', number: 41, subject: 'Vazamento na garagem', category: 'Maintenance', status: 'Answered', openedByUserId: 'u2',
-    openedAt: '2026-12-08T13:00:00Z', responseDueAt: '2026-12-08T17:00:00Z', firstResponseAt: '2026-12-08T14:00:00Z', resolvedAt: null,
-    responseState: 'OnTime', ...overrides,
+    id: 't1', number: 41, subject: 'Vazamento na garagem', category: 'Maintenance', status: 'Open', openedByUserId: 'u2',
+    openedAt: new Date(Date.now() - 3 * hour).toISOString(), responseDueAt: new Date(Date.now() + hour).toISOString(), firstResponseAt: null, resolvedAt: null,
+    responseState: 'Running', ...overrides,
   }
 }
 
-describe('TicketRow', () => {
-  it('shows the request in one line that opens it', () => {
-    render(<MemoryRouter><ul><TicketRow ticket={ticket()} opener="Marina Dias · 101" /></ul></MemoryRouter>)
+function row(props: Partial<Parameters<typeof TicketRow>[0]> = {}) {
+  render(<MemoryRouter><ul><TicketRow ticket={ticket()} place="B 102" {...props} /></ul></MemoryRouter>)
+  return screen.getByRole('link', { name: /Vazamento na garagem/ })
+}
 
-    const row = screen.getByRole('link', { name: /Vazamento na garagem/ })
-    expect(row).toHaveAttribute('href', '/tickets/t1')
-    expect(row).toHaveTextContent('Protocolo 41')
-    expect(row).toHaveTextContent('Manutenção')
-    expect(row).toHaveTextContent('Marina Dias · 101')
-    expect(row).toHaveTextContent('Respondido no prazo')
+describe('TicketRow', () => {
+  it('shows the request in two lines that open it: subject and age, then unit and category', () => {
+    const link = row({ team: true })
+
+    expect(link).toHaveAttribute('href', '/tickets/t1')
+    expect(link).toHaveTextContent('há 3 horas')
+    expect(screen.getByText('B 102 · Manutenção')).toBeInTheDocument()
+    expect(screen.getByText('sem resposta')).toBeInTheDocument()
   })
 
-  it('leaves out who opened it when the reader is that person', () => {
-    render(<MemoryRouter><ul><TicketRow ticket={ticket()} opener="" /></ul></MemoryRouter>)
+  it('tells the person who opened it that an answer is awaited, and leaves the unit out when there is none', () => {
+    row({ place: '' })
 
-    expect(screen.getByRole('link', { name: /Vazamento na garagem/ })).not.toHaveTextContent('Marina')
+    expect(screen.getByText('Manutenção')).toBeInTheDocument()
+    expect(screen.getByText('aguardando resposta')).toBeInTheDocument()
+  })
+
+  it('turns red once the deadline passed without an answer', () => {
+    row({ ticket: ticket({ responseState: 'Overdue' }) })
+
+    expect(screen.getByText('atrasado')).toBeInTheDocument()
+  })
+
+  it('has no tag once answered or resolved, and says the status when the list mixes them', () => {
+    row({ ticket: ticket({ status: 'Answered', responseState: 'OnTime' }), showStatus: true })
+
+    expect(screen.getByText('Respondido · B 102 · Manutenção')).toBeInTheDocument()
+    expect(screen.queryByText(/sem resposta|atrasado|aguardando/)).not.toBeInTheDocument()
   })
 })

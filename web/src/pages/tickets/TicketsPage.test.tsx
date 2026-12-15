@@ -39,19 +39,23 @@ function wideScreen() {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('requests', () => {
-  it('the team sees who opened each request, the unit and the deadline in words', async () => {
+  it('the team sees the unit of each request, how long ago it came and, while unanswered, a tag that turns red when late', async () => {
     signIn()
     fakeApi({ 'GET /me': me('Staff'), 'GET /members': members, 'GET /units': units, 'GET /tickets': four })
     renderAt('/tickets')
 
     expect(await screen.findByRole('heading', { name: 'Chamados' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Novo chamado' })).toBeInTheDocument()
     const row = (await screen.findByText('Vazamento na garagem')).closest('a')!
     expect(row).toHaveAttribute('href', '/tickets/t1')
-    await waitFor(() => expect(row).toHaveTextContent('Aguardando a equipe · Protocolo 41 · Manutenção · Marina Dias · 101'))
-    expect(within(row).getByText(/^Resposta até (hoje|amanhã) às \d\d:\d\d$/)).toBeInTheDocument()
-    expect(screen.getByText(/^Atrasado: era até /)).toBeInTheDocument()
-    expect(screen.getByText('Respondido no prazo')).toBeInTheDocument()
-    expect(screen.getByText('Respondido com atraso')).toBeInTheDocument()
+    await waitFor(() => expect(row).toHaveTextContent('101 · Manutenção'))
+    expect(row).not.toHaveTextContent('Aguardando a equipe')
+    expect(screen.getByText('Respondido · 101 · Taxas e cobranças')).toBeInTheDocument()
+    expect(row).not.toHaveTextContent('Marina Dias')
+    expect(within(row).getByText(/^(há 1 hora|ontem)$/)).toBeInTheDocument()
+    expect(within(row).getByText('sem resposta')).toBeInTheDocument()
+    expect(within(screen.getByText('Portão').closest('a')!).getByText('atrasado')).toBeInTheDocument()
+    expect(screen.getAllByText(/^(sem resposta|atrasado)$/)).toHaveLength(2)
     expect(screen.getByText(/Taxas e cobranças/)).toBeInTheDocument()
     expect(screen.getByText('4 chamados')).toBeInTheDocument()
   })
@@ -76,12 +80,12 @@ describe('requests', () => {
     renderAt('/tickets')
 
     await screen.findByText('Vazamento na garagem')
-    expect(screen.getByRole('button', { name: 'Todos 4' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: 'Aguardando a equipe 2' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Respondido 1' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Resolvido 1' }))
+    expect(screen.getByRole('button', { name: 'Todos' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Abertos 2' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Em andamento 1' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Encerrados' }))
 
-    expect(screen.getByRole('button', { name: 'Resolvido 1' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Encerrados' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByText('Ata')).toBeInTheDocument()
     expect(screen.queryByText('Vazamento na garagem')).not.toBeInTheDocument()
     expect(screen.getByText('1 chamado')).toBeInTheDocument()
@@ -94,7 +98,7 @@ describe('requests', () => {
     renderAt('/tickets?status=Resolved')
 
     expect(await screen.findByText('Nenhum chamado nessa situação.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Resolvido 0' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Encerrados' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('keeps the status picked in the address, so a link or a reload opens the same list', async () => {
@@ -107,7 +111,7 @@ describe('requests', () => {
     expect(screen.queryByText('Portão')).not.toBeInTheDocument()
     expect(screen.getByText('Boleto').closest('a')).toHaveAttribute('href', '/tickets/t3?status=Answered')
 
-    await user.click(screen.getByRole('button', { name: 'Todos 4' }))
+    await user.click(screen.getByRole('button', { name: 'Todos' }))
     expect(await screen.findByText('Vazamento na garagem')).toBeInTheDocument()
   })
 
@@ -117,7 +121,7 @@ describe('requests', () => {
     renderAt('/tickets?status=Whatever')
 
     expect(await screen.findByText('Vazamento na garagem')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Todos 1' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Todos' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('searches by subject, protocol, category and the person who opened it, ignoring accents', async () => {
@@ -126,7 +130,7 @@ describe('requests', () => {
     const user = userEvent.setup()
     renderAt('/tickets')
 
-    const search = await screen.findByRole('searchbox', { name: 'Buscar por assunto, protocolo, unidade ou pessoa' })
+    const search = await screen.findByRole('searchbox', { name: 'Buscar por assunto, unidade ou pessoa' })
     await screen.findByText('Vazamento na garagem')
     await user.type(search, 'portao')
     expect(screen.getByText('Portão')).toBeInTheDocument()
@@ -195,7 +199,7 @@ describe('requests', () => {
     renderAt('/tickets')
 
     expect(await screen.findByText('Nenhum chamado ainda.')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Abrir chamado' }))
+    await user.click(screen.getByRole('button', { name: 'Novo chamado' }))
     await user.click(screen.getByRole('button', { name: 'Enviar chamado' }))
     expect(await screen.findByText('Informe o assunto.')).toBeInTheDocument()
     expect(screen.getByText('Escreva a mensagem.')).toBeInTheDocument()
@@ -208,12 +212,13 @@ describe('requests', () => {
 
     expect(await screen.findByRole('heading', { name: 'Lâmpada do corredor' })).toBeInTheDocument()
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ subject: 'Lâmpada do corredor', category: 'CommonAreas', body: 'Queimou ontem.' })
-    expect(screen.getByText(/^Você · /)).toBeInTheDocument()
+    expect(screen.getByText('Você', { selector: 'b' })).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Escrever para o síndico')).toBeInTheDocument()
   })
 })
 
 describe('one request', () => {
-  it('shows what the request is, with the actions at the top and the deadline in words', async () => {
+  it('shows the protocol and a menu on top, and the status, the deadline, the unit and who opened it in a box', async () => {
     signIn()
     fakeApi({ 'GET /me': me('Staff'), 'GET /members': members, 'GET /units': units, 'GET /tickets/t1': { ticket: ticket(), messages: [firstMessage] } })
     renderAt('/tickets/t1')
@@ -221,26 +226,26 @@ describe('one request', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Vazamento na garagem' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: '‹ Voltar aos chamados' })).toHaveAttribute('href', '/tickets')
     expect(screen.getByText('Protocolo 41')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Responder' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Concluir chamado' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Mais ações' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Responder' })).not.toBeInTheDocument()
     expect(screen.getByText('Aguardando a equipe', { selector: 'dd span' })).toBeInTheDocument()
     expect(screen.getByText(/^Resposta até (hoje|amanhã) às /)).toBeInTheDocument()
-    expect(await screen.findByText('Marina Dias')).toBeInTheDocument()
-    expect(await screen.findByText('101')).toBeInTheDocument()
-    expect(screen.getByText(/^Marina Dias · /)).toBeInTheDocument()
+    expect(await screen.findByText('101', { selector: 'dd' })).toBeInTheDocument()
+    expect(screen.getByText('Marina Dias', { selector: 'dd' })).toBeInTheDocument()
+    expect(screen.getByText('Marina Dias', { selector: 'b' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Conversa (1)' })).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Responder para Marina')).toBeInTheDocument()
   })
 
-  it('the answer action brings the person to the box to write in', async () => {
+  it('says a missed deadline in red words inside the status', async () => {
     signIn()
-    fakeApi({ 'GET /me': me('Staff'), 'GET /members': members, 'GET /units': units, 'GET /tickets/t1': { ticket: ticket(), messages: [firstMessage] } })
-    const user = userEvent.setup()
+    fakeApi({ 'GET /me': me('Resident'), 'GET /tickets/t1': { ticket: ticket({ openedByUserId: 'u1', responseState: 'Overdue', responseDueAt: iso(-26 * hour) }), messages: [] } })
     renderAt('/tickets/t1')
 
-    await user.click(await screen.findByRole('button', { name: 'Responder' }))
-    expect(screen.getByLabelText('Resposta')).toHaveFocus()
+    expect(await screen.findByText(/^Atrasado: era até /)).toBeInTheDocument()
   })
 
-  it('the team answers and resolves only after confirming', async () => {
+  it('the team answers and closes only after confirming', async () => {
     signIn()
     const calls = fakeApi({
       'GET /me': me('Staff'), 'GET /members': members, 'GET /units': units,
@@ -260,27 +265,29 @@ describe('one request', () => {
     await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ body: 'Vamos olhar hoje.' }))
     await waitFor(() => expect(screen.getByLabelText('Resposta')).toHaveValue(''))
 
-    await user.click(screen.getByRole('button', { name: 'Concluir chamado' }))
+    await user.click(screen.getByRole('button', { name: 'Mais ações' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Encerrar chamado' }))
     expect(screen.getByText('Quem abriu é avisado.')).toBeInTheDocument()
     expect(calls.some((c) => c.method === 'PUT')).toBe(false)
-    await user.click(screen.getByRole('button', { name: 'Concluir' }))
+    await user.click(screen.getByRole('button', { name: 'Encerrar' }))
     await waitFor(() => expect(calls.some((c) => c.method === 'PUT' && c.path === '/tickets/t1/resolve')).toBe(true))
   })
 
-  it('going back from the confirmation resolves nothing', async () => {
+  it('going back from the confirmation closes nothing', async () => {
     signIn()
     const calls = fakeApi({ 'GET /me': me('Resident'), 'GET /tickets/t1': { ticket: ticket({ openedByUserId: 'u1' }), messages: [{ ...firstMessage, mine: true }] } })
     const user = userEvent.setup()
     renderAt('/tickets/t1')
 
-    await user.click(await screen.findByRole('button', { name: 'Concluir chamado' }))
+    await user.click(await screen.findByRole('button', { name: 'Mais ações' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Encerrar chamado' }))
     expect(screen.getByText('Uma nova mensagem reabre o chamado.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Voltar' }))
-    expect(screen.getByRole('button', { name: 'Concluir chamado' })).toBeInTheDocument()
+    expect(screen.queryByText('Uma nova mensagem reabre o chamado.')).not.toBeInTheDocument()
     expect(calls.some((c) => c.method === 'PUT')).toBe(false)
   })
 
-  it('a resolved request offers no resolve button and warns that a message reopens it', async () => {
+  it('a resolved request offers no way to close it and warns that a message reopens it', async () => {
     signIn()
     fakeApi({
       'GET /me': me('Resident'),
@@ -292,12 +299,12 @@ describe('one request', () => {
     renderAt('/tickets/t1')
 
     expect(await screen.findByText('Consertado.')).toBeInTheDocument()
-    expect(screen.getByText(/^Equipe do síndico · /)).toBeInTheDocument()
+    expect(screen.getByText('Equipe do síndico', { selector: 'b' })).toBeInTheDocument()
     expect(screen.getByLabelText('Nova mensagem')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Escrever' })).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Escrever para o síndico')).toBeInTheDocument()
     expect(screen.getByText('Enviar uma mensagem reabre o chamado.')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Concluir chamado' })).not.toBeInTheDocument()
-    expect(screen.getByText(/^Concluído (hoje|ontem) às /)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Mais ações' })).not.toBeInTheDocument()
+    expect(screen.getByText(/^Encerrado (há 1 hora|ontem)$/)).toBeInTheDocument()
     expect(screen.getByText('Você', { selector: 'dd' })).toBeInTheDocument()
   })
 

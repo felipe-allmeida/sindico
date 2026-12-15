@@ -21,6 +21,8 @@ import { Pagination } from '../../components/design-system/pagination/Pagination
 import { SearchField } from '../../components/design-system/search-field/SearchField'
 import { Skeleton } from '../../components/design-system/skeleton/Skeleton'
 import { Tabs } from '../../components/design-system/tabs/Tabs'
+import { MoreMenu } from '../../components/design-system/more-menu/MoreMenu'
+import { Segmented } from '../../components/design-system/segmented/Segmented'
 import { Button } from '../../components/design-system/button/Button'
 import { Card } from '../../components/design-system/card/Card'
 import { Checkbox } from '../../components/design-system/checkbox/Checkbox'
@@ -76,6 +78,7 @@ export function DesignPage() {
   const [day, setDay] = useState(today)
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
+  const [filter, setFilter] = useState<'open' | 'progress' | 'closed' | 'all'>('open')
   const sample = currentMonth()
   const marks: Record<string, DayMarks> = {
     [`${sample}-05`]: { ...noMarks, confirmed: 1 },
@@ -265,8 +268,8 @@ export function DesignPage() {
               <Piece names="Page, PageHeader, DetailHeader" use={t('Page holds a screen. PageHeader is its name, a line about it and its main action, as at the top of this one. DetailHeader is for the screen of one item, with the way back to the list.')}>
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('One main action for each screen, on the right of the name.')}</Typography>
       </Piece>
-              <Piece names="Card, List, ListItem" use={t('Card is a block of the screen, with a name and one action. List with dividers puts things one under the other with a line between them.')}>
-        <Card title={t('People')} action={{ label: t('Open the list'), to: '/people' }}>
+              <Piece names="Card, List, ListItem" use={t('Card is a block of the screen, with a name and one action; divider draws a line under the name. List with dividers puts things one under the other with a line between them.')}>
+        <Card title={t('People')} action={{ label: t('Open the list'), to: '/people' }} divider>
           <List dividers>
             <ListItem><Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}><Avatar alt="">{initials('Marina Duarte')}</Avatar> Marina Duarte</Box></ListItem>
             <ListItem><Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}><Avatar alt="">{initials('Paulo Reis')}</Avatar> Paulo Reis</Box></ListItem>
@@ -390,6 +393,16 @@ export function DesignPage() {
       </Piece>
               <Piece names="Tabs" use={t('Parts of one screen that are not seen at the same time, such as the queue and the day of the bookings.')}>
         <Tabs label={t('Bookings')} items={[{ value: 'queue', label: t('To approve'), content: <Typography variant="body2">{t('The requests waiting for an answer.')}</Typography> }, { value: 'day', label: t('Day'), content: <Typography variant="body2">{t('The bookings of the day picked.')}</Typography> }]} />
+      </Piece>
+              <Piece names="Segmented, MoreMenu" use={t('Segmented joins a few choices in one bar, one always picked, such as the filters over a list. MoreMenu keeps the actions of an item that are not used every time behind three dots; what is not taken back still asks with Confirm.')}>
+        <Segmented label={t('Filter by status')} value={filter} onChange={setFilter} options={[
+          { value: 'open', label: t('Open requests'), count: 4 }, { value: 'progress', label: t('In progress'), count: 3 },
+          { value: 'closed', label: t('Closed requests') }, { value: 'all', label: t('All') },
+        ]} />
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+          <Typography variant="caption" sx={{ color: 'text.secondary' }}>{t('Protocol {{number}}', { number: 41 })}</Typography>
+          <Box sx={{ ml: 'auto' }}><MoreMenu label={t('More actions')} items={[{ label: t('Close the request'), onClick: () => {} }]} /></Box>
+        </Box>
       </Piece>
               <Piece names="Skeleton, LinearProgress, Link" use={t('Skeleton holds the shape of a list while it loads. LinearProgress shows how far a share has gone. Link takes to another screen inside a text.')}>
         <Skeleton rows={2} label={t('Loading')} />

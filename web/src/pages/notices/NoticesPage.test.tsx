@@ -16,7 +16,8 @@ describe('notices', () => {
     expect(await screen.findByRole('heading', { name: 'Falta de água' })).toBeInTheDocument()
     expect(screen.getByText('Quinta, das 9h às 12h.')).toBeInTheDocument()
     expect(screen.getByText('Sábado de manhã.')).toBeInTheDocument()
-    expect(screen.getAllByText(/^Publicado hoje às /)).toHaveLength(2)
+    // Under "Hoje", the time is enough to say when it went out.
+    expect(screen.getAllByText(/^\d\d:\d\d$/)).toHaveLength(2)
     expect(screen.queryByRole('button', { name: 'Escrever aviso' })).not.toBeInTheDocument()
     expect(screen.queryByText('Retirar aviso')).not.toBeInTheDocument()
   })
@@ -64,7 +65,7 @@ describe('notices', () => {
     const first = renderAt('/notices')
 
     expect(await screen.findByRole('button', { name: 'planta.pdf' })).toBeInTheDocument()
-    expect(screen.getByText('Enviado pelo WhatsApp para 12 pessoas · 3 recebem quando escreverem · 1 sem celular')).toBeInTheDocument()
+    expect(screen.getByText('enviado a 12 pessoas pelo WhatsApp · 3 recebem quando escreverem · 1 sem celular')).toBeInTheDocument()
     expect(screen.getByText('2 falharam')).toBeInTheDocument()
     expect(screen.queryByText(/leram|lido por/)).not.toBeInTheDocument()
     first.unmount()

@@ -1,7 +1,9 @@
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { Link as RouterLink } from 'react-router'
+import { Column } from '../../design-system/column/Column'
+import { Row } from '../../design-system/row/Row'
 import type { Change } from './home'
 
 /** The colour of a change: green better, red worse, and the colour of the text when it is not judged. */
@@ -30,4 +32,14 @@ export function Kpi({ to, label, value, change, context }: KpiProps): ReactEleme
       </Typography>
     </Box>
   )
+}
+
+/** The tiles of the numbers of the building: two in a row on a phone, three from a tablet up. */
+export function KpiGrid({ children }: { children: ReactNode }): ReactElement {
+  return <Row spacing={1.5}>{children}</Row>
+}
+
+/** The place of one tile in the grid of the numbers. */
+export function KpiCell({ children }: { children: ReactNode }): ReactElement {
+  return <Column xs={6} md={4} stretch>{children}</Column>
 }
