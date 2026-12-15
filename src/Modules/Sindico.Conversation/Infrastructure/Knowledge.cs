@@ -79,7 +79,7 @@ public sealed class ClaudeAnswerer(IOptions<AnthropicOptions> options, ILogger<C
         {
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
             limit.CancelAfter(Timeout);
-            _client ??= new AnthropicClient { ApiKey = _options.ApiKey.Trim() };
+            _client ??= _options.CreateClient();
             var response = await _client.Messages.Create(new MessageCreateParams
             {
                 Model = _options.AnswerModel.Trim(),
@@ -165,7 +165,7 @@ public sealed class ClaudeTranscriber(IOptions<AnthropicOptions> options, ILogge
         {
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
             limit.CancelAfter(Timeout);
-            _client ??= new AnthropicClient { ApiKey = _options.ApiKey.Trim() };
+            _client ??= _options.CreateClient();
             var data = Convert.ToBase64String(content);
             ContentBlockParam file = contentType == "application/pdf"
                 ? new DocumentBlockParam { Source = new Base64PdfSource { Data = data } }

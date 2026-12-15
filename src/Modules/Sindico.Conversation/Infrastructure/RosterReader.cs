@@ -96,7 +96,7 @@ public sealed class ClaudeRosterReader(IOptions<AnthropicOptions> options, ILogg
         {
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
             limit.CancelAfter(Timeout);
-            _client ??= new AnthropicClient { ApiKey = _options.ApiKey.Trim() };
+            _client ??= _options.CreateClient();
             var response = await _client.Messages.Create(new MessageCreateParams
             {
                 Model = _options.ReadingModel.Trim(),

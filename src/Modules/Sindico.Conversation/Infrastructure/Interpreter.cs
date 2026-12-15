@@ -146,7 +146,25 @@ public sealed class AnthropicOptions
     /// </summary>
     public string AnswerModel { get; set; } = "claude-sonnet-5-5";
 
+    /// <summary>
+    ///     Gets or sets the handler the calls to Claude go through, or <see langword="null" /> to call the API itself.
+    /// </summary>
+    /// <remarks>
+    ///     Never read from the configuration. Tests set it to answer in place of the API.
+    /// </remarks>
+    public HttpMessageHandler? Transport { get; set; }
+
     public bool IsConfigured => ApiKey.Trim().Length > 0;
+
+    /// <summary>
+    ///     Returns a client of the Claude API with these settings.
+    /// </summary>
+    /// <remarks>
+    ///     Through a <see cref="Transport" /> the client does not retry, so a failure shows on the first call.
+    /// </remarks>
+    public AnthropicClient CreateClient() => Transport is null
+        ? new AnthropicClient { ApiKey = ApiKey.Trim() }
+        : new AnthropicClient { ApiKey = ApiKey.Trim(), HttpClient = new HttpClient(Transport, disposeHandler: false), MaxRetries = 0 };
 }
 
 /// <summary>
@@ -264,7 +282,7 @@ public sealed class ClaudeInterpreter(IOptions<AnthropicOptions> options, ILogge
         {
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
             limit.CancelAfter(Timeout);
-            _client ??= new AnthropicClient { ApiKey = _options.ApiKey.Trim() };
+            _client ??= _options.CreateClient();
             var response = await _client.Messages.Create(new MessageCreateParams
             {
                 Model = _options.Model.Trim(),
