@@ -1,20 +1,19 @@
 import createCache from '@emotion/cache'
-import Button from '@mui/material/Button'
 import { CacheProvider } from '@emotion/react'
 import createEmotionServer from '@emotion/server/create-instance'
 import { renderToString } from 'react-dom/server'
 import { t } from '../i18n'
-import { PublicLayout } from '../layout/PublicLayout'
 import { SiteTheme } from '../theme/SiteTheme'
-import { salesWhatsApp, whatsAppLink } from './contact'
-import { chats, features, questions, steps } from './content'
-import { LandingPage, panelAddress as panelPath } from './LandingPage'
+import { salesContactUrl, salesWhatsApp } from './contact'
+import { chats, features, hiringSteps, questions, services, serviceSummary, steps } from './content'
+import { LandingPage } from './LandingPage'
 
 /** The addresses of the two font files the landing page uses: the headings and the text. */
 export type LandingFonts = { heading: string; body: string }
 
 /** The public address of the site, for search engines and for previews of a shared link. */
 const siteAddress = 'https://sindico.pampadevs.com/'
+const landingDefaultTheme = 'dark'
 
 /** Where Sign in leads, as a whole address. */
 const panelAddress = `${siteAddress}app/`
@@ -27,7 +26,7 @@ function escape(text: string): string {
 /**
  * The landing page as a complete HTML document: drawn once with the components and the theme of the panel, with
  * the styles it uses written in the page and no script of its own, so a phone shows it without downloading React.
- * @remarks Only /app/theme.js runs, to apply the light or dark choice before the page is drawn.
+ * @remarks Only /app/theme.js runs, to apply the theme and wire the header controls.
  */
 export function renderLanding(fonts: LandingFonts, whatsApp: string = salesWhatsApp): string {
   const cache = createCache({ key: 'lp' })
@@ -35,15 +34,13 @@ export function renderLanding(fonts: LandingFonts, whatsApp: string = salesWhats
   const body = renderToString(
     <CacheProvider value={cache}>
       <SiteTheme>
-        <PublicLayout action={<Button href={panelPath} variant="outlined" color="inherit" sx={{ bgcolor: 'transparent', borderColor: 'rail.soft', '&:hover': { bgcolor: 'rail.soft' } }}>{t('Sign in')}</Button>}>
-          <LandingPage whatsApp={whatsApp} />
-        </PublicLayout>
+        <LandingPage whatsApp={whatsApp} />
       </SiteTheme>
     </CacheProvider>,
   )
   const styles = emotion.constructStyleTagsFromChunks(emotion.extractCriticalToChunks(body))
   const title = escape(t('Sindico: condominium management with every promise measured'))
-  const description = escape(t('A building management service in which the board and the residents follow, on their phone, the requests, the accounts and the obligations of the building.'))
+  const description = escape(serviceSummary())
   const structured = JSON.stringify(structuredData(whatsApp)).replace(/</g, '\\u003c')
   const fontFaces = [
     `@font-face{font-family:'Space Grotesk Variable';font-style:normal;font-display:swap;font-weight:300 700;src:url(${fonts.heading}) format('woff2-variations')}`,
@@ -51,7 +48,7 @@ export function renderLanding(fonts: LandingFonts, whatsApp: string = salesWhats
   ].join('')
 
   return `<!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="${landingDefaultTheme}">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -65,7 +62,7 @@ export function renderLanding(fonts: LandingFonts, whatsApp: string = salesWhats
     <meta property="og:locale" content="pt_BR" />
     <link rel="preload" href="${fonts.heading}" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="${fonts.body}" as="font" type="font/woff2" crossorigin />
-    <script src="/app/theme.js"></script>
+    <script src="/app/theme.js" data-default-theme="${landingDefaultTheme}"></script>
     <style>${fontFaces}</style>
     ${styles}
     <script type="application/ld+json">${structured}</script>
@@ -77,16 +74,12 @@ export function renderLanding(fonts: LandingFonts, whatsApp: string = salesWhats
 `
 }
 
-/** The first message of a conversation started from the page. */
-function firstMessage(): string {
-  return t('Hello! I would like to know more about the building management service.')
-}
-
 /**
  * What search engines and AI assistants read about the service without reading the page: the service, who
  * provides it, how to reach it and the frequent questions, in the schema.org vocabulary.
  */
 export function structuredData(whatsApp: string = salesWhatsApp): object {
+  const contactUrl = salesContactUrl(whatsApp)
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -94,11 +87,11 @@ export function structuredData(whatsApp: string = salesWhatsApp): object {
         '@type': 'Service',
         name: t('Sindico'),
         serviceType: t('Condominium management'),
-        description: t('A building management service in which the board and the residents follow, on their phone, the requests, the accounts and the obligations of the building.'),
+        description: serviceSummary(),
         url: siteAddress,
         areaServed: { '@type': 'Country', name: t('Brazil') },
         provider: { '@type': 'Organization', name: 'PampaDevs' },
-        ...(whatsApp === '' ? {} : { availableChannel: { '@type': 'ServiceChannel', serviceUrl: whatsAppLink(whatsApp, firstMessage()) } }),
+        ...(contactUrl ? { availableChannel: { '@type': 'ServiceChannel', serviceUrl: contactUrl } } : {}),
       },
       {
         '@type': 'FAQPage',
@@ -113,18 +106,20 @@ export function structuredData(whatsApp: string = salesWhatsApp): object {
  */
 export function renderLlms(whatsApp: string = salesWhatsApp): string {
   const list = (topics: { title: string; text: string }[]) => topics.map((topic) => `- **${topic.title}**: ${topic.text}`).join('\n')
+  const contactUrl = salesContactUrl(whatsApp)
   const contact = [
-    whatsApp === '' ? null : `- [${t('Talk on WhatsApp')}](${whatsAppLink(whatsApp, firstMessage())})`,
+    contactUrl ? `- [${t('Talk on WhatsApp')}](${contactUrl})` : null,
     `- [${t('Sign in to the panel')}](${panelAddress})`,
   ].filter((line) => line !== null).join('\n')
   return [
     `# ${t('Sindico')}`,
-    `> ${t('A building management service in which the board and the residents follow, on their phone, the requests, the accounts and the obligations of the building.')}`,
+    `> ${serviceSummary()}`,
     t('Sindico is a service by PampaDevs.'),
     `## ${t('How it works')}\n\n${list(steps())}`,
+    `## ${t('What our manager does')}\n\n${list(services())}`,
     `## ${t('What the conversation on WhatsApp looks like')}\n\n${t('The resident writes as to a person, and the assistant answers at any hour. Examples with made-up data.')}\n\n${chats().map((chat) => `### ${chat.title}\n\n${chat.messages.map((m) => `- **${m.from === 'resident' ? t('Resident') : t('Virtual assistant')}:** ${m.text.replace(/\*/g, '').replace(/\n+/g, ' ')}`).join('\n')}`).join('\n\n')}`,
     `## ${t('What the building follows on the phone')}\n\n${list(features())}`,
-    `## ${t('What stays with the administrator')}\n\n${t('Bank slips, payroll and bookkeeping stay with the administrator of the building. The system records what was paid and received, and never moves money.')}`,
+    `## ${t('How to hire')}\n\n${hiringSteps().map(({ title, text }, index) => `${index + 1}. **${title}**: ${text}`).join('\n')}`,
     `## ${t('Frequent questions')}\n\n${questions().map((q) => `### ${q.title}\n\n${q.text}`).join('\n\n')}`,
     `## ${t('Contact')}\n\n${contact}`,
   ].join('\n\n') + '\n'

@@ -11,6 +11,7 @@ import ChecklistOutlined from '@mui/icons-material/ChecklistOutlined'
 import ChevronLeftOutlined from '@mui/icons-material/ChevronLeftOutlined'
 import ChevronRightOutlined from '@mui/icons-material/ChevronRightOutlined'
 import CloseOutlined from '@mui/icons-material/CloseOutlined'
+import DarkModeOutlined from '@mui/icons-material/DarkModeOutlined'
 import DraftsOutlined from '@mui/icons-material/DraftsOutlined'
 import FolderOutlined from '@mui/icons-material/FolderOutlined'
 import HomeOutlined from '@mui/icons-material/HomeOutlined'
@@ -28,6 +29,7 @@ import ShieldOutlined from '@mui/icons-material/ShieldOutlined'
 import ContrastOutlined from '@mui/icons-material/ContrastOutlined'
 import StarBorderOutlined from '@mui/icons-material/StarBorderOutlined'
 import UnfoldMoreOutlined from '@mui/icons-material/UnfoldMoreOutlined'
+import WhatsApp from '@mui/icons-material/WhatsApp'
 import type { ReactElement } from 'react'
 
 /**
@@ -47,6 +49,7 @@ const icons = {
   Checklist: ChecklistOutlined,
   Chevron: ChevronRightOutlined,
   Close: CloseOutlined,
+  DarkMode: DarkModeOutlined,
   Folder: FolderOutlined,
   Home: HomeOutlined,
   Info: InfoOutlined,
@@ -65,6 +68,7 @@ const icons = {
   Switch: UnfoldMoreOutlined,
   Theme: ContrastOutlined,
   Wallet: AccountBalanceWalletOutlined,
+  WhatsApp,
 } as const
 
 /** The name of an icon of the site, such as Home or Bell. */

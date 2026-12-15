@@ -14,3 +14,4 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 export const InitiallyExpanded: Story = { args: { defaultExpanded: true } }
+export const Native: Story = { args: { native: true } }
