@@ -39,7 +39,14 @@ public sealed class TestDb
     {
         var tenant = new TenantContext();
         if (condoId is { } id) tenant.Set(id);
+        return With(tenant);
+    }
 
+    /// <summary>
+    ///     Opens the database with a condo context the caller sets, as a background job does.
+    /// </summary>
+    public AppDbContext With(TenantContext tenant)
+    {
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseInMemoryDatabase(_name)
             .AddInterceptors(new ChangeLogInterceptor(Audit, tenant, Clock))

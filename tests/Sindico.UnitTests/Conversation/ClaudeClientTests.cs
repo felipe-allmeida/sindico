@@ -1,0 +1,227 @@
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using Sindico.Common.Import;
+using Sindico.Common.Knowledge;
+using Sindico.Conversation.Infrastructure;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+
+namespace Sindico.UnitTests.Conversation;
+
+/// <summary>
+///     The calls to Claude, answered by a stub in place of the API.
+/// </summary>
+public class ClaudeClientTests
+{
+    private static readonly string[] Categories = ["Maintenance", "Billing", "Other"];
+    private static readonly KnowledgeText[] Library = [new("Regimento \"Interno\"", "Art. 12. Mudanças das 8h às 18h.")];
+
+    private static IOptions<AnthropicOptions> Using(ClaudeStub stub) =>
+        Options.Create(new AnthropicOptions { ApiKey = " test-key ", Model = "haiku-test", ReadingModel = "sonnet-read", AnswerModel = "sonnet-answer", Transport = stub });
+
+    [Fact]
+    public async Task The_answerer_returns_what_the_model_found_in_the_documents()
+    {
+        var stub = ClaudeStub.Answering("""{"found":true,"answer":" Das *8h às 18h* (Regimento Interno, art. 12). "}""");
+        var answerer = new ClaudeAnswerer(Using(stub), NullLogger<ClaudeAnswerer>.Instance);
+
+        var answer = await answerer.AnswerAsync(" posso fazer mudança à noite? ", Library, default);
+
+        Assert.Equal("Das *8h às 18h* (Regimento Interno, art. 12).", answer);
+        var sent = Assert.Single(stub.Requests);
+        Assert.Contains("\"model\":\"sonnet-answer\"", sent, StringComparison.Ordinal);
+        Assert.Contains("posso fazer mudança à noite?", sent, StringComparison.Ordinal);
+        Assert.Contains("Regimento 'Interno'", sent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_answerer_keeps_one_client_for_every_question()
+    {
+        var stub = ClaudeStub.Answering("""{"found":false,"answer":""}""");
+        var answerer = new ClaudeAnswerer(Using(stub), NullLogger<ClaudeAnswerer>.Instance);
+
+        Assert.Null(await answerer.AnswerAsync("tem piscina?", Library, default));
+        Assert.Null(await answerer.AnswerAsync("tem academia?", Library, default));
+        Assert.Equal(2, stub.Requests.Count);
+    }
+
+    [Fact]
+    public async Task The_answerer_asks_nothing_without_a_key_a_document_or_a_question()
+    {
+        var stub = ClaudeStub.Answering("""{"found":true,"answer":"sim"}""");
+        var off = new ClaudeAnswerer(Options.Create(new AnthropicOptions { Transport = stub }), NullLogger<ClaudeAnswerer>.Instance);
+        var on = new ClaudeAnswerer(Using(stub), NullLogger<ClaudeAnswerer>.Instance);
+
+        Assert.Null(await off.AnswerAsync("tem piscina?", Library, default));
+        Assert.Null(await on.AnswerAsync("tem piscina?", [], default));
+        Assert.Null(await on.AnswerAsync("   ", Library, default));
+        Assert.Empty(stub.Requests);
+    }
+
+    [Fact]
+    public async Task A_failure_of_the_API_is_no_answer_and_no_exception()
+    {
+        var answerer = new ClaudeAnswerer(Using(ClaudeStub.Failing()), NullLogger<ClaudeAnswerer>.Instance);
+
+        Assert.Null(await answerer.AnswerAsync("tem piscina?", Library, default));
+    }
+
+    [Fact]
+    public async Task A_question_the_person_gave_up_on_is_cancelled_not_swallowed()
+    {
+        var answerer = new ClaudeAnswerer(Using(ClaudeStub.Answering("{}")), NullLogger<ClaudeAnswerer>.Instance);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => answerer.AnswerAsync("tem piscina?", Library, new CancellationToken(true)));
+    }
+
+    [Theory]
+    [InlineData("not json")]
+    [InlineData("[]")]
+    [InlineData("""{"answer":"sim"}""")]
+    [InlineData("""{"found":"true","answer":"sim"}""")]
+    [InlineData("""{"found":false,"answer":"sim"}""")]
+    [InlineData("""{"found":true}""")]
+    [InlineData("""{"found":true,"answer":7}""")]
+    [InlineData("""{"found":true,"answer":"   "}""")]
+    public void An_answer_that_found_nothing_or_is_out_of_shape_is_none(string answer) =>
+        Assert.Null(ClaudeAnswerer.Parse(answer));
+
+    [Fact]
+    public void An_answer_longer_than_a_message_is_cut()
+    {
+        var answer = ClaudeAnswerer.Parse($$"""{"found":true,"answer":"{{new string('a', 2000)}}"}""")!;
+
+        Assert.Equal(ClaudeAnswerer.AnswerMaxLength, answer.Length);
+        Assert.Equal("sim", ClaudeAnswerer.Parse("""{"found":true,"answer":"sim"}"""));
+    }
+
+    [Fact]
+    public void The_documents_are_shown_each_in_its_own_tag()
+    {
+        var shown = ClaudeAnswerer.Library([new("Convenção", "Capítulo I"), new("Ata \"março\"", "Item 1")]);
+
+        Assert.Equal("<document title=\"Convenção\">\nCapítulo I\n</document>\n<document title=\"Ata 'março'\">\nItem 1\n</document>\n", shown);
+    }
+
+    [Theory]
+    [InlineData("application/pdf", "\"type\":\"document\"", "application/pdf")]
+    [InlineData("image/png", "\"type\":\"image\"", "image/png")]
+    [InlineData("image/webp", "\"type\":\"image\"", "image/webp")]
+    [InlineData("image/heic", "\"type\":\"image\"", "image/jpeg")]
+    public async Task The_transcriber_sends_the_file_as_what_it_is(string contentType, string block, string mediaType)
+    {
+        var stub = ClaudeStub.Answering("Art. 1. O condomínio...");
+        var transcriber = new ClaudeTranscriber(Using(stub), NullLogger<ClaudeTranscriber>.Instance);
+
+        Assert.True(transcriber.IsConfigured);
+        Assert.Equal("Art. 1. O condomínio...", await transcriber.TranscribeAsync([1, 2, 3], contentType, default));
+        var sent = Assert.Single(stub.Requests);
+        Assert.Contains(block, sent, StringComparison.Ordinal);
+        Assert.Contains($"\"{mediaType}\"", sent, StringComparison.Ordinal);
+        Assert.Contains("\"model\":\"sonnet-read\"", sent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_transcription_cut_short_or_failed_is_nothing()
+    {
+        var cut = new ClaudeTranscriber(Using(ClaudeStub.Answering("Art. 1.", "max_tokens")), NullLogger<ClaudeTranscriber>.Instance);
+        var failed = new ClaudeTranscriber(Using(ClaudeStub.Failing()), NullLogger<ClaudeTranscriber>.Instance);
+        var off = new ClaudeTranscriber(Options.Create(new AnthropicOptions()), NullLogger<ClaudeTranscriber>.Instance);
+
+        Assert.Null(await cut.TranscribeAsync([1], "application/pdf", default));
+        Assert.Null(await failed.TranscribeAsync([1], "application/pdf", default));
+        Assert.False(off.IsConfigured);
+        Assert.Null(await off.TranscribeAsync([1], "application/pdf", default));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cut.TranscribeAsync([1], "application/pdf", new CancellationToken(true)));
+    }
+
+    [Fact]
+    public async Task The_roster_reader_reads_the_lines_of_a_text_and_of_a_PDF()
+    {
+        var stub = ClaudeStub.Answering("""{"lines":[{"part":"","block":"A","unit":"101","name":"Ana Almeida","role":"Owner","email":"","phone":"","doubt":""}]}""");
+        var reader = new ClaudeRosterReader(Using(stub), NullLogger<ClaudeRosterReader>.Instance);
+
+        var expected = new RosterLine("", "A", "101", "Ana Almeida", "Owner", "", "", "");
+        Assert.Equal([expected], await reader.ReadTextAsync("Bloco A, 101, Ana Almeida, proprietária", default));
+        Assert.Equal([expected], await reader.ReadPdfAsync([1, 2, 3], default));
+        Assert.Contains("Bloco A, 101", stub.Requests[0], StringComparison.Ordinal);
+        Assert.Contains("\"type\":\"document\"", stub.Requests[1], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_roster_cut_short_or_failed_is_nothing()
+    {
+        var cut = new ClaudeRosterReader(Using(ClaudeStub.Answering("""{"lines":[]}""", "max_tokens")), NullLogger<ClaudeRosterReader>.Instance);
+        var failed = new ClaudeRosterReader(Using(ClaudeStub.Failing()), NullLogger<ClaudeRosterReader>.Instance);
+
+        Assert.Null(await cut.ReadTextAsync("101 Ana", default));
+        Assert.Null(await failed.ReadTextAsync("101 Ana", default));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cut.ReadTextAsync("101 Ana", new CancellationToken(true)));
+    }
+
+    [Fact]
+    public async Task The_interpreter_reads_a_message_with_the_fast_model()
+    {
+        var stub = ClaudeStub.Answering("""{"intent":"open_request","category":"Maintenance","subject":"Vazamento na garagem","question":"","emergency":false}""");
+        var interpreter = new ClaudeInterpreter(Using(stub), NullLogger<ClaudeInterpreter>.Instance);
+
+        var read = await interpreter.InterpretAsync(new InterpreterInput("tem um vazamento na garagem", "", Awaiting.Nothing, false, null, Categories), default);
+
+        Assert.Equal(new Interpretation(Intent.OpenRequest, "Maintenance", "Vazamento na garagem", "", false), read);
+        Assert.Contains("\"model\":\"haiku-test\"", Assert.Single(stub.Requests), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_reading_out_of_shape_or_failed_is_nothing()
+    {
+        var input = new InterpreterInput("oi", "", Awaiting.Nothing, false, null, Categories);
+        var odd = new ClaudeInterpreter(Using(ClaudeStub.Answering("I cannot help with that.")), NullLogger<ClaudeInterpreter>.Instance);
+        var failed = new ClaudeInterpreter(Using(ClaudeStub.Failing()), NullLogger<ClaudeInterpreter>.Instance);
+        var off = new ClaudeInterpreter(Options.Create(new AnthropicOptions()), NullLogger<ClaudeInterpreter>.Instance);
+
+        Assert.Null(await odd.InterpretAsync(input, default));
+        Assert.Null(await failed.InterpretAsync(input, default));
+        Assert.Null(await off.InterpretAsync(input, default));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => odd.InterpretAsync(input, new CancellationToken(true)));
+    }
+
+    [Fact]
+    public void Without_a_transport_the_client_calls_the_API_itself()
+    {
+        var client = new AnthropicOptions { ApiKey = " sk-test " }.CreateClient();
+
+        Assert.Equal("sk-test", client.ApiKey);
+        Assert.NotEqual(0, client.MaxRetries);
+    }
+}
+
+/// <summary>
+///     Answers every call to the Claude API with the same response, and keeps the body of each request.
+/// </summary>
+internal sealed class ClaudeStub(HttpStatusCode status, string body) : HttpMessageHandler
+{
+    public List<string> Requests { get; } = [];
+
+    public static ClaudeStub Answering(string text, string stopReason = "end_turn") => new(HttpStatusCode.OK, JsonSerializer.Serialize(new
+    {
+        id = "msg_test",
+        type = "message",
+        role = "assistant",
+        model = "claude-test",
+        content = new[] { new { type = "text", text } },
+        stop_reason = stopReason,
+        stop_sequence = (string?)null,
+        usage = new { input_tokens = 12, output_tokens = 7, cache_read_input_tokens = 3, cache_creation_input_tokens = 0 },
+    }));
+
+    public static ClaudeStub Failing() =>
+        new(HttpStatusCode.InternalServerError, """{"type":"error","error":{"type":"api_error","message":"Internal server error"}}""");
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        Requests.Add(request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken));
+        return new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+    }
+}

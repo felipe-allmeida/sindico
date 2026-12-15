@@ -1,13 +1,13 @@
 # Production image of the API. Build from the repository root:
 #   docker build -f src/Sindico.Api/Dockerfile -t sindico-api .
 # The same image serves the API (default), migrates the database (--migrate) and runs the worker (--worker).
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /repo
 COPY global.json Directory.Build.props Directory.Packages.props ./
 COPY src ./src
 RUN dotnet publish src/Sindico.Api/Sindico.Api.csproj -c Release -o /out /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
+FROM mcr.microsoft.com/dotnet/aspnet:11.0
 # curl answers the health check; tzdata gives the Brasília time zone the deadlines are counted in.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl tzdata \

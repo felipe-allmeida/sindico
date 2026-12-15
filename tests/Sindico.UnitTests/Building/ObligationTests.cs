@@ -204,4 +204,23 @@ public class NoticeAndDocumentTests
         Assert.Equal(BuildingErrors.DocumentRemoved, d.Remove(Now.AddDays(2)));
         Assert.Equal((true, (DateTimeOffset?)Now.AddDays(1)), (d.IsRemoved, d.RemovedAt));
     }
+
+    [Fact]
+    public void A_document_used_in_answers_waits_for_its_reading_once()
+    {
+        var d = Document.Create("x", "Rules", "a.pdf", Pdf, 10, Staff, Now).Value!;
+
+        Assert.Equal(DocumentReading.NotRead, d.Reading);
+        Assert.True(d.Answer(true));
+        Assert.Equal((true, DocumentReading.Waiting), (d.UseInAnswers, d.Reading));
+
+        d.FinishReading();
+        Assert.False(d.Answer(false));
+        Assert.False(d.Answer(true));
+        Assert.Equal((true, DocumentReading.Ready), (d.UseInAnswers, d.Reading));
+
+        d.FailReading();
+        Assert.False(d.Answer(false));
+        Assert.Equal((false, DocumentReading.Failed), (d.UseInAnswers, d.Reading));
+    }
 }
