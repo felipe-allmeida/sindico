@@ -19,6 +19,9 @@ RUN mkdir -p /data/files && chown -R $APP_UID /data
 # The base image already listens on port 8080.
 ENV ASPNETCORE_ENVIRONMENT=Production \
     Files__Root=/data/files
+# The commit the image was built from, which /up answers. At the end, so a new commit does not redo the steps above.
+ARG VERSION=
+ENV App__Version=$VERSION
 USER $APP_UID
 EXPOSE 8080
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \

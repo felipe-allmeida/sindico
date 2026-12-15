@@ -491,3 +491,6 @@ web/coverage/
 web/reports/
 web/.stryker-tmp/
 web/storybook-static/
+
+# Logs of a coverage measurement (scripts/api-coverage.sh)
+TestDiagnostics/
