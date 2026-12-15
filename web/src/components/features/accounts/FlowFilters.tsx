@@ -1,6 +1,7 @@
 import Box from '@mui/material/Box'
 import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Segmented } from '../../design-system/segmented/Segmented'
 import { Select } from '../../design-system/select/Select'
 import { accountLabel } from '../../../lib/labels'
 import { monthOptions, periodOptions, type Period } from './period'
@@ -40,15 +41,19 @@ type PeriodFieldsProps = {
   from: string
   to: string
   onRange: (from: string, to: string) => void
+  /** The periods side by side in one bar, where the screen has room for them; a list on a phone. */
+  wide?: boolean
 }
 
 /** The months the screen adds up: a period of the list or, when the person chooses, the first and the last month. */
-export function PeriodFields({ period, onPeriod, from, to, onRange }: PeriodFieldsProps): ReactElement {
+export function PeriodFields({ period, onPeriod, from, to, onRange, wide = false }: PeriodFieldsProps): ReactElement {
   const { t } = useTranslation()
   const months = monthOptions()
   return (
     <>
-      <Select id="accounts-period" label={t('Period')} value={period} onChange={(value) => onPeriod(value as Period)} options={periodOptions()} />
+      {wide
+        ? <Box sx={{ gridColumn: 'span 3', minWidth: 0 }}><Segmented label={t('Period')} value={period} onChange={onPeriod} options={periodOptions()} /></Box>
+        : <Select id="accounts-period" label={t('Period')} value={period} onChange={(value) => onPeriod(value as Period)} options={periodOptions()} />}
       {period === 'custom' && (
         <>
           <Select id="accounts-from" label={t('From')} value={from} onChange={(value) => onRange(value, to)} options={months} />

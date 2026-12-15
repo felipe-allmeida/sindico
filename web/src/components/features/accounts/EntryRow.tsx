@@ -25,9 +25,11 @@ type EntryRowProps = {
   entry: Entry
   writes: boolean
   parts: boolean
+  /** Something in the entry departs from the usual and nobody checked it yet. */
+  checking?: boolean
 }
 
-export function EntryRow({ entry, writes, parts }: EntryRowProps): ReactElement {
+export function EntryRow({ entry, writes, parts, checking = false }: EntryRowProps): ReactElement {
   const { t } = useTranslation()
   const [voiding, setVoiding] = useState(false)
   const attach = useAttachReceipt()
@@ -41,6 +43,7 @@ export function EntryRow({ entry, writes, parts }: EntryRowProps): ReactElement 
         <Box component="span" sx={{ minWidth: 0, flex: '1 1 224px' }}>
           <Box component="b" sx={[{ display: 'block', fontWeight: 600 }, entry.voided && voidedSx]}>{entry.description}</Box>
           <Box component="span" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, typography: 'caption', color: 'text.secondary' }}>
+            {checking && <StatusTag tone="wait">{t('To check')}</StatusTag>}
             {parts && <Tag>{accountLabel(entry.account)}</Tag>}
             <Tag>{entryCategoryLabel(entry.category)}</Tag>
             {entry.supplier && <span>{entry.supplier}</span>}
@@ -56,7 +59,7 @@ export function EntryRow({ entry, writes, parts }: EntryRowProps): ReactElement 
       {!entry.voided && (
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 2, rowGap: 0.5, pl: 8, typography: 'body2' }}>
           {entry.receiptFileId && <FileLink path={`/finance/files/${entry.receiptFileId}`}>{t('See receipt')}</FileLink>}
-          {expense && !entry.receiptFileId && <StatusTag tone="bad">{t('No receipt')}</StatusTag>}
+          {expense && !entry.receiptFileId && <StatusTag tone="wait">{t('No receipt')}</StatusTag>}
           {writes && expense && !entry.receiptFileId && (
             <Box component="label" htmlFor={inputId}
               sx={{ cursor: 'pointer', fontWeight: 600, color: 'primary.main', textDecoration: 'underline', textUnderlineOffset: 4, opacity: attach.isPending ? 0.6 : undefined }}>

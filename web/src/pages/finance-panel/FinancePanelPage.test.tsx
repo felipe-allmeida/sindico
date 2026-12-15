@@ -29,8 +29,10 @@ describe('panel of the accounts', () => {
     })
     renderAt('/accounts/panel')
 
-    expect(await screen.findByText('R$ 152.090')).toHaveAttribute('title', 'R$ 152.090,18')
-    expect(screen.getByRole('tab', { name: 'Fluxo de caixa' })).toHaveAttribute('aria-selected', 'true')
+    const balance = (await screen.findByText('Saldo', { selector: 'dt' })).nextElementSibling
+    expect(balance).toHaveTextContent('R$ 152.090')
+    expect(balance).toHaveAttribute('title', 'R$ 152.090,18')
+    expect(screen.getByRole('tab', { name: 'Visão geral' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByText(`Extrato até ${day(18).split('-').reverse().join('/')}`)).toBeInTheDocument()
     expect(screen.getByText('R$ 87.900,00')).toBeInTheDocument()
     expect(screen.getByText('R$ 12.450,00')).toBeInTheDocument()
@@ -55,7 +57,7 @@ describe('panel of the accounts', () => {
 
     expect(await screen.findByText(/Importe o arquivo Excel da administradora/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Importar extrato' })).toHaveAttribute('href', '/accounts/import')
-    expect(screen.getByRole('tab', { name: 'Importar extrato' })).toHaveAttribute('href', '/accounts/import')
+    expect(screen.getByRole('tab', { name: 'Importar' })).toHaveAttribute('href', '/accounts/import')
   })
 
   it('sums a number over the accounts that have it', () => {

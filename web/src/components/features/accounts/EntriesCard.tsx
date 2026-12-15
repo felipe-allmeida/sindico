@@ -8,13 +8,15 @@ type EntriesCardProps = {
   entries: Entry[]
   writes: boolean
   accounts: string[]
+  /** The entries something departs from the usual in, still to check. */
+  toCheck: ReadonlySet<string>
 }
 
-export function EntriesCard({ entries, writes, accounts }: EntriesCardProps): ReactElement {
+export function EntriesCard({ entries, writes, accounts, toCheck }: EntriesCardProps): ReactElement {
   return (
     <Card>
       <List dividers>
-        {entries.map((entry) => <EntryRow key={entry.id} entry={entry} writes={writes} parts={accounts.length > 0} />)}
+        {entries.map((entry) => <EntryRow key={entry.id} entry={entry} writes={writes} parts={accounts.length > 0} checking={toCheck.has(entry.id)} />)}
       </List>
     </Card>
   )

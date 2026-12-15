@@ -13,7 +13,7 @@ export function ReceiptLine({ expenses, withReceipt, percent }: ReceiptLineProps
   return (
     <Typography>
       <Box component="b" sx={{ fontWeight: 600 }}>{t('{{withReceipt}} of {{count}} expenses with a receipt ({{percent}}%).', { withReceipt, count: expenses, percent })}</Box>{' '}
-      {missing > 0 && <Box component="span" sx={{ fontWeight: 600, color: 'error.main' }}>{t('{{count}} without a receipt.', { count: missing })}</Box>}
+      {missing > 0 && <Box component="span" sx={{ fontWeight: 600, color: 'warning.dark' }}>{t('{{count}} without a receipt.', { count: missing })}</Box>}
     </Typography>
   )
 }

@@ -32,10 +32,12 @@ type EntriesTableProps = {
   writes: boolean
   /** Whether the building has parts, so each entry says which account it belongs to. */
   parts: boolean
+  /** The entries something departs from the usual in, still to check. */
+  toCheck: ReadonlySet<string>
 }
 
 /** The entries of a month in a table, for a wide screen; who records the accounts attaches receipts and cancels here. */
-export function EntriesTable({ entries, writes, parts }: EntriesTableProps): ReactElement {
+export function EntriesTable({ entries, writes, parts, toCheck }: EntriesTableProps): ReactElement {
   const { t } = useTranslation()
   const columns = 5 + (parts ? 1 : 0) + (writes ? 1 : 0)
 
@@ -55,7 +57,7 @@ export function EntriesTable({ entries, writes, parts }: EntriesTableProps): Rea
             </TableRow>
           </TableHead>
           <TableBody>
-            {entries.map((entry) => <EntryTableRow key={entry.id} entry={entry} writes={writes} parts={parts} columns={columns} />)}
+            {entries.map((entry) => <EntryTableRow key={entry.id} entry={entry} writes={writes} parts={parts} columns={columns} checking={toCheck.has(entry.id)} />)}
           </TableBody>
         </Table>
       </TableContainer>
@@ -68,9 +70,10 @@ type EntryTableRowProps = {
   writes: boolean
   parts: boolean
   columns: number
+  checking: boolean
 }
 
-function EntryTableRow({ entry, writes, parts, columns }: EntryTableRowProps): ReactElement {
+function EntryTableRow({ entry, writes, parts, columns, checking }: EntryTableRowProps): ReactElement {
   const { t } = useTranslation()
   const [voiding, setVoiding] = useState(false)
   const attach = useAttachReceipt()
@@ -84,6 +87,7 @@ function EntryTableRow({ entry, writes, parts, columns }: EntryTableRowProps): R
         <TableCell>
           <Box component="b" sx={[{ display: 'block', fontWeight: 600 }, entry.voided && voidedSx]}>{entry.description}</Box>
           {entry.supplier && <Typography component="span" variant="caption" sx={{ display: 'block', color: 'text.secondary' }}>{entry.supplier}</Typography>}
+          {checking && <Box sx={{ mt: 0.5 }}><StatusTag tone="wait">{t('To check')}</StatusTag></Box>}
           {entry.voided && <Typography component="span" variant="caption" sx={{ display: 'block', color: 'text.secondary' }}>{t('Cancelled: {{reason}}', { reason: entry.voidReason })}</Typography>}
         </TableCell>
         <TableCell>{entryCategoryLabel(entry.category)}</TableCell>
@@ -92,7 +96,7 @@ function EntryTableRow({ entry, writes, parts, columns }: EntryTableRowProps): R
           {!entry.voided && entry.receiptFileId && <FileLink path={`/finance/files/${entry.receiptFileId}`}>{t('See receipt')}</FileLink>}
           {!entry.voided && expense && !entry.receiptFileId && (
             <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
-              <StatusTag tone="bad">{t('No receipt')}</StatusTag>
+              <StatusTag tone="wait">{t('No receipt')}</StatusTag>
               {writes && (
                 <Box component="label" htmlFor={inputId}
                   sx={{ cursor: 'pointer', typography: 'body2', fontWeight: 600, color: 'primary.main', textDecoration: 'underline', textUnderlineOffset: 4, opacity: attach.isPending ? 0.6 : undefined }}>

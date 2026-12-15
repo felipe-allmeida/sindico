@@ -4,7 +4,7 @@ import useMediaQuery from '@mui/material/useMediaQuery'
 import type { Theme } from '@mui/material/styles'
 import { useState, type ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useStatement } from '../../../api/queries'
+import { useMonthSummary, useStatement } from '../../../api/queries'
 import { errorMessage } from '../../../api/client'
 import { EmptyState } from '../../design-system/empty-state/EmptyState'
 import { ErrorNote } from '../../design-system/error-note/ErrorNote'
@@ -14,6 +14,7 @@ import { MonthNav } from '../finance/MonthNav'
 import { ReceiptLine } from '../finance/ReceiptLine'
 import { EntriesCard } from './EntriesCard'
 import { EntriesTable } from './EntriesTable'
+import { entriesToCheck } from './balance'
 import { AccountField } from './FlowFilters'
 import { NewEntry } from './NewEntry'
 import { moneyOf } from './period'
@@ -31,6 +32,8 @@ export function Entries({ writes, adding, onCloseNew }: EntriesProps): ReactElem
   const wide = useMediaQuery((theme: Theme) => theme.breakpoints.up('md'), { noSsr: true })
   const [month, setMonth] = useState(currentMonth())
   const statement = useStatement(month)
+  // Only who records the accounts reads what departs from the usual, marked on each entry it points to.
+  const toCheck = entriesToCheck(useMonthSummary(month, null, writes).data)
   // null shows every account this person reads; '' is the general account.
   const [account, setAccount] = useState<string | null>(null)
   const accounts = statement.data?.accounts ?? []
@@ -59,8 +62,8 @@ export function Entries({ writes, adding, onCloseNew }: EntriesProps): ReactElem
         <>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('{{count}} entries in {{month}}', { count: entries.length, month: monthName(month) })}</Typography>
           {wide
-            ? <EntriesTable entries={entries} writes={writes} parts={accounts.length > 0} />
-            : <EntriesCard entries={entries} writes={writes} accounts={accounts} />}
+            ? <EntriesTable entries={entries} writes={writes} parts={accounts.length > 0} toCheck={toCheck} />
+            : <EntriesCard entries={entries} writes={writes} accounts={accounts} toCheck={toCheck} />}
         </>
       )}
     </>

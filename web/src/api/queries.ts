@@ -205,9 +205,20 @@ export function useStatement(month: string, enabled = true) {
 }
 
 /** A month in a few lines; `account` is one account alone (empty for the general one) or nothing for all of them. */
-export function useMonthSummary(month: string, account: string | null) {
+export function useMonthSummary(month: string, account: string | null, enabled = true) {
   const only = account === null ? '' : `&account=${encodeURIComponent(account)}`
-  return useQuery({ queryKey: [...keys.finance, 'summary', month, account], queryFn: () => api<MonthSummary>(`/finance/summary?month=${month}${only}`) })
+  return useQuery({ queryKey: [...keys.finance, 'summary', month, account], queryFn: () => api<MonthSummary>(`/finance/summary?month=${month}${only}`), enabled })
+}
+
+/** The summaries of several months of every account, oldest first, for what each month has to check. */
+export function useMonthSummaries(months: readonly string[], enabled = true) {
+  return useQueries({
+    queries: months.map((month) => ({
+      queryKey: [...keys.finance, 'summary', month, null],
+      queryFn: () => api<MonthSummary>(`/finance/summary?month=${month}`),
+      enabled,
+    })),
+  })
 }
 
 export function useFinancePanel() {

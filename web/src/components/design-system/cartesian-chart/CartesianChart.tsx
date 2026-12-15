@@ -3,7 +3,8 @@ import { ChartFigure } from '../chart-figure/ChartFigure'
 import type { ChartProps } from '../chart-figure/ChartFigure'
 import type { DataTableProps } from '../data-table/DataTable'
 
-type ChartSeries = { id: string; label: string }
+/** A series of the chart; its colour, when given, says what the series is and never how it stands. */
+type ChartSeries = { id: string; label: string; color?: string }
 
 type CartesianChartRow = {
   /** A unique category label on the horizontal axis. */

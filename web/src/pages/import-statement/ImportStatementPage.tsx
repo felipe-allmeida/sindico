@@ -12,6 +12,7 @@ import { StatementFileCard } from '../../components/features/import-statement/St
 import { StatementConfirmationCard } from '../../components/features/import-statement/StatementConfirmationCard'
 import { StatementLinesCard } from '../../components/features/import-statement/StatementLinesCard'
 import { ImportedStatementsCard } from '../../components/features/import-statement/ImportedStatementsCard'
+import { ImportSteps } from '../../components/features/import-statement/ImportSteps'
 
 export { namesAnotherAccount } from '../../components/features/import-statement/Overview'
 
@@ -42,6 +43,7 @@ export function ImportStatementPage() {
       <PageHeader title={t('Accounts')}
         description={t('Send the statement of the administrator, in Excel or PDF. You check the entries first, and nothing is recorded before you confirm.')} />
       <AccountsTabs current="import" />
+      <ImportSteps current={done ? 'record' : shown ? 'check' : 'send'} done={done !== undefined} />
 
       <Split aside={<ImportedStatementsCard imports={imports.data} failed={imports.isError} error={imports.error} accounts={accounts} />}>
         {!done && (

@@ -12,6 +12,7 @@ import { Fragment, useState, type ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Statement } from '../../../api/types'
 import { Card } from '../../design-system/card/Card'
+import { StatusTag } from '../../design-system/status-tag/StatusTag'
 import { monthName } from '../../../lib/dates'
 import { formatCents } from '../../../lib/money'
 import { MonthDetail } from './MonthDetail'
@@ -24,13 +25,23 @@ type MonthsCardProps = {
   account: string | null
   /** A table on a wide screen; a list of months on a phone. */
   wide: boolean
+  /** The balance at the end of each month, in the order of the statements, when it can be worked out. */
+  balances?: number[] | null
+  /** How many things each month still has to check, by month. */
+  toCheck?: ReadonlyMap<string, number>
 }
 
 const negative = (cents: number) => (cents < 0 ? { color: 'error.main' } : undefined)
+const nothingToCheck: ReadonlyMap<string, number> = new Map()
 
 /** The months of the period one by one, each opening to where its money went. */
-export function MonthsCard({ statements, account, wide }: MonthsCardProps): ReactElement {
+export function MonthsCard({ statements, account, wide, balances = null, toCheck = nothingToCheck }: MonthsCardProps): ReactElement {
   const { t } = useTranslation()
+  const columns = balances ? 6 : 5
+  const checkTag = (month: string) => {
+    const count = toCheck.get(month)
+    return count ? <StatusTag tone="wait">{t('{{count}} to check', { count })}</StatusTag> : null
+  }
   const [open, setOpen] = useState<string | null>(null)
   const toggle = (month: string) => setOpen(open === month ? null : month)
   const receipts = (expenses: number, withReceipt: number) => (expenses === 0 ? '—' : t('{{done}} of {{total}}', { done: withReceipt, total: expenses }))
@@ -47,10 +58,11 @@ export function MonthsCard({ statements, account, wide }: MonthsCardProps): Reac
                 <TableCell scope="col" align="right">{t('Expenses')}</TableCell>
                 <TableCell scope="col" align="right">{t('Result')}</TableCell>
                 <TableCell scope="col" align="right">{t('With receipt')}</TableCell>
+                {balances && <TableCell scope="col" align="right">{t('Balance at the end')}</TableCell>}
               </TableRow>
             </TableHead>
             <TableBody>
-              {statements.map((statement) => {
+              {statements.map((statement, i) => {
                 const money = moneyOf(statement, account)
                 const shown = open === statement.month
                 return (
@@ -61,15 +73,17 @@ export function MonthsCard({ statements, account, wide }: MonthsCardProps): Reac
                           sx={{ fontWeight: 600, textUnderlineOffset: 4, '&::first-letter': { textTransform: 'uppercase' } }}>
                           {monthName(statement.month)}
                         </MuiLink>
+                        {toCheck.has(statement.month) && <Box component="span" sx={{ ml: 1 }}>{checkTag(statement.month)}</Box>}
                       </TableCell>
                       <TableCell align="right" sx={amountSx}>{formatCents(money.incomeCents)}</TableCell>
                       <TableCell align="right" sx={amountSx}>{formatCents(money.expenseCents)}</TableCell>
                       <TableCell align="right" sx={[amountSx, negative(money.resultCents) ?? {}]}>{formatCents(money.resultCents)}</TableCell>
                       <TableCell align="right" sx={amountSx}>{receipts(money.expenses, money.withReceipt)}</TableCell>
+                      {balances && <TableCell align="right" sx={[amountSx, { fontWeight: 600 }, negative(balances[i]!) ?? {}]}>{formatCents(balances[i]!)}</TableCell>}
                     </TableRow>
                     {shown && (
                       <TableRow>
-                        <TableCell colSpan={5} sx={{ p: 0 }}><MonthDetail statement={statement} account={account} /></TableCell>
+                        <TableCell colSpan={columns} sx={{ p: 0 }}><MonthDetail statement={statement} account={account} /></TableCell>
                       </TableRow>
                     )}
                   </Fragment>
@@ -88,7 +102,10 @@ export function MonthsCard({ statements, account, wide }: MonthsCardProps): Reac
                 <ButtonBase onClick={() => toggle(statement.month)} aria-expanded={shown}
                   sx={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 0.75, py: 1.5, textAlign: 'left', borderRadius: 1 }}>
                   <Box component="span" sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 1 }}>
-                    <Box component="b" sx={{ fontWeight: 600 }}>{shortMonth(statement.month)}</Box>
+                    <Box component="span" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+                      <Box component="b" sx={{ fontWeight: 600 }}>{shortMonth(statement.month)}</Box>
+                      {checkTag(statement.month)}
+                    </Box>
                     <Typography component="span" variant="caption" sx={{ color: 'primary.main', fontWeight: 600 }}>{shown ? t('Close') : t('See expenses')}</Typography>
                   </Box>
                   <Box component="span" sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 1 }}>
