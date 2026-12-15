@@ -8,24 +8,12 @@ MIN_LINE="${MIN_LINE:-95}"
 MIN_BRANCH="${MIN_BRANCH:-90}"
 
 cd "$(dirname "$0")/.."
-rm -rf TestResults TestDiagnostics
+rm -rf TestResults
 
-# About one run in ten on GitHub, a test project passes but its coverage report comes with no line covered: the
-# measurement was lost, the code is as tested as before. The cause is not known (runs 49641881705 and 49434632599),
-# so such a run is measured once more, and what the collector logged is kept in TestDiagnostics.
-measure() {
-  rm -rf TestResults
-  dotnet test --settings coverage.runsettings --results-directory TestResults \
-    --diag "TestDiagnostics/$1/log.txt;tracelevel=warning" "${@:2}"
-}
-lost() { grep -rlE --include=coverage.cobertura.xml '<coverage [^>]*lines-covered="0"' TestResults; }
-
-measure first "$@"
-if lost; then
-  echo "::warning::The coverage of a test project was lost (the reports above have no line covered). Measuring again."
-  measure second "$@"
-  if lost; then echo "The coverage was lost twice. See TestDiagnostics." >&2; exit 1; fi
-fi
+# The settings file alone already collects coverage, but only --collect loads the part of coverlet that writes the
+# counts before the test process ends. Without it they are written while the process is being closed, and now and
+# then part of them, or all, is lost: the tests pass and the coverage comes out too low.
+dotnet test --collect "XPlat Code Coverage" --settings coverage.runsettings --results-directory TestResults "$@"
 dotnet tool run reportgenerator \
   -reports:"TestResults/**/coverage.cobertura.xml" \
   -targetdir:TestResults/report \
