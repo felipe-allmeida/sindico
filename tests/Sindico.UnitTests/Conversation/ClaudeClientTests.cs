@@ -123,6 +123,14 @@ public class ClaudeClientTests
     }
 
     [Fact]
+    public async Task A_page_with_nothing_written_is_an_empty_text_and_not_a_failure()
+    {
+        var transcriber = new ClaudeTranscriber(Using(ClaudeStub.Answering("")), NullLogger<ClaudeTranscriber>.Instance);
+
+        Assert.Equal("", await transcriber.TranscribeAsync([1], "image/jpeg", default));
+    }
+
+    [Fact]
     public async Task A_transcription_cut_short_or_failed_is_nothing()
     {
         var cut = new ClaudeTranscriber(Using(ClaudeStub.Answering("Art. 1.", "max_tokens")), NullLogger<ClaudeTranscriber>.Instance);

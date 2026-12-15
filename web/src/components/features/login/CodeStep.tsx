@@ -7,13 +7,12 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Trans, useTranslation } from 'react-i18next'
 import { api, errorMessage } from '../../../api/client'
-import type { Session } from '../../../api/types'
 import { Button } from '../../design-system/button/Button'
 import { ErrorNote } from '../../design-system/error-note/ErrorNote'
 import { Field } from '../../design-system/field/Field'
 import { Input } from '../../design-system/input/Input'
 import { codeSchema, type CodeForm } from '../../../lib/schemas'
-import { useEnter, stepSx } from './login'
+import { signInWith, stepSx, useEnter, type CondoChoice } from './login'
 
 /** A small action under the form, underlined like a link. */
 const smallLink = { typography: 'body2', textUnderlineOffset: 4 } as const
@@ -21,9 +20,10 @@ const smallLink = { typography: 'body2', textUnderlineOffset: 4 } as const
 type CodeStepProps = {
   email: string
   onBack: () => void
+  onChoose: (choice: CondoChoice) => void
 }
 
-export function CodeStep({ email, onBack }: CodeStepProps): ReactElement {
+export function CodeStep({ email, onBack, onChoose }: CodeStepProps): ReactElement {
   const { t } = useTranslation()
   const enter = useEnter()
   const [failure, setFailure] = useState<string | null>(null)
@@ -34,7 +34,9 @@ export function CodeStep({ email, onBack }: CodeStepProps): ReactElement {
   const submit = form.handleSubmit(async ({ code }) => {
     setFailure(null)
     try {
-      enter(await api<Session>('/auth/verify-code', { method: 'POST', body: { email, code } }))
+      const result = await signInWith({ path: '/auth/verify-code', body: { email, code } })
+      if ('condos' in result) onChoose(result)
+      else enter(result)
     } catch (e) {
       setFailure(errorMessage(e))
     }

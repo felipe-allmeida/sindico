@@ -14,6 +14,11 @@ namespace Sindico.Identity.Endpoints.Auth;
 public sealed record SessionResponse(string Token, DateTimeOffset ExpiresAt, Guid? CondoId, string Role);
 
 /// <summary>
+///     Represents a condo a person belongs to, with their role in it.
+/// </summary>
+public sealed record CondoOfPerson(Guid Id, string Name, string Role);
+
+/// <summary>
 ///     Starts the session of a person whose e-mail was already proven, by a code or by Google.
 /// </summary>
 internal static class SessionStart
@@ -23,35 +28,46 @@ internal static class SessionStart
     /// </summary>
     /// <remarks>
     ///     An administrator who did not ask for a condo gets the session that belongs to none. The condo filter is
-    ///     switched off here, and only here, because there is no session yet and this is where the condo of the
+    ///     switched off in this class, and only here, because there is no session yet and this is where the condo of the
     ///     person is found out.
+    ///     A person of several condos who did not ask for one gets no session yet: the answer lists the condos to
+    ///     choose from.
     /// </remarks>
     /// <param name="address">The normalized e-mail of the person.</param>
-    public static async Task<IResult> ForAsync(
+    /// <returns>The response, and whether the person still has to choose a condo with the same proof.</returns>
+    public static async Task<(IResult Response, bool MustChoose)> ForAsync(
         User user, string address, Guid? condoId, AppDbContext db, ITokenIssuer tokens, AdminOptions admins, HttpContext http,
         CancellationToken ct)
     {
         if (condoId is null && admins.Includes(address))
         {
             var admin = tokens.IssueAdmin(user.Id, address);
-            return Results.Ok(new SessionResponse(admin.Token, admin.ExpiresAt, null, AdminOptions.RoleName));
+            return (Results.Ok(new SessionResponse(admin.Token, admin.ExpiresAt, null, AdminOptions.RoleName)), false);
         }
 
-        var memberships = await db.Set<Membership>().IgnoreQueryFilters()
-            .Where(m => m.UserId == user.Id)
-            .ToListAsync(ct);
+        var condos = await CondosOfAsync(user.Id, db, ct);
+        if (condoId is null && condos.Count > 1)
+            return (IdentityErrors.CondoRequired.ToProblem(http, ("condos", condos)), true);
 
-        if (memberships.Count == 0)
-            return IdentityErrors.NoCondo.ToProblem(http);
+        var condo = condoId is null ? condos.SingleOrDefault() : condos.FirstOrDefault(c => c.Id == condoId);
+        if (condo is null) return (IdentityErrors.NoCondo.ToProblem(http), false);
 
-        var membership = condoId is { } wanted
-            ? memberships.FirstOrDefault(m => m.CondoId == wanted)
-            : memberships.Count == 1 ? memberships[0] : null;
-
-        if (membership is null)
-            return (condoId is null ? IdentityErrors.CondoRequired : IdentityErrors.NoCondo).ToProblem(http);
-
-        var (token, expiresAt) = tokens.Issue(user.Id, membership.CondoId, membership.Role);
-        return Results.Ok(new SessionResponse(token, expiresAt, membership.CondoId, membership.Role.ToString()));
+        var (token, expiresAt) = tokens.Issue(user.Id, condo.Id, Enum.Parse<Role>(condo.Role));
+        return (Results.Ok(new SessionResponse(token, expiresAt, condo.Id, condo.Role)), false);
     }
+
+    /// <summary>
+    ///     Returns every condo the person belongs to, by name.
+    /// </summary>
+    /// <remarks>
+    ///     The condo filter is switched off because the answer goes beyond the condo of the session. It only ever
+    ///     reads the memberships of the given person, who must be the one asking.
+    /// </remarks>
+    public static async Task<IReadOnlyList<CondoOfPerson>> CondosOfAsync(Guid userId, AppDbContext db, CancellationToken ct) =>
+        [.. (await (
+            from m in db.Set<Membership>().IgnoreQueryFilters()
+            join c in db.Set<Condo>() on m.CondoId equals c.Id
+            where m.UserId == userId
+            orderby c.Name, c.Id
+            select new { c.Id, c.Name, m.Role }).ToListAsync(ct)).Select(c => new CondoOfPerson(c.Id, c.Name, c.Role.ToString()))];
 }

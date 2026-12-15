@@ -3,22 +3,22 @@ import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, errorMessage } from '../../../api/client'
-import type { Session } from '../../../api/types'
+import { errorMessage } from '../../../api/client'
 import { ErrorNote } from '../../design-system/error-note/ErrorNote'
 import { loadGoogle } from '../../../lib/google'
-import { useEnter, stepSx } from './login'
+import { signInWith, stepSx, useEnter, type CondoChoice } from './login'
 
 type GoogleStepProps = {
   clientId: string
+  onChoose: (choice: CondoChoice) => void
 }
 
 /** The official button of Google. Google returns an ID token, which the server checks before opening the session. */
-export function GoogleStep({ clientId }: GoogleStepProps): ReactElement {
+export function GoogleStep({ clientId, onChoose }: GoogleStepProps): ReactElement {
   const { t } = useTranslation()
   const enter = useEnter()
-  const enterRef = useRef(enter)
-  enterRef.current = enter
+  const done = useRef({ enter, onChoose })
+  done.current = { enter, onChoose }
   const holder = useRef<HTMLDivElement>(null)
   const [failure, setFailure] = useState<string | null>(null)
 
@@ -32,7 +32,9 @@ export function GoogleStep({ clientId }: GoogleStepProps): ReactElement {
           callback: async ({ credential }) => {
             setFailure(null)
             try {
-              enterRef.current(await api<Session>('/auth/google', { method: 'POST', body: { idToken: credential ?? '' } }))
+              const result = await signInWith({ path: '/auth/google', body: { idToken: credential ?? '' } })
+              if ('condos' in result) done.current.onChoose(result)
+              else done.current.enter(result)
             } catch (e) {
               setFailure(errorMessage(e))
             }

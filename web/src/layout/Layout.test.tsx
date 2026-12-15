@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { fakeApi, me, renderAt, signIn } from '../test/server'
 import { session } from '../app/session/session'
 
@@ -108,4 +108,73 @@ it('opens the list of buildings from the name of the building, with the account'
   expect(within(list).getByText('Condomínios')).toBeInTheDocument()
   expect(within(list).getByRole('menuitem', { name: /Residencial Jacarandá/ })).toHaveTextContent('Atual')
   expect(within(list).getByRole('menuitem', { name: /Minha conta/ })).toBeInTheDocument()
+})
+
+describe('a person of more than one building', () => {
+  const two = { ...me('Manager'), condos: [{ id: 'c2', name: 'Edifício Aroeira', role: 'Counselor' }, { id: 'c1', name: 'Residencial Jacarandá', role: 'Manager' }] }
+  const common = { 'GET /tickets': [], 'GET /building/reservations': [], 'GET /building/obligations': { open: 0, overdue: 0, dueSoon: 0, items: [] } }
+  const openList = async (user: ReturnType<typeof userEvent.setup>, name: RegExp) => {
+    const header = (await screen.findAllByRole('banner'))[0]!
+    await user.click(await within(header).findByRole('button', { name }))
+    return screen.findByRole('menu')
+  }
+
+  it('goes to another building from the menu, and what was loaded of the first is asked again', async () => {
+    const user = userEvent.setup()
+    signIn()
+    const calls = fakeApi({
+      ...common,
+      'GET /me': () => ({ body: session.get()?.condoId === 'c2' ? { ...two, condoId: 'c2', condoName: 'Edifício Aroeira', role: 'Counselor' } : two }),
+      'POST /auth/switch-condo': () => ({ body: { token: 'outro', expiresAt: new Date(Date.now() + 3_600_000).toISOString(), condoId: 'c2', role: 'Counselor' } }),
+    })
+    renderAt('/tickets')
+
+    const list = await openList(user, /Residencial Jacarandá/)
+    expect(within(list).getAllByRole('menuitem').map((i) => i.textContent)).toEqual([
+      expect.stringContaining('Edifício Aroeira'), expect.stringContaining('Atual'), expect.stringContaining('Minha conta'),
+    ])
+    await user.click(within(list).getByRole('menuitem', { name: /Edifício Aroeira/ }))
+
+    const after = await openList(user, /Edifício Aroeira/)
+    expect(within(after).getByRole('menuitem', { name: /Edifício Aroeira/ })).toHaveTextContent('Atual')
+    expect(calls.find((c) => c.path === '/auth/switch-condo')?.body).toEqual({ condoId: 'c2' })
+    expect(calls.filter((c) => c.path === '/me').length).toBe(2)
+    expect(session.token()).toBe('outro')
+  })
+
+  it('stays where it is and says why when the building cannot be opened', async () => {
+    const user = userEvent.setup()
+    signIn()
+    fakeApi({ ...common, 'GET /me': two, 'POST /auth/switch-condo': () => ({ status: 404, body: { title: 'Prédio não encontrado.', error_code: 'admin.condo_not_found' } }) })
+    renderAt('/tickets')
+
+    const list = await openList(user, /Residencial Jacarandá/)
+    await user.click(within(list).getByRole('menuitem', { name: /Edifício Aroeira/ }))
+
+    expect(await within(list).findByRole('alert')).toHaveTextContent('Prédio não encontrado.')
+    expect(session.get()?.condoId).toBe('c1')
+  })
+
+  it('an administrator inside a building sees only that building, not their own', async () => {
+    const user = userEvent.setup()
+    signIn()
+    fakeApi({ ...common, 'GET /me': { ...two, condoId: 'c9', condoName: 'Edifício Visitado' } })
+    renderAt('/tickets')
+
+    const list = await openList(user, /Edifício Visitado/)
+    expect(within(list).getByRole('menuitem', { name: /Edifício Visitado/ })).toHaveTextContent('Atual')
+    expect(within(list).queryByRole('menuitem', { name: /Edifício Aroeira/ })).not.toBeInTheDocument()
+  })
+
+  it('the account lists the buildings with the current one marked, and goes to another', async () => {
+    const user = userEvent.setup()
+    signIn()
+    const calls = fakeApi({ ...common, 'GET /me': two, 'POST /auth/switch-condo': () => ({ status: 404, body: { title: 'Prédio não encontrado.', error_code: 'admin.condo_not_found' } }) })
+    renderAt('/account')
+
+    await user.click(await screen.findByRole('button', { name: 'Entrar em Edifício Aroeira' }))
+    expect(calls.find((c) => c.path === '/auth/switch-condo')?.body).toEqual({ condoId: 'c2' })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Prédio não encontrado.')
+    expect(screen.queryByRole('button', { name: 'Entrar em Residencial Jacarandá' })).not.toBeInTheDocument()
+  })
 })

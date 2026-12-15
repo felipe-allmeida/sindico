@@ -63,6 +63,7 @@ public interface IDocumentTranscriber
 
     /// <summary>
     ///     Returns the text of a PDF of a few pages or of one image, or <see langword="null" /> when it could not be read.
+    ///     A file with nothing written in it gives an empty text.
     /// </summary>
     Task<string?> TranscribeAsync(byte[] content, string contentType, CancellationToken ct);
 }
