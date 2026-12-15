@@ -51,7 +51,7 @@ describe('obligations', () => {
     expect(await tally('Vencidos')).toBe('1')
     expect(await tally('Vencem em 30 dias')).toBe('1')
     expect(await tally('Em dia')).toBe('1 de 3')
-    expect(screen.getByRole('tab', { name: 'Prazos do prédio' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: /^Prazos/ })).toHaveAttribute('aria-selected', 'true')
     const order = within(screen.getByRole('list', { name: 'Prazos do prédio' })).getAllByRole('listitem').map((li) => li.textContent)
     expect(['Laudo do elevador', 'Seguro do prédio', 'Limpeza da caixa d\'água'].map((title, i) => order[i]?.startsWith(title))).toEqual([true, true, true])
     const elevator = screen.getByText('Laudo do elevador').closest('li')!
@@ -110,6 +110,26 @@ describe('obligations', () => {
     await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body)
       .toEqual({ title: 'Alvará dos bombeiros', category: 'License', dueDate: '2027-03-15', recurrenceMonths: 36, notes: '' }))
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Salvar obrigação' })).not.toBeInTheDocument())
+  })
+
+  it('the team renews only what is past due or near, and any deadline can stop applying', async () => {
+    signIn()
+    fakeApi({
+      'GET /me': me('Staff'),
+      'GET /building/obligations': obligations([
+        obligation(), obligation({ id: 'o2', title: 'Seguro do prédio', category: 'Insurance', dueDate: shift(200), state: 'Ok' }),
+        obligation({ id: 'o3', title: 'Recarga dos extintores', category: 'License', dueDate: shift(20), state: 'DueSoon' }),
+      ]),
+    })
+    renderAt('/obligations')
+
+    const due = (await screen.findByText('Laudo do elevador')).closest('li')!
+    const far = screen.getByText('Seguro do prédio').closest('li')!
+    const near = screen.getByText('Recarga dos extintores').closest('li')!
+    expect(within(due).getByRole('button', { name: 'Registrar renovação' })).toBeInTheDocument()
+    expect(within(near).getByRole('button', { name: 'Registrar renovação' })).toBeInTheDocument()
+    expect(within(far).queryByRole('button', { name: 'Registrar renovação' })).not.toBeInTheDocument()
+    expect(within(far).getByRole('button', { name: 'Não se aplica mais' })).toBeInTheDocument()
   })
 
   it('the team records the renewal of a deadline, storing the proof as a document first', async () => {
@@ -254,6 +274,9 @@ describe('deadlines on a wide screen', () => {
     const insurance = within(table).getByText('Seguro do prédio').closest('tr')!
     expect(within(insurance).getByText('Em dia')).toBeInTheDocument()
     expect(within(insurance).getByRole('button', { name: 'Ver comprovante' })).toBeInTheDocument()
+    // A deadline far away waits for its turn: no renewal yet, but it can still stop applying.
+    expect(within(insurance).queryByRole('button', { name: 'Registrar renovação' })).not.toBeInTheDocument()
+    expect(within(insurance).getByRole('button', { name: 'Não se aplica mais' })).toBeInTheDocument()
 
     await user.click(within(rows[0]!).getByRole('button', { name: 'Registrar renovação' }))
     expect(screen.getByLabelText('Feita em')).toHaveValue(today)

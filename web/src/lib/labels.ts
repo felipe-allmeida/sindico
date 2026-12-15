@@ -180,6 +180,9 @@ export function obligationLabel(obligation: Pick<Obligation, 'state' | 'dueDate'
 }
 
 /** How an obligation state is shown: kept, coming up, missed, or no longer counting. */
+/** Whether a deadline asks for its renewal now: it is past due or due within 30 days. One further away waits for its turn. */
+export const needsRenewal = (obligation: Pick<Obligation, 'state'>): boolean => obligation.state === 'Overdue' || obligation.state === 'DueSoon'
+
 export function obligationTone(state: Obligation['state']): 'good' | 'wait' | 'bad' | 'off' {
   if (state === 'Overdue') return 'bad'
   if (state === 'DueSoon') return 'wait'

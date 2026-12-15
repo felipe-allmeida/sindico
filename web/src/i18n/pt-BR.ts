@@ -1499,7 +1499,8 @@ export const ptBR: Record<string, string> = {
   // Commitments: the commitments of the contract and the deadlines of the building, in two tabs
   'Everything that has to be up to date in the building. Everyone in the building sees this screen.': 'Tudo que precisa estar em dia no prédio. Todos no prédio veem esta tela.',
   'Nothing to show here for your role.': 'Nada para mostrar aqui no seu papel.',
-  'Commitments of the contract': 'Compromissos do contrato',
+  'Deadlines': 'Prazos',
+  'Contract': 'Contrato',
   'Building deadlines': 'Prazos do prédio',
   'Loading the commitments…': 'Carregando os compromissos…',
   'Commitments of {{month}}': 'Compromissos de {{month}}',

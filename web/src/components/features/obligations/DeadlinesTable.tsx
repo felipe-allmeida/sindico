@@ -16,7 +16,7 @@ import { Card } from '../../design-system/card/Card'
 import { StatusTag } from '../../design-system/status-tag/StatusTag'
 import { FileLink } from '../files/FileLink'
 import { fullDate } from '../../../lib/dates'
-import { obligationCategoryLabel, obligationLabel, obligationTone, recurrenceLabel } from '../../../lib/labels'
+import { needsRenewal, obligationCategoryLabel, obligationLabel, obligationTone, recurrenceLabel } from '../../../lib/labels'
 import { CancelForm } from './CancelForm'
 import { DoneForm } from './DoneForm'
 
@@ -94,9 +94,11 @@ function DeadlineRow({ obligation, writes, columns }: DeadlineRowProps): ReactEl
           <TableCell align="right">
             {action === 'none' && (
               <Box sx={{ display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 1.5 }}>
-                <Button variant="outlined" color="inherit" onClick={() => setAction('done')}>
-                  {obligation.recurrenceMonths > 0 ? t('Record the renewal') : t('Mark as done')}
-                </Button>
+                {needsRenewal(obligation) && (
+                  <Button variant="outlined" color="inherit" onClick={() => setAction('done')}>
+                    {obligation.recurrenceMonths > 0 ? t('Record the renewal') : t('Mark as done')}
+                  </Button>
+                )}
                 <Link component="button" type="button" onClick={() => setAction('cancel')} sx={{ typography: 'body2', color: 'text.secondary', textUnderlineOffset: 4, whiteSpace: 'nowrap' }}>
                   {t('It no longer applies')}
                 </Link>

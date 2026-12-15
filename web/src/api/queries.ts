@@ -508,10 +508,11 @@ export function useRemoveDocument() {
 }
 
 /** The contract, with how each written commitment was marked in a month. */
-export function useContract(month?: string) {
+export function useContract(month?: string, enabled = true) {
   return useQuery({
     queryKey: [...keys.service, 'contract', month ?? 'now'],
     queryFn: () => api<Contract>(month ? `/service/contract?month=${month}` : '/service/contract'),
+    enabled,
   })
 }
 

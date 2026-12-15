@@ -104,7 +104,7 @@ describe('home of the team', () => {
 
     await user.click(screen.getByRole('button', { name: 'Mostrar todos os 8' }))
     const all = within(list).getAllByRole('link').map((row) => row.getAttribute('href'))
-    expect(all).toEqual(['/tickets/t1', '/commitments?tab=deadlines', '/commitments', '/tickets/t2', '/tickets/t9', '/reservations', '/conversations/u7', '/units'])
+    expect(all).toEqual(['/tickets/t1', '/commitments?tab=deadlines', '/commitments?tab=contract', '/tickets/t2', '/tickets/t9', '/reservations', '/conversations/u7', '/units'])
     expect(within(list).getByText('Salão de festas', { exact: false })).toBeInTheDocument()
     expect(within(list).getByText('1 unidade sem ninguém vinculado')).toBeInTheDocument()
     expect(within(list).queryByText('Churrasqueira', { exact: false })).not.toBeInTheDocument()
@@ -126,7 +126,7 @@ describe('home of the team', () => {
     expect(screen.getByRole('link', { name: /Obrigações em dia/ })).toHaveTextContent('1 de 2')
     // The tiles follow the order of the approved layout: money, requests, answer, late fees, bookings, obligations.
     const tiles = screen.getAllByRole('link').filter((link) => /Saldo das contas|Chamados abertos no mês|Respondidos no prazo|Inadimplência|Reservas marcadas|Obrigações em dia/.test(link.textContent ?? ''))
-    expect(tiles.map((tile) => tile.getAttribute('href'))).toEqual(['/accounts/panel', '/tickets', '/commitments', '/accounts/panel', '/reservations', '/commitments?tab=deadlines'])
+    expect(tiles.map((tile) => tile.getAttribute('href'))).toEqual(['/accounts/panel', '/tickets', '/commitments?tab=contract', '/accounts/panel', '/reservations', '/commitments?tab=deadlines'])
   })
 
   it('lays the tiles, then the two charts, then what waits and the summary, each chart with its numbers in a table', async () => {

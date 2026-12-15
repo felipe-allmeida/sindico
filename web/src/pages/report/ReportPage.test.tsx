@@ -65,7 +65,7 @@ describe('service report', () => {
     ])
     expect(screen.getByText('Média 4,0 de 5 em "Pesquisa de dezembro", com 3 respostas.')).toBeInTheDocument()
     expect(screen.getByText(/^Emitido em /)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '‹ Voltar aos compromissos' })).toHaveAttribute('href', '/commitments')
+    expect(screen.getByRole('link', { name: '‹ Voltar aos compromissos' })).toHaveAttribute('href', '/commitments?tab=contract')
   })
 
   it('prints when asked and reads the month again when the reader goes back one', async () => {
