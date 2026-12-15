@@ -37,7 +37,7 @@ flowchart TB
     units["Sindico.Units<br/>unidades e vínculos<br/>/units /my/units /dashboard"]
     tickets["Sindico.Tickets<br/>chamados e prazo de resposta<br/>/tickets /tickets/summary"]
     finance["Sindico.Finance<br/>contas, comprovantes, contratações<br/>/finance/statement /finance/entries<br/>/finance/procurements /finance/files"]
-    building["Sindico.Building<br/>obrigações, avisos, documentos,<br/>áreas comuns, informações e reservas<br/>/building/obligations /building/notices<br/>/building/documents /building/areas<br/>/building/info /building/reservations"]
+    building["Sindico.Building<br/>obrigações, avisos, documentos,<br/>áreas comuns, informações, reservas e enquetes<br/>/building/obligations /building/notices<br/>/building/documents /building/areas<br/>/building/info /building/reservations<br/>/building/polls"]
     service["Sindico.Service<br/>visitas, pesquisa de satisfação,<br/>contrato e compromissos do serviço<br/>/service/visits /service/surveys"]
     conversation["Sindico.Conversation<br/>conversa pelo WhatsApp e histórico<br/>/webhooks/meta /conversations /admin/chat"]
     audit["Sindico.Audit<br/>registro de alterações e de leitura<br/>/audit/access-log"]
@@ -98,6 +98,9 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 | `draw_dates` | Data de sorteio de uma área: o dia, o nome dado pela equipe e quando o sorteio foi feito |
 | `visits` | Visita: o dia, o que foi visto, quem registrou e quando e, se cancelada, o motivo |
 | `visit_photos` | Nome, tipo e tamanho de cada foto de uma visita |
+| `polls` | Enquete: pergunta, explicação, se conta por unidade ou por pessoa, se é só para proprietários, último dia e quando foi encerrada |
+| `poll_options` | Opção de uma enquete, com os votos da última contagem parcial publicada |
+| `poll_votes` | Voto de uma unidade ou de uma pessoa, conforme a enquete. Um por votante em cada enquete |
 | `surveys` | Pesquisa: título, quando abriu e quando encerrou |
 | `survey_answers` | Resposta de uma pessoa: nota de 1 a 5 e comentário. Uma por pessoa em cada pesquisa |
 | `service_contracts` | O que o serviço prometeu ao prédio: os compromissos que o sistema mede sozinho, cada um ligado ou não, com o seu número |
@@ -152,6 +155,21 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 - **Data de sorteio.** A equipe marca um dia de uma área como data de sorteio (Réveillon, por exemplo). Quem pede esse dia fica aguardando, mesmo em área sem aprovação, e a equipe não confirma à mão. Ao fazer o sorteio, o sistema escolhe ao acaso um pedido para o dia, ou um para cada turno, recusa os outros e avisa todos. O sorteio roda uma vez só e não se desfaz; antes de rodar, a equipe pode tirar a data, e os pedidos voltam a esperar aprovação.
 - **Agenda da equipe.** Um calendário do mês mostra, por dia, reservas confirmadas, pedidos aguardando, conflito (mais de um pedido para o mesmo dia ou turno) e data de sorteio, para todas as áreas ou uma só.
 - A assistente do WhatsApp responde com as áreas e as informações cadastradas e avisa quem pediu quando a equipe decide uma reserva. A reserva também é pedida pela conversa, com as mesmas regras do site (ver "Conversa pelo WhatsApp" abaixo).
+
+## Enquetes
+
+Só a API existe por enquanto. As telas e a conversa pelo WhatsApp ainda não usam as enquetes.
+
+- A equipe faz uma pergunta ao prédio inteiro, com 2 a 10 opções de até 24 letras (o que cabe numa lista do WhatsApp). Cada um escolhe uma. É consulta de opinião, sem valor legal: não substitui a votação da assembleia.
+- Ao criar, a equipe define se o voto é por unidade ou por pessoa e se é só para proprietários. Isso, a pergunta e as opções não mudam depois.
+- **Por unidade:** cada unidade tem um voto, e vale a última resposta de quem é ligado a ela. Quem tem mais de uma unidade responde por todas de uma vez. **Por pessoa:** cada pessoa tem um voto, mesmo com várias unidades.
+- Vota quem tem unidade no prédio, seja qual for o papel. Operador de temporada não vota.
+- O voto pode ser trocado até o encerramento. A enquete encerra às 20h (horário de Brasília) do último dia, conferido na leitura, sem tarefa agendada. A equipe pode mudar o último dia ou encerrar antes.
+- **O voto é secreto.** A equipe vê quais unidades ou pessoas já votaram (`GET /building/polls/{id}/turnout`, só identificadores), nunca o que escolheram. A escolha só volta para quem a fez: nem outra pessoa da mesma unidade vê. O voto fica no banco ligado a quem votou, para poder ser trocado, e fora do registro de alterações.
+- **Resultado parcial.** Todos veem durante a votação, a partir de 5 pessoas, e ele só anda de 5 em 5 pessoas. Se andasse a cada voto, bastava comparar a contagem com a lista de quem votou. Contam pessoas, não votos: quem tem muitas unidades não faz a contagem aparecer sozinho. Os votos de uma enquete são gravados um de cada vez, com a linha da enquete travada.
+- **Resultado final.** Aparece ao encerrar, com todos os votos, se pelo menos 5 pessoas votaram. Não há divisão por parte do prédio: comparada com um parcial já visto e com a lista de quem tinha votado até ali, ela mostraria o voto de uma pessoa.
+- Limites conhecidos: se uma a quatro pessoas votarem depois do último parcial, a diferença para o resultado final mostra as escolhas delas em conjunto; se foi uma pessoa só, mostra o voto dela. Se todos escolherem a mesma opção, o resultado revela o voto de todos. No voto por unidade, quem tem muitas unidades pode ser reconhecido pelo tamanho do número.
+- O módulo pergunta quem é ligado a cada unidade por `IUnitDirectory`, declarado em `Sindico.Common` e implementado pelo módulo de unidades.
 
 ## Visita semanal
 
@@ -213,7 +231,7 @@ Contas, contratações, visitas e pesquisa de satisfação estão desligadas no 
 - Quem registra as contas (`finance:write`) lê todas. Os outros leem a geral e as das partes em que têm unidade: no extrato, nos totais em dinheiro e no comprovante. Comprovante de conta que a pessoa não lê responde como não encontrado.
 - O percentual de despesas com comprovante é sempre do prédio inteiro, porque é um compromisso mostrado a todos e não revela valor.
 - O módulo de contas pergunta as partes por `IPartDirectory`, declarado em `Sindico.Common` e implementado pelo módulo de unidades, sem um referenciar o outro.
-- Chamados, avisos, obrigações, visitas, pesquisa, documentos e contratações continuam do prédio inteiro.
+- Chamados, avisos, obrigações, visitas, pesquisa, enquetes, documentos e contratações continuam do prédio inteiro.
 
 ## Administrador do serviço
 
