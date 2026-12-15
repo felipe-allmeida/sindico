@@ -19,7 +19,7 @@ describe('reference of the components', () => {
     signIn()
     fakeApi({ 'GET /me': me('Staff') })
     renderAt('/design')
-    const page = (await screen.findByRole('heading', { name: 'Componentes' }, { timeout: 5000 })).closest('main') ?? document.body
+    const page = (await screen.findByRole('heading', { name: 'Componentes' })).closest('main') ?? document.body
 
     const designSystem = resolve('src/components/design-system')
     const components = new Set(screens('src').flatMap((path) =>

@@ -67,7 +67,7 @@ public sealed class AddMember : IEndpoint
 
         if (request.Phone is not null)
         {
-            var key = Phone.Key(request.Phone);
+            var key = Phone.StoredKey(request.Phone);
             if (key is not null && await db.Set<Membership>().AnyAsync(m => m.PhoneKey == key && m.UserId != user.Id, ct))
                 return IdentityErrors.PhoneTaken.ToProblem(http);
             membership.SetPhone(request.Phone);

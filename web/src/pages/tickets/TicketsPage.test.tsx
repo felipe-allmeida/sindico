@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Ticket } from '../../api/types'
 import { choose, fakeApi, me, renderAt, signIn } from '../../test/server'
 
@@ -21,30 +21,39 @@ const units = [{ id: 'un1', part: '', block: '', number: '101', residents: [{ us
 
 const firstMessage = { id: 'm1', fromTeam: false, mine: false, body: 'Tem água pingando na vaga 12.', at: iso(-hour) }
 
+const four = [
+  ticket(),
+  ticket({ id: 't2', number: 42, subject: 'Portão', responseState: 'Overdue', responseDueAt: iso(-26 * hour) }),
+  ticket({ id: 't3', number: 43, subject: 'Boleto', category: 'Billing', status: 'Answered', responseState: 'OnTime', firstResponseAt: iso(-hour) }),
+  ticket({ id: 't4', number: 44, subject: 'Ata', category: 'Documents', status: 'Resolved', responseState: 'Late' }),
+]
+
+/** A wide screen, where the list and the request open sit side by side. */
+function wideScreen() {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: /min-width:\s*1024px/.test(query), media: query, onchange: null,
+    addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
+  }))
+}
+
+afterEach(() => vi.unstubAllGlobals())
+
 describe('requests', () => {
   it('the team sees who opened each request, the unit and the deadline in words', async () => {
     signIn()
-    fakeApi({
-      'GET /me': me('Staff'), 'GET /members': members, 'GET /units': units,
-      'GET /tickets': [
-        ticket(),
-        ticket({ id: 't2', subject: 'Portão', responseState: 'Overdue', responseDueAt: iso(-26 * hour) }),
-        ticket({ id: 't3', subject: 'Boleto', category: 'Billing', status: 'Answered', responseState: 'OnTime', firstResponseAt: iso(-hour) }),
-        ticket({ id: 't4', subject: 'Ata', category: 'Documents', status: 'Resolved', responseState: 'Late' }),
-      ],
-    })
+    fakeApi({ 'GET /me': me('Staff'), 'GET /members': members, 'GET /units': units, 'GET /tickets': four })
     renderAt('/tickets')
 
     expect(await screen.findByRole('heading', { name: 'Chamados' })).toBeInTheDocument()
     const row = (await screen.findByText('Vazamento na garagem')).closest('a')!
     expect(row).toHaveAttribute('href', '/tickets/t1')
-    expect(await within(row).findByText('Marina Dias · 101')).toBeInTheDocument()
-    expect(within(row).getByText('Manutenção')).toBeInTheDocument()
+    await waitFor(() => expect(row).toHaveTextContent('Aguardando a equipe · Protocolo 41 · Manutenção · Marina Dias · 101'))
     expect(within(row).getByText(/^Resposta até (hoje|amanhã) às \d\d:\d\d$/)).toBeInTheDocument()
     expect(screen.getByText(/^Atrasado: era até /)).toBeInTheDocument()
     expect(screen.getByText('Respondido no prazo')).toBeInTheDocument()
     expect(screen.getByText('Respondido com atraso')).toBeInTheDocument()
-    expect(screen.getByText('Taxas e cobranças')).toBeInTheDocument()
+    expect(screen.getByText(/Taxas e cobranças/)).toBeInTheDocument()
+    expect(screen.getByText('4 chamados')).toBeInTheDocument()
   })
 
   it('a resident sees the own requests without asking for the lists of people and units', async () => {
@@ -54,35 +63,51 @@ describe('requests', () => {
 
     expect(await screen.findByRole('heading', { name: 'Meus chamados' })).toBeInTheDocument()
     expect(await screen.findByText('Vazamento na garagem')).toBeInTheDocument()
-    expect(calls.map((c) => c.path).sort()).toEqual(['/me', '/tickets'])
+    expect(screen.getByRole('searchbox', { name: 'Buscar por assunto ou protocolo' })).toBeInTheDocument()
+    const paths = calls.map((c) => c.path)
+    expect(paths).not.toContain('/members')
+    expect(paths).not.toContain('/units')
   })
 
-  it('filters by status and says when nothing matches', async () => {
+  it('counts the requests of each status and filters by it without asking the server again', async () => {
     signIn()
-    const calls = fakeApi({ 'GET /me': me('Resident'), 'GET /tickets': [ticket()], 'GET /tickets?status=Resolved': [] })
+    const calls = fakeApi({ 'GET /me': me('Resident'), 'GET /tickets': four })
     const user = userEvent.setup()
     renderAt('/tickets')
 
     await screen.findByText('Vazamento na garagem')
-    expect(screen.getByRole('button', { name: 'Todos' })).toHaveAttribute('aria-pressed', 'true')
-    await user.click(screen.getByRole('button', { name: 'Resolvido' }))
+    expect(screen.getByRole('button', { name: 'Todos 4' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Aguardando a equipe 2' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Respondido 1' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Resolvido 1' }))
+
+    expect(screen.getByRole('button', { name: 'Resolvido 1' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('Ata')).toBeInTheDocument()
+    expect(screen.queryByText('Vazamento na garagem')).not.toBeInTheDocument()
+    expect(screen.getByText('1 chamado')).toBeInTheDocument()
+    expect(calls.some((c) => c.path === '/tickets?status=Resolved')).toBe(false)
+  })
+
+  it('says when no request has the status picked', async () => {
+    signIn()
+    fakeApi({ 'GET /me': me('Resident'), 'GET /tickets': [ticket()] })
+    renderAt('/tickets?status=Resolved')
 
     expect(await screen.findByText('Nenhum chamado nessa situação.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Resolvido' })).toHaveAttribute('aria-pressed', 'true')
-    expect(calls.some((c) => c.path === '/tickets?status=Resolved')).toBe(true)
+    expect(screen.getByRole('button', { name: 'Resolvido 0' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('keeps the status picked in the address, so a link or a reload opens the same list', async () => {
     signIn()
-    const calls = fakeApi({ 'GET /me': me('Resident'), 'GET /tickets': [ticket()], 'GET /tickets?status=Resolved': [] })
+    fakeApi({ 'GET /me': me('Resident'), 'GET /tickets': four })
     const user = userEvent.setup()
-    renderAt('/tickets?status=Resolved')
+    renderAt('/tickets?status=Answered')
 
-    expect(await screen.findByText('Nenhum chamado nessa situação.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Resolvido' })).toHaveAttribute('aria-pressed', 'true')
-    expect(calls.some((c) => c.path === '/tickets')).toBe(false)
+    expect(await screen.findByText('Boleto')).toBeInTheDocument()
+    expect(screen.queryByText('Portão')).not.toBeInTheDocument()
+    expect(screen.getByText('Boleto').closest('a')).toHaveAttribute('href', '/tickets/t3?status=Answered')
 
-    await user.click(screen.getByRole('button', { name: 'Todos' }))
+    await user.click(screen.getByRole('button', { name: 'Todos 4' }))
     expect(await screen.findByText('Vazamento na garagem')).toBeInTheDocument()
   })
 
@@ -92,7 +117,71 @@ describe('requests', () => {
     renderAt('/tickets?status=Whatever')
 
     expect(await screen.findByText('Vazamento na garagem')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Todos' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Todos 1' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('searches by subject, protocol, category and the person who opened it, ignoring accents', async () => {
+    signIn()
+    fakeApi({ 'GET /me': me('Staff'), 'GET /members': members, 'GET /units': units, 'GET /tickets': four })
+    const user = userEvent.setup()
+    renderAt('/tickets')
+
+    const search = await screen.findByRole('searchbox', { name: 'Buscar por assunto, protocolo, unidade ou pessoa' })
+    await screen.findByText('Vazamento na garagem')
+    await user.type(search, 'portao')
+    expect(screen.getByText('Portão')).toBeInTheDocument()
+    expect(screen.queryByText('Vazamento na garagem')).not.toBeInTheDocument()
+
+    await user.clear(search)
+    await user.type(search, '43')
+    expect(screen.getByText('Boleto')).toBeInTheDocument()
+    expect(screen.getByText('1 chamado')).toBeInTheDocument()
+
+    await user.clear(search)
+    await user.type(search, 'nada disso')
+    expect(screen.getByText('Nenhum chamado combina com a busca.')).toBeInTheDocument()
+    await user.click(screen.getAllByRole('button', { name: 'Limpar a busca' }).at(-1)!)
+    expect(screen.getByText('4 chamados')).toBeInTheDocument()
+  })
+
+  it('shows the shape of the list while it loads, and a way to try again when it fails', async () => {
+    signIn()
+    let fail = true
+    fakeApi({
+      'GET /me': me('Resident'),
+      'GET /tickets': () => (fail ? { status: 500, body: { title: 'O servidor não respondeu.', error_code: 'x' } } : { body: [ticket()] }),
+    })
+    const user = userEvent.setup()
+    renderAt('/tickets')
+
+    expect(await screen.findByRole('status', { name: 'Carregando os chamados…' })).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent('O servidor não respondeu.')
+    fail = false
+    await user.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+    expect(await screen.findByText('Vazamento na garagem')).toBeInTheDocument()
+  })
+
+  it('on a wide screen opens the first request beside the list, and the one picked from it', async () => {
+    wideScreen()
+    signIn()
+    fakeApi({
+      'GET /me': me('Staff'), 'GET /members': members, 'GET /units': units, 'GET /tickets': four,
+      'GET /tickets/t1': { ticket: four[0], messages: [firstMessage] },
+      'GET /tickets/t3': { ticket: four[2], messages: [{ ...firstMessage, body: 'O boleto veio em dobro.' }] },
+    })
+    const user = userEvent.setup()
+    renderAt('/tickets')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Chamados' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 2, name: 'Vazamento na garagem' })).toBeInTheDocument()
+    expect(screen.getByText('Tem água pingando na vaga 12.')).toBeInTheDocument()
+    expect(screen.getByText('Vazamento na garagem', { selector: 'b' }).closest('a')).toHaveAttribute('aria-current', 'page')
+
+    await user.click(screen.getByText('Boleto', { selector: 'b' }))
+    expect(await screen.findByText('O boleto veio em dobro.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Boleto' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Chamados' })).toBeInTheDocument()
+    expect(screen.getByText('Boleto', { selector: 'b' }).closest('a')).toHaveAttribute('aria-current', 'page')
   })
 
   it('opens a request and goes to it', async () => {
@@ -121,11 +210,40 @@ describe('requests', () => {
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ subject: 'Lâmpada do corredor', category: 'CommonAreas', body: 'Queimou ontem.' })
     expect(screen.getByText(/^Você · /)).toBeInTheDocument()
   })
+})
 
-  it('the team answers and marks as resolved', async () => {
+describe('one request', () => {
+  it('shows what the request is, with the actions at the top and the deadline in words', async () => {
+    signIn()
+    fakeApi({ 'GET /me': me('Staff'), 'GET /members': members, 'GET /units': units, 'GET /tickets/t1': { ticket: ticket(), messages: [firstMessage] } })
+    renderAt('/tickets/t1')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Vazamento na garagem' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '‹ Voltar aos chamados' })).toHaveAttribute('href', '/tickets')
+    expect(screen.getByText('Protocolo 41')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Responder' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Concluir chamado' })).toBeInTheDocument()
+    expect(screen.getByText('Aguardando a equipe', { selector: 'dd span' })).toBeInTheDocument()
+    expect(screen.getByText(/^Resposta até (hoje|amanhã) às /)).toBeInTheDocument()
+    expect(await screen.findByText('Marina Dias')).toBeInTheDocument()
+    expect(await screen.findByText('101')).toBeInTheDocument()
+    expect(screen.getByText(/^Marina Dias · /)).toBeInTheDocument()
+  })
+
+  it('the answer action brings the person to the box to write in', async () => {
+    signIn()
+    fakeApi({ 'GET /me': me('Staff'), 'GET /members': members, 'GET /units': units, 'GET /tickets/t1': { ticket: ticket(), messages: [firstMessage] } })
+    const user = userEvent.setup()
+    renderAt('/tickets/t1')
+
+    await user.click(await screen.findByRole('button', { name: 'Responder' }))
+    expect(screen.getByLabelText('Resposta')).toHaveFocus()
+  })
+
+  it('the team answers and resolves only after confirming', async () => {
     signIn()
     const calls = fakeApi({
-      'GET /me': me('Staff'),
+      'GET /me': me('Staff'), 'GET /members': members, 'GET /units': units,
       'GET /tickets/t1': { ticket: ticket(), messages: [firstMessage] },
       'POST /tickets/t1/messages': () => ({ status: 201, body: ticket({ status: 'Answered', responseState: 'OnTime' }) }),
       'PUT /tickets/t1/resolve': () => ({ body: ticket({ status: 'Resolved' }) }),
@@ -134,8 +252,6 @@ describe('requests', () => {
     renderAt('/tickets/t1')
 
     expect(await screen.findByText('Tem água pingando na vaga 12.')).toBeInTheDocument()
-    expect(screen.getByText(/^Quem abriu · /)).toBeInTheDocument()
-    expect(screen.getByText(/^Aberto (hoje|ontem) às /)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Enviar' }))
     expect(await screen.findByText('Escreva a mensagem.')).toBeInTheDocument()
 
@@ -144,10 +260,24 @@ describe('requests', () => {
     await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ body: 'Vamos olhar hoje.' }))
     await waitFor(() => expect(screen.getByLabelText('Resposta')).toHaveValue(''))
 
-    expect(screen.getByText('Aguardando a primeira resposta')).toBeInTheDocument()
-    expect(screen.getByText('Ainda não concluído')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Concluir chamado' }))
+    expect(screen.getByText('Quem abriu é avisado.')).toBeInTheDocument()
+    expect(calls.some((c) => c.method === 'PUT')).toBe(false)
+    await user.click(screen.getByRole('button', { name: 'Concluir' }))
     await waitFor(() => expect(calls.some((c) => c.method === 'PUT' && c.path === '/tickets/t1/resolve')).toBe(true))
+  })
+
+  it('going back from the confirmation resolves nothing', async () => {
+    signIn()
+    const calls = fakeApi({ 'GET /me': me('Resident'), 'GET /tickets/t1': { ticket: ticket({ openedByUserId: 'u1' }), messages: [{ ...firstMessage, mine: true }] } })
+    const user = userEvent.setup()
+    renderAt('/tickets/t1')
+
+    await user.click(await screen.findByRole('button', { name: 'Concluir chamado' }))
+    expect(screen.getByText('Uma nova mensagem reabre o chamado.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Voltar' }))
+    expect(screen.getByRole('button', { name: 'Concluir chamado' })).toBeInTheDocument()
+    expect(calls.some((c) => c.method === 'PUT')).toBe(false)
   })
 
   it('a resolved request offers no resolve button and warns that a message reopens it', async () => {
@@ -164,25 +294,27 @@ describe('requests', () => {
     expect(await screen.findByText('Consertado.')).toBeInTheDocument()
     expect(screen.getByText(/^Equipe do síndico · /)).toBeInTheDocument()
     expect(screen.getByLabelText('Nova mensagem')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Escrever' })).toBeInTheDocument()
     expect(screen.getByText('Enviar uma mensagem reabre o chamado.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Concluir chamado' })).not.toBeInTheDocument()
     expect(screen.getByText(/^Concluído (hoje|ontem) às /)).toBeInTheDocument()
     expect(screen.getByText('Você', { selector: 'dd' })).toBeInTheDocument()
   })
 
-  it('a request of someone else shows the server message and a way back', async () => {
+  it('a request of someone else shows the server message, a way to try again and a way back', async () => {
     signIn()
     fakeApi({ 'GET /me': me('Resident'), 'GET /tickets/zz': () => ({ status: 404, body: { title: 'Chamado não encontrado.', error_code: 'tickets.not_found' } }) })
     renderAt('/tickets/zz')
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Chamado não encontrado.')
+    expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Voltar aos chamados' })).toHaveAttribute('href', '/tickets')
   })
 
   it('a refused answer keeps the text', async () => {
     signIn()
     fakeApi({
-      'GET /me': me('Staff'), 'GET /tickets/t1': { ticket: ticket(), messages: [firstMessage] },
+      'GET /me': me('Staff'), 'GET /members': members, 'GET /units': units, 'GET /tickets/t1': { ticket: ticket(), messages: [firstMessage] },
       'POST /tickets/t1/messages': () => ({ status: 400, body: { title: 'A mensagem está longa demais.', error_code: 'tickets.body_too_long' } }),
     })
     const user = userEvent.setup()
@@ -198,7 +330,7 @@ describe('requests', () => {
   it('shows the files a person sent with the request', async () => {
     signIn()
     fakeApi({
-      'GET /me': me('Manager'),
+      'GET /me': me('Manager'), 'GET /members': members, 'GET /units': units,
       'GET /tickets/t1': { ticket: ticket(), messages: [firstMessage], attachments: [{ id: 'a1', fileName: 'foto.png', contentType: 'image/png', size: 10, at: new Date().toISOString() }] },
     })
     renderAt('/tickets/t1')

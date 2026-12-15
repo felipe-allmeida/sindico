@@ -1,4 +1,5 @@
 using Sindico.Common.Audit;
+using Sindico.Common.Results;
 using Sindico.Common.Tenancy;
 
 namespace Sindico.Identity.Domain;
@@ -19,8 +20,10 @@ public sealed class Condo : IChangeTracked
     public DateTimeOffset CreatedAt { get; private set; }
 }
 
-public sealed class User
+public sealed class User : ISharedChangeTracked
 {
+    public const int NameMaxLength = 200;
+
     private User() { }
 
     public User(string email, string name, DateTimeOffset now)
@@ -35,6 +38,23 @@ public sealed class User
     public string Email { get; private set; } = "";
     public string Name { get; private set; } = "";
     public DateTimeOffset CreatedAt { get; private set; }
+
+    /// <summary>
+    ///     Changes the name of the person.
+    /// </summary>
+    /// <param name="name">The new name; spaces around it are removed.</param>
+    /// <returns>The error when the name is empty or longer than <see cref="NameMaxLength" />; otherwise <see langword="null" />.</returns>
+    /// <remarks>
+    ///     The name is the same in every condo of the person.
+    /// </remarks>
+    public Error? Rename(string? name)
+    {
+        var n = (name ?? "").Trim();
+        if (n.Length == 0) return IdentityErrors.NameRequired;
+        if (n.Length > NameMaxLength) return IdentityErrors.NameTooLong;
+        Name = n;
+        return null;
+    }
 }
 
 public sealed class Membership : ITenantOwned, IChangeTracked
@@ -85,7 +105,7 @@ public sealed class Membership : ITenantOwned, IChangeTracked
 
         var digits = Domain.Phone.Normalize(phone);
         if (digits is null) return false;
-        (Phone, PhoneKey) = (digits, Domain.Phone.Key(digits));
+        (Phone, PhoneKey) = (digits, Domain.Phone.StoredKey(phone));
         return true;
     }
     public DateTimeOffset CreatedAt { get; private set; }

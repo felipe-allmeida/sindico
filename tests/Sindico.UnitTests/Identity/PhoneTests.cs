@@ -73,4 +73,18 @@ public class PhoneTests
         Assert.True(membership.SetPhone(" "));
         Assert.Equal((null, null), (membership.Phone, membership.PhoneKey));
     }
+
+    [Theory]
+    [InlineData("+999 2125-0546")]
+    [InlineData("+1 415 555 0100")]
+    [InlineData("(51) 99999-0000")]
+    [InlineData("+55 51 99999 0000")]
+    public void A_typed_number_is_checked_against_the_key_it_gets_when_stored(string typed)
+    {
+        var membership = new Membership(Guid.NewGuid(), Guid.NewGuid(), Role.Resident, DateTimeOffset.UnixEpoch);
+        Assert.True(membership.SetPhone(typed));
+
+        // A number typed with a plus sign is stored without it, so its stored key can differ from Key of the typed text.
+        Assert.Equal(membership.PhoneKey, Phone.StoredKey(typed));
+    }
 }

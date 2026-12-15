@@ -19,7 +19,7 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
     {
         b.ToTable("users");
         b.Property(x => x.Email).HasMaxLength(254);
-        b.Property(x => x.Name).HasMaxLength(200);
+        b.Property(x => x.Name).HasMaxLength(User.NameMaxLength);
         b.HasIndex(x => x.Email).IsUnique();
     }
 }

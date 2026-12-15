@@ -13,13 +13,10 @@ describe('conversations', () => {
     })
     renderAt('/')
 
-    expect(await screen.findByText('Assistente do WhatsApp, últimos 30 dias')).toBeInTheDocument()
-    expect(screen.getByText('Dúvidas respondidas sem a equipe').nextElementSibling).toHaveTextContent('7')
-    expect(screen.getByRole('link', { name: /quais operadoras de internet/ })).toHaveAttribute('href', '/conversations/u7')
-    expect(await screen.findByText('Chamados abertos há mais de 3 dias')).toBeInTheDocument()
+    // The questions nobody answered wait on the home page, each leading to its conversation, as the request stalled for days.
+    expect(await screen.findByRole('link', { name: /quais operadoras de internet/ })).toHaveAttribute('href', '/conversations/u7')
     expect(screen.getByRole('link', { name: /Portão travando/ })).toHaveAttribute('href', '/tickets/t1')
-    expect(screen.getByText('Manutenção').nextElementSibling).toHaveTextContent('4')
-    expect(screen.getByText('2 resolvidos, em média 20 horas depois de abertos.')).toBeInTheDocument()
+    expect(await screen.findByText('A assistente respondeu 7 dúvidas sem a equipe')).toBeInTheDocument()
   })
 
   it('the team opens the conversation of a person from the list', async () => {

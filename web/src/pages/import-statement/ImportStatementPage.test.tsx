@@ -179,12 +179,12 @@ describe('import of the statement', () => {
 
   it('a resident is sent back to the entries and sees no way to import', async () => {
     signIn()
-    const calls = fakeApi({ 'GET /me': me('Resident'), 'GET /finance/statement': emptyStatement })
+    const calls = fakeApi({ 'GET /me': me('Resident'), 'GET /finance/statement': emptyStatement, 'GET /finance/panel': { lastImportAt: null, accounts: [] } })
     renderAt('/accounts/import')
 
-    expect(await screen.findByText('Nenhum lançamento neste mês.')).toBeInTheDocument()
+    expect(await screen.findByRole('tab', { name: 'Fluxo de caixa' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.queryByRole('tab', { name: 'Importar extrato' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Importar extrato' })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Resumo do mês' })).toHaveAttribute('href', '/accounts/summary')
     expect(calls.some((c) => c.path.startsWith('/finance/imports'))).toBe(false)
   })
 })

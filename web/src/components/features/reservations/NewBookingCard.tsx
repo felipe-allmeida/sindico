@@ -11,14 +11,15 @@ import { muted, smallHeading } from './reservations'
 type NewBookingCardProps = {
   bookable: CommonArea[]
   elsewhere: CommonArea[]
+  initialAreaId?: string
 }
 
-export function NewBookingCard({ bookable, elsewhere }: NewBookingCardProps): ReactElement {
+export function NewBookingCard({ bookable, elsewhere, initialAreaId }: NewBookingCardProps): ReactElement {
   const { t } = useTranslation()
 
   return (
-    <Card title={t('New booking')}>
-      {bookable.length > 0 ? <AskForm areas={bookable} /> : <Typography sx={muted}>{t('No area is booked here yet.')}</Typography>}
+    <Card>
+      {bookable.length > 0 ? <AskForm areas={bookable} initialAreaId={initialAreaId} /> : <Typography sx={muted}>{t('No area is booked here yet.')}</Typography>}
       {elsewhere.length > 0 && (
         <Box sx={{ mt: 2, borderTop: 1, borderColor: 'divider', pt: 2 }}>
           <Typography component="h3" sx={{ ...smallHeading, mb: 0.5 }}>{t('Booked somewhere else')}</Typography>

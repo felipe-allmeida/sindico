@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, upload, submitForm } from './client'
+import type { AccessLogEntry } from './types'
 import type { BuildingInfo, Draw, Reservation, TakenSlot, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Entry, EntryCategory, FinancePanel, FindingVerdict, ImportRecord, MonthSummary, Procurement, Statement, StatementImport, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Roster, RosterEntry, RosterOutcome, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
 
 // The panel reloads data every minute; there are no live updates.
@@ -50,6 +51,18 @@ export function useSignInOptions() {
 
 export function useMe(enabled = true) {
   return useQuery({ queryKey: keys.me, queryFn: () => api<Me>('/me'), enabled, staleTime: 5 * everyMinute })
+}
+
+/**
+ * Changes the name and the phone of the person signed in. The phone is sent every time: an empty one removes it.
+ * @remarks The e-mail does not change here; it needs a code sent to the new address.
+ */
+export function useUpdateMe() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { name: string; phone: string | null }) => api<{ name: string; email: string; phone: string | null }>('/me', { method: 'PUT', body }),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.me }),
+  })
 }
 
 export function useDashboard(enabled: boolean) {
@@ -405,6 +418,17 @@ export function useTakenSlots(areaId: string) {
   return useQuery({ queryKey: [...keys.building, 'taken', areaId], queryFn: () => api<TakenSlot[]>(`/building/areas/${areaId}/taken`), refetchInterval: everyMinute })
 }
 
+/** The taken days and shifts of several areas at once, one request per area, sharing the cache of useTakenSlots. */
+export function useTakenSlotsOf(areaIds: string[]) {
+  return useQueries({
+    queries: areaIds.map((areaId) => ({
+      queryKey: [...keys.building, 'taken', areaId],
+      queryFn: () => api<TakenSlot[]>(`/building/areas/${areaId}/taken`),
+      refetchInterval: everyMinute,
+    })),
+  })
+}
+
 export function useAskReservation() {
   const onSuccess = useRefreshBuilding()
   return useMutation({
@@ -613,5 +637,26 @@ export function useReviewFinding(month: string) {
     mutationFn: ({ key, verdict, note }: { key: string; verdict: FindingVerdict; note: string }) =>
       api<{ key: string }>(`/finance/findings/${key}`, { method: 'PUT', body: { month, verdict, note } }),
     onSuccess,
+  })
+}
+
+/** The statements of several months at once, in the order asked, sharing the cache of `useStatement`. */
+export function useStatements(months: readonly string[], enabled = true) {
+  return useQueries({
+    queries: months.map((month) => ({
+      queryKey: [...keys.finance, 'statement', month],
+      queryFn: () => api<Statement>(`/finance/statement?month=${month}`),
+      enabled,
+      refetchInterval: everyMinute,
+    })),
+  })
+}
+
+/** The reads of personal data, newest first, one page at a time; pages start at 1. */
+export function useAccessLog(page: number, pageSize: number, enabled = true) {
+  return useQuery({
+    enabled,
+    queryKey: ['audit', 'access-log', page, pageSize],
+    queryFn: () => api<AccessLogEntry[]>(`/audit/access-log?page=${page}&pageSize=${pageSize}`),
   })
 }

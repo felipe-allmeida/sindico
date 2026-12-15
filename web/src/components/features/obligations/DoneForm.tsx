@@ -62,7 +62,7 @@ export function DoneForm({ obligation, onClose }: DoneFormProps): ReactElement |
       </Typography>
       {complete.isError && <ErrorNote>{errorMessage(complete.error)}</ErrorNote>}
       <Box sx={{ display: 'flex', gap: 1 }}>
-        <Button variant="contained" type="submit" fullWidth={false} disabled={complete.isPending}>{complete.isPending ? t('Sending…') : t('Mark as done')}</Button>
+        <Button variant="contained" type="submit" fullWidth={false} disabled={complete.isPending}>{complete.isPending ? t('Sending…') : obligation.recurrenceMonths > 0 ? t('Confirm renewal') : t('Mark as done')}</Button>
         <Button variant="outlined" color="inherit" onClick={onClose}>{t('Cancel')}</Button>
       </Box>
     </Stack>

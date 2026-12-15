@@ -13,7 +13,7 @@ export function ObligationsCard({ obligations }: ObligationsCardProps): ReactEle
 
   return (
     <Card title={t('Obligations of the building')}
-      action={{ label: t('See obligations'), to: '/obligations' }}>
+      action={{ label: t('See obligations'), to: '/commitments?tab=deadlines' }}>
       <ObligationsLine open={obligations.open} overdue={obligations.overdue} dueSoon={obligations.dueSoon} />
     </Card>
   )

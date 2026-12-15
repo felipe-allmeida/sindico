@@ -33,6 +33,103 @@ public class IdentityFlowTests(ApiFixture api)
         Assert.Equal("Condomínio A", me.GetProperty("condoName").GetString());
         Assert.Contains("units:write", me.GetProperty("permissions").EnumerateArray().Select(p => p.GetString()));
         Assert.Contains("audit:read", me.GetProperty("permissions").EnumerateArray().Select(p => p.GetString()));
+        Assert.Equal(email, me.GetProperty("email").GetString());
+        Assert.Equal(JsonValueKind.Null, me.GetProperty("phone").ValueKind);
+    }
+
+    // A number no other test uses, so the search by phone of the conversation tests never finds this person.
+    private static (string Typed, string Stored) NewPhone()
+    {
+        var digits = "999" + Random.Shared.NextInt64(10_000_000, 99_999_999);
+        return ($"+{digits[..3]} {digits[3..7]}-{digits[7..]}", digits);
+    }
+
+    [Fact]
+    public async Task A_person_changes_the_own_name_and_phone_and_the_change_is_logged()
+    {
+        var email = Mail("dona");
+        var (condoId, managerId) = await api.RegisterCondoAsync("Condomínio A", email);
+        var client = await api.LoginAsync(email);
+        var (typed, stored) = NewPhone();
+
+        var response = await client.PutAsJsonAsync("/me", new { name = "  Dona Clara  ", phone = typed, email = "outro@exemplo.test" });
+        var me = await client.GetFromJsonAsync<JsonElement>("/me");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(("Dona Clara", email, stored),
+            (body.GetProperty("name").GetString(), body.GetProperty("email").GetString(), body.GetProperty("phone").GetString()));
+        Assert.Equal(("Dona Clara", email, stored),
+            (me.GetProperty("name").GetString(), me.GetProperty("email").GetString(), me.GetProperty("phone").GetString()));
+
+        await using var scope = api.Services.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<TenantContext>().Set(condoId);
+        var log = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Set<ChangeLogEntry>()
+            .Where(x => x.Action == "Modified").ToListAsync();
+        var renamed = Assert.Single(log, x => x.Entity == "User");
+        Assert.Equal((managerId.ToString(), managerId), (renamed.EntityId, renamed.ActorUserId));
+        Assert.Contains("Dona Clara", renamed.ChangesJson);
+        Assert.Contains(stored, Assert.Single(log, x => x.Entity == "Membership").ChangesJson);
+    }
+
+    [Fact]
+    public async Task An_empty_phone_clears_it_and_the_phone_of_another_condo_stays()
+    {
+        var (emailA, emailB) = (Mail("a"), Mail("b"));
+        var (condoA, managerA) = await api.RegisterCondoAsync("Condomínio A", emailA);
+        var (condoB, _) = await api.RegisterCondoAsync("Condomínio B", emailB);
+        await api.AddMemberAsync(condoB, emailA, Role.Resident);
+        var inA = await api.LoginAsync(emailA, condoA);
+        var inB = await api.LoginAsync(emailA, condoB);
+        var (typed, stored) = NewPhone();
+
+        (await inB.PutAsJsonAsync("/me", new { name = "Dona", phone = typed })).EnsureSuccessStatusCode();
+        (await inA.PutAsJsonAsync("/me", new { name = "Dona", phone = NewPhone().Typed })).EnsureSuccessStatusCode();
+        var cleared = await inA.PutAsJsonAsync("/me", new { name = "Dona", phone = "" });
+        var withoutPhone = await inA.PutAsJsonAsync("/me", new { name = "Dona Clara" });
+
+        Assert.Equal(JsonValueKind.Null, (await cleared.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("phone").ValueKind);
+        Assert.Equal(HttpStatusCode.OK, withoutPhone.StatusCode);
+        Assert.Equal(JsonValueKind.Null, (await inA.GetFromJsonAsync<JsonElement>("/me")).GetProperty("phone").ValueKind);
+        var inBNow = await inB.GetFromJsonAsync<JsonElement>("/me");
+        Assert.Equal((stored, "Dona Clara"), (inBNow.GetProperty("phone").GetString(), inBNow.GetProperty("name").GetString()));
+        Assert.Equal(managerA.ToString(), inBNow.GetProperty("userId").GetString());
+    }
+
+    [Fact]
+    public async Task A_change_of_the_own_data_is_checked_like_the_register()
+    {
+        var (email, neighbourEmail) = (Mail("dona"), Mail("vizinho"));
+        var (condoId, _) = await api.RegisterCondoAsync("Condomínio A", email);
+        await api.AddMemberAsync(condoId, neighbourEmail, Role.Resident);
+        var (typed, _) = NewPhone();
+        var neighbour = await api.LoginAsync(neighbourEmail);
+        (await neighbour.PutAsJsonAsync("/me", new { name = "Vizinho", phone = typed })).EnsureSuccessStatusCode();
+        var client = await api.LoginAsync(email);
+
+        async Task<(HttpStatusCode, string?)> Put(object body)
+        {
+            var response = await client.PutAsJsonAsync("/me", body);
+            var answer = await response.Content.ReadAsStringAsync();
+            // Without a code the whole answer is shown, so a failure says what the API sent.
+            Assert.True(response.StatusCode != HttpStatusCode.InternalServerError, string.Join(Environment.NewLine, api.Logs.Errors));
+            using var json = JsonDocument.Parse(answer);
+            return (response.StatusCode, json.RootElement.TryGetProperty("error_code", out var code) ? code.GetString() : answer);
+        }
+
+        Assert.Equal((HttpStatusCode.BadRequest, "identity.name_required"), await Put(new { name = "   ", phone = (string?)null }));
+        Assert.Equal((HttpStatusCode.BadRequest, "identity.name_too_long"), await Put(new { name = new string('a', User.NameMaxLength + 1) }));
+        Assert.Equal((HttpStatusCode.BadRequest, "members.invalid_phone"), await Put(new { name = "Dona", phone = "ramal 12" }));
+        Assert.Equal((HttpStatusCode.Conflict, "members.phone_taken"), await Put(new { name = "Dona", phone = typed }));
+        Assert.Equal("Dono", (await client.GetFromJsonAsync<JsonElement>("/me")).GetProperty("name").GetString());
+    }
+
+    [Fact]
+    public async Task Without_session_the_own_data_does_not_change()
+    {
+        var response = await api.Anonymous().PutAsJsonAsync("/me", new { name = "Alguém" });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]

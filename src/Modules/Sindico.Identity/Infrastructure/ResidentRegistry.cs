@@ -11,11 +11,11 @@ namespace Sindico.Identity.Infrastructure;
 /// </summary>
 public sealed class ResidentRegistry(AppDbContext db, ITenantContext tenant, TimeProvider clock) : IResidentRegistry
 {
-    public const int NameMaxLength = 200;
+    public const int NameMaxLength = User.NameMaxLength;
 
     public string? EmailOf(string? email) => EmailAddress.LooksValid(email) ? EmailAddress.Normalize(email!) : null;
 
-    public string? PhoneKeyOf(string? phone) => Phone.Key(phone);
+    public string? PhoneKeyOf(string? phone) => Phone.StoredKey(phone);
 
     public async Task<KnownResidents> KnownAsync(CancellationToken ct)
     {
@@ -63,7 +63,7 @@ public sealed class ResidentRegistry(AppDbContext db, ITenantContext tenant, Tim
                 db.Add(membership);
             }
 
-            if (membership.Phone is null && Phone.Key(person.Phone) is { } key && phones.Add(key)) membership.SetPhone(person.Phone);
+            if (membership.Phone is null && Phone.StoredKey(person.Phone) is { } key && phones.Add(key)) membership.SetPhone(person.Phone);
             registered[address] = new RegisteredResident(user.Id, added);
         }
 

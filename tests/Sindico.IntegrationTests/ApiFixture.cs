@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Testcontainers.MsSql;
 
 namespace Sindico.IntegrationTests;
@@ -35,6 +36,11 @@ public sealed class ApiFixture : IAsyncLifetime
     public const string AdminEmail = "admin-da-casa@exemplo.test";
 
     public CapturingEmailSender Emails { get; } = new();
+
+    /// <summary>
+    ///     The errors the server logged, to explain a 500.
+    /// </summary>
+    public CapturingLoggerProvider Logs { get; } = new();
 
     /// <summary>
     ///     The WhatsApp replies the server tried to send.
@@ -64,6 +70,7 @@ public sealed class ApiFixture : IAsyncLifetime
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(host =>
         {
             host.UseEnvironment("Development");
+            host.ConfigureLogging(logging => logging.AddProvider(Logs));
             host.UseSetting("ConnectionStrings:Database", _database.GetConnectionString());
             host.UseSetting("Onboarding:OpenRegistration", "true");
             host.UseSetting("Files:Root", _files);

@@ -42,4 +42,13 @@ public static class Phone
             ? digits.Remove(4, 1)
             : digits;
     }
+
+    /// <summary>
+    ///     Returns the key a number gets when it is stored, or <see langword="null" /> when it gets none.
+    /// </summary>
+    /// <remarks>
+    ///     A number is stored as digits, without the plus sign, and its key is taken from those digits. Compare a typed
+    ///     number with stored keys through this key: <see cref="Key" /> of a number typed with a plus sign can differ.
+    /// </remarks>
+    public static string? StoredKey(string? phone) => Key(Normalize(phone));
 }

@@ -60,22 +60,16 @@ describe('login', () => {
 })
 
 describe('home', () => {
-  it('the manager sees the counts of the building and the own unit', async () => {
+  it('the manager sees what waits for the team, with the units nobody is linked to', async () => {
     signIn()
-    fakeApi({
-      'GET /me': me('Manager', 'Dra. Paula Souza'),
-      'GET /dashboard': dashboard,
-      'GET /my/units': [{ id: 'un9', block: 'B', number: '502', kind: 'Owner' }],
-    })
+    fakeApi({ 'GET /me': me('Manager', 'Dra. Paula Souza'), 'GET /dashboard': dashboard, 'GET /tickets': [] })
     renderAt('/')
 
-    expect(await screen.findByRole('heading', { name: 'Olá, Dra. Paula' })).toBeInTheDocument()
-    expect(await screen.findByText('Unidades sem ninguém vinculado')).toBeInTheDocument()
-    expect(screen.getByText('3')).toBeInTheDocument()
-    expect(await screen.findByText('B 502')).toBeInTheDocument()
-    expect(screen.getByText('Proprietário')).toBeInTheDocument()
-    expect(screen.getByText('Residencial Jacarandá')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Pessoas' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Início' })).toBeInTheDocument()
+    expect(screen.getByText(/^Residencial Jacarandá · /)).toBeInTheDocument()
+    const pending = await screen.findByRole('list', { name: 'Para resolver' })
+    expect(await within(pending).findByText('3 unidades sem ninguém vinculado')).toBeInTheDocument()
+    expect(within(pending).getByRole('link')).toHaveAttribute('href', '/units')
     expect(screen.queryByText('Comece pelas unidades')).not.toBeInTheDocument()
   })
 
@@ -86,19 +80,20 @@ describe('home', () => {
 
     expect(await screen.findByText('Comece pelas unidades')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Cadastrar unidades' })).toHaveAttribute('href', '/units')
-    expect(await screen.findByText('Você não está vinculado a uma unidade deste condomínio.')).toBeInTheDocument()
   })
 
-  it('the resident sees only the own unit and never asks for the lists', async () => {
+  it('the resident sees the own unit and never asks for the lists of the building', async () => {
     signIn()
     const calls = fakeApi({ 'GET /me': me('Resident', 'Marina Dias'), 'GET /my/units': [{ id: 'un1', part: '', block: '', number: '101', kind: 'Tenant' }] })
     renderAt('/')
 
-    expect(await screen.findByText('101')).toBeInTheDocument()
-    expect(screen.getByText('Inquilino')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Olá, Marina' })).toBeInTheDocument()
+    expect(await screen.findByText('Unidade 101 (Inquilino) · Residencial Jacarandá')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Unidades' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Pessoas' })).not.toBeInTheDocument()
-    expect(calls.map((c) => c.path).sort()).toEqual(['/building/notices', '/building/obligations', '/finance/statement', '/me', '/my/units', '/service/surveys', '/service/visits', '/tickets', '/tickets/summary'])
+    const asked = calls.map((c) => c.path.split('?')[0])
+    for (const list of ['/dashboard', '/units', '/members', '/tickets/overview', '/conversations/summary', '/finance/panel', '/service/contract'])
+      expect(asked).not.toContain(list)
   })
 })
 
@@ -180,6 +175,54 @@ describe('units', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Esta pessoa não está cadastrada no condomínio.')
     expect(screen.getByLabelText('Pessoa')).toBeInTheDocument()
   })
+
+  const many = Array.from({ length: 12 }, (_, i) => ({
+    id: `m${i}`, part: '', block: 'A', number: String(101 + i), residents: i === 11 ? [{ userId: 'u2', kind: 'Tenant' }] : [],
+  }))
+
+  it('shows ten units at a time and finds one by the number or by the name of who is linked', async () => {
+    signIn()
+    fakeApi({ 'GET /me': me('Counselor'), 'GET /units': many, 'GET /members': members })
+    const user = userEvent.setup()
+    renderAt('/units')
+
+    expect(await screen.findByText('1–10 de 12')).toBeInTheDocument()
+    const list = screen.getByRole('list', { name: 'Unidades' })
+    expect(list.children).toHaveLength(10)
+    expect(screen.queryByText('112')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Ir para a página 2' }))
+    expect(screen.getByText('11–12 de 12')).toBeInTheDocument()
+    expect(screen.getByText('112')).toBeInTheDocument()
+
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar por unidade ou nome' }), 'marina')
+    expect(screen.getByRole('list', { name: 'Unidades' }).children).toHaveLength(1)
+    expect(screen.getByText('112')).toBeInTheDocument()
+    expect(screen.queryByText('1–10 de 12')).not.toBeInTheDocument()
+
+    await user.clear(screen.getByRole('searchbox', { name: 'Buscar por unidade ou nome' }))
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar por unidade ou nome' }), '999')
+    expect(screen.getByText('Nenhuma unidade encontrada. Confira o número ou o nome digitado.')).toBeInTheDocument()
+    await user.click(screen.getAllByRole('button', { name: 'Limpar a busca' }).at(-1)!)
+    expect(screen.getByText('1–10 de 12')).toBeInTheDocument()
+  })
+
+  it('on a wide screen the units are a table', async () => {
+    const phone = window.matchMedia
+    window.matchMedia = (query: string) => ({ ...phone(query), matches: true })
+    try {
+      signIn()
+      fakeApi({ 'GET /me': me('Manager'), 'GET /units': units, 'GET /members': members })
+      renderAt('/units')
+
+      const table = await screen.findByRole('table', { name: 'Unidades' })
+      expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Unidade', 'Pessoas', ''])
+      const row = within(table).getByRole('rowheader', { name: '101' }).closest('tr')!
+      expect(within(row).getByText('Marina Dias')).toBeInTheDocument()
+      expect(within(row).getByRole('button', { name: 'Vincular pessoa à unidade 101' })).toBeInTheDocument()
+    } finally {
+      window.matchMedia = phone
+    }
+  })
 })
 
 describe('people', () => {
@@ -249,5 +292,62 @@ describe('people', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Cadastro de Lia feito.')
     expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(0)
     expect(calls.filter((c) => c.method === 'POST').at(-1)?.body).toEqual({ name: 'Lia', email: 'lia@predio.com', role: 'Staff' })
+  })
+
+  it('the form takes the screen, says how the person gets in and goes back to the list', async () => {
+    signIn()
+    fakeApi({ 'GET /me': me('Manager'), 'GET /units': units, 'GET /members': members })
+    const user = userEvent.setup()
+    renderAt('/people')
+
+    await user.click(await screen.findByRole('button', { name: 'Adicionar pessoa' }))
+    expect(screen.getByRole('heading', { name: 'Adicionar pessoa', level: 1 })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Como a pessoa entra' })).toBeInTheDocument()
+    expect(screen.queryByText('Marina Dias')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Voltar às pessoas' }))
+    expect(await screen.findByText('Marina Dias')).toBeInTheDocument()
+  })
+
+  it('shows ten people at a time and finds one by the name or the unit', async () => {
+    signIn()
+    const crowd = Array.from({ length: 13 }, (_, i) => ({ userId: `p${i}`, name: `Pessoa ${String(i + 1).padStart(2, '0')}`, email: `p${i}@predio.com`, role: 'Resident', phone: null }))
+    fakeApi({ 'GET /me': me('Counselor'), 'GET /units': units, 'GET /members': [...crowd, members[1]] })
+    const user = userEvent.setup()
+    renderAt('/people')
+
+    expect(await screen.findByText('1–10 de 14')).toBeInTheDocument()
+    expect(within(screen.getByRole('list', { name: 'Pessoas' })).getAllByRole('listitem')).toHaveLength(10)
+    await user.click(screen.getByRole('button', { name: 'Ir para a página 2' }))
+    expect(screen.getByText('11–14 de 14')).toBeInTheDocument()
+    expect(screen.getByText('Marina Dias')).toBeInTheDocument()
+
+    // The unit is found too, and the search goes back to the first page.
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar por nome ou unidade' }), '101')
+    expect(within(screen.getByRole('list', { name: 'Pessoas' })).getAllByRole('listitem')).toHaveLength(1)
+    expect(screen.getByText('Marina Dias')).toBeInTheDocument()
+
+    await user.clear(screen.getByRole('searchbox', { name: 'Buscar por nome ou unidade' }))
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar por nome ou unidade' }), 'ninguem')
+    expect(screen.getByText('Ninguém encontrado. Confira o nome ou a unidade digitada.')).toBeInTheDocument()
+    await user.click(screen.getAllByRole('button', { name: 'Limpar a busca' }).at(-1)!)
+    expect(screen.getByText('1–10 de 14')).toBeInTheDocument()
+  })
+
+  it('on a wide screen the people are a table', async () => {
+    const phone = window.matchMedia
+    window.matchMedia = (query: string) => ({ ...phone(query), matches: true })
+    try {
+      signIn()
+      fakeApi({ 'GET /me': me('Manager'), 'GET /units': units, 'GET /members': members })
+      renderAt('/people')
+
+      const table = await screen.findByRole('table', { name: 'Pessoas' })
+      expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Nome', 'Unidade', 'Papel', 'Celular'])
+      const row = within(table).getByRole('rowheader', { name: /Marina Dias/ }).closest('tr')!
+      expect(await within(row).findByText('101')).toBeInTheDocument()
+      expect(within(row).getByText('(51) 99999-0000')).toBeInTheDocument()
+    } finally {
+      window.matchMedia = phone
+    }
   })
 })

@@ -14,7 +14,7 @@ import { PageHeader } from '../../components/design-system/page-header/PageHeade
 import { monthName, monthOrCurrent, shiftMonth } from '../../lib/dates'
 import { formatCents } from '../../lib/money'
 import { AccountChips } from '../../components/features/finance/AccountChips'
-import { FinanceLinks } from '../../components/features/finance/FinanceLinks'
+import { AccountsTabs } from '../../components/features/accounts/AccountsTabs'
 import { MonthNav } from '../../components/features/finance/MonthNav'
 import { Total } from '../../components/features/finance/Total'
 import { MonthSummaryImportCard } from '../../components/features/month-summary/MonthSummaryImportCard'
@@ -47,7 +47,7 @@ export function MonthSummaryPage() {
     <Page>
       <PageHeader title={t('Summary of the month')}
         description={t('The month in a few lines: what came in, what went out, what changed and what departs from the usual.')} />
-      <FinanceLinks />
+      <AccountsTabs current="flow" />
       <MonthNav month={month} onChange={(next) => setParams({ month: next }, { replace: true })} />
       <AccountChips accounts={data?.accounts ?? []} chosen={account} onChange={setAccount} />
 

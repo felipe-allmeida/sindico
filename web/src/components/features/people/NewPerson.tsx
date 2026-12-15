@@ -48,7 +48,7 @@ export function NewPerson({ onClose, onDone }: NewPersonProps): ReactElement {
   })
 
   return (
-    <Card title={t('Add person')}>
+    <Card>
       <Box component="form" onSubmit={submit} noValidate sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <Row spacing={2}>
           <Column sm={6}>

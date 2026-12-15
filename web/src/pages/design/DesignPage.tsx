@@ -13,6 +13,14 @@ import { Icon, iconNames } from '../../components/design-system/icon/Icon'
 import { currentMonth, todayISO } from '../../lib/dates'
 import { initials } from '../../lib/labels'
 import { Avatar } from '../../components/design-system/avatar/Avatar'
+import { BarChart } from '../../components/design-system/bar-chart/BarChart'
+import { DataTable } from '../../components/design-system/data-table/DataTable'
+import { LinearProgress } from '../../components/design-system/linear-progress/LinearProgress'
+import { Link as AppLink } from '../../components/design-system/link/Link'
+import { Pagination } from '../../components/design-system/pagination/Pagination'
+import { SearchField } from '../../components/design-system/search-field/SearchField'
+import { Skeleton } from '../../components/design-system/skeleton/Skeleton'
+import { Tabs } from '../../components/design-system/tabs/Tabs'
 import { Button } from '../../components/design-system/button/Button'
 import { Card } from '../../components/design-system/card/Card'
 import { Checkbox } from '../../components/design-system/checkbox/Checkbox'
@@ -66,6 +74,8 @@ export function DesignPage() {
   const [month, setMonth] = useState(currentMonth())
   const today = todayISO()
   const [day, setDay] = useState(today)
+  const [search, setSearch] = useState('')
+  const [page, setPage] = useState(1)
   const sample = currentMonth()
   const marks: Record<string, DayMarks> = {
     [`${sample}-05`]: { ...noMarks, confirmed: 1 },
@@ -113,6 +123,7 @@ export function DesignPage() {
     ['actions', t('Actions'), t('What a person presses, and how what is not taken back is confirmed.')],
     ['forms', t('Forms'), t('The fields and the choices.')],
     ['feedback', t('Feedback and status'), t('How the screen says what happened and how things stand.')],
+    ['data', t('Lists and data'), t('How a list is searched, paged and read, on a wide screen and on a phone.')],
     ['calendar', t('Calendar'), t('The month of the bookings.')],
   ] as const
   const group = (id: (typeof groups)[number][0]) => { const [, title, about] = groups.find(([key]) => key === id)!; return { id, title, about } }
@@ -364,6 +375,33 @@ export function DesignPage() {
         </Row>
       </Piece>
             </Columns>
+          </Group>
+
+          <Group {...group('data')}>
+            <Columns>
+              <Piece names="SearchField, Pagination" use={t('SearchField filters a list as the person types, with a button to clear it. Pagination goes through a long list, ten or fifty at a time.')}>
+        <SearchField label={t('Search')} value={search} onChange={setSearch} />
+        <Pagination label={t('Pages')} count={5} page={page} onChange={(_, next) => setPage(next)} />
+      </Piece>
+              <Piece names="DataTable" use={t('A table for a wide screen, with a caption for screen readers. On a phone the same rows become a list.')}>
+        <DataTable caption={t('Units')} getRowId={(row) => row.unit}
+          columns={[{ id: 'unit', header: t('Unit'), renderCell: (row) => row.unit, rowHeader: true }, { id: 'people', header: t('People'), renderCell: (row) => row.people, align: 'right' }]}
+          rows={[{ unit: '101', people: 2 }, { unit: '102', people: 1 }]} />
+      </Piece>
+              <Piece names="Tabs" use={t('Parts of one screen that are not seen at the same time, such as the queue and the day of the bookings.')}>
+        <Tabs label={t('Bookings')} items={[{ value: 'queue', label: t('To approve'), content: <Typography variant="body2">{t('The requests waiting for an answer.')}</Typography> }, { value: 'day', label: t('Day'), content: <Typography variant="body2">{t('The bookings of the day picked.')}</Typography> }]} />
+      </Piece>
+              <Piece names="Skeleton, LinearProgress, Link" use={t('Skeleton holds the shape of a list while it loads. LinearProgress shows how far a share has gone. Link takes to another screen inside a text.')}>
+        <Skeleton rows={2} label={t('Loading')} />
+        <LinearProgress label={t('Paid')} variant="determinate" value={70} />
+        <AppLink to="/design">{t('See the month')}</AppLink>
+      </Piece>
+            </Columns>
+            <Piece names="BarChart" use={t('Compares a few amounts side by side, such as the requests opened and closed each week. The numbers are also in a table for who cannot see the bars.')}>
+        <BarChart title={t('Requests by week')} dataLabel={t('See the numbers')} categoryLabel={t('Week')}
+          series={[{ id: 'opened', label: t('Opened') }, { id: 'closed', label: t('Closed') }]}
+          data={[{ category: '1', values: { opened: 6, closed: 4 } }, { category: '2', values: { opened: 3, closed: 5 } }, { category: '3', values: { opened: 4, closed: 4 } }]} />
+      </Piece>
           </Group>
 
           <Group {...group('calendar')}>

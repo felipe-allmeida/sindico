@@ -38,7 +38,7 @@ describe('a screen that fails to draw', () => {
 
     expect(await screen.findByText('Não foi possível mostrar esta tela. O menu continua funcionando.')).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Telas' })).toBeInTheDocument()
-    expect(screen.getByText('Residencial Jacarandá')).toBeInTheDocument()
+    expect(screen.getAllByText('Residencial Jacarandá').length).toBeGreaterThan(0)
 
     failing.on = false
     await user.click(screen.getByRole('button', { name: 'Tentar de novo' }))

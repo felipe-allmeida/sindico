@@ -4,7 +4,6 @@ import { type ReactElement, useState } from 'react'
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useAskReservation, useDraws, useTakenSlots } from '../../../api/queries'
 import { errorMessage } from '../../../api/client'
@@ -21,13 +20,14 @@ import { muted } from './reservations'
 
 type AskFormProps = {
   areas: CommonArea[]
+  /** The area chosen when the form opens; the first one when none. */
+  initialAreaId?: string
 }
 
-export function AskForm({ areas }: AskFormProps): ReactElement | null {
+export function AskForm({ areas, initialAreaId = '' }: AskFormProps): ReactElement | null {
   const { t } = useTranslation()
-  const [params] = useSearchParams()
   const ask = useAskReservation()
-  const [areaId, setAreaId] = useState(areas.find((a) => a.id === params.get('area'))?.id ?? areas[0]!.id)
+  const [areaId, setAreaId] = useState(areas.find((a) => a.id === initialAreaId)?.id ?? areas[0]!.id)
   const [date, setDate] = useState('')
   const [shift, setShift] = useState('')
   const [note, setNote] = useState('')

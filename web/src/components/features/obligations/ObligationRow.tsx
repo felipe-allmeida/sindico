@@ -54,7 +54,7 @@ export function ObligationRow({ obligation, writes }: ObligationRowProps): React
 
       {writes && action === 'none' && (
         <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 2, rowGap: 0.5, typography: 'body2' }}>
-          <Link component="button" type="button" onClick={() => setAction('done')} sx={{ fontWeight: 600, color: 'primary.main', textUnderlineOffset: 4 }}>{t('Mark as done')}</Link>
+          <Link component="button" type="button" onClick={() => setAction('done')} sx={{ fontWeight: 600, color: 'primary.main', textUnderlineOffset: 4 }}>{obligation.recurrenceMonths > 0 ? t('Record the renewal') : t('Mark as done')}</Link>
           <Link component="button" type="button" onClick={() => setAction('cancel')} sx={{ color: 'text.secondary', textUnderlineOffset: 4 }}>{t('It no longer applies')}</Link>
         </Box>
       )}
