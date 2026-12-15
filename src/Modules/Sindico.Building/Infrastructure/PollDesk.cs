@@ -13,9 +13,8 @@ namespace Sindico.Building.Infrastructure;
 /// <param name="Voters">How many units or people can vote, the ones that voted included.</param>
 /// <param name="Result">The count that can be shown now, or <see langword="null" />.</param>
 /// <param name="Mine">The votes the reader can give.</param>
-/// <param name="Parts">The final count of each part of the building, or nothing when it cannot be shown.</param>
 public sealed record PollView(
-    Poll Poll, int Voted, int Voters, PollResult? Result, IReadOnlyList<MyVote> Mine, IReadOnlyList<PartResult> Parts);
+    Poll Poll, int Voted, int Voters, PollResult? Result, IReadOnlyList<MyVote> Mine);
 
 /// <summary>
 ///     Represents a vote the reader can give: for one of their units, or their own.
@@ -33,7 +32,7 @@ public sealed record PollTurnout(IReadOnlyList<Guid> Voted, IReadOnlyList<Guid> 
 ///     Reads polls and records votes, for the site and for the conversation alike.
 /// </summary>
 /// <remarks>
-///     Votes of the same poll are recorded one after the other, holding the row of the poll, so that the published
+///     Changes to the same poll are saved one after the other, holding the row of the poll, so that the published
 ///     count moves five people at a time even when many answer at once.
 /// </remarks>
 public sealed class PollDesk(AppDbContext db, IUnitDirectory units, TimeProvider clock)
@@ -54,7 +53,7 @@ public sealed class PollDesk(AppDbContext db, IUnitDirectory units, TimeProvider
     {
         var all = await units.AllAsync(ct);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        var poll = await db.Set<Poll>().FromSql($"SELECT * FROM polls WITH (UPDLOCK, ROWLOCK) WHERE id = {pollId}").FirstOrDefaultAsync(ct);
+        var poll = await HoldAsync(pollId, ct);
         if (poll is null) return BuildingErrors.PollNotFound;
 
         var now = clock.GetUtcNow();
@@ -82,6 +81,38 @@ public sealed class PollDesk(AppDbContext db, IUnitDirectory units, TimeProvider
         return poll;
     }
 
+    /// <summary>
+    ///     Changes a poll while no vote is being recorded.
+    /// </summary>
+    /// <param name="pollId">The poll.</param>
+    /// <param name="change">The change, which returns why it is refused, or <see langword="null" />.</param>
+    /// <param name="ct">The cancellation token.</param>
+    /// <returns>The poll, or why the change is refused.</returns>
+    public async Task<Result<Poll>> ChangeAsync(Guid pollId, Func<Poll, DateTimeOffset, Error?> change, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var poll = await HoldAsync(pollId, ct);
+        if (poll is null) return BuildingErrors.PollNotFound;
+        if (change(poll, clock.GetUtcNow()) is { } error) return error;
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return poll;
+    }
+
+    /// <summary>
+    ///     Reads a poll and holds its row until the transaction ends.
+    /// </summary>
+    /// <remarks>
+    ///     The row is held by a command of its own. A command that waits for the row can read the other tables as
+    ///     they were before the wait, and the options keep the last published count.
+    /// </remarks>
+    private async Task<Poll?> HoldAsync(Guid pollId, CancellationToken ct)
+    {
+        await db.Database.ExecuteSqlAsync(
+            $"SELECT id FROM polls WITH (UPDLOCK, ROWLOCK) WHERE id = {pollId} AND condo_id = {db.CurrentCondoId}", ct);
+        return await db.Set<Poll>().FirstOrDefaultAsync(p => p.Id == pollId, ct);
+    }
+
     public async Task<PollTurnout> TurnoutAsync(Poll poll, CancellationToken ct)
     {
         var roll = PollRoll.Of(poll.Counting, poll.OwnersOnly, await units.AllAsync(ct));
@@ -106,8 +137,7 @@ public sealed class PollDesk(AppDbContext db, IUnitDirectory units, TimeProvider
                 poll, given.Count, roll.Voters.Select(v => v.Id).Union(given.Keys).Count(), PollResult.Of(poll, given.Values, now),
                 [.. roll.VotersOf(reader).Select(v => given.TryGetValue(v.Id, out var vote)
                     ? new MyVote(v.Id, true, vote.UserId == reader ? vote.OptionId : null)
-                    : new MyVote(v.Id, false, null))],
-                PollResult.ByPart(poll, given.Values, now));
+                    : new MyVote(v.Id, false, null))]);
         })];
     }
 }

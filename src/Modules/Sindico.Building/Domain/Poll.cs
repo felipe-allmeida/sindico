@@ -242,7 +242,6 @@ public sealed class PollVote : ITenantOwned
         Id = Guid.CreateVersion7();
         PollId = pollId;
         VoterId = voter.Id;
-        Parts = [.. voter.Parts];
         OptionId = optionId;
         UserId = userId;
         VotedAt = now;
@@ -256,14 +255,6 @@ public sealed class PollVote : ITenantOwned
     ///     Gets the unit or the person the vote stands for, as the poll counts.
     /// </summary>
     public Guid VoterId { get; private set; }
-
-    /// <summary>
-    ///     Gets the parts of the building the voter belonged to when the vote was first given.
-    /// </summary>
-    /// <remarks>
-    ///     Kept with the vote so that a person who changes units later does not move a count already shown.
-    /// </remarks>
-    public List<string> Parts { get; private set; } = [];
 
     [Sensitive] public Guid OptionId { get; private set; }
 

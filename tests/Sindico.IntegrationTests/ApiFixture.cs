@@ -71,7 +71,9 @@ public sealed class ApiFixture : IAsyncLifetime
         {
             host.UseEnvironment("Development");
             host.ConfigureLogging(logging => logging.AddProvider(Logs));
-            host.UseSetting("ConnectionStrings:Database", _database.GetConnectionString());
+            // A database of its own, created by the migrations: unlike master, it reads committed snapshots, as Azure SQL does.
+            host.UseSetting("ConnectionStrings:Database",
+                new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(_database.GetConnectionString()) { InitialCatalog = "sindico" }.ConnectionString);
             host.UseSetting("Onboarding:OpenRegistration", "true");
             host.UseSetting("Files:Root", _files);
             host.UseSetting("Admin:Emails:0", AdminEmail);

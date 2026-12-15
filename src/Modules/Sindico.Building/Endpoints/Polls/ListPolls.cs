@@ -17,5 +17,5 @@ public sealed class ListPolls : IEndpoint
     ///     Returns the polls of the building, newest first, with the count that can be shown and the votes of the reader.
     /// </summary>
     private static async Task<IResult> Handle(PollDesk desk, TimeProvider clock, ClaimsPrincipal session, CancellationToken ct) =>
-        Results.Ok((await desk.ListAsync(session.UserId(), ct)).Select(v => PollResponse.From(v, session, clock)));
+        Results.Ok((await desk.ListAsync(session.UserId(), ct)).Select(v => PollResponse.From(v, clock)));
 }

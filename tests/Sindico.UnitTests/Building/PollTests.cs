@@ -29,9 +29,9 @@ public class PollTests
     /// <summary>
     ///     Votes as a number of different people, each with a unit of their own.
     /// </summary>
-    private static List<PollVote> Cast(Poll poll, int option, int people, params string[] parts) =>
+    private static List<PollVote> Cast(Poll poll, int option, int people) =>
         [.. Enumerable.Range(0, people).Select(_ =>
-            poll.Vote(null, poll.Options[option].Id, new PollVoter(Guid.CreateVersion7(), parts, []), Guid.CreateVersion7(), Now).Value!)];
+            poll.Vote(null, poll.Options[option].Id, new PollVoter(Guid.CreateVersion7(), []), Guid.CreateVersion7(), Now).Value!)];
 
     [Fact]
     public void A_poll_opens_with_its_options_in_order_and_closes_at_eight_in_the_evening_of_the_last_day()
@@ -116,11 +116,10 @@ public class PollTests
     {
         var p = New();
         var (ana, beto) = (Guid.CreateVersion7(), Guid.CreateVersion7());
-        var unit = new PollVoter(Guid.CreateVersion7(), ["Residencial"], [ana, beto]);
+        var unit = new PollVoter(Guid.CreateVersion7(), [ana, beto]);
 
         var first = p.Vote(null, p.Options[0].Id, unit, ana, Now).Value!;
         Assert.Equal((p.Id, unit.Id, p.Options[0].Id, ana, Now), (first.PollId, first.VoterId, first.OptionId, first.UserId, first.VotedAt));
-        Assert.Equal(["Residencial"], first.Parts);
 
         var second = p.Vote(first, p.Options[1].Id, unit, beto, Now.AddHours(1)).Value!;
 
@@ -132,7 +131,7 @@ public class PollTests
     public void A_refused_vote_changes_nothing()
     {
         var p = New();
-        var unit = new PollVoter(Guid.CreateVersion7(), [], []);
+        var unit = new PollVoter(Guid.CreateVersion7(), []);
         var vote = p.Vote(null, p.Options[0].Id, unit, Staff, Now).Value!;
 
         Assert.Equal(BuildingErrors.PollOptionNotFound, p.Vote(vote, New().Options[0].Id, unit, Staff, Now).Error);
@@ -156,7 +155,7 @@ public class PollTests
         Assert.Equal([home.UnitId], roll.VotersOf(beto).Select(v => v.Id));
         Assert.Empty(roll.VotersOf(rita));
         Assert.Equal([flat.UnitId, empty.UnitId], roll.UnitsWithoutVoter);
-        Assert.Equal(["Comercial"], roll.Voters[1].Parts);
+        Assert.Equal([ana, beto], roll.Voters[0].People);
     }
 
     [Fact]
@@ -169,7 +168,6 @@ public class PollTests
 
         Assert.Equal([ana, beto], roll.Voters.Select(v => v.Id));
         Assert.Equal(ana, Assert.Single(roll.VotersOf(ana)).Id);
-        Assert.Equal(["Residencial", "Comercial"], roll.Voters[0].Parts);
         Assert.Equal([units[3].UnitId], roll.UnitsWithoutVoter);
     }
 
@@ -184,7 +182,7 @@ public class PollTests
 
         var roll = PollRoll.Of(counting, true, [owned, rented]);
 
-        Assert.Equal(["Comercial"], Assert.Single(roll.VotersOf(ana)).Parts);
+        Assert.Equal(counting == PollCounting.Unit ? owned.UnitId : ana, Assert.Single(roll.VotersOf(ana)).Id);
         Assert.Equal([rented.UnitId], roll.UnitsWithoutVoter);
     }
 
@@ -217,7 +215,7 @@ public class PollTests
     {
         var p = New();
         var owner = Guid.CreateVersion7();
-        var votes = Enumerable.Range(0, 9).Select(_ => p.Vote(null, p.Options[0].Id, new PollVoter(Guid.CreateVersion7(), [], []), owner, Now).Value!).ToList();
+        var votes = Enumerable.Range(0, 9).Select(_ => p.Vote(null, p.Options[0].Id, new PollVoter(Guid.CreateVersion7(), []), owner, Now).Value!).ToList();
 
         p.PublishPartial(votes);
         Assert.Null(PollResult.Of(p, votes, Now));
@@ -241,37 +239,5 @@ public class PollTests
         Assert.Equal([5, 2], final.Counts);
         Assert.False(final.Partial);
         Assert.Null(PollResult.Of(p, votes[..4], p.EndsAt));
-    }
-
-    [Fact]
-    public void The_count_by_part_appears_only_after_closing_and_when_every_part_has_five_people()
-    {
-        var p = New();
-        List<PollVote> votes = [.. Cast(p, 0, 5, "Residencial"), .. Cast(p, 1, 5, "Comercial")];
-
-        var parts = PollResult.ByPart(p, votes, p.EndsAt);
-
-        Assert.Equal(["Comercial", "Residencial"], parts.Select(x => x.Part));
-        Assert.Equal([0, 5], parts[0].Counts);
-        Assert.Equal([5, 0], parts[1].Counts);
-        Assert.Empty(PollResult.ByPart(p, votes, Now));
-        Assert.Empty(PollResult.ByPart(p, [.. votes, .. Cast(p, 1, 4, "Estacionamento")], p.EndsAt));
-        Assert.Empty(PollResult.ByPart(p, Cast(p, 0, 9, "Residencial"), p.EndsAt));
-        Assert.Empty(PollResult.ByPart(p, [], p.EndsAt));
-    }
-
-    [Fact]
-    public void A_person_of_two_parts_counts_in_both_and_hides_the_split_when_alone_in_the_difference()
-    {
-        var p = New(PollCounting.Person);
-        var both = Cast(p, 0, 1, "Residencial", "Comercial");
-        List<PollVote> votes = [.. both, .. Cast(p, 0, 5, "Residencial"), .. Cast(p, 1, 5, "Comercial")];
-
-        Assert.Empty(PollResult.ByPart(p, votes, p.EndsAt));
-
-        votes.AddRange(Cast(p, 1, 4, "Residencial", "Comercial"));
-        var parts = PollResult.ByPart(p, votes, p.EndsAt);
-        Assert.Equal([1, 9], parts[0].Counts);
-        Assert.Equal([6, 4], parts[1].Counts);
     }
 }

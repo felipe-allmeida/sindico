@@ -119,13 +119,11 @@ public class PollTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task The_count_appears_with_five_people_even_when_they_vote_at_once_and_the_split_only_after_closing()
+    public async Task The_count_appears_with_five_people_and_every_vote_counts_after_closing()
     {
         var (manager, _) = await NewCondoAsync();
-        var homes = await UnitsAsync(manager, "RESIDENCIAL", 5);
-        var shops = await UnitsAsync(manager, "COMERCIAL", 5);
         var people = new List<Person>();
-        foreach (var unit in homes.Concat(shops)) people.Add(await PersonAsync(manager, "Owner", unit));
+        foreach (var unit in await UnitsAsync(manager, "", 10)) people.Add(await PersonAsync(manager, "Owner", unit));
         var (poll, options) = await OpenedAsync(OpenAsync(manager));
 
         foreach (var person in people[..4]) (await VoteAsync(person.Client, poll, options[0])).EnsureSuccessStatusCode();
@@ -145,14 +143,41 @@ public class PollTests(ApiFixture api)
         Assert.True(six.GetProperty("result").GetProperty("partial").GetBoolean());
         Assert.All(together, r => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
         Assert.Equal([5, 5], CountsOf(ten));
-        Assert.Empty(ten.GetProperty("parts").EnumerateArray());
         Assert.Equal(HttpStatusCode.OK, closed.StatusCode);
         Assert.False(final.GetProperty("isOpen").GetBoolean());
         Assert.Equal(JsonValueKind.String, final.GetProperty("closedAt").ValueKind);
         Assert.False(final.GetProperty("result").GetProperty("partial").GetBoolean());
         Assert.Equal([5, 5], CountsOf(final));
-        Assert.Equal(["COMERCIAL", "RESIDENCIAL"], final.GetProperty("parts").EnumerateArray().Select(p => p.GetProperty("part").GetString()));
-        Assert.Empty(seenByResident.GetProperty("parts").EnumerateArray());
+        Assert.Equal([5, 5], CountsOf(seenByResident));
+    }
+
+    /// <summary>
+    ///     Verifies that the sixth person, who waits while the fifth one publishes the count, does not publish again.
+    /// </summary>
+    [Fact]
+    public async Task Two_votes_that_wait_for_each_other_do_not_move_the_count_by_one_person()
+    {
+        var (manager, _) = await NewCondoAsync();
+        var people = new List<Person>();
+        foreach (var unit in await UnitsAsync(manager, "", 6)) people.Add(await PersonAsync(manager, "Owner", unit));
+        var (poll, options) = await OpenedAsync(OpenAsync(manager));
+        foreach (var person in people[..4]) (await VoteAsync(person.Client, poll, options[0])).EnsureSuccessStatusCode();
+
+        await using var scope = api.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Task<HttpResponseMessage[]> waiting;
+        await using (var transaction = await db.Database.BeginTransactionAsync())
+        {
+            await db.Database.ExecuteSqlAsync($"SELECT id FROM polls WITH (UPDLOCK, ROWLOCK) WHERE id = {poll}");
+            waiting = Task.WhenAll(people[4..].Select(p => VoteAsync(p.Client, poll, options[0])));
+            await Task.Delay(TimeSpan.FromSeconds(1));
+            Assert.False(waiting.IsCompleted);
+            await transaction.CommitAsync();
+        }
+
+        Assert.All(await waiting, r => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
+        var after = await ReadAsync(manager, poll);
+        Assert.Equal((6, 5), (after.GetProperty("voted").GetInt32(), after.GetProperty("result").GetProperty("votes").GetInt32()));
     }
 
     [Fact]

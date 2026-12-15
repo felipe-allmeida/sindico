@@ -35,6 +35,6 @@ public sealed class OpenPoll : IEndpoint
 
         db.Add(opened.Value!);
         await db.SaveChangesAsync(ct);
-        return Results.Created($"/building/polls/{opened.Value!.Id}", PollResponse.From(await desk.ViewAsync(opened.Value!, session.UserId(), ct), session, clock));
+        return Results.Created($"/building/polls/{opened.Value!.Id}", PollResponse.From(await desk.ViewAsync(opened.Value!, session.UserId(), ct), clock));
     }
 }

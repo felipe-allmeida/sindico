@@ -23,7 +23,7 @@ public sealed class VoteInPoll : IEndpoint
     {
         var voted = await desk.VoteAsync(id, session.UserId(), request.OptionId, ct);
         return voted.IsSuccess
-            ? Results.Ok(PollResponse.From(await desk.ViewAsync(voted.Value!, session.UserId(), ct), session, clock))
+            ? Results.Ok(PollResponse.From(await desk.ViewAsync(voted.Value!, session.UserId(), ct), clock))
             : voted.Error!.ToProblem(http);
     }
 }

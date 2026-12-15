@@ -29,7 +29,7 @@ public class PollProperties
         {
             var (unit, option) = (Units[answer % 40], answer / 40 % 3);
             var previous = votes.FirstOrDefault(v => v.VoterId == unit);
-            var vote = p.Vote(previous, p.Options[option].Id, new PollVoter(unit, [], []), People[answer % 23], Now).Value!;
+            var vote = p.Vote(previous, p.Options[option].Id, new PollVoter(unit, []), People[answer % 23], Now).Value!;
             if (previous is null) votes.Add(vote);
             last[unit] = option;
 

@@ -12,8 +12,8 @@ using Sindico.Persistence;
 namespace Sindico.Persistence.Migrations;
 
 [DbContext(typeof(AppDbContext))]
-[Migration("20261215203258_AddPolls")]
-partial class _20261215203258_AddPolls
+[Migration("20261215210331_AddPolls")]
+partial class _20261215210331_AddPolls
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -816,11 +816,6 @@ partial class _20261215203258_AddPolls
                 b.Property<Guid>("OptionId")
                     .HasColumnType("uniqueidentifier")
                     .HasColumnName("option_id");
-
-                b.PrimitiveCollection<string>("Parts")
-                    .IsRequired()
-                    .HasColumnType("nvarchar(max)")
-                    .HasColumnName("parts");
 
                 b.Property<Guid>("PollId")
                     .HasColumnType("uniqueidentifier")

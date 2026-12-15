@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Sindico.Persistence.Migrations;
 
 /// <inheritdoc />
-public partial class _20261215203258_AddPolls : Migration
+public partial class _20261215210331_AddPolls : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -62,7 +62,6 @@ public partial class _20261215203258_AddPolls : Migration
                 condo_id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                 poll_id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                 voter_id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                parts = table.Column<string>(type: "nvarchar(max)", nullable: false),
                 option_id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                 user_id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                 voted_at = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false)

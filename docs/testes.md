@@ -54,7 +54,7 @@
 
 ## Medições
 
-Em 15/12/2026, com a API das enquetes: 1.050 testes de unidade e por propriedade, 10 de arquitetura e 148 de integração, todos passando.
+Em 15/12/2026, com a API das enquetes: 1.048 testes de unidade e por propriedade, 10 de arquitetura e 149 de integração, todos passando.
 
 Em 09/12/2026, com a reserva, o cancelamento e o envio de documento pela conversa do WhatsApp: 744 testes de unidade e por propriedade, 10 de arquitetura, 112 de integração e 282 do site, todos passando. O modelo da Anthropic é trocado por um roteiro nos testes; a leitura de verdade só é exercitada com a chave configurada.
 
