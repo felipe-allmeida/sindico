@@ -331,7 +331,7 @@ export function DesignPage() {
           <Textarea id="design-note" rows={2} />
         </Field>
       </Piece>
-              <Piece names="ThemePicker" use={t('The look of the site: the one of the system, light or dark. It applies at once and stays on this device. It sits in the header, and in More on a phone.')}>
+              <Piece names="ThemePicker" use={t('The look of the site: the one of the system, light or dark. It applies at once and stays on this device. It sits on My account; the menu of the person has it too.')}>
         <ThemePicker />
               </Piece>
               <Piece names="Checkbox, RadioGroup" use={t('Checkbox is a yes or no. RadioGroup is one choice among a few, all in sight; with many choices, use Select.')}>

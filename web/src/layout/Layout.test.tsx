@@ -31,7 +31,8 @@ it.each([
   await user.click(more)
 
   const sheet = await screen.findByRole('dialog', { name: 'Menu' })
-  expect(within(sheet).getByRole('link', { name: /Minha conta|Paula Souza/ })).toHaveTextContent(roleText)
+  const person = within(sheet).getByRole('button', { name: /Paula Souza/ })
+  expect(person).toHaveTextContent(roleText)
   // The team sees the screens by part; a resident has a short list without them.
   if (grouped) expect(within(sheet).getByText('Atendimento')).toBeInTheDocument()
   else expect(within(sheet).queryByText('Atendimento')).not.toBeInTheDocument()
@@ -39,8 +40,15 @@ it.each([
   await user.keyboard('{Escape}')
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument())
 
+  // The account, the look and the way out wait in the menu of the person, not on the sheet.
   await user.click(more)
-  await user.click(within(await screen.findByRole('dialog', { name: 'Menu' })).getByRole('button', { name: 'Sair' }))
+  const sheetAgain = await screen.findByRole('dialog', { name: 'Menu' })
+  expect(within(sheetAgain).queryByRole('button', { name: 'Sair' })).not.toBeInTheDocument()
+  expect(within(sheetAgain).queryByRole('combobox', { name: 'Tema' })).not.toBeInTheDocument()
+  await user.click(within(sheetAgain).getByRole('button', { name: /Paula Souza/ }))
+  const menu = await screen.findByRole('menu')
+  expect(within(menu).getByRole('menuitem', { name: 'Minha conta' })).toBeInTheDocument()
+  await user.click(within(menu).getByRole('menuitem', { name: 'Sair' }))
   expect(session.token()).toBeNull()
   expect(bar).not.toBeInTheDocument()
 })
@@ -60,21 +68,30 @@ it('counts the open requests beside their entry, in red when one is late', async
   expect(await within(requests).findByText('2')).toBeInTheDocument()
 })
 
-it('lets the person pick light or dark in the menu, and remembers it on this device', async () => {
+it('lets the person pick light or dark in a list beside Appearance, and remembers it on this device', async () => {
   const user = userEvent.setup()
   signIn()
   fakeApi({ 'GET /me': me('Manager'), 'GET /tickets': [], 'GET /building/reservations': [], 'GET /building/obligations': { open: 0, overdue: 0, dueSoon: 0, items: [] } })
   renderAt('/tickets')
 
-  await user.click(within(await screen.findByRole('navigation', { name: 'Atalhos' })).getByRole('button', { name: 'Mais' }))
-  const picker = within(await screen.findByRole('dialog', { name: 'Menu' })).getByRole('combobox', { name: 'Tema' })
-  expect(picker).toHaveValue('system')
-  await user.selectOptions(picker, 'Escuro')
+  const looks = async () => {
+    const rail = await screen.findByRole('complementary')
+    await user.click(within(rail).getByRole('button', { name: /Paula Souza/ }))
+    const appearance = within(await screen.findByRole('menu')).getByRole('menuitem', { name: /Aparência/ })
+    expect(appearance).toHaveTextContent(/Sistema|Escuro/)
+    await user.click(appearance)
+    return screen.findByRole('menu', { name: 'Aparência' })
+  }
+
+  const list = await looks()
+  expect(within(list).getByRole('menuitemradio', { name: 'Sistema' })).toHaveAttribute('aria-checked', 'true')
+  await user.click(within(list).getByRole('menuitemradio', { name: 'Escuro' }))
   expect(document.documentElement.dataset.theme).toBe('dark')
   expect(localStorage.getItem('theme')).toBe('dark')
+  await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
 
   // Back to the system, the look follows the device again: light here, since the tests run on a light device.
-  await user.selectOptions(picker, 'Sistema')
+  await user.click(within(await looks()).getByRole('menuitemradio', { name: 'Sistema' }))
   expect(document.documentElement.dataset.theme).toBe('light')
   expect(localStorage.getItem('theme')).toBe('system')
 })
@@ -88,6 +105,7 @@ it('opens the list of buildings from the name of the building, with the account'
   const header = (await screen.findAllByRole('banner'))[0]!
   await user.click(within(header).getByRole('button', { name: /Residencial Jacarandá/ }))
   const list = await screen.findByRole('menu')
+  expect(within(list).getByText('Condomínios')).toBeInTheDocument()
   expect(within(list).getByRole('menuitem', { name: /Residencial Jacarandá/ })).toHaveTextContent('Atual')
   expect(within(list).getByRole('menuitem', { name: /Minha conta/ })).toBeInTheDocument()
 })

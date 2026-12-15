@@ -23,6 +23,7 @@ import RefreshOutlined from '@mui/icons-material/RefreshOutlined'
 import RequestQuoteOutlined from '@mui/icons-material/RequestQuoteOutlined'
 import SearchOutlined from '@mui/icons-material/SearchOutlined'
 import ShieldOutlined from '@mui/icons-material/ShieldOutlined'
+import ContrastOutlined from '@mui/icons-material/ContrastOutlined'
 import StarBorderOutlined from '@mui/icons-material/StarBorderOutlined'
 import UnfoldMoreOutlined from '@mui/icons-material/UnfoldMoreOutlined'
 import type { ReactElement } from 'react'
@@ -58,6 +59,7 @@ const icons = {
   Shield: ShieldOutlined,
   Star: StarBorderOutlined,
   Switch: UnfoldMoreOutlined,
+  Theme: ContrastOutlined,
   Wallet: AccountBalanceWalletOutlined,
 } as const
 

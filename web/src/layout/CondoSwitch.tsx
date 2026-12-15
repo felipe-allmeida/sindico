@@ -40,7 +40,7 @@ export function CondoSwitch(): ReactElement {
   return (
     <>
       <ButtonBase aria-haspopup="menu" aria-expanded={anchor !== null} onClick={(event) => setAnchor(event.currentTarget)} sx={{
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, width: '100%', minHeight: 40, px: 1.25, borderRadius: 1,
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, width: '100%', minHeight: 48, px: 1.5, py: 1, borderRadius: 1,
         border: 1, borderColor: 'rail.line', color: 'rail.contrastText', textAlign: 'left', '&:hover': { bgcolor: 'rail.soft' },
       }}>
         <Box component="span" sx={{ minWidth: 0 }}>
@@ -50,7 +50,7 @@ export function CondoSwitch(): ReactElement {
         <Icon name="Switch" size={18} />
       </ButtonBase>
       <Menu anchorEl={anchor} open={anchor !== null} onClose={() => setAnchor(null)} slotProps={{ paper: { sx: { minWidth: 260, borderRadius: 1.5 } } }}>
-        <Typography component="li" variant="caption" sx={{ px: 2, pt: 0.5, pb: 0.25, color: 'text.secondary', fontWeight: 600 }}>{t('Buildings')}</Typography>
+        <Typography component="li" variant="caption" sx={{ px: 2, pt: 0.5, pb: 0.25, color: 'text.secondary', fontWeight: 600 }}>{t('Condominiums')}</Typography>
         <MenuItem selected onClick={() => go('/')} sx={{ minHeight: 48, justifyContent: 'space-between', gap: 2 }}>
           <Box component="span" sx={{ minWidth: 0 }}>
             <Box component="b" sx={{ display: 'block', fontWeight: 600 }}>{me.condoName}</Box>
@@ -58,7 +58,7 @@ export function CondoSwitch(): ReactElement {
           </Box>
           <Box component="span" sx={{ typography: 'caption', fontWeight: 600, color: 'text.secondary', border: 1, borderColor: 'divider', borderRadius: 999, px: 1 }}>{t('Current')}</Box>
         </MenuItem>
-        {admin && <MenuItem onClick={backToBuildings} sx={{ minHeight: 44 }}>{t('Back to buildings')}</MenuItem>}
+        {admin && <MenuItem onClick={backToBuildings} sx={{ minHeight: 44 }}>{t('Back to the condominiums')}</MenuItem>}
         <Box component="li" role="separator" sx={{ borderTop: 1, borderColor: 'divider', my: 0.5 }} />
         <MenuItem onClick={() => go('/account')} sx={{ minHeight: 48 }}>
           <Box component="span">

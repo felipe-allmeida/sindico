@@ -25,7 +25,7 @@ export function Layout(): ReactElement {
         <LayoutNavigation />
         <Box sx={{ minWidth: 0 }}>
           <LayoutHeader />
-          <Box component="main" sx={{ px: { xs: 1.75, md: 3 }, pt: { xs: 1.75, md: 2.5 }, pb: { xs: 12, md: 5 }, maxWidth: 1240 }}>
+          <Box component="main" sx={{ px: { xs: 1.75, md: 3 }, pt: { xs: 1.75, md: 2.5 }, pb: { xs: 12, md: 5 } }}>
             {/* A screen that fails to draw leaves the menu and the header; going to another screen forgets the failure. */}
             <ErrorBoundary resetKey={location.pathname} fallback={(retry) => <ErrorFallback scope="page" onRecover={retry} />}>
               {/* The code of a screen comes when it is first opened; the menu and the header stay meanwhile. */}

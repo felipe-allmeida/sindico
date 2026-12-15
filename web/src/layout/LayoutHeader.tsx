@@ -33,7 +33,7 @@ export function LayoutHeader(): ReactElement {
       {session.cameFromAdmin() && (
         <Box role="status" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 2, rowGap: 0.5, bgcolor: 'warning.soft', color: 'text.primary', px: { xs: 2, md: 3 }, py: 1, typography: 'caption', ...noPrint }}>
           <span>{t('You are in this building as administrator, with the powers of the manager.')}</span>
-          <Button variant="outlined" color="inherit" size="small" onClick={backToBuildings}>{t('Back to buildings')}</Button>
+          <Button variant="outlined" color="inherit" size="small" onClick={backToBuildings}>{t('Back to the condominiums')}</Button>
         </Box>
       )}
       <Box component="header" sx={{
