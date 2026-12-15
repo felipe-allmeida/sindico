@@ -1,6 +1,8 @@
 import AccountBalanceWalletOutlined from '@mui/icons-material/AccountBalanceWalletOutlined'
 import AddOutlined from '@mui/icons-material/AddOutlined'
 import ApartmentOutlined from '@mui/icons-material/ApartmentOutlined'
+import ArrowUpwardOutlined from '@mui/icons-material/ArrowUpwardOutlined'
+import MoreHorizOutlined from '@mui/icons-material/MoreHorizOutlined'
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined'
 import ChatBubbleOutlineOutlined from '@mui/icons-material/ChatBubbleOutlineOutlined'
 import ChatOutlined from '@mui/icons-material/ChatOutlined'
@@ -23,6 +25,7 @@ import RefreshOutlined from '@mui/icons-material/RefreshOutlined'
 import RequestQuoteOutlined from '@mui/icons-material/RequestQuoteOutlined'
 import SearchOutlined from '@mui/icons-material/SearchOutlined'
 import ShieldOutlined from '@mui/icons-material/ShieldOutlined'
+import ContrastOutlined from '@mui/icons-material/ContrastOutlined'
 import StarBorderOutlined from '@mui/icons-material/StarBorderOutlined'
 import UnfoldMoreOutlined from '@mui/icons-material/UnfoldMoreOutlined'
 import type { ReactElement } from 'react'
@@ -33,6 +36,7 @@ import type { ReactElement } from 'react'
  */
 const icons = {
   Add: AddOutlined,
+  ArrowUp: ArrowUpwardOutlined,
   Back: ChevronLeftOutlined,
   Bell: NotificationsOutlined,
   Building: ApartmentOutlined,
@@ -49,6 +53,7 @@ const icons = {
   Logout: LogoutOutlined,
   MailOpen: DraftsOutlined,
   Menu: MenuOutlined,
+  More: MoreHorizOutlined,
   People: PeopleOutlined,
   Person: PersonOutlineOutlined,
   Pin: PlaceOutlined,
@@ -58,6 +63,7 @@ const icons = {
   Shield: ShieldOutlined,
   Star: StarBorderOutlined,
   Switch: UnfoldMoreOutlined,
+  Theme: ContrastOutlined,
   Wallet: AccountBalanceWalletOutlined,
 } as const
 

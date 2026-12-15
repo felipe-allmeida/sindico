@@ -8,6 +8,7 @@ import { initials } from '../../../lib/labels'
 import { Avatar } from '../../design-system/avatar/Avatar'
 import { Icon } from '../../design-system/icon/Icon'
 import { FileLink } from '../files/FileLink'
+import { ago } from '../tickets/ago'
 import { bare } from './ticket'
 
 type TicketConversationProps = {
@@ -37,14 +38,17 @@ export function TicketConversation({ ticketId, messages, attachments, openerName
             <Box component="li" key={m.id} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
               <Avatar alt="">{m.fromTeam && !m.mine ? <Icon name="Building" size={20} /> : initials(m.mine ? myName : who)}</Avatar>
               <Box sx={{ minWidth: 0, flex: 1 }}>
-                <Typography component="p" variant="caption" sx={{ color: 'text.secondary' }}>{who} · {whenLabel(m.at)}</Typography>
+                <Typography component="p" variant="body2" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 1 }}>
+                  <Box component="b" sx={{ fontWeight: 600 }}>{who}</Box>
+                  <Box component="span" title={whenLabel(m.at)} sx={{ typography: 'caption', color: 'text.secondary' }}>{ago(m.at)}</Box>
+                </Typography>
                 <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{m.body}</Typography>
               </Box>
             </Box>
           )
         })}
         {resolvedAt && (
-          <Typography component="li" variant="caption" sx={{ color: 'text.secondary', pl: 6.5 }}>{t('Closed {{when}}', { when: whenLabel(resolvedAt) })}</Typography>
+          <Typography component="li" variant="caption" title={whenLabel(resolvedAt)} sx={{ color: 'text.secondary', pl: 6 }}>{t('Closed {{when}}', { when: ago(resolvedAt) })}</Typography>
         )}
       </Box>
 

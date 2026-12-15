@@ -27,6 +27,12 @@ export type ConfirmProps = {
   as?: ConfirmButton | 'link' | 'icon'
   pending?: boolean
   onConfirm: () => void
+  /**
+   * Opens the question from elsewhere, such as an item of a menu: while false nothing is drawn, and the way back calls
+   * onBack. Left out, the question opens from the button of the Confirm itself.
+   */
+  asking?: boolean
+  onBack?: () => void
   sx?: SxProps<Theme>
 }
 
@@ -37,12 +43,15 @@ const smallAction = { typography: 'body2', textUnderlineOffset: 4, '&:disabled':
  * Something that is not taken back asks once more in the place of its own button: the button gives way
  * to the yes and the way back, and no window opens. As a link or an icon it stays small, inside a line.
  */
-export function Confirm({ label, name, question, yes, as = 'danger', pending, onConfirm, sx }: ConfirmProps): ReactElement {
+export function Confirm({ label, name, question, yes, as = 'danger', pending, onConfirm, asking, onBack, sx }: ConfirmProps): ReactElement {
   const { t } = useTranslation()
   const [state, setState] = useState<'still' | 'asking' | 'back'>('still')
   const small = as === 'link' || as === 'icon'
+  const controlled = asking !== undefined
+  const back = () => (controlled ? onBack?.() : setState('back'))
 
-  if (state !== 'asking') {
+  if (controlled && !asking) return <></>
+  if (!controlled && state !== 'asking') {
     const ask = { 'aria-label': name, disabled: pending, autoFocus: state === 'back', onClick: () => setState('asking') }
     if (as === 'link') return <Link component="button" type="button" {...ask} sx={[smallAction, { color: 'text.secondary' }, ...(Array.isArray(sx) ? sx : [sx])]}>{label}</Link>
     if (as === 'icon') {
@@ -60,17 +69,17 @@ export function Confirm({ label, name, question, yes, as = 'danger', pending, on
   return (
     <Box component="span" role="group" aria-label={name}
       sx={[{ display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', columnGap: small ? 1.5 : 1, rowGap: small ? 0.5 : 1 }, ...(Array.isArray(sx) ? sx : [sx])]}
-      onKeyDown={(event) => { if (event.key === 'Escape') setState('back') }}>
+      onKeyDown={(event) => { if (event.key === 'Escape') back() }}>
       {question && <Typography component="span" variant="body2" sx={{ color: small ? 'text.secondary' : undefined }}>{question}</Typography>}
       {small ? (
         <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 1.5, whiteSpace: 'nowrap' }}>
           <Link component="button" type="button" onClick={confirm} sx={[smallAction, { fontWeight: 600, color: 'error.main' }]}>{yes}</Link>
-          <Link component="button" type="button" autoFocus onClick={() => setState('back')} sx={[smallAction, { color: 'text.secondary' }]}>{t('Go back')}</Link>
+          <Link component="button" type="button" autoFocus onClick={back} sx={[smallAction, { color: 'text.secondary' }]}>{t('Go back')}</Link>
         </Box>
       ) : (
         <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, whiteSpace: 'nowrap' }}>
           <Button {...looks[as === 'primary' ? 'primary' : 'danger']} onClick={confirm}>{yes}</Button>
-          <Button variant="outlined" color="inherit" autoFocus onClick={() => setState('back')}>{t('Go back')}</Button>
+          <Button variant="outlined" color="inherit" autoFocus onClick={back}>{t('Go back')}</Button>
         </Box>
       )}
     </Box>

@@ -21,10 +21,12 @@ export type CardProps = Pick<MuiCardProps, 'variant'> & {
   actions?: ReactNode
   /** Draws the border in the brand colour, for the card that asks something of the person now. */
   highlight?: boolean
+  /** Draws a line under the name, between it and what the card holds. */
+  divider?: boolean
 }
 
 export function Card({
-  title, headingLevel = 'h2', children, action, actions, variant = 'outlined', highlight,
+  title, headingLevel = 'h2', children, action, actions, variant = 'outlined', highlight, divider,
 }: CardProps): ReactElement {
   return (
     <MuiCard component="section" variant={variant} sx={highlight ? { borderColor: 'primary.main' } : undefined}>
@@ -47,6 +49,7 @@ export function Card({
             gap: 1,
             [`& .${cardHeaderClasses.content}`]: { minWidth: 0, overflowWrap: 'anywhere' },
             [`& .${cardHeaderClasses.action}`]: { m: 0, alignSelf: 'flex-start', whiteSpace: 'nowrap' },
+            ...(divider && { borderBottom: 1, borderColor: 'divider' }),
           }}
         />
       )}

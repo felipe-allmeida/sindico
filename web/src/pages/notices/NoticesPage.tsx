@@ -1,4 +1,5 @@
 import Box from '@mui/material/Box'
+import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -7,12 +8,10 @@ import { errorMessage } from '../../api/client'
 import { Permission } from '../../api/types'
 import { useCurrentUser } from '../../app/session/me'
 import { Button } from '../../components/design-system/button/Button'
-import { Column } from '../../components/design-system/column/Column'
 import { EmptyState } from '../../components/design-system/empty-state/EmptyState'
 import { ErrorNote } from '../../components/design-system/error-note/ErrorNote'
 import { Page } from '../../components/design-system/page/Page'
 import { PageHeader } from '../../components/design-system/page-header/PageHeader'
-import { Row } from '../../components/design-system/row/Row'
 import { Skeleton } from '../../components/design-system/skeleton/Skeleton'
 import { NewNotice } from '../../components/features/notices/NewNotice'
 import { NoticeCard } from '../../components/features/notices/NoticeCard'
@@ -48,11 +47,10 @@ export function NoticesPage() {
       {groups.map((group) => (
         <Box component="section" key={group.label} aria-label={group.label}>
           <Typography variant="caption" component="h2" sx={groupHeading}>{group.label}</Typography>
-          <Row spacing={1.5} autoColumns={{ minWidth: 340 }}>
-            {group.notices.map((notice) => (
-              <Column key={notice.id} stretch><NoticeCard notice={notice} writes={writes} /></Column>
-            ))}
-          </Row>
+          {/* One notice under the other, the full width, as they are read. */}
+          <Stack sx={{ gap: 1.5 }}>
+            {group.notices.map((notice) => <NoticeCard key={notice.id} notice={notice} writes={writes} />)}
+          </Stack>
         </Box>
       ))}
     </Page>

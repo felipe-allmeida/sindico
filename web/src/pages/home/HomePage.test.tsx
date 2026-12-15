@@ -120,15 +120,36 @@ describe('home of the team', () => {
     expect(opened).toHaveTextContent('5')
     expect(opened).toHaveTextContent('2 sem resposta')
     expect(screen.getByRole('link', { name: /Respondidos no prazo/ })).toHaveTextContent('▲ 10 pts')
-    expect(await screen.findByRole('link', { name: /Saídas do mês/ })).toHaveTextContent('▲ 100%')
     expect(await screen.findByRole('link', { name: /Saldo das contas/ })).toHaveAttribute('href', '/accounts/panel')
     expect(screen.getByRole('link', { name: /Inadimplência/ })).toHaveTextContent('no último extrato')
     expect(screen.getByRole('link', { name: /Reservas marcadas/ })).toHaveTextContent('1 para aprovar')
     expect(screen.getByRole('link', { name: /Obrigações em dia/ })).toHaveTextContent('1 de 2')
+    // The tiles follow the order of the approved layout: money, requests, answer, late fees, bookings, obligations.
+    const tiles = screen.getAllByRole('link').filter((link) => /Saldo das contas|Chamados abertos no mês|Respondidos no prazo|Inadimplência|Reservas marcadas|Obrigações em dia/.test(link.textContent ?? ''))
+    expect(tiles.map((tile) => tile.getAttribute('href'))).toEqual(['/accounts/panel', '/tickets', '/commitments', '/accounts/panel', '/reservations', '/commitments?tab=deadlines'])
+  })
 
-    expect(screen.getByRole('figure', { name: 'Abertos e resolvidos nas últimas 8 semanas' })).toBeInTheDocument()
-    expect(await screen.findByRole('figure', { name: 'Últimos 6 meses, em reais' })).toBeInTheDocument()
-    expect(screen.getByRole('figure', { name: 'Últimos 90 dias' })).toBeInTheDocument()
+  it('lays the tiles, then the two charts, then what waits and the summary, each chart with its numbers in a table', async () => {
+    signIn()
+    teamApi()
+    renderAt('/')
+
+    const weeks = await screen.findByRole('figure', { name: 'Abertos e resolvidos nas últimas 8 semanas' })
+    const money = await screen.findByRole('figure', { name: 'Últimos 6 meses, em reais' })
+    await screen.findByRole('list', { name: 'Resumo do prédio' })
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent))
+      .toEqual(['Chamados por semana', 'Entradas e saídas', 'Para resolver', 'Resumo do prédio'])
+    expect(screen.getByRole('link', { name: 'Ver chamados' })).toHaveAttribute('href', '/tickets')
+    expect(screen.getByRole('link', { name: 'Abrir contas' })).toHaveAttribute('href', '/accounts')
+
+    // The card names the chart, so there is no line above it, no title on the axes and nothing to open under it.
+    expect(screen.queryByText('Ver os números')).not.toBeInTheDocument()
+    expect(screen.queryByText('Semana de', { selector: 'text, tspan' })).not.toBeInTheDocument()
+    const table = within(money).getByRole('table', { name: 'Últimos 6 meses, em reais' })
+    expect(within(table).getByRole('columnheader', { name: 'Entradas' })).toBeInTheDocument()
+    expect(within(table).getAllByRole('cell', { name: 'R$ 50 mil' })).not.toHaveLength(0)
+    // Out of sight and out of the tab order: the table is there for screen readers.
+    expect(within(weeks).getByRole('region')).not.toHaveAttribute('tabindex')
   })
 
   it('sums the building up from its numbers and says it was not written by the assistant', async () => {

@@ -69,6 +69,15 @@ describe('Card', () => {
     expect(screen.getByRole('heading', { name: 'Building notices' })).toBeVisible()
   })
 
+  it('draws a line under the name only when asked', () => {
+    const { rerender } = render(<Card title="Maintenance">Elevator inspection on Friday.</Card>)
+    const header = () => screen.getByRole('heading', { name: 'Maintenance' }).closest('.MuiCardHeader-root') as HTMLElement
+    expect(header()).not.toHaveStyle({ borderBottomStyle: 'solid' })
+
+    rerender(<Card title="Maintenance" divider>Elevator inspection on Friday.</Card>)
+    expect(header()).toHaveStyle({ borderBottomStyle: 'solid', borderBottomWidth: '1px' })
+  })
+
   it('supports content by itself', () => {
     render(<Card>Elevator inspection on Friday.</Card>)
     expect(screen.getByText('Elevator inspection on Friday.')).toBeVisible()

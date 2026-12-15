@@ -9,12 +9,10 @@ import { Permission } from '../api/types'
 import { useCurrentUser } from '../app/session/me'
 import { isOn, menuGroupLabel, menuGroups, routes, type AppRoute, type MenuEntry, type MenuGroup } from '../app/routing/routes'
 import { noPrint } from '../theme/theme'
-import { ThemePicker } from '../components/design-system/theme-picker/ThemePicker'
 import { Icon } from '../components/design-system/icon/Icon'
-import { roleLabel } from '../lib/labels'
+import { AccountMenu } from './AccountMenu'
 import { CondoSwitch } from './CondoSwitch'
 import { useMenuCounts, type MenuCount } from './useMenuCounts'
-import { useSignOut } from './useSignOut'
 
 type Entry = AppRoute & { menu: MenuEntry }
 
@@ -83,30 +81,14 @@ function MenuList({ onPick }: { onPick?: () => void }): ReactElement {
   )
 }
 
-/** The person: a button to their account, with the initials and the role. */
-function Person({ onPick }: { onPick?: () => void }): ReactElement {
-  const me = useCurrentUser()
-  const initials = me.name.split(' ').filter(Boolean).slice(0, 2).map((part) => part[0]!.toUpperCase()).join('')
-  return (
-    <ButtonBase component={NavLink} to="/account" onClick={onPick} sx={{ ...row, justifyContent: 'flex-start', gap: 1.25, minHeight: 48 }}>
-      <Box component="span" aria-hidden sx={{ width: 32, height: 32, borderRadius: '50%', display: 'grid', placeItems: 'center', flex: 'none', bgcolor: 'primary.soft', color: 'primary.main', typography: 'caption', fontWeight: 700 }}>{initials}</Box>
-      <Box component="span" sx={{ minWidth: 0, lineHeight: 1.25 }}>
-        <Box component="b" sx={{ display: 'block', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{me.name}</Box>
-        <Box component="span" sx={{ color: 'rail.muted', typography: 'caption' }}>{roleLabel(me.role)}</Box>
-      </Box>
-    </ButtonBase>
-  )
-}
-
 /**
  * The menu, from routes.tsx. On a wide screen it is a column on the side: the building, the screens by part with what waits
- * in each, and the person at the foot. On a phone it is a bar at the bottom with three screens and More, which opens the
+ * in each, and the person at the foot, who opens their account, the look of the site and the way out. On a phone it is a bar at the bottom with three screens and More, which opens the
  * whole menu from below and closes on a tap outside it or on Escape.
  */
 export function LayoutNavigation(): ReactElement {
   const { t } = useTranslation()
   const me = useCurrentUser()
-  const signOut = useSignOut()
   const counts = useMenuCounts()
   const { pathname } = useLocation()
   const { entries } = useEntries()
@@ -138,13 +120,7 @@ export function LayoutNavigation(): ReactElement {
         <Box sx={{ px: 0.5, pb: 1 }}><CondoSwitch /></Box>
         <Box component="nav" aria-label={t('Screens')}><MenuList /></Box>
         <Box sx={{ mt: 'auto', pt: 1.25, borderTop: 1, borderColor: 'rail.line', display: 'grid', gap: 1 }}>
-          <Person />
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, px: 1 }}>
-            <ThemePicker />
-            <ButtonBase onClick={signOut} sx={{ ...row, width: 'auto', gap: 0.75, color: 'rail.muted' }}>
-              <Icon name="Logout" size={16} />{t('Sign out')}
-            </ButtonBase>
-          </Box>
+          <AccountMenu />
         </Box>
       </Box>
 
@@ -171,13 +147,7 @@ export function LayoutNavigation(): ReactElement {
         <Box aria-hidden sx={{ width: 44, height: 5, borderRadius: 999, bgcolor: 'rail.line', mx: 'auto', mb: 1 }} />
         <MenuList onPick={close} />
         <Typography component="span" sx={groupName}>{t('Account')}</Typography>
-        <Person onPick={close} />
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, px: 1, pt: 1 }}>
-          <ThemePicker />
-          <ButtonBase onClick={signOut} sx={{ ...row, width: 'auto', gap: 0.75 }}>
-            <Icon name="Logout" size={16} />{t('Sign out')}
-          </ButtonBase>
-        </Box>
+        <AccountMenu onPick={close} />
       </Drawer>
     </>
   )

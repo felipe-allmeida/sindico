@@ -1,6 +1,6 @@
-import { t } from '../../../i18n'
+import i18n, { t } from '../../../i18n'
 import type { Notice } from '../../../api/types'
-import { daysBetween, monthName, shiftMonth, todayISO } from '../../../lib/dates'
+import { daysBetween, monthName, shiftMonth, timeOfDay, todayISO } from '../../../lib/dates'
 
 /** The notices published in one stretch of time, under its name. */
 export interface NoticeGroup {
@@ -24,6 +24,21 @@ export function dayGroup(day: string, today: string = todayISO()): string {
   if (month === today.slice(0, 7)) return t('Earlier this month')
   if (month === shiftMonth(today.slice(0, 7), -1)) return t('Last month')
   return monthName(month)
+}
+
+/**
+ * When a notice went out, as short as its group allows: the time for today and yesterday, the weekday and the date
+ * for this week and last week, and the date before that.
+ */
+export function noticeTime(publishedAt: string, now: Date = new Date()): string {
+  const day = todayISO(new Date(publishedAt))
+  const today = todayISO(now)
+  const ago = daysBetween(day, today)
+  const weekday = (new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7
+  if (ago <= 1) return timeOfDay(publishedAt)
+  const [y, m, d] = day.split('-').map(Number)
+  const options: Intl.DateTimeFormatOptions = ago <= weekday + 7 ? { weekday: 'short', day: '2-digit', month: '2-digit' } : { day: '2-digit', month: '2-digit' }
+  return new Intl.DateTimeFormat(i18n.language, { timeZone: 'UTC', ...options }).format(Date.UTC(y!, m! - 1, d!))
 }
 
 /** The notices newest first, in groups by when they were published, each group once and in order. */
