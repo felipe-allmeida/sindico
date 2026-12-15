@@ -6,6 +6,7 @@
 - Bloco e número são guardados normalizados (`UnitLabel.Normalize`) e são únicos no condomínio.
 - `/units` devolve só os ids das pessoas. Nome e e-mail vêm de `/members`, que tem permissão própria.
 - `/my/units` não pede permissão: cada pessoa vê as próprias unidades.
+- Outros módulos perguntam quem é ligado a cada unidade por `IUnitDirectory`, só com identificadores.
 - Este módulo não conhece o Identity. Para saber se uma pessoa é do condomínio, pergunta a `IMemberDirectory`.
 - Uma pessoa pode estar em várias unidades (`Occupancy` é única por unidade e pessoa). O operador de temporada é isso com `ResidentKind.Operator`.
 - Importação (`/units/import/read`, `/check` e `/units/import`): nada é guardado entre ler e gravar; a tela manda as linhas de volta. Pede `units:write` e `members:manage` juntas, porque cadastra pessoas.

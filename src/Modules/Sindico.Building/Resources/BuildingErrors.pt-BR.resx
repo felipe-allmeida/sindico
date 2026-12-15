@@ -204,4 +204,46 @@
   <data name="building.reservation_cancel_too_late" xml:space="preserve">
     <value>A reserva pode ser cancelada até a véspera. Fale com a administração.</value>
   </data>
+  <data name="building.poll_not_found" xml:space="preserve">
+    <value>Enquete não encontrada.</value>
+  </data>
+  <data name="building.poll_question_required" xml:space="preserve">
+    <value>Escreva a pergunta.</value>
+  </data>
+  <data name="building.poll_question_too_long" xml:space="preserve">
+    <value>A pergunta tem no máximo 120 letras.</value>
+  </data>
+  <data name="building.poll_explanation_too_long" xml:space="preserve">
+    <value>A explicação tem no máximo 300 letras.</value>
+  </data>
+  <data name="building.poll_option_count" xml:space="preserve">
+    <value>Uma enquete tem de 2 a 10 opções.</value>
+  </data>
+  <data name="building.poll_option_required" xml:space="preserve">
+    <value>Escreva todas as opções.</value>
+  </data>
+  <data name="building.poll_option_too_long" xml:space="preserve">
+    <value>Cada opção tem no máximo 24 letras.</value>
+  </data>
+  <data name="building.poll_option_repeated" xml:space="preserve">
+    <value>Há duas opções iguais.</value>
+  </data>
+  <data name="building.poll_counting_invalid" xml:space="preserve">
+    <value>Escolha um voto por unidade ou por pessoa.</value>
+  </data>
+  <data name="building.poll_last_day_invalid" xml:space="preserve">
+    <value>O último dia vai de amanhã até daqui a um ano.</value>
+  </data>
+  <data name="building.poll_closed" xml:space="preserve">
+    <value>Esta enquete já foi encerrada.</value>
+  </data>
+  <data name="building.poll_option_not_found" xml:space="preserve">
+    <value>Escolha uma das opções da enquete.</value>
+  </data>
+  <data name="building.poll_cannot_vote" xml:space="preserve">
+    <value>Esta enquete é respondida por quem tem unidade no prédio.</value>
+  </data>
+  <data name="building.poll_owners_only" xml:space="preserve">
+    <value>Só proprietários respondem esta enquete.</value>
+  </data>
 </root>

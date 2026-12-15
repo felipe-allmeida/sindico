@@ -41,6 +41,8 @@
 - As semanas de um mês são inteiras, de segunda a domingo, seguidas, e o mês seguinte começa onde este acaba.
 - Uma semana é visitada exatamente quando tem visita; semana que ainda não acabou nunca conta como sem visita; o percentual, quando existe, fica entre 0 e 100.
 - Registrar mais uma visita nunca piora o mês.
+- A contagem de uma enquete aberta nunca anda por menos de 5 pessoas, e a final conta o último voto de cada unidade uma vez.
+- Toda unidade tem quem vote ou aparece como sem votante, ninguém aparece duas vezes e operador de temporada não vota.
 - O resultado de uma pesquisa conta cada resposta uma vez, a média fica entre a menor e a maior nota e o percentual de satisfeitos entre 0 e 100.
 - No site: para qualquer foto, o tamanho reduzido cabe no limite, nunca cresce e mantém a proporção.
 - No site: para qualquer média, o texto é um dígito de 1 a 5, vírgula e uma casa.
@@ -51,6 +53,8 @@
 - No site: para qualquer texto digitado, a lista de unidades sai sem vazios e sem repetidos; um intervalo dentro do limite gera todos os números do início ao fim.
 
 ## Medições
+
+Em 15/12/2026, com a API das enquetes: 1.050 testes de unidade e por propriedade, 10 de arquitetura e 148 de integração, todos passando.
 
 Em 09/12/2026, com a reserva, o cancelamento e o envio de documento pela conversa do WhatsApp: 744 testes de unidade e por propriedade, 10 de arquitetura, 112 de integração e 282 do site, todos passando. O modelo da Anthropic é trocado por um roteiro nos testes; a leitura de verdade só é exercitada com a chave configurada.
 
