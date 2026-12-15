@@ -66,7 +66,7 @@ Só começa quando os primeiros síndicos estiverem usando e disserem que pagari
 
 - [ ] Conta do cliente com a carteira dele: o síndico vê só os prédios dele e cria um prédio novo sozinho.
 - [ ] Cobrança automática da assinatura, por prédio.
-- [ ] Enquete para os moradores.
+- [ ] Enquete para os moradores (a API está pronta; faltam as telas e a conversa).
 
 **Pronto quando:** um síndico se cadastra, cria um prédio e paga a primeira mensalidade sem ninguém da equipe intervir.
 

@@ -148,3 +148,41 @@ internal sealed class DocumentTextConfiguration : IEntityTypeConfiguration<Docum
         b.HasOne<Document>().WithOne().HasForeignKey<DocumentText>(x => x.DocumentId).OnDelete(DeleteBehavior.Cascade);
     }
 }
+
+internal sealed class PollConfiguration : IEntityTypeConfiguration<Poll>
+{
+    public void Configure(EntityTypeBuilder<Poll> b)
+    {
+        b.ToTable("polls");
+        b.Property(x => x.Question).HasMaxLength(Poll.QuestionMaxLength);
+        b.Property(x => x.Explanation).HasMaxLength(Poll.ExplanationMaxLength);
+        b.Property(x => x.Counting).HasConversion<string>().HasMaxLength(20);
+        b.Ignore(x => x.Options);
+        b.Ignore(x => x.EndsAt);
+        b.Ignore(x => x.PartialPeople);
+        b.HasIndex(x => new { x.CondoId, x.OpenedAt });
+        b.HasMany<PollOption>("_options").WithOne().HasForeignKey(x => x.PollId).OnDelete(DeleteBehavior.Cascade);
+        b.Navigation("_options").AutoInclude();
+    }
+}
+
+internal sealed class PollOptionConfiguration : IEntityTypeConfiguration<PollOption>
+{
+    public void Configure(EntityTypeBuilder<PollOption> b)
+    {
+        b.ToTable("poll_options");
+        b.Property(x => x.Text).HasMaxLength(Poll.OptionMaxLength);
+        b.HasIndex(x => new { x.PollId, x.Position }).IsUnique();
+    }
+}
+
+internal sealed class PollVoteConfiguration : IEntityTypeConfiguration<PollVote>
+{
+    public void Configure(EntityTypeBuilder<PollVote> b)
+    {
+        b.ToTable("poll_votes");
+        b.HasIndex(x => new { x.PollId, x.VoterId }).IsUnique();
+        b.HasOne<Poll>().WithMany().HasForeignKey(x => x.PollId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<PollOption>().WithMany().HasForeignKey(x => x.OptionId).OnDelete(DeleteBehavior.NoAction);
+    }
+}
