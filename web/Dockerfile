@@ -23,6 +23,9 @@ COPY nginx.conf /etc/nginx/templates/default.conf.template
 # does not load it a second time by itself).
 COPY security-headers.inc.template /etc/nginx/templates/security-headers.inc.template
 COPY --from=build /web/dist /usr/share/nginx/html
+# The commit the image was built from, served at /version.txt: a deploy uses it to tell the new version from the old one.
+ARG VERSION=
+RUN echo "$VERSION" > /usr/share/nginx/html/version.txt
 EXPOSE 80
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
     CMD wget -q --spider http://127.0.0.1:80/healthz || exit 1

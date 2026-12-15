@@ -6,8 +6,9 @@ on:
     branches: [main]
     paths: ["web/**", ".github/workflows/web-ci.yml"]
 
+# The names differ from the jobs of api-ci: the rule of main asks for the check "test", which is the one of the API.
 jobs:
-  test:
+  web-test:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -29,9 +30,9 @@ jobs:
         run: pnpm coverage
       - run: pnpm build
 
-  mutation:
+  web-mutation:
     runs-on: ubuntu-latest
-    needs: test
+    needs: web-test
     defaults:
       run:
         working-directory: web

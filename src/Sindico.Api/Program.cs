@@ -41,7 +41,8 @@ if (mode == RunMode.Migrate || (mode == RunMode.Api && app.Configuration.GetValu
 app.UseExceptionHandler();
 app.UseRequestLocalization(Localization.Options);
 app.UseStatusCodePages();
-app.MapGet("/up", () => Results.Ok(new { status = "ok", mode = mode.ToString() })).AllowAnonymous();
+// The image carries the commit it was built from (see the Dockerfile), so a deploy can tell the new version from the old one.
+app.MapGet("/up", () => Results.Ok(new { status = "ok", mode = mode.ToString(), version = app.Configuration["App:Version"] ?? "" })).AllowAnonymous();
 
 if (mode == RunMode.Api)
 {

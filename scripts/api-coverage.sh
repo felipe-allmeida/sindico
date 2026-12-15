@@ -10,7 +10,10 @@ MIN_BRANCH="${MIN_BRANCH:-90}"
 cd "$(dirname "$0")/.."
 rm -rf TestResults
 
-dotnet test --settings coverage.runsettings --results-directory TestResults "$@"
+# The settings file alone already collects coverage, but only --collect loads the part of coverlet that writes the
+# counts before the test process ends. Without it they are written while the process is being closed, and now and
+# then part of them, or all, is lost: the tests pass and the coverage comes out too low.
+dotnet test --collect "XPlat Code Coverage" --settings coverage.runsettings --results-directory TestResults "$@"
 dotnet tool run reportgenerator \
   -reports:"TestResults/**/coverage.cobertura.xml" \
   -targetdir:TestResults/report \
