@@ -1,32 +1,44 @@
 import Box from '@mui/material/Box'
 import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Ticket, TicketStatus } from '../../../api/types'
+import type { ResponseState, Ticket, TicketStatus } from '../../../api/types'
 import { whenLabel } from '../../../lib/dates'
-import { categoryLabel, ticketStatusLabel } from '../../../lib/labels'
+import { categoryLabel, responseLabel, ticketStatusLabel } from '../../../lib/labels'
 import { StatusTag, type Tone } from '../../design-system/status-tag/StatusTag'
-import { ResponseBadge } from '../tickets/ResponseBadge'
+import { ago } from '../tickets/ago'
 
 /** Waiting for the team asks for attention, answered is under way, resolved is done. */
 const statusTone: Record<TicketStatus, Tone> = { Open: 'wait', Answered: 'off', Resolved: 'good' }
 
+/** The deadline still running is only said; kept is green, and missed, answered or not, is red. */
+const responseColor: Record<ResponseState, string> = { Running: 'text.secondary', OnTime: 'success.main', Overdue: 'error.main', Late: 'error.main' }
+
 export type TicketFactsProps = {
   ticket: Ticket
-  /** Who opened it, in words: "You", the name and units for the team, or a neutral word for anyone else. */
+  /** Who opened it, in words: "You", the name for the team, or a neutral word for anyone else. */
   openedBy: ReactNode
+  /** The units of the person who opened it, for the team; empty when unknown. */
+  unit?: string
 }
 
-/** What a request is and where it stands, in short lines of a name and a value. */
-export function TicketFacts({ ticket, openedBy }: TicketFactsProps): ReactElement {
+/**
+ * What a request is and where it stands, in a box of short facts: the status with the answer deadline under it, the
+ * unit, the category, who opened it and how long ago.
+ */
+export function TicketFacts({ ticket, openedBy, unit = '' }: TicketFactsProps): ReactElement {
   const { t } = useTranslation()
   const facts: [string, ReactNode][] = [
-    [t('Status'), <StatusTag tone={statusTone[ticket.status]}>{ticketStatusLabel(ticket.status)}</StatusTag>],
-    [t('Answer deadline'), <ResponseBadge ticket={ticket} />],
+    [t('Status'), (
+      <Box component="span" sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 0.5 }}>
+        <StatusTag tone={statusTone[ticket.status]}>{ticketStatusLabel(ticket.status)}</StatusTag>
+        <Box component="span" sx={{ typography: 'caption', fontWeight: 600, color: responseColor[ticket.responseState] }}>{responseLabel(ticket)}</Box>
+      </Box>
+    )],
+    ...(unit ? [[t('Unit'), unit] as [string, ReactNode]] : []),
     [t('Category'), categoryLabel(ticket.category)],
     [t('Opened by'), openedBy],
-    [t('Opened at'), whenLabel(ticket.openedAt)],
+    [t('Opened at'), <Box component="span" title={whenLabel(ticket.openedAt)}>{ago(ticket.openedAt)}</Box>],
   ]
-  if (ticket.status === 'Resolved' && ticket.resolvedAt) facts.push([t('Resolved'), whenLabel(ticket.resolvedAt)])
 
   return (
     <Box component="dl" sx={{

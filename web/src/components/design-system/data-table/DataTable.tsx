@@ -7,6 +7,7 @@ import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import { useId } from 'react'
 import type { Key, ReactElement, ReactNode } from 'react'
+import { visuallyHidden } from '../../../theme/theme'
 
 type DataTableColumn<TRow> = {
   id: string
@@ -22,15 +23,17 @@ export type DataTableProps<TRow> = {
   rows: readonly TRow[]
   getRowId: (row: TRow) => Key
   emptyMessage?: string
+  /** Read by screen readers only, such as the numbers behind a chart: out of sight and out of the tab order. */
+  screenReaderOnly?: boolean
 }
 
 export function DataTable<TRow>({
-  caption, columns, rows, getRowId, emptyMessage,
+  caption, columns, rows, getRowId, emptyMessage, screenReaderOnly = false,
 }: DataTableProps<TRow>): ReactElement {
   const captionId = useId()
 
   return (
-    <TableContainer role="region" aria-labelledby={captionId} tabIndex={0}>
+    <TableContainer role="region" aria-labelledby={captionId} tabIndex={screenReaderOnly ? undefined : 0} sx={screenReaderOnly ? visuallyHidden : undefined}>
       <Table>
         <caption id={captionId}>{caption}</caption>
         <TableHead>

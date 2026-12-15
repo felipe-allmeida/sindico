@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Notice } from '../../../api/types'
-import { dayGroup, groupNotices } from './noticeGroups'
+import { dayGroup, groupNotices, noticeTime } from './noticeGroups'
 
 // Thursday, 10 December 2026: the week began on Monday the 7th.
 const today = '2026-12-10'
@@ -25,6 +25,24 @@ describe('the stretch of time of a notice', () => {
   it('on a Monday, yesterday is already last week but keeps its own name', () => {
     expect(dayGroup('2026-12-13', '2026-12-14')).toBe('Ontem')
     expect(dayGroup('2026-12-12', '2026-12-14')).toBe('Semana passada')
+  })
+})
+
+describe('when a notice went out, under its group', () => {
+  // Thursday, 10 December 2026, at noon in Brasília.
+  const now = new Date('2026-12-10T15:00:00Z')
+
+  it('gives the time for today and yesterday, in Brasília', () => {
+    expect(noticeTime('2026-12-10T11:10:00Z', now)).toBe('08:10')
+    expect(noticeTime('2026-12-09T20:40:00Z', now)).toBe('17:40')
+    expect(noticeTime('2026-12-10T01:30:00Z', now)).toBe('22:30')
+  })
+
+  it('gives the weekday and the date for this week and last week, and only the date before', () => {
+    expect(noticeTime('2026-12-07T13:00:00Z', now)).toBe('seg., 07/12')
+    expect(noticeTime('2026-11-30T13:00:00Z', now)).toBe('seg., 30/11')
+    expect(noticeTime('2026-11-29T13:00:00Z', now)).toBe('29/11')
+    expect(noticeTime('2026-09-15T13:00:00Z', now)).toBe('15/09')
   })
 })
 

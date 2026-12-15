@@ -114,7 +114,7 @@ describe('administrator', () => {
     expect(session.token()).toBe('dentro')
     expect(calls.some((c) => c.path === '/me')).toBe(true)
 
-    await user.click(screen.getByRole('button', { name: 'Voltar aos prédios' }))
+    await user.click(screen.getByRole('button', { name: 'Voltar aos condomínios' }))
 
     expect(await screen.findByRole('heading', { name: 'Prédios' })).toBeInTheDocument()
     expect(session.token()).toBe('adm')

@@ -39,4 +39,19 @@ describe('Confirm', () => {
     render(<Confirm label="Remover" yes="Sim, remover" pending onConfirm={() => {}} />)
     expect(screen.getByRole('button', { name: 'Remover' })).toBeDisabled()
   })
+
+  it('opened from elsewhere, such as a menu, draws nothing until asked and tells the way back', async () => {
+    const act = vi.fn()
+    const back = vi.fn()
+    const user = userEvent.setup()
+    const { rerender } = render(<Confirm label="Encerrar" question="Quem abriu é avisado." yes="Encerrar" asking={false} onBack={back} onConfirm={act} />)
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+
+    rerender(<Confirm label="Encerrar" question="Quem abriu é avisado." yes="Encerrar" asking onBack={back} onConfirm={act} />)
+    expect(screen.getByText('Quem abriu é avisado.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Voltar' }))
+    expect(back).toHaveBeenCalledOnce()
+    await user.click(screen.getByRole('button', { name: 'Encerrar' }))
+    expect(act).toHaveBeenCalledOnce()
+  })
 })

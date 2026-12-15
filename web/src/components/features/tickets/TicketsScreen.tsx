@@ -65,7 +65,8 @@ export function TicketsScreen({ selectedId }: TicketsScreenProps): ReactElement 
   const unitsOf = new Map<string, string[]>()
   for (const unit of units.data ?? [])
     for (const r of unit.residents) unitsOf.set(r.userId, [...(unitsOf.get(r.userId) ?? []), unitLabel(unit)])
-  const opener = (userId: string) => (team ? [names.get(userId), ...(unitsOf.get(userId) ?? [])].filter(Boolean).join(' · ') : '')
+  const places = (userId: string) => (unitsOf.get(userId) ?? []).join(', ')
+  const opener = (userId: string) => (team ? [names.get(userId), places(userId)].filter(Boolean).join(' · ') : '')
 
   const all = tickets.data ?? []
   const counts = { '': all.length, ...Object.fromEntries(ticketStatuses.map((s) => [s, all.filter((x) => x.status === s).length])) } as Record<TicketStatus | '', number>
@@ -90,11 +91,11 @@ export function TicketsScreen({ selectedId }: TicketsScreenProps): ReactElement 
   )
 
   const list = (
-    <Stack spacing={2} sx={{ minWidth: 0 }}>
+    <Stack spacing={1.5} sx={{ minWidth: 0 }}>
       <PageHeader title={title}>
-        <Button variant="contained" onClick={() => setOpening(true)}>{t('Open request')}</Button>
+        <Button variant="contained" size="small" onClick={() => setOpening(true)}>{t('New request')}</Button>
       </PageHeader>
-      <SearchField label={team ? t('Search by subject, protocol, unit or person') : t('Search by subject or protocol')} value={query} onChange={(q) => update({ q })} />
+      <SearchField label={team ? t('Search by subject, unit or person') : t('Search by subject or protocol')} value={query} onChange={(q) => update({ q })} />
       <TicketFilters status={status} setStatus={(s) => update({ status: s })} counts={counts} />
 
       {tickets.isPending && <Skeleton rows={5} label={t('Loading the requests…')} />}
@@ -111,7 +112,7 @@ export function TicketsScreen({ selectedId }: TicketsScreenProps): ReactElement 
       )}
       {shown.length > 0 && (
         <>
-          <TicketsCard tickets={shown} openers={opener} selectedId={openId} search={search} showStatus={!status} />
+          <TicketsCard tickets={shown} places={places} team={team} selectedId={openId} search={search} showStatus={!status} />
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>{t('{{count}} requests', { count: shown.length })}</Typography>
         </>
       )}
@@ -121,7 +122,7 @@ export function TicketsScreen({ selectedId }: TicketsScreenProps): ReactElement 
   if (!wide) return selectedId ? <TicketDetail key={selectedId} id={selectedId} back={`/tickets${search}`} standalone /> : list
 
   return (
-    <Split side="left" aside={list}>
+    <Split side="left" asideWidth={360} aside={list}>
       {openId && <TicketDetail key={openId} id={openId} back={`/tickets${search}`} />}
     </Split>
   )

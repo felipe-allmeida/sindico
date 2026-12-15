@@ -17,9 +17,9 @@ import { Page } from '../../components/design-system/page/Page'
 import { PageHeader } from '../../components/design-system/page-header/PageHeader'
 import { Row } from '../../components/design-system/row/Row'
 import { AccountsCard } from '../../components/features/home/AccountsCard'
-import { BalanceKpis } from '../../components/features/home/BalanceKpis'
-import { changeOf, compactCents, percentChangeOf, weeklyTickets } from '../../components/features/home/home'
-import { Kpi } from '../../components/features/home/Kpi'
+import { BalanceKpi, LateFeesKpi } from '../../components/features/home/BalanceKpis'
+import { changeOf, compactCents, weeklyTickets } from '../../components/features/home/home'
+import { Kpi, KpiCell, KpiGrid } from '../../components/features/home/Kpi'
 import { NoticesCard } from '../../components/features/home/NoticesCard'
 import { ObligationsCard } from '../../components/features/home/ObligationsCard'
 import { PendingCard } from '../../components/features/home/PendingCard'
@@ -31,8 +31,9 @@ import { SummaryCard } from '../../components/features/home/SummaryCard'
 import { buildingSummary } from '../../components/features/home/summary'
 import { SurveyInvitationCard } from '../../components/features/home/SurveyInvitationCard'
 import { VisitsCard } from '../../components/features/home/VisitsCard'
-import { currentMonth, monthName, monthYear, shiftMonth, shortDate, todayISO } from '../../lib/dates'
-import { categoryLabel, greetingName, kindLabel, unitLabel } from '../../lib/labels'
+import { shortMonth } from '../../components/features/accounts/period'
+import { currentMonth, monthName, shiftMonth, shortDate, todayISO } from '../../lib/dates'
+import { greetingName, kindLabel, unitLabel } from '../../lib/labels'
 
 /** The months of the chart of income and expenses, the current one last. */
 const monthsShown = 6
@@ -94,70 +95,55 @@ function TeamHome(): ReactElement {
 
       {dashboard.data?.units === 0 && me.can(Permission.UnitsWrite) && <StartWithUnitsCard />}
 
-      <Row spacing={1.5}>
-        <Column lg={7} stretch><PendingCard items={items} pending={tickets.isPending || obligations.isPending} /></Column>
-        {lines.length > 0 && <Column lg={5} stretch><SummaryCard lines={lines} /></Column>}
-      </Row>
-
-      <Row spacing={1.5} autoColumns={{ minWidth: 160 }}>
-        <Column stretch>
+      <KpiGrid>
+        {accounts && <BalanceKpi />}
+        <KpiCell>
           <Kpi to="/tickets" label={t('Requests opened this month')} value={summary.data ? String(summary.data.opened) : '—'}
             change={changeOf(summary.data?.opened, previous.data?.opened, 'down')}
             context={waiting === undefined ? undefined : t('{{count}} without an answer', { count: waiting })} />
-        </Column>
-        <Column stretch>
+        </KpiCell>
+        <KpiCell>
           <Kpi to="/commitments" label={t('Answered within the deadline')} value={percent(summary.data?.onTimePercent)}
             change={changeOf(summary.data?.onTimePercent, previous.data?.onTimePercent, 'up', ` ${t('pts')}`)}
             context={summary.data ? t('within {{hours}} business hours', { hours: summary.data.targetHours }) : undefined} />
-        </Column>
-        {accounts && <BalanceKpis />}
-        {accounts && current && (
-          <Column stretch>
-            <Kpi to="/accounts" label={t('Expenses this month')} value={compactCents(current.expenseCents)}
-              change={percentChangeOf(current.expenseCents, before?.expenseCents, 'down')}
-              context={t('income of {{amount}}', { amount: compactCents(current.incomeCents) })} />
-          </Column>
-        )}
-        <Column stretch>
+        </KpiCell>
+        {accounts && <LateFeesKpi />}
+        <KpiCell>
           <Kpi to="/reservations" label={t('Bookings ahead')} value={reservations.data ? String(upcoming.length) : '—'}
             context={decides && toApprove > 0 ? t('{{count}} to approve', { count: toApprove }) : undefined} />
-        </Column>
+        </KpiCell>
         {obligations.data && obligations.data.open > 0 && (
-          <Column stretch>
+          <KpiCell>
             <Kpi to="/commitments?tab=deadlines" label={t('Obligations up to date')} value={t('{{done}} of {{count}}', { done: kept, count: obligations.data.open })}
               context={t('{{count}} need attention', { count: obligations.data.overdue + obligations.data.dueSoon })} />
-          </Column>
+          </KpiCell>
         )}
-      </Row>
+      </KpiGrid>
 
-      <Row spacing={1.5} autoColumns={{ minWidth: 340 }}>
+      {/* Side by side from a laptop up; one chart alone, as when the accounts are off, takes the whole width. */}
+      <Row spacing={1.5} autoColumns={{ minWidth: 420 }}>
         <Column stretch>
           <Card title={t('Requests per week')} action={{ label: t('See requests'), to: '/tickets' }}>
-            <BarChart title={t('Opened and resolved in the last {{count}} weeks', { count: weeks.length })} dataLabel={t('See the numbers')}
-              height={220} categoryLabel={t('Week of')}
+            <BarChart compact title={t('Opened and resolved in the last {{count}} weeks', { count: weeks.length })} categoryLabel={t('Week of')}
               series={[{ id: 'opened', label: t('Requests opened') }, { id: 'resolved', label: t('Requests resolved') }]}
               data={weeks.map((w) => ({ category: shortDate(w.week), values: { opened: w.opened, resolved: w.resolved } }))} />
           </Card>
         </Column>
         {money && (
           <Column stretch>
-            <Card title={t('Income and expenses')} action={{ label: t('See accounts'), to: '/accounts' }}>
-              <BarChart title={t('Last {{count}} months, in reais', { count: monthsShown })} dataLabel={t('See the numbers')}
-                height={220} categoryLabel={t('Month')}
+            <Card title={t('Income and expenses')} action={{ label: t('Open accounts'), to: '/accounts' }}>
+              <BarChart compact title={t('Last {{count}} months, in reais', { count: monthsShown })} categoryLabel={t('Month')}
+                formatValue={(reais) => compactCents(reais * 100)}
                 series={[{ id: 'income', label: t('Income') }, { id: 'expense', label: t('Expenses') }]}
-                data={money.map((s, i) => ({ category: monthYear(`${months[i]}-15T12:00:00Z`), values: { income: Math.round(s.incomeCents / 100), expense: Math.round(s.expenseCents / 100) } }))} />
+                data={money.map((s, i) => ({ category: shortMonth(months[i]!), values: { income: Math.round(s.incomeCents / 100), expense: Math.round(s.expenseCents / 100) } }))} />
             </Card>
           </Column>
         )}
-        {overview.data && overview.data.opened > 0 && (
-          <Column stretch>
-            <Card title={t('Requests by subject')}>
-              <BarChart title={t('Last {{count}} days', { count: overview.data.days })} dataLabel={t('See the numbers')}
-                height={220} categoryLabel={t('Subject')} series={[{ id: 'count', label: t('Requests') }]}
-                data={overview.data.byCategory.map((c) => ({ category: categoryLabel(c.category), values: { count: c.count } }))} />
-            </Card>
-          </Column>
-        )}
+      </Row>
+
+      <Row spacing={1.5} autoColumns={{ minWidth: 420 }}>
+        <Column stretch><PendingCard items={items} pending={tickets.isPending || obligations.isPending} /></Column>
+        {lines.length > 0 && <Column stretch><SummaryCard lines={lines} /></Column>}
       </Row>
     </Page>
   )
