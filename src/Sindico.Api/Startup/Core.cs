@@ -31,6 +31,7 @@ public static class Core
         services.AddScoped<Sindico.Common.Security.IMemberDirectory, Sindico.Identity.Infrastructure.MemberDirectory>();
         services.AddScoped<Sindico.Common.Security.IPartDirectory, Sindico.Units.Infrastructure.PartDirectory>();
         services.AddScoped<Sindico.Common.Security.IUnitCensus, Sindico.Units.Infrastructure.UnitCensus>();
+        services.AddScoped<Sindico.Common.Security.IUnitDirectory, Sindico.Units.Infrastructure.UnitDirectory>();
         services.AddScoped<Sindico.Common.Import.IResidentRegistry, Sindico.Identity.Infrastructure.ResidentRegistry>();
         services.AddSingleton<Sindico.Common.Import.IRosterReader, Sindico.Conversation.Infrastructure.ClaudeRosterReader>();
         services.AddScoped<Sindico.Units.Infrastructure.RosterDesk>();
@@ -68,6 +69,7 @@ public static class Core
         services.AddScoped<Sindico.Common.Conversation.INoticeBoard, Sindico.Building.Infrastructure.NoticeBoard>();
         services.AddScoped<Sindico.Common.Knowledge.IBuildingKnowledge, Sindico.Building.Infrastructure.BuildingKnowledge>();
         services.AddScoped<Sindico.Building.Infrastructure.BookingDesk>();
+        services.AddScoped<Sindico.Building.Infrastructure.PollDesk>();
         services.AddScoped<Sindico.Common.Conversation.IBookingDesk>(sp => sp.GetRequiredService<Sindico.Building.Infrastructure.BookingDesk>());
         services.AddSingleton<Sindico.Building.Infrastructure.DocumentReadingQueue>();
         services.AddSingleton<Sindico.Common.Knowledge.IDocumentReadingQueue>(sp => sp.GetRequiredService<Sindico.Building.Infrastructure.DocumentReadingQueue>());
