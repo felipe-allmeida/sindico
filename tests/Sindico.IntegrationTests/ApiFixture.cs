@@ -121,6 +121,7 @@ public sealed class ApiFixture : IAsyncLifetime
                 services.AddSingleton<Sindico.Common.Import.IRosterReader>(Roster);
                 services.RemoveAll<Sindico.Conversation.Infrastructure.IChatMedia>();
                 services.AddSingleton<Sindico.Conversation.Infrastructure.IChatMedia>(Media);
+                services.AddSingleton<IStartupFilter, ClientAddressFromHeader>();
             });
         });
 
@@ -135,7 +136,24 @@ public sealed class ApiFixture : IAsyncLifetime
         if (Directory.Exists(_files)) Directory.Delete(_files, recursive: true);
     }
 
-    public HttpClient Anonymous() => _factory.CreateClient();
+    /// <summary>
+    ///     Returns a client without a session, coming from an address no other client uses.
+    /// </summary>
+    /// <remarks>
+    ///     The server limits the attempts of each address, and every test shares one server: a fresh address keeps
+    ///     the sign-ins of one test from counting against another.
+    /// </remarks>
+    public HttpClient Anonymous() => Anonymous(ClientAddressFromHeader.NewAddress());
+
+    /// <summary>
+    ///     Returns a client without a session, coming from the given address.
+    /// </summary>
+    public HttpClient Anonymous(string address)
+    {
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Add(ClientAddressFromHeader.Header, address);
+        return client;
+    }
 
     /// <summary>
     ///     Returns the same server with some services replaced, on the same database, clock and stand-ins.
@@ -145,7 +163,43 @@ public sealed class ApiFixture : IAsyncLifetime
     /// </remarks>
     public WebApplicationFactory<Program> With(Action<IServiceCollection> replace) =>
         _factory.WithWebHostBuilder(host => host.ConfigureTestServices(replace));
+
     public IServiceProvider Services => _factory.Services;
+
+    /// <summary>
+    ///     The folder of the file store of the test server.
+    /// </summary>
+    public string FilesRoot => _files;
+
+    /// <summary>
+    ///     The runner of the background jobs of the test server, which a test may stop and start again as a deploy would.
+    /// </summary>
+    public Sindico.Persistence.Jobs.JobRunner Runner =>
+        Services.GetServices<Microsoft.Extensions.Hosting.IHostedService>().OfType<Sindico.Persistence.Jobs.JobRunner>().Single();
+
+    /// <summary>
+    ///     Waits until every background job of a condo is done or given up.
+    /// </summary>
+    public async Task JobsDoneAsync(Guid condoId)
+    {
+        for (var i = 0; i < 200; i++)
+        {
+            await using var scope = Services.CreateAsyncScope();
+            scope.ServiceProvider.GetRequiredService<TenantContext>().Set(condoId);
+            var pending = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Set<Sindico.Persistence.Jobs.QueuedJob>()
+                .AnyAsync(j => j.DoneAt == null && j.GaveUpAt == null);
+            if (!pending) return;
+            await Task.Delay(50);
+        }
+
+        throw new TimeoutException("The background jobs were not done.");
+    }
+
+    /// <summary>
+    ///     The daily check of the file store of the test server.
+    /// </summary>
+    public Sindico.Persistence.Jobs.FileSweep Sweep =>
+        Services.GetServices<Microsoft.Extensions.Hosting.IHostedService>().OfType<Sindico.Persistence.Jobs.FileSweep>().Single();
 
     public async Task<(Guid CondoId, Guid ManagerId)> RegisterCondoAsync(string condo, string managerEmail)
     {
@@ -207,6 +261,11 @@ public sealed partial class CapturingEmailSender : IEmailSender
         Sent.Enqueue((to, subject, body));
         return Task.CompletedTask;
     }
+
+    /// <summary>
+    ///     Returns how many e-mails were sent to an address.
+    /// </summary>
+    public int CountFor(string email) => Sent.Count(e => e.To == email);
 
     public bool Received(string email) => _lastBody.ContainsKey(email);
     public string LastCodeFor(string email) => SixDigits().Match(_lastBody[email]).Value;

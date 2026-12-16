@@ -69,9 +69,10 @@ public interface IDocumentTranscriber
 }
 
 /// <summary>
-///     Holds the documents waiting to have their text read.
+///     Represents a document waiting to have its text read.
 /// </summary>
-public interface IDocumentReadingQueue
+/// <param name="DocumentId">The document.</param>
+public sealed record DocumentToRead(Guid DocumentId) : Sindico.Common.Jobs.IJob
 {
-    void Enqueue(Guid condoId, Guid documentId);
+    public static string Kind => "document-reading";
 }

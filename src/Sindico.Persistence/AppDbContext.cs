@@ -16,6 +16,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // The tables of the background jobs, which every module uses, live here.
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
         foreach (var assembly in assemblies.Items)
             modelBuilder.ApplyConfigurationsFromAssembly(assembly);
 

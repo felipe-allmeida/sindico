@@ -196,6 +196,60 @@ public sealed class Announcement : Sindico.Common.Tenancy.ITenantOwned
 }
 
 /// <summary>
+///     Represents how the sending of a notice to one phone ended.
+/// </summary>
+public enum NoticeOutcome
+{
+    /// <summary>
+    ///     The sending started and did not finish, because the server stopped. It is not tried again.
+    /// </summary>
+    Sending,
+
+    /// <summary>
+    ///     The notice reached the conversation of the person.
+    /// </summary>
+    Sent,
+
+    /// <summary>
+    ///     The notice waits for the person's next message, with the template sent when there is one.
+    /// </summary>
+    Waiting,
+
+    /// <summary>
+    ///     The channel refused both the notice and the template.
+    /// </summary>
+    Failed,
+}
+
+/// <summary>
+///     Represents one phone a notice is being sent to, while the sending lasts.
+/// </summary>
+/// <remarks>
+///     It is saved before anything leaves for that phone, so a sending taken again after a stop skips it and never
+///     sends the notice twice. The rows of a notice are deleted when its <see cref="Announcement" /> is written, so
+///     once the sending ends only the counts remain.
+/// </remarks>
+public sealed class NoticeDelivery : Sindico.Common.Tenancy.ITenantOwned
+{
+    private NoticeDelivery() { }
+
+    public NoticeDelivery(Guid noticeId, string phoneKey, DateTimeOffset now)
+    {
+        Id = Guid.CreateVersion7();
+        (NoticeId, PhoneKey, StartedAt) = (noticeId, phoneKey, now);
+    }
+
+    public Guid Id { get; private set; }
+    public Guid CondoId { get; private set; }
+    public Guid NoticeId { get; private set; }
+    public string PhoneKey { get; private set; } = "";
+    public NoticeOutcome Outcome { get; private set; }
+    public DateTimeOffset StartedAt { get; private set; }
+
+    public void Finish(NoticeOutcome outcome) => Outcome = outcome;
+}
+
+/// <summary>
 ///     Represents what the team did on a request that the person has not been told yet, told when they next write.
 /// </summary>
 /// <remarks>
@@ -253,7 +307,23 @@ public sealed class PendingNotice : Sindico.Common.Tenancy.ITenantOwned
 /// </remarks>
 public sealed class DraftFile : Sindico.Common.Tenancy.ITenantOwned
 {
+    /// <summary>
+    ///     How long an expired draft is kept before it is deleted, past any conversation still finishing with it.
+    /// </summary>
+    public static readonly TimeSpan Grace = TimeSpan.FromDays(1);
+
     private DraftFile() { }
+
+    /// <summary>
+    ///     Returns the moment before which a draft is abandoned: it waited longer than <see cref="ChatSession.IdleLimit" />
+    ///     and the <see cref="Grace" /> after it.
+    /// </summary>
+    public static DateTimeOffset AbandonedBefore(DateTimeOffset now) => now - ChatSession.IdleLimit - Grace;
+
+    /// <summary>
+    ///     Determines whether a draft still waits for its request.
+    /// </summary>
+    public bool IsWaiting(DateTimeOffset now) => At >= now - ChatSession.IdleLimit;
 
     public DraftFile(Guid id, string phoneKey, string fileName, string contentType, long size, DateTimeOffset now)
     {
