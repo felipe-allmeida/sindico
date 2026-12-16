@@ -18,6 +18,9 @@
   <data name="identity.name_required" xml:space="preserve">
     <value>Informe o nome.</value>
   </data>
+  <data name="me.wrong_password" xml:space="preserve">
+    <value>A senha atual está errada.</value>
+  </data>
   <data name="me.phone_needs_membership" xml:space="preserve">
     <value>Só quem é deste condomínio tem celular aqui.</value>
   </data>

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -156,5 +157,63 @@ public class PasswordSignInTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("Staff", session.GetProperty("role").GetString());
         Assert.Equal(condoId, session.GetProperty("condoId").GetGuid());
+    }
+
+    private async Task<HttpClient> GoogleSession(string email)
+    {
+        var response = await api.Anonymous().PostAsJsonAsync("/auth/google", new { idToken = FakeGoogle.Token(email) });
+        response.EnsureSuccessStatusCode();
+        var client = api.Anonymous();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", (await Body(response)).GetProperty("token").GetString());
+        return client;
+    }
+
+    [Fact]
+    public async Task A_person_without_password_creates_one_without_the_current()
+    {
+        var person = Mail("sem-senha");
+        await api.RegisterCondoAsync("Edifício Criar Senha", person);
+        var client = await GoogleSession(person);
+        Assert.False((await client.GetFromJsonAsync<JsonElement>("/me")).GetProperty("hasPassword").GetBoolean());
+
+        var response = await client.PutAsJsonAsync("/me/password", new { current = "qualquer coisa", password = Password });
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SignIn(person, Password)).StatusCode);
+        Assert.True((await client.GetFromJsonAsync<JsonElement>("/me")).GetProperty("hasPassword").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Changing_needs_the_current_password()
+    {
+        var person = Mail("troca");
+        await api.RegisterCondoAsync("Edifício Trocar Senha", person);
+        await api.SetPasswordAsync(person, Password);
+        var client = await GoogleSession(person);
+
+        var wrong = await client.PutAsJsonAsync("/me/password", new { current = "senha errada aqui", password = "outra senha nova" });
+        var missing = await client.PutAsJsonAsync("/me/password", new { password = "outra senha nova" });
+        var right = await client.PutAsJsonAsync("/me/password", new { current = Password, password = "outra senha nova" });
+
+        Assert.Equal(HttpStatusCode.Conflict, wrong.StatusCode);
+        Assert.Equal("me.wrong_password", (await Body(wrong)).GetProperty("error_code").GetString());
+        Assert.Equal(HttpStatusCode.Conflict, missing.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, right.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SignIn(person, Password)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SignIn(person, "outra senha nova")).StatusCode);
+    }
+
+    [Fact]
+    public async Task The_new_password_follows_the_rules()
+    {
+        var person = Mail("regra");
+        await api.RegisterCondoAsync("Edifício Regra Senha", person);
+        var client = await GoogleSession(person);
+
+        var response = await client.PutAsJsonAsync("/me/password", new { password = "1234567" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("identity.password_too_short", (await Body(response)).GetProperty("error_code").GetString());
+        Assert.False((await client.GetFromJsonAsync<JsonElement>("/me")).GetProperty("hasPassword").GetBoolean());
     }
 }

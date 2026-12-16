@@ -22,9 +22,10 @@ namespace Sindico.Identity.Endpoints.Me;
 /// <param name="Condos">
 ///     Every condo the person belongs to. The condo of the session is not among them when an administrator entered it.
 /// </param>
+/// <param name="HasPassword">Whether the person has a password to sign in with.</param>
 public sealed record MeResponse(
     string UserId, string Name, string CondoId, string CondoName, string Role, IReadOnlyList<string> Permissions,
-    string Email, string? Phone, IReadOnlyList<CondoOfPerson> Condos);
+    string Email, string? Phone, IReadOnlyList<CondoOfPerson> Condos, bool HasPassword);
 
 public sealed class GetMe : IEndpoint
 {
@@ -53,10 +54,12 @@ public sealed class GetMe : IEndpoint
             ? await db.Set<Condo>().Where(c => c.Id == cid).Select(c => c.Name).FirstOrDefaultAsync(ct)
             : null;
 
+        var hasPassword = person is not null && await db.Set<PasswordCredential>().AnyAsync(c => c.UserId == uid, ct);
+
         return Results.Ok(new MeResponse(
             userId, person?.Name ?? "", condoId, condoName ?? "",
             user.FindFirstValue(IdentityClaims.Role) ?? "",
             user.FindAll(Permissions.ClaimType).Select(c => c.Value).Order(StringComparer.Ordinal).ToList(),
-            person?.Email ?? "", phone, await SessionStart.CondosOfAsync(uid, db, ct)));
+            person?.Email ?? "", phone, await SessionStart.CondosOfAsync(uid, db, ct), hasPassword));
     }
 }
