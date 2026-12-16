@@ -54,7 +54,9 @@
 
 ## Medições
 
-Em 16/12/2026, com a fila durável e a limpeza dos rascunhos vencidos: 1.136 testes de unidade e por propriedade, 16 de arquitetura e 164 de integração, todos passando; cobertura da API de 98% das linhas e 91,6% dos ramos.
+Em 16/12/2026, com a fila durável e a limpeza dos rascunhos vencidos: 1.140 testes de unidade e por propriedade, 16 de arquitetura e 166 de integração, todos passando; cobertura da API de 98% das linhas e 91,6% dos ramos.
+
+Em 16/12/2026, com o chamado urgente: 1.084 testes de unidade e por propriedade, 10 de arquitetura, 158 de integração e 583 do site. Com a máquina carregada, um teste pesado do site por vez estourou os 10 s na suíte inteira e passou sozinho.
 
 Em 16/12/2026, com o gasto da IA por prédio e o cache de uma hora da biblioteca: 1.080 testes de unidade e por propriedade, 10 de arquitetura, 156 de integração e 578 do site. Aqui, com a máquina carregada, o teste da tela de referência (`DesignPage`) passou sozinho e falhou na suíte inteira do site, também com o código da main.
 

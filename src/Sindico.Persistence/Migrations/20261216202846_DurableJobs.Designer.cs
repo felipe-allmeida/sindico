@@ -12,8 +12,8 @@ using Sindico.Persistence;
 namespace Sindico.Persistence.Migrations;
 
 [DbContext(typeof(AppDbContext))]
-[Migration("20261216194531_DurableJobs")]
-partial class _20261216194531_DurableJobs
+[Migration("20261216202846_DurableJobs")]
+partial class _20261216202846_DurableJobs
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -2355,6 +2355,10 @@ partial class _20261216194531_DurableJobs
                     .HasColumnType("uniqueidentifier")
                     .HasColumnName("id");
 
+                b.Property<DateTimeOffset?>("AlertedAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("alerted_at");
+
                 b.Property<string>("Category")
                     .IsRequired()
                     .HasMaxLength(20)
@@ -2407,6 +2411,10 @@ partial class _20261216194531_DurableJobs
                     .HasMaxLength(120)
                     .HasColumnType("nvarchar(120)")
                     .HasColumnName("subject");
+
+                b.Property<bool>("Urgent")
+                    .HasColumnType("bit")
+                    .HasColumnName("urgent");
 
                 b.HasKey("Id")
                     .HasName("pk_tickets");

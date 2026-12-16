@@ -49,7 +49,8 @@ public enum ResponseState
 /// </summary>
 /// <remarks>
 ///     The response deadline is fixed when the request is opened, and the first response is stamped once, both from
-///     the server clock. Neither can be changed afterwards, because they are what proves the commitment.
+///     the server clock. Neither can be changed afterwards, because they are what proves the commitment. The time the
+///     team was alerted of an urgent request is stamped the same way, once.
 /// </remarks>
 public sealed class Ticket : ITenantOwned, IChangeTracked
 {
@@ -57,8 +58,9 @@ public sealed class Ticket : ITenantOwned, IChangeTracked
 
     private Ticket() { }
 
-    private Ticket(Guid openedBy, string subject, TicketCategory category, DateTimeOffset now, int responseHours)
+    private Ticket(Guid openedBy, string subject, TicketCategory category, DateTimeOffset now, int responseHours, bool urgent)
     {
+        Urgent = urgent;
         Id = Guid.CreateVersion7();
         OpenedByUserId = openedBy;
         Subject = subject;
@@ -88,18 +90,32 @@ public sealed class Ticket : ITenantOwned, IChangeTracked
     public DateTimeOffset LastActivityAt { get; private set; }
 
     /// <summary>
+    ///     Gets a value indicating whether the request reports a danger or a failure that cannot wait, such as a gas
+    ///     leak or a person stuck in the elevator.
+    /// </summary>
+    public bool Urgent { get; private set; }
+
+    /// <summary>
+    ///     Gets when the team was alerted that the request is urgent, by the server clock, or
+    ///     <see langword="null" /> when nobody was alerted.
+    /// </summary>
+    public DateTimeOffset? AlertedAt { get; private set; }
+
+    /// <summary>
     ///     Opens a request and stamps its response deadline.
     /// </summary>
     /// <param name="responseHours">The business hours the contract of the condo gives the team to answer.</param>
+    /// <param name="urgent">Whether the request reports something that cannot wait.</param>
     public static Result<Ticket> Open(
-        Guid openedBy, string? subject, string? category, DateTimeOffset now, int responseHours = ServiceTerms.DefaultResponseHours)
+        Guid openedBy, string? subject, string? category, DateTimeOffset now, int responseHours = ServiceTerms.DefaultResponseHours,
+        bool urgent = false)
     {
         var s = (subject ?? "").Trim();
         if (s.Length == 0) return TicketErrors.SubjectRequired;
         if (s.Length > SubjectMaxLength) return TicketErrors.SubjectTooLong;
         if (!EnumName.TryParse<TicketCategory>(category, out var c))
             return TicketErrors.InvalidCategory;
-        return new Ticket(openedBy, s, c, now, responseHours);
+        return new Ticket(openedBy, s, c, now, responseHours, urgent);
     }
 
     /// <summary>
@@ -132,6 +148,23 @@ public sealed class Ticket : ITenantOwned, IChangeTracked
         LastActivityAt = now;
         return null;
     }
+
+    /// <summary>
+    ///     Marks or unmarks the request as urgent.
+    /// </summary>
+    /// <remarks>
+    ///     The time of the alert stays as it was, because it records what already happened; the deadline does not
+    ///     change either.
+    /// </remarks>
+    public void MarkUrgent(bool urgent) => Urgent = urgent;
+
+    /// <summary>
+    ///     Records that the team was alerted of the urgent request.
+    /// </summary>
+    /// <remarks>
+    ///     Only the first alert is kept.
+    /// </remarks>
+    public void RecordAlert(DateTimeOffset now) => AlertedAt ??= now;
 
     public ResponseState ResponseStateAt(DateTimeOffset now) => FirstResponseAt switch
     {

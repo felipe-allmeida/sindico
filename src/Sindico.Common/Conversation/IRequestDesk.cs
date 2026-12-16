@@ -33,7 +33,14 @@ public interface IRequestDesk
     /// </summary>
     IReadOnlyList<string> Categories { get; }
 
-    Task<Result<OpenedRequest>> OpenAsync(Guid userId, string? subject, string? category, string? body, CancellationToken ct);
+    /// <summary>
+    ///     Opens a request of the person with its first message.
+    /// </summary>
+    /// <param name="urgent">
+    ///     Whether the request reports something that cannot wait. An urgent request alerts the team of the condo
+    ///     right away.
+    /// </param>
+    Task<Result<OpenedRequest>> OpenAsync(Guid userId, string? subject, string? category, string? body, bool urgent, CancellationToken ct);
 
     Task<IReadOnlyList<RequestLine>> OpenedByAsync(Guid userId, int take, CancellationToken ct);
 

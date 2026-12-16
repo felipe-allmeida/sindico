@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Sindico.Persistence.Migrations;
 
 /// <inheritdoc />
-public partial class _20261216194531_DurableJobs : Migration
+public partial class _20261216202846_DurableJobs : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)

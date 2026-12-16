@@ -231,9 +231,15 @@ public sealed partial class CapturingEmailSender : IEmailSender
 {
     private readonly ConcurrentDictionary<string, string> _lastBody = new();
 
+    /// <summary>
+    ///     Every e-mail the server sent, in order.
+    /// </summary>
+    public ConcurrentQueue<(string To, string Subject, string Body)> Sent { get; } = new();
+
     public Task SendAsync(string to, string subject, string body, CancellationToken ct)
     {
         _lastBody[to] = body;
+        Sent.Enqueue((to, subject, body));
         return Task.CompletedTask;
     }
 

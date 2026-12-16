@@ -22,8 +22,8 @@ public sealed class ListTickets : IEndpoint
     ///     Lists requests: every request for the team, and only their own for anyone else.
     /// </summary>
     /// <remarks>
-    ///     Requests waiting for the team come first, by deadline; the others follow by latest activity. At most
-    ///     <see cref="MaxItems" /> are returned.
+    ///     Urgent requests not yet resolved come first. Then requests waiting for the team, by deadline; the others
+    ///     follow by latest activity. At most <see cref="MaxItems" /> are returned.
     /// </remarks>
     private static async Task<IResult> Handle(
         string? status, AppDbContext db, TimeProvider clock, ClaimsPrincipal session, HttpContext http, CancellationToken ct)
@@ -43,7 +43,8 @@ public sealed class ListTickets : IEndpoint
         }
 
         var tickets = await query
-            .OrderBy(t => t.Status == TicketStatus.Open ? 0 : 1)
+            .OrderBy(t => t.Urgent && t.Status != TicketStatus.Resolved ? 0 : 1)
+            .ThenBy(t => t.Status == TicketStatus.Open ? 0 : 1)
             .ThenBy(t => t.Status == TicketStatus.Open ? t.ResponseDueAt : DateTimeOffset.MinValue)
             .ThenByDescending(t => t.LastActivityAt)
             .Take(MaxItems)

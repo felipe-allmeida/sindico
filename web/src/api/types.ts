@@ -154,6 +154,10 @@ export interface Ticket {
   firstResponseAt: string | null
   resolvedAt: string | null
   responseState: ResponseState
+  /** Reports something that cannot wait; the team marks and unmarks it. */
+  urgent: boolean
+  /** When the team was alerted by e-mail that the request is urgent, by the server clock. */
+  alertedAt: string | null
 }
 
 export interface TicketMessage {

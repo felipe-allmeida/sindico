@@ -1,7 +1,7 @@
 import { t } from '../../../i18n'
 import type { ConversationSummary, CustomCommitment, Obligation, Reservation, Statement, Ticket, TicketOverview } from '../../../api/types'
 import { daysBetween, monthName, shortDate, todayISO, whenLabel } from '../../../lib/dates'
-import { obligationLabel, responseLabel } from '../../../lib/labels'
+import { obligationLabel, responseLabel, ticketStatusLabel } from '../../../lib/labels'
 
 /** Something that asks the team for action now: what it is, where it is handled and how urgent it is. */
 export interface PendingItem {
@@ -28,17 +28,29 @@ export interface PendingSources {
 }
 
 /**
- * Everything waiting for the team, the late first: requests nobody answered and those open for long, bookings to
- * decide, deadlines of the building near or past, commitments marked as not kept, expenses without a receipt,
- * questions the WhatsApp assistant could not answer, and units nobody can open a request from.
+ * Everything waiting for the team, the late first: urgent requests not yet resolved, at the very top, requests nobody
+ * answered and those open for long, bookings to decide, deadlines of the building near or past, commitments marked as
+ * not kept, expenses without a receipt, questions the WhatsApp assistant could not answer, and units nobody can open a
+ * request from.
  */
 export function pendingItems(sources: PendingSources, now: Date = new Date()): PendingItem[] {
   const today = todayISO(now)
   const items: PendingItem[] = []
   const listed = new Set<string>()
 
+  // An urgent request leads the list until it is resolved, answered or not.
   for (const ticket of sources.tickets ?? []) {
-    if (ticket.status !== 'Open') continue
+    if (!ticket.urgent || ticket.status === 'Resolved') continue
+    listed.add(ticket.id)
+    items.push({
+      key: `ticket-${ticket.id}`, to: `/tickets/${ticket.id}`, title: ticket.subject,
+      detail: `${t('Urgent request')} · ${ticket.status === 'Open' ? responseLabel(ticket, now) : ticketStatusLabel(ticket.status)}`,
+      tone: 'bad',
+    })
+  }
+
+  for (const ticket of sources.tickets ?? []) {
+    if (ticket.status !== 'Open' || listed.has(ticket.id)) continue
     listed.add(ticket.id)
     items.push({
       key: `ticket-${ticket.id}`, to: `/tickets/${ticket.id}`, title: ticket.subject,
