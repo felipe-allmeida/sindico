@@ -19,7 +19,7 @@ describe('PeopleCard', () => {
   ]
   const show = (wide: boolean) => render(
     <QueryClientProvider client={new QueryClient()}>
-      <PeopleCard members={members} canManage unitsOf={new Map()} wide={wide} />
+      <PeopleCard members={members} canManage unitsOf={new Map()} wide={wide} meId="u0" onEdit={() => {}} />
     </QueryClientProvider>,
   )
   const arrow = (name: RegExp) => screen.getByRole('button', { name }).querySelector('svg')!.parentElement!

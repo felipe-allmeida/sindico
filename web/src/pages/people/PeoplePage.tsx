@@ -22,6 +22,7 @@ import { SearchField } from '../../components/design-system/search-field/SearchF
 import { Skeleton } from '../../components/design-system/skeleton/Skeleton'
 import { Split } from '../../components/design-system/split/Split'
 import { kindLabel, roleLabel, unitLabel } from '../../lib/labels'
+import { EditPerson } from '../../components/features/people/EditPerson'
 import { NewPerson } from '../../components/features/people/NewPerson'
 import { PeopleCard, type PersonUnit } from '../../components/features/people/PeopleCard'
 import { folded, PageFooter, perPage } from '../../components/features/units/PageFooter'
@@ -35,6 +36,7 @@ export function PeoplePage() {
   const units = useUnits(me.can(Permission.UnitsRead))
   const wide = useMediaQuery((theme: Theme) => theme.breakpoints.up('md'), { noSsr: true })
   const [adding, setAdding] = useState(false)
+  const [editing, setEditing] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
   const [notice, setNotice] = useDone()
@@ -60,6 +62,7 @@ export function PeoplePage() {
   }
 
   const all = members.data ?? []
+  const corrected = all.find((m) => m.userId === editing)
   const unitsOf = new Map<string, PersonUnit[]>()
   for (const unit of units.data ?? [])
     for (const r of unit.residents) unitsOf.set(r.userId, [...(unitsOf.get(r.userId) ?? []), { label: unitLabel(unit), kind: r.kind }])
@@ -78,6 +81,11 @@ export function PeoplePage() {
         </Box>
       </PageHeader>
 
+      {corrected && (
+        <EditPerson key={corrected.userId} member={corrected} actorRole={me.role} onClose={() => setEditing(null)}
+          onDone={(message) => { setNotice(message); setEditing(null) }} />
+      )}
+
       {members.isPending && <Skeleton rows={6} label={t('Loading the people')} />}
       {members.isError && <ErrorNote>{errorMessage(members.error)}</ErrorNote>}
       {members.data && (
@@ -91,7 +99,8 @@ export function PeoplePage() {
             </EmptyState>
           ) : (
             <Card>
-              <PeopleCard members={list} canManage={canManage} unitsOf={unitsOf} wide={wide} />
+              <PeopleCard members={list} canManage={canManage} unitsOf={unitsOf} wide={wide} meId={me.userId}
+                onEdit={(member) => { setEditing(member.userId); setNotice(null) }} />
               <PageFooter page={shown} total={found.length} label={t('Pages of the people')} onPage={setPage} />
             </Card>
           )}

@@ -48,6 +48,24 @@
   <data name="members.own_role" xml:space="preserve">
     <value>Você não pode mudar o próprio papel.</value>
   </data>
+  <data name="members.not_found" xml:space="preserve">
+    <value>Esta pessoa não está cadastrada no condomínio.</value>
+  </data>
+  <data name="members.last_manager" xml:space="preserve">
+    <value>O condomínio não pode ficar sem síndico. Dê o papel de síndico a outra pessoa antes.</value>
+  </data>
+  <data name="members.manager_only" xml:space="preserve">
+    <value>Só o síndico mexe nas pessoas da equipe.</value>
+  </data>
+  <data name="members.own_removal" xml:space="preserve">
+    <value>Você não pode se tirar do condomínio.</value>
+  </data>
+  <data name="members.own_email" xml:space="preserve">
+    <value>Você não pode trocar o próprio e-mail aqui.</value>
+  </data>
+  <data name="members.email_taken" xml:space="preserve">
+    <value>Outra pessoa já usa este e-mail.</value>
+  </data>
   <data name="auth.invalid_google_token" xml:space="preserve">
     <value>O Google não confirmou esta entrada. Tente de novo.</value>
   </data>

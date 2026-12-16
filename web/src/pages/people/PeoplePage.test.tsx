@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
-import { fakeApi, me, renderAt, signIn } from '../../test/server'
+import { choose, fakeApi, me, optionsOf, renderAt, signIn } from '../../test/server'
 import { bondOf } from '../../components/features/people/PeopleCard'
 import type { Member } from '../../api/types'
 
@@ -159,5 +159,95 @@ describe('the bond of a person', () => {
     expect(bondOf(person('Resident'), [], 'e')).toBe('Morador')
     expect(bondOf(person('Resident'), [unit('Tenant'), unit('Tenant')], 'e')).toBe('Inquilino')
     expect(bondOf(person('Resident'), [unit('Owner'), unit('Tenant'), unit('Dweller'), unit('Owner')], 'e')).toBe('Proprietário, Inquilino e Mora na unidade')
+  })
+})
+
+describe('correcting a person', () => {
+  const team = [
+    ...members,
+    { userId: 'u3', name: 'Rui Alves', email: 'rui@predio.test', role: 'Staff', phone: null },
+  ]
+
+  function correcting(role: 'Manager' | 'Staff', routes: Record<string, unknown> = {}) {
+    signIn()
+    return fakeApi({ 'GET /me': me(role), 'GET /members': team, 'GET /units': [], ...routes })
+  }
+
+  it('nobody corrects themselves, and the manager gives any role', async () => {
+    const calls = correcting('Manager', { 'PUT /members/u2/role': () => ({ status: 204 }) })
+    const user = userEvent.setup()
+    renderAt('/people')
+
+    expect(within(await open(user, 'Paula Souza')).queryByRole('button', { name: /Corrigir/ })).not.toBeInTheDocument()
+    await user.click(within(await open(user, 'Marina Dias')).getByRole('button', { name: 'Corrigir Marina Dias' }))
+    expect(screen.getByRole('button', { name: 'Salvar o papel' })).toBeDisabled()
+    expect((await optionsOf(user, 'Papel')).map((o) => o.textContent)).toEqual(['Morador', 'Conselheiro', 'Equipe do síndico', 'Síndico'])
+    await choose(user, 'Papel', 'Equipe do síndico')
+    await user.click(screen.getByRole('button', { name: 'Salvar o papel' }))
+
+    expect(await screen.findByText('Marina Dias agora é Equipe do síndico.')).toBeInTheDocument()
+    expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ role: 'Staff' })
+  })
+
+  it('the staff gives only resident and board roles, and does not act on the team', async () => {
+    correcting('Staff')
+    const user = userEvent.setup()
+    renderAt('/people')
+
+    await user.click(within(await open(user, 'Marina Dias')).getByRole('button', { name: 'Corrigir Marina Dias' }))
+    expect((await optionsOf(user, 'Papel')).map((o) => o.textContent)).toEqual(['Morador', 'Conselheiro'])
+    await user.click(screen.getByRole('button', { name: 'Fechar' }))
+
+    await user.click(within(await open(user, 'Rui Alves')).getByRole('button', { name: 'Corrigir Rui Alves' }))
+    expect(screen.getByText('Só o síndico mexe nas pessoas da equipe.')).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Papel' })).not.toBeInTheDocument()
+  })
+
+  it('a new e-mail is checked before it is sent, and one in use shows why', async () => {
+    let refuse = true
+    const calls = correcting('Manager', {
+      'PUT /members/u2/email': () => refuse
+        ? { status: 409, body: { title: 'Outra pessoa já usa este e-mail.', error_code: 'members.email_taken' } }
+        : { status: 204 },
+    })
+    const user = userEvent.setup()
+    renderAt('/people')
+
+    await user.click(within(await open(user, 'Marina Dias')).getByRole('button', { name: 'Corrigir Marina Dias' }))
+    const field = screen.getByLabelText('E-mail para entrar')
+    expect(field).toHaveValue('marina@predio.test')
+    await user.clear(field)
+    await user.type(field, 'marina')
+    await user.click(screen.getByRole('button', { name: 'Salvar o e-mail' }))
+    expect(await screen.findByText('Informe um e-mail válido.')).toBeInTheDocument()
+    expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(0)
+
+    await user.clear(field)
+    await user.type(field, 'Marina.Dias@Predio.test')
+    await user.click(screen.getByRole('button', { name: 'Salvar o e-mail' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Outra pessoa já usa este e-mail.')
+
+    refuse = false
+    await user.click(screen.getByRole('button', { name: 'Salvar o e-mail' }))
+    expect(await screen.findByText('Marina Dias agora entra com marina.dias@predio.test.')).toBeInTheDocument()
+    expect(calls.filter((c) => c.method === 'PUT').map((c) => c.body)).toEqual([{ email: 'Marina.Dias@Predio.test' }, { email: 'Marina.Dias@Predio.test' }])
+  })
+
+  it('taking a person out asks once more in place', async () => {
+    const calls = correcting('Manager', { 'DELETE /members/u2': () => ({ status: 204 }) })
+    const user = userEvent.setup()
+    renderAt('/people')
+
+    await user.click(within(await open(user, 'Marina Dias')).getByRole('button', { name: 'Corrigir Marina Dias' }))
+    await user.click(screen.getByRole('button', { name: 'Tirar Marina Dias do prédio' }))
+    expect(calls.filter((c) => c.method === 'DELETE')).toHaveLength(0)
+    await user.click(screen.getByRole('button', { name: 'Voltar' }))
+    expect(calls.filter((c) => c.method === 'DELETE')).toHaveLength(0)
+
+    await user.click(screen.getByRole('button', { name: 'Tirar Marina Dias do prédio' }))
+    await user.click(screen.getByRole('button', { name: 'Sim, tirar' }))
+
+    expect(await screen.findByText('Marina Dias saiu do prédio.')).toBeInTheDocument()
+    expect(calls.filter((c) => c.method === 'DELETE').map((c) => c.path)).toEqual(['/members/u2'])
   })
 })

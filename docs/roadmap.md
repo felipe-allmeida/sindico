@@ -19,7 +19,7 @@ Cada marco tem um "pronto quando", que é o teste para dizer que acabou. Marque 
 Hoje o dono do projeto cria o prédio e dá o acesso ao síndico. Isso continua assim neste marco. O que falta é o cadastro não depender de digitação e o sistema aguentar mais de um cliente com segurança.
 
 - [ ] Importar unidades e pessoas de uma planilha ou PDF, com a IA extraindo as linhas e a equipe conferindo antes de gravar.
-- [ ] Corrigir cadastro: editar e apagar unidade, remover pessoa, trocar e-mail.
+- [x] Corrigir cadastro: editar e apagar unidade, remover pessoa, trocar papel e e-mail.
 - [ ] Criar o prédio e dar o acesso de síndico em um passo só, pela tela do administrador.
 - [x] Varredura automática de isolamento entre prédios: um teste que tenta ler dados de outro prédio em cada rota (`tests/Sindico.IntegrationTests/TenantIsolation`).
 - [ ] Freio de tentativas no login.
