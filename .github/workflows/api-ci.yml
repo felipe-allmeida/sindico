@@ -6,6 +6,13 @@ on:
   schedule:
     - cron: "0 6 * * 1" # full mutation run, Monday morning
 
+# A new push to a pull request cancels the run still going for the older commit of the same pull request.
+# Runs on main, scheduled and by hand each get a group of their own, so none is cancelled: every push to main
+# mutates only what it changed, and skipping one would leave its changes unchecked.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     runs-on: ubuntu-latest
