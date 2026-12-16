@@ -34,7 +34,7 @@ function escape(text: string): string {
 }
 
 /**
- * The landing page as an HTML document with its styles inlined and a module that hydrates the FAQ.
+ * The landing page as an HTML document with its styles inlined and a module that hydrates the interactive sections.
  */
 export function renderLanding(assets: LandingAssets, whatsApp: string = salesWhatsApp): string {
   const cache = createCache({ key: 'lp' })
@@ -146,6 +146,11 @@ export function structuredData(whatsApp: string = salesWhatsApp): object {
  */
 export function renderLlms(whatsApp: string = salesWhatsApp): string {
   const list = (topics: { title: string; text: string }[]) => topics.map((topic) => `- **${topic.title}**: ${topic.text}`).join('\n')
+  const conversations = chats().map(({ title, initialMessages, draft, reply }) => {
+    const messages = draft ? [...initialMessages, draft, reply] : [...initialMessages, reply]
+    const transcript = messages.map(({ from, text }) => `- **${from === 'resident' ? t('Resident') : t('Virtual assistant')}:** ${text.replace(/\*/g, '').replace(/\n+/g, ' ')}`).join('\n')
+    return `### ${title}\n\n${transcript}`
+  }).join('\n\n')
   const contactUrl = salesContactUrl(whatsApp)
   const contact = [
     contactUrl ? `- [${t('Talk on WhatsApp')}](${contactUrl})` : null,
@@ -157,7 +162,7 @@ export function renderLlms(whatsApp: string = salesWhatsApp): string {
     t('Sindico is a service by PampaDevs (CNPJ {{taxId}}), serving Porto Alegre and its metropolitan region.', { taxId: provider.taxId }),
     `## ${t('How it works')}\n\n${list(steps())}`,
     `## ${t('What our manager does')}\n\n${list(services())}`,
-    `## ${t('What the conversation on WhatsApp looks like')}\n\n${t('The resident writes as to a person, and the assistant answers at any hour. Examples with made-up data.')}\n\n${chats().map((chat) => `### ${chat.title}\n\n${chat.messages.map((m) => `- **${m.from === 'resident' ? t('Resident') : t('Virtual assistant')}:** ${m.text.replace(/\*/g, '').replace(/\n+/g, ' ')}`).join('\n')}`).join('\n\n')}`,
+    `## ${t('What the conversation on WhatsApp looks like')}\n\n${t('The resident writes as to a person, and the assistant answers at any hour. Examples with made-up data.')}\n\n${conversations}`,
     `## ${t('What the building follows on the phone')}\n\n${list(features())}`,
     `## ${t('How to hire')}\n\n${hiringSteps().map(({ title, text }, index) => `${index + 1}. **${title}**: ${text}`).join('\n')}`,
     `## ${t('Frequent questions')}\n\n${questions().map((q) => `### ${q.title}\n\n${q.text}`).join('\n\n')}`,
