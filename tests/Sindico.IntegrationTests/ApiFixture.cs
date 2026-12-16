@@ -157,6 +157,28 @@ public sealed class ApiFixture : IAsyncLifetime
         await db.SaveChangesAsync();
     }
 
+    /// <summary>
+    ///     Gives a person a password, as if they had set it, creating the person when they do not exist.
+    /// </summary>
+    /// <param name="email">The e-mail of the person.</param>
+    /// <param name="password">The password as typed.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task SetPasswordAsync(string email, string password)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var address = EmailAddress.Normalize(email);
+        var user = await db.Set<User>().FirstOrDefaultAsync(u => u.Email == address);
+        if (user is null)
+        {
+            user = new User(address, address[..address.IndexOf('@')], DateTimeOffset.UtcNow);
+            db.Add(user);
+        }
+        var hash = new Microsoft.AspNetCore.Identity.PasswordHasher<object>().HashPassword(null!, password);
+        db.Add(new PasswordCredential(user.Id, hash, DateTimeOffset.UtcNow));
+        await db.SaveChangesAsync();
+    }
+
     private sealed record Registered(Guid CondoId, Guid ManagerUserId);
     private sealed record Session(string Token);
 }

@@ -1,0 +1,160 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Sindico.Identity.Domain;
+using Sindico.Persistence;
+
+namespace Sindico.IntegrationTests;
+
+/// <summary>
+///     Covers signing in with an e-mail and a password.
+/// </summary>
+[Collection(ApiCollection.Name)]
+[Trait("Category", "Integration")]
+public class PasswordSignInTests(ApiFixture api)
+{
+    private const string Password = "uma senha de teste";
+
+    private static string Mail(string prefix) => $"{prefix}-{Guid.NewGuid():N}@exemplo.test";
+
+    private Task<HttpResponseMessage> SignIn(string? email, string? password, Guid? condoId = null) =>
+        api.Anonymous().PostAsJsonAsync("/auth/password", new { email, password, condoId });
+
+    private static Task<JsonElement> Body(HttpResponseMessage response) => response.Content.ReadFromJsonAsync<JsonElement>();
+
+    private async Task<PasswordLock?> LockOf(string email)
+    {
+        await using var scope = api.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return await db.Set<PasswordLock>().AsNoTracking().FirstOrDefaultAsync(l => l.Email == EmailAddress.Normalize(email));
+    }
+
+    [Fact]
+    public async Task A_member_signs_in_with_the_password()
+    {
+        var resident = Mail("morador");
+        var (condoId, _) = await api.RegisterCondoAsync("Edifício Senha", Mail("sindico"));
+        await api.AddMemberAsync(condoId, resident, Role.Resident);
+        await api.SetPasswordAsync(resident, Password);
+
+        var response = await SignIn(resident, Password);
+
+        var session = await Body(response);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("Resident", session.GetProperty("role").GetString());
+        Assert.Equal(condoId, session.GetProperty("condoId").GetGuid());
+    }
+
+    [Fact]
+    public async Task The_e_mail_is_matched_whatever_its_case_and_spaces()
+    {
+        var person = Mail("ana");
+        await api.RegisterCondoAsync("Edifício Caixa", person);
+        await api.SetPasswordAsync(person, Password);
+
+        var response = await SignIn($"  {person.ToUpperInvariant()}  ", Password);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Unknown_e_mail_person_without_password_and_wrong_password_get_the_same_answer()
+    {
+        var withoutPassword = Mail("sem-senha");
+        await api.RegisterCondoAsync("Edifício Sem Senha", withoutPassword);
+        var withPassword = Mail("com-senha");
+        await api.RegisterCondoAsync("Edifício Com Senha", withPassword);
+        await api.SetPasswordAsync(withPassword, Password);
+
+        var unknown = await SignIn(Mail("ninguem"), Password);
+        var none = await SignIn(withoutPassword, Password);
+        var wrong = await SignIn(withPassword, "outra senha qualquer");
+
+        var bodies = new List<string>();
+        foreach (var response in new[] { unknown, none, wrong })
+        {
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+            var body = await Body(response);
+            Assert.Equal("auth.invalid_password", body.GetProperty("error_code").GetString());
+            bodies.Add(string.Join("|", body.EnumerateObject().Where(p => p.Name is not ("traceId" or "trace_id")).Select(p => $"{p.Name}={p.Value}")));
+        }
+        Assert.Single(bodies.Distinct());
+    }
+
+    [Fact]
+    public async Task Five_wrong_passwords_lock_even_the_right_one()
+    {
+        var person = Mail("trava");
+        await api.RegisterCondoAsync("Edifício Trava", person);
+        await api.SetPasswordAsync(person, Password);
+        for (var i = 0; i < PasswordLock.MaxFailures; i++) await SignIn(person, "senha errada " + i);
+
+        var locked = await SignIn(person, Password);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, locked.StatusCode);
+        Assert.Equal("auth.invalid_password", (await Body(locked)).GetProperty("error_code").GetString());
+
+        await using (var scope = api.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var row = await db.Set<PasswordLock>().SingleAsync(l => l.Email == EmailAddress.Normalize(person));
+            db.Entry(row).Property(l => l.LockedUntil).CurrentValue = DateTimeOffset.UtcNow.AddMinutes(-1);
+            await db.SaveChangesAsync();
+        }
+
+        Assert.Equal(HttpStatusCode.OK, (await SignIn(person, Password)).StatusCode);
+    }
+
+    [Fact]
+    public async Task An_unknown_e_mail_is_locked_too()
+    {
+        var stranger = Mail("estranho");
+        for (var i = 0; i < PasswordLock.MaxFailures; i++) await SignIn(stranger, "senha errada " + i);
+
+        var row = await LockOf(stranger);
+
+        Assert.NotNull(row);
+        Assert.NotNull(row.LockedUntil);
+        await using var scope = api.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.False(await db.Set<User>().AnyAsync(u => u.Email == EmailAddress.Normalize(stranger)));
+    }
+
+    [Fact]
+    public async Task A_person_of_two_condos_chooses_and_the_choice_is_not_a_failure()
+    {
+        var person = Mail("duplo");
+        await api.RegisterCondoAsync("Edifício Um", person);
+        var (second, _) = await api.RegisterCondoAsync("Edifício Dois", Mail("sindico"));
+        await api.AddMemberAsync(second, person, Role.Counselor);
+        await api.SetPasswordAsync(person, Password);
+
+        var asked = await SignIn(person, Password);
+        var question = await Body(asked);
+        var chosen = await SignIn(person, Password, second);
+
+        Assert.Equal(HttpStatusCode.Conflict, asked.StatusCode);
+        Assert.Equal("auth.condo_required", question.GetProperty("error_code").GetString());
+        Assert.Equal(2, question.GetProperty("condos").GetArrayLength());
+        Assert.Equal(HttpStatusCode.OK, chosen.StatusCode);
+        Assert.Equal(second, (await Body(chosen)).GetProperty("condoId").GetGuid());
+        Assert.Equal(0, (await LockOf(person))!.Failures);
+    }
+
+    [Fact]
+    public async Task An_administrator_signing_in_with_a_password_gets_a_condo_session()
+    {
+        var (condoId, _) = await api.RegisterCondoAsync("Edifício Admin Senha", Mail("sindico"));
+        await api.AddMemberAsync(condoId, ApiFixture.AdminEmail, Role.Staff);
+        await api.SetPasswordAsync(ApiFixture.AdminEmail, Password);
+
+        var response = await SignIn(ApiFixture.AdminEmail, Password);
+
+        var session = await Body(response);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("Staff", session.GetProperty("role").GetString());
+        Assert.Equal(condoId, session.GetProperty("condoId").GetGuid());
+    }
+}

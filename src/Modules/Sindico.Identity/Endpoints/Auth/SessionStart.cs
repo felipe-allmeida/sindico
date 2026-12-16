@@ -19,7 +19,7 @@ public sealed record SessionResponse(string Token, DateTimeOffset ExpiresAt, Gui
 public sealed record CondoOfPerson(Guid Id, string Name, string Role);
 
 /// <summary>
-///     Starts the session of a person whose e-mail was already proven, by a code or by Google.
+///     Starts the session of a person whose e-mail was already proven, by a code, Google or a password.
 /// </summary>
 internal static class SessionStart
 {
@@ -27,19 +27,21 @@ internal static class SessionStart
     ///     Returns the session of the person in the condo asked for, or in the only one they belong to.
     /// </summary>
     /// <remarks>
-    ///     An administrator who did not ask for a condo gets the session that belongs to none. The condo filter is
+    ///     An administrator who did not ask for a condo gets the session that belongs to none, unless
+    ///     <paramref name="allowAdmin" /> is off: then the administrator is treated like any member. The condo filter is
     ///     switched off in this class, and only here, because there is no session yet and this is where the condo of the
     ///     person is found out.
     ///     A person of several condos who did not ask for one gets no session yet: the answer lists the condos to
     ///     choose from.
     /// </remarks>
     /// <param name="address">The normalized e-mail of the person.</param>
+    /// <param name="allowAdmin">Whether an administrator e-mail may get the session that belongs to no condo.</param>
     /// <returns>The response, and whether the person still has to choose a condo with the same proof.</returns>
     public static async Task<(IResult Response, bool MustChoose)> ForAsync(
         User user, string address, Guid? condoId, AppDbContext db, ITokenIssuer tokens, AdminOptions admins, HttpContext http,
-        CancellationToken ct)
+        CancellationToken ct, bool allowAdmin = true)
     {
-        if (condoId is null && admins.Includes(address))
+        if (allowAdmin && condoId is null && admins.Includes(address))
         {
             var admin = tokens.IssueAdmin(user.Id, address);
             return (Results.Ok(new SessionResponse(admin.Token, admin.ExpiresAt, null, AdminOptions.RoleName)), false);
