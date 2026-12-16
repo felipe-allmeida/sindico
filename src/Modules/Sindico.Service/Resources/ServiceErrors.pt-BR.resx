@@ -105,4 +105,19 @@
   <data name="service.month_in_future" xml:space="preserve">
     <value>Este mês ainda não começou.</value>
   </data>
+  <data name="service.brand_name_too_long" xml:space="preserve">
+    <value>O nome está longo demais.</value>
+  </data>
+  <data name="service.logo_required" xml:space="preserve">
+    <value>Escolha um logotipo.</value>
+  </data>
+  <data name="service.logo_too_large" xml:space="preserve">
+    <value>O logotipo tem mais de 10 MB.</value>
+  </data>
+  <data name="service.logo_type_not_allowed" xml:space="preserve">
+    <value>Envie uma imagem JPG, PNG ou WebP.</value>
+  </data>
+  <data name="service.logo_not_found" xml:space="preserve">
+    <value>Logotipo não encontrado.</value>
+  </data>
 </root>

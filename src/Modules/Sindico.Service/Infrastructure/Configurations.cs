@@ -16,6 +16,18 @@ internal sealed class ServiceContractConfiguration : IEntityTypeConfiguration<Se
     }
 }
 
+internal sealed class ServiceBrandConfiguration : IEntityTypeConfiguration<ServiceBrand>
+{
+    public void Configure(EntityTypeBuilder<ServiceBrand> b)
+    {
+        b.ToTable("service_brands");
+        b.Property(x => x.Name).HasMaxLength(ServiceBrand.NameMaxLength);
+        b.Property(x => x.LogoFileName).HasMaxLength(FileRules.NameMaxLength);
+        b.Property(x => x.LogoContentType).HasMaxLength(40);
+        b.HasIndex(x => x.CondoId).IsUnique();
+    }
+}
+
 internal sealed class CustomCommitmentConfiguration : IEntityTypeConfiguration<CustomCommitment>
 {
     public void Configure(EntityTypeBuilder<CustomCommitment> b)
