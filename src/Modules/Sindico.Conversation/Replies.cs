@@ -15,6 +15,7 @@ public static class Replies
     public const string MenuOpen = "1. Open a request";
     public const string MenuMine = "2. My requests";
     public const string MenuNotices = "3. Notices";
+    public const string MenuPolls = "4. Polls";
     public const string MenuChange = "9. Change building";
     public const string ChooseCategory = "What is the request about? Reply with a number, or 0 to go back:";
     public const string DescribeRequest = "Describe the request in one message. Reply 0 to cancel.";
@@ -109,11 +110,23 @@ public static class Replies
     public const string CategoryCommonAreas = "Common areas";
     public const string CategoryDocuments = "Documents";
     public const string CategoryOther = "Other";
+    public const string NoPolls = "There is no open poll for you to vote in.";
+    public const string PollsHeader = "Open polls:";
+    public const string PollLine = "{0}. {1} (until {2:dd/MM})";
+    public const string PollLineVoted = "{0}. {1} (until {2:dd/MM}, you already voted)";
+    public const string PollsChoose = "Reply with the number of the poll.";
+    public const string BallotUntil = "Votes until {0:dd/MM} at {0:HH:mm}. The vote is secret: the team sees who voted, never what you chose.";
+    public const string BallotOption = "{0}. {1}";
+    public const string BallotChoose = "Reply with the number of your option.";
+    public const string BallotCurrent = "Your vote now: *{0}*. Reply with another number to change it.";
+    public const string PollVoted = "Vote recorded: *{0}*. You can change it until {1:dd/MM} at {1:HH:mm}.";
+    public const string PollRefused = "I could not record the vote: {0}";
+    public const string PollGone = "This poll is no longer open.";
 
     /// <summary>
     ///     Gets the texts that read the same in every language and so have no translation.
     /// </summary>
-    public static readonly IReadOnlySet<string> Untranslated = new HashSet<string> { RequestLine, NoticeHeading, BookShiftPart, CancelLine };
+    public static readonly IReadOnlySet<string> Untranslated = new HashSet<string> { RequestLine, NoticeHeading, BookShiftPart, CancelLine, BallotOption };
 
     /// <summary>
     ///     Returns the text of a request category, by the name of the category.

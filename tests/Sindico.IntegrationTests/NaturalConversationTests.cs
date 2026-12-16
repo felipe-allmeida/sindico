@@ -932,4 +932,38 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         Assert.All(left, status => Assert.Equal("Cancelled", status));
         Assert.Equal(3, left.Count);
     }
+
+    [Fact]
+    public async Task Asked_about_polls_in_free_text_the_options_come_and_the_number_given_is_the_vote_the_model_never_picks()
+    {
+        var (manager, phone) = await CondoWithResident("Edifício Votação");
+        var rita = (await manager.GetFromJsonAsync<JsonElement>("/members")).EnumerateArray().Single(m => m.GetProperty("name").GetString() == "Rita Moradora").GetProperty("userId").GetGuid();
+        (await manager.PostAsJsonAsync("/units", new { part = "", numbers = new[] { "301" } })).EnsureSuccessStatusCode();
+        var unit = (await manager.GetFromJsonAsync<JsonElement>("/units")).EnumerateArray().Single().GetProperty("id").GetGuid();
+        (await manager.PutAsJsonAsync($"/units/{unit}/residents/{rita}", new { kind = "Tenant" })).EnsureSuccessStatusCode();
+        var lastDay = api.Today.AddDays(4);
+        var opened = await manager.PostAsJsonAsync("/building/polls", new { question = "Liberar pets na piscina?", options = new[] { "Sim", "Não" }, lastDay = lastDay.ToString("yyyy-MM-dd") });
+        Assert.Equal(HttpStatusCode.Created, opened.StatusCode);
+
+        var read = new List<string>();
+        Model(input =>
+        {
+            read.Add(input.Text);
+            return Understood(input.Text.Contains("enquete") ? Intent.Polls : Intent.Greeting);
+        });
+
+        var ballot = Assert.Single(await Say(phone, "tem alguma enquete aberta?"));
+        var voted = Assert.Single(await Say(phone, "2"));
+        await Say(phone, "tem enquete?");
+        var moved = Assert.Single(await Say(phone, "obrigada, era isso"));
+        var mine = Assert.Single((await manager.GetFromJsonAsync<JsonElement>("/building/polls")).EnumerateArray()).GetProperty("voted").GetInt32();
+
+        Assert.Equal(
+            $"*Liberar pets na piscina?*\nVotação até {lastDay:dd/MM} às 20:00. O voto é secreto: a equipe vê quem votou, nunca o que você escolheu.\n\n1. Sim\n2. Não\n\nResponda com o número da sua opção.",
+            ballot);
+        Assert.Equal($"Voto registrado: *Não*. Você pode mudar até {lastDay:dd/MM} às 20:00.", voted);
+        Assert.StartsWith("Olá, Rita.", moved);
+        Assert.Equal(["tem alguma enquete aberta?", "tem enquete?", "obrigada, era isso"], read);
+        Assert.Equal(1, mine);
+    }
 }

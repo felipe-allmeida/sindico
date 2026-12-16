@@ -1,7 +1,7 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, upload, submitForm } from './client'
 import type { AccessLogEntry } from './types'
-import type { BuildingInfo, Draw, Reservation, TakenSlot, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Entry, EntryCategory, FinancePanel, FindingVerdict, ImportRecord, MonthSummary, Procurement, Statement, StatementImport, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Roster, RosterEntry, RosterOutcome, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
+import type { BuildingInfo, Draw, Reservation, TakenSlot, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Poll, PollCounting, PollTurnout, Entry, EntryCategory, FinancePanel, FindingVerdict, ImportRecord, MonthSummary, Procurement, Statement, StatementImport, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Roster, RosterEntry, RosterOutcome, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
 
 // The panel reloads data every minute; there are no live updates.
 const everyMinute = 60_000
@@ -335,6 +335,57 @@ export function useDocuments() {
     queryKey: [...keys.building, 'documents'], queryFn: () => api<BuildingDocument[]>('/building/documents'),
     refetchInterval: (query) => (query.state.data?.some((d) => d.reading === 'Waiting') ? 5_000 : everyMinute),
   })
+}
+
+export function usePolls(enabled = true) {
+  return useQuery({ queryKey: [...keys.building, 'polls'], queryFn: () => api<Poll[]>('/building/polls'), enabled, refetchInterval: everyMinute })
+}
+
+/** Who voted in a poll and who did not, without what anybody chose. Only the team reads it. */
+export function usePollTurnout(id: string, enabled: boolean) {
+  return useQuery({ queryKey: [...keys.building, 'polls', id, 'turnout'], queryFn: () => api<PollTurnout>(`/building/polls/${id}/turnout`), enabled })
+}
+
+/** A poll as the team writes it. */
+export interface NewPoll {
+  question: string
+  explanation: string
+  options: string[]
+  counting: PollCounting
+  ownersOnly: boolean
+  lastDay: string
+}
+
+/** Every change to a poll reloads the polls and who voted in them. */
+function useRefreshPolls() {
+  const client = useQueryClient()
+  return () => void client.invalidateQueries({ queryKey: [...keys.building, 'polls'] })
+}
+
+export function useOpenPoll() {
+  const onSuccess = useRefreshPolls()
+  return useMutation({ mutationFn: (body: NewPoll) => api<Poll>('/building/polls', { method: 'POST', body }), onSuccess })
+}
+
+export function useVoteInPoll() {
+  const onSuccess = useRefreshPolls()
+  return useMutation({
+    mutationFn: ({ id, optionId }: { id: string; optionId: string }) => api<Poll>(`/building/polls/${id}/vote`, { method: 'PUT', body: { optionId } }),
+    onSuccess,
+  })
+}
+
+export function useChangePollLastDay() {
+  const onSuccess = useRefreshPolls()
+  return useMutation({
+    mutationFn: ({ id, lastDay }: { id: string; lastDay: string }) => api<Poll>(`/building/polls/${id}/last-day`, { method: 'PUT', body: { lastDay } }),
+    onSuccess,
+  })
+}
+
+export function useClosePoll() {
+  const onSuccess = useRefreshPolls()
+  return useMutation({ mutationFn: (id: string) => api<Poll>(`/building/polls/${id}/close`, { method: 'PUT' }), onSuccess })
 }
 
 /** Every change to obligations, notices or documents invalidates the three lists. */
