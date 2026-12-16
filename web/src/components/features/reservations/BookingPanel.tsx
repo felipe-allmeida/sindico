@@ -83,7 +83,9 @@ export function BookingPanel({ team, tab, onTab, first, day, today, ofDay, other
   return (
     <Card>
       <Tabs label={t('Bookings')} value={tab} onChange={(value) => onTab(value as PanelTab)} items={[
-        { value: 'first', label: `${team ? t('To approve') : t('My bookings')} (${first.length})`, content: <Scroll>{firstContent}</Scroll> },
+        team
+          ? { value: 'first', label: t('To approve'), count: { value: first.length, tone: 'wait', label: t('{{count}} waiting', { count: first.length }) }, content: <Scroll>{firstContent}</Scroll> }
+          : { value: 'first', label: `${t('My bookings')} (${first.length})`, content: <Scroll>{firstContent}</Scroll> },
         { value: 'day', label: `${dayName.charAt(0).toUpperCase()}${dayName.slice(1)} (${ofDay.length + othersOfDay.length})`, content: <Scroll label={t('Day chosen')}>{dayContent}</Scroll> },
       ]} />
     </Card>
