@@ -13,19 +13,38 @@ namespace Sindico.Identity.Infrastructure;
 ///     Services ID of this application, and expiry.
 /// </summary>
 /// <remarks>
-///     The keys are fetched from Apple's OpenID configuration and cached by the configuration manager. The expiry
-///     is checked by the token handler with its own clock, not through <see cref="TimeProvider" />.
+///     The keys are fetched from Apple's OpenID configuration and cached by the configuration manager. Only RS256
+///     is accepted, as Apple signs. The expiry is checked by the token handler with its own clock, not through
+///     <see cref="TimeProvider" />.
 /// </remarks>
-public sealed class AppleTokenValidator(IOptions<AppleOptions> options, ILogger<AppleTokenValidator> logger) : IAppleTokenValidator
+public sealed class AppleTokenValidator : IAppleTokenValidator
 {
     private const string Issuer = "https://appleid.apple.com";
 
-    private readonly string _clientId = options.Value.ClientId.Trim();
-
-    private readonly ConfigurationManager<OpenIdConnectConfiguration> _configuration = new(
-        Issuer + "/.well-known/openid-configuration", new OpenIdConnectConfigurationRetriever());
-
+    private readonly string _clientId;
+    private readonly ILogger<AppleTokenValidator> _logger;
+    private readonly IConfigurationManager<OpenIdConnectConfiguration> _configuration;
     private readonly JsonWebTokenHandler _handler = new();
+
+    /// <summary>
+    ///     Creates the validator that asks Apple for its keys.
+    /// </summary>
+    public AppleTokenValidator(IOptions<AppleOptions> options, ILogger<AppleTokenValidator> logger)
+        : this(options, logger, new ConfigurationManager<OpenIdConnectConfiguration>(
+            Issuer + "/.well-known/openid-configuration", new OpenIdConnectConfigurationRetriever()))
+    {
+    }
+
+    /// <summary>
+    ///     Creates the validator with the given source of Apple's keys.
+    /// </summary>
+    internal AppleTokenValidator(
+        IOptions<AppleOptions> options, ILogger<AppleTokenValidator> logger, IConfigurationManager<OpenIdConnectConfiguration> configuration)
+    {
+        _clientId = options.Value.ClientId.Trim();
+        _logger = logger;
+        _configuration = configuration;
+    }
 
     public bool IsConfigured => _clientId.Length > 0;
 
@@ -40,6 +59,7 @@ public sealed class AppleTokenValidator(IOptions<AppleOptions> options, ILogger<
                 ValidIssuer = Issuer,
                 ValidAudience = _clientId,
                 IssuerSigningKeys = configuration.SigningKeys,
+                ValidAlgorithms = [SecurityAlgorithms.RsaSha256],
                 ValidateIssuer = true,
                 ValidateAudience = true,
                 ValidateLifetime = true,
@@ -47,7 +67,7 @@ public sealed class AppleTokenValidator(IOptions<AppleOptions> options, ILogger<
             });
             if (!result.IsValid)
             {
-                logger.LogInformation("An Apple ID token was refused: {Reason}", result.Exception?.Message);
+                _logger.LogInformation("An Apple ID token was refused: {Reason}", result.Exception?.Message);
                 return null;
             }
 
@@ -58,7 +78,7 @@ public sealed class AppleTokenValidator(IOptions<AppleOptions> options, ILogger<
         }
         catch (Exception e) when (e is InvalidOperationException or HttpRequestException or IOException or ArgumentException)
         {
-            logger.LogWarning("An Apple ID token could not be checked: {Reason}", e.Message);
+            _logger.LogWarning("An Apple ID token could not be checked: {Reason}", e.Message);
             return null;
         }
     }
