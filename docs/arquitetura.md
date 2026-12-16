@@ -206,7 +206,7 @@ O contrato é uma lista por prédio, com dois tipos de compromisso.
 - Chamados e contratações leem os números pela interface `IServiceTerms`, declarada em `Sindico.Common`, sem referenciar o módulo Service. Prédio que desligou o compromisso de orçamentos pede um orçamento só.
 - A mudança não é retroativa para chamados: cada um guarda o prazo carimbado na abertura. Contratações e visitas usam o contrato em vigor na hora da consulta, então mudar o número de visitas muda também a leitura dos meses passados.
 - Visitas por mês: o mês é cumprido assim que tem as visitas, e não cumprido quando termina sem elas. Visitas por semana: a semana precisa ter o número prometido.
-- O painel (`/commitments`) e o relatório do mês (`/report`, feito para imprimir) mostram só o que o contrato do prédio promete. Nenhum dos dois tem rota própria na API.
+- O painel (`/commitments`) e o relatório do mês (`/report`, feito para imprimir) mostram só o que o contrato do prédio promete. Nenhum dos dois tem rota própria na API: chamam as rotas de cada módulo, e o relatório lê também a marca (abaixo).
 - **Marca no relatório** (`ServiceBrand`, uma por prédio). O síndico cadastra em Informações do prédio o nome da empresa ou do síndico profissional e um logotipo (JPEG, PNG ou WebP, reconhecido pelos primeiros bytes, até 10 MB, guardado em `IFileStore`). O relatório do mês mostra os dois no topo do cabeçalho, também na impressão; sem marca, começa pelo título. Todos leem (`GET /service/brand` e `GET /service/brand/logo/{id}`); só o síndico altera (`PUT /service/brand`, `POST` e `DELETE /service/brand/logo`), com `contract:write`. Logotipo novo ganha id novo; o substituído ou retirado deixa de ser lido.
 
 ## Partes desligadas no piloto

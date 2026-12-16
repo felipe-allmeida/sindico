@@ -66,32 +66,32 @@ function BrandForm({ brand }: { brand: Brand }): ReactElement {
         </Box>
       </Stack>
 
-      <Stack sx={{ gap: 1 }}>
-        <Typography variant="body2" sx={{ fontWeight: 600, ...muted }}>{t('Logo')}</Typography>
-        {brand.logo
-          ? (
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
-              <Box sx={{ p: 1, border: 1, borderColor: 'divider', borderRadius: 1.5 }}>
-                <BrandLogo id={brand.logo.id} label={t('Logo')} height={64} />
+      <Field label={t('Logo')} htmlFor="brand-logo" hint={t('A PNG, JPG or WebP image of up to 10 MB.')}>
+        <Stack sx={{ gap: 1, alignItems: 'flex-start' }}>
+          {brand.logo
+            ? (
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
+                <Box sx={{ p: 1, border: 1, borderColor: 'divider', borderRadius: 1.5 }}>
+                  <BrandLogo id={brand.logo.id} label={t('Logo')} height={64} />
+                </Box>
+                <Confirm as="link" label={t('Remove')} name={t('Remove the logo')} yes={t('Yes, remove it')} pending={remove.isPending} onConfirm={() => remove.mutate()} />
               </Box>
-              <Confirm as="link" label={t('Remove')} name={t('Remove the logo')} yes={t('Yes, remove it')} pending={remove.isPending} onConfirm={() => remove.mutate()} />
-            </Box>
-          )
-          : <Typography variant="body2" sx={muted}>{t('No logo yet.')}</Typography>}
-        <Typography component="label" variant="body2" sx={pill}>
-          {upload.isPending ? t('Sending…') : brand.logo ? t('Change the logo') : t('Send a logo')}
-          <Box component="input" type="file" accept={acceptedPhotos} sx={visuallyHidden} disabled={upload.isPending}
-            aria-label={brand.logo ? t('Change the logo') : t('Send a logo')}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => {
-              const file = e.target.files?.[0]
-              e.target.value = ''
-              if (file) upload.mutate(file)
-            }} />
-        </Typography>
-        <Typography variant="caption" component="p" sx={muted}>{t('A PNG, JPG or WebP image of up to 10 MB.')}</Typography>
-        {upload.isError && <ErrorNote>{errorMessage(upload.error)}</ErrorNote>}
-        {remove.isError && <ErrorNote>{errorMessage(remove.error)}</ErrorNote>}
-      </Stack>
+            )
+            : <Typography variant="body2" sx={muted}>{t('No logo yet.')}</Typography>}
+          <Typography component="label" variant="body2" sx={pill}>
+            {upload.isPending ? t('Sending…') : brand.logo ? t('Change the logo') : t('Send a logo')}
+            <Box component="input" id="brand-logo" type="file" accept={acceptedPhotos} sx={visuallyHidden} disabled={upload.isPending}
+              aria-label={brand.logo ? t('Change the logo') : t('Send a logo')}
+              onChange={(e: ChangeEvent<HTMLInputElement>) => {
+                const file = e.target.files?.[0]
+                e.target.value = ''
+                if (file) upload.mutate(file)
+              }} />
+          </Typography>
+        </Stack>
+      </Field>
+      {upload.isError && <ErrorNote>{errorMessage(upload.error)}</ErrorNote>}
+      {remove.isError && <ErrorNote>{errorMessage(remove.error)}</ErrorNote>}
     </Stack>
   )
 }
