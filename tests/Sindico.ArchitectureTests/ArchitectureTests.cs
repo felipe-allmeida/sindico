@@ -81,6 +81,9 @@ public class ArchitectureTests
             Path.Combine("Sindico.Units", "Infrastructure", "UnitCensus.cs"),
             Path.Combine("Sindico.Conversation", "Infrastructure", "ModelSpending.cs"),
             Path.Combine("Sindico.Identity", "Infrastructure", "PhoneDirectory.cs"),
+            // Answers only whether a person is also in another condo, so a manager never chooses the e-mail (the key
+            // to the account) of someone who signs in elsewhere too. Approved by the owner of the project.
+            Path.Combine("Sindico.Identity", "Infrastructure", "SharedAccounts.cs"),
         ];
 
         var offenders = Directory.EnumerateFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories)
