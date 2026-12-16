@@ -58,6 +58,14 @@ export function Tips({ tips, compact = false, interval = 9000 }: TipsProps): Rea
     setAt((now) => (now + 1) % tips.length)
   }
 
+  // Resume turns the tips at once, though the pointer and the keyboard are still on the button pressed; they hold
+  // again on the next time the pointer or the keyboard comes into the tips.
+  const resume = () => {
+    setPaused(false)
+    setPointed(false)
+    setFocused(false)
+  }
+
   return (
     <Box
       onMouseEnter={() => setPointed(true)}
@@ -87,7 +95,7 @@ export function Tips({ tips, compact = false, interval = 9000 }: TipsProps): Rea
             {t('Next tip')}
           </Button>
           {automatic && (
-            <Button variant="text" color="inherit" size="small" onClick={() => setPaused((now) => !now)}>
+            <Button variant="text" color="inherit" size="small" onClick={paused ? resume : () => setPaused(true)}>
               {paused ? t('Resume tips') : t('Pause tips')}
             </Button>
           )}

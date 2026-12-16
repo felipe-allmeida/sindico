@@ -138,6 +138,42 @@ describe('Tips', () => {
     expect(shown()).toBe(tips[1]!.text)
   })
 
+  it('keeps holding while the focus moves from one of its buttons to the other', () => {
+    vi.useFakeTimers()
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    render(<Tips tips={tips} />)
+    const pause = screen.getByRole('button', { name: 'Pausar dicas' })
+
+    act(() => { pause.focus() })
+    // The focus leaves for the other button: between this and its arrival, the tips must not turn.
+    fireEvent.focusOut(pause, { relatedTarget: screen.getByRole('button', { name: 'Próxima dica' }) })
+    act(() => { vi.advanceTimersByTime(20_000) })
+    expect(shown()).toBe(tips[0]!.text)
+  })
+
+  it('turns at once on Resume tips, even with the pointer and the keyboard still on the tips', () => {
+    vi.useFakeTimers()
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    render(<Tips tips={tips} />)
+    const block = region().parentElement!
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pausar dicas' }))
+    const resume = screen.getByRole('button', { name: 'Continuar dicas' })
+    fireEvent.mouseEnter(block)
+    act(() => { resume.focus() })
+    fireEvent.click(resume)
+
+    expect(screen.getByTestId('tip-progress')).not.toBeEmptyDOMElement()
+    act(() => { vi.advanceTimersByTime(9000) })
+    expect(shown()).toBe(tips[1]!.text)
+
+    // Coming back into the tips holds them again.
+    fireEvent.mouseLeave(block)
+    fireEvent.mouseEnter(block)
+    act(() => { vi.advanceTimersByTime(20_000) })
+    expect(shown()).toBe(tips[1]!.text)
+  })
+
   it('does not read aloud the tips that change by themselves, only the one the person asked for', () => {
     vi.useFakeTimers()
     vi.spyOn(Math, 'random').mockReturnValue(0)
