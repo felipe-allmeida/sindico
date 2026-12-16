@@ -25,6 +25,7 @@ public class GoogleSignInTests(ApiFixture api)
 
         Assert.Equal(FakeGoogle.ClientId, options.GetProperty("googleClientId").GetString());
         Assert.True(options.GetProperty("emailCode").GetBoolean());
+        Assert.Equal(FakeApple.ClientId, options.GetProperty("appleClientId").GetString());
     }
 
     [Fact]

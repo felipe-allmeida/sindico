@@ -78,6 +78,7 @@ public sealed class ApiFixture : IAsyncLifetime
             host.UseSetting("Files:Root", _files);
             host.UseSetting("Admin:Emails:0", AdminEmail);
             host.UseSetting("Google:ClientId", FakeGoogle.ClientId);
+            host.UseSetting("Apple:ClientId", FakeApple.ClientId);
             host.UseSetting("Meta:AppSecret", CapturingChatSender.AppSecret);
             host.UseSetting("Meta:VerifyToken", CapturingChatSender.VerifyToken);
             host.UseSetting("Meta:PhoneNumberId", CapturingChatSender.PhoneNumberId);
@@ -87,6 +88,8 @@ public sealed class ApiFixture : IAsyncLifetime
                 services.AddSingleton<IEmailSender>(Emails);
                 services.RemoveAll<IGoogleTokenValidator>();
                 services.AddSingleton<IGoogleTokenValidator>(new FakeGoogle());
+                services.RemoveAll<IAppleTokenValidator>();
+                services.AddSingleton<IAppleTokenValidator>(new FakeApple());
                 services.RemoveAll<Sindico.Conversation.Infrastructure.IChatSender>();
                 services.AddSingleton<Sindico.Conversation.Infrastructure.IChatSender>(Chat);
                 services.RemoveAll<Sindico.Conversation.Infrastructure.IMessageInterpreter>();
@@ -291,6 +294,27 @@ public sealed class FakeGoogle : IGoogleTokenValidator
         {
             ["google", var email] => new GoogleIdentity(email, true),
             ["unverified", var email] => new GoogleIdentity(email, false),
+            _ => null,
+        });
+}
+
+/// <summary>
+///     Stands in for Apple: a token is the word <c>apple</c> or <c>unverified</c>, a colon and the e-mail.
+/// </summary>
+public sealed class FakeApple : IAppleTokenValidator
+{
+    public const string ClientId = "test.services.apple.test";
+
+    public static string Token(string email) => "apple:" + email;
+    public static string Unverified(string email) => "unverified:" + email;
+
+    public bool IsConfigured => true;
+
+    public Task<AppleIdentity?> ValidateAsync(string idToken, CancellationToken ct) =>
+        Task.FromResult(idToken.Split(':', 2) switch
+        {
+            ["apple", var email] => new AppleIdentity(email, true),
+            ["unverified", var email] => new AppleIdentity(email, false),
             _ => null,
         });
 }

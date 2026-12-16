@@ -100,6 +100,8 @@ public static class Core
         services.Configure<AdminOptions>(config.GetSection("Admin"));
         services.Configure<GoogleOptions>(config.GetSection("Google"));
         services.AddSingleton<IGoogleTokenValidator, Sindico.Identity.Infrastructure.GoogleTokenValidator>();
+        services.Configure<AppleOptions>(config.GetSection("Apple"));
+        services.AddSingleton<IAppleTokenValidator, Sindico.Identity.Infrastructure.AppleTokenValidator>();
 
         if (env.IsDevelopment())
             services.AddSingleton<IEmailSender, LogEmailSender>();

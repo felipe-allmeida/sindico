@@ -69,6 +69,18 @@
   <data name="auth.google_unavailable" xml:space="preserve">
     <value>A entrada com Google não está disponível.</value>
   </data>
+  <data name="auth.invalid_apple_token" xml:space="preserve">
+    <value>A Apple não confirmou esta entrada. Tente de novo.</value>
+  </data>
+  <data name="auth.apple_email_unverified" xml:space="preserve">
+    <value>A Apple ainda não confirmou o e-mail desta conta.</value>
+  </data>
+  <data name="auth.apple_private_email" xml:space="preserve">
+    <value>A Apple escondeu o e-mail desta conta. Entre de novo e escolha Compartilhar E-mail.</value>
+  </data>
+  <data name="auth.apple_unavailable" xml:space="preserve">
+    <value>A entrada com Apple não está disponível.</value>
+  </data>
   <data name="auth.email_code_unavailable" xml:space="preserve">
     <value>A entrada por código no e-mail não está disponível. Use a sua conta Google.</value>
   </data>
