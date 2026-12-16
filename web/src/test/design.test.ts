@@ -41,7 +41,7 @@ describe('the screens are built from the shared components and the MUI theme', (
   })
 
   it('no screen writes its own title: it uses PageHeader', () => {
-    // The home greets the person and the report is laid out for print, so they keep their own header.
-    expect(offenders(/<h1[\s>]|component="h1"/).filter((path) => !/(HomePage|ReportPage|LoginPage|LandingPage|NotFoundPage)\.tsx$/.test(path))).toEqual([])
+    // The home greets the person, the report is laid out for print, and the sign-in and the access page sit in the frame of the sign-in, so they keep their own header.
+    expect(offenders(/<h1[\s>]|component="h1"/).filter((path) => !/(HomePage|ReportPage|LoginPage|AccessPage|LandingPage|NotFoundPage)\.tsx$/.test(path))).toEqual([])
   })
 })

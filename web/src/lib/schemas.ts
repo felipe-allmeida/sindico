@@ -21,6 +21,13 @@ export const passwordSignInSchema = z.object({
   password: z.string().min(1, { error: () => t('Enter your password.') }),
 })
 
+// The new password: 8 to 128 characters, never trimmed, written twice.
+export const newPasswordSchema = z.object({
+  password: z.string().min(8, { error: () => t('The password must have 8 to 128 characters.') }).max(128, { error: () => t('The password must have 8 to 128 characters.') }),
+  repeat: z.string(),
+}).refine((form) => form.password === form.repeat, { path: ['repeat'], error: () => t('The passwords do not match.') })
+export type NewPasswordForm = z.infer<typeof newPasswordSchema>
+
 export const codeSchema = z.object({
   code: z.string().trim().regex(/^\d{6}$/, { error: () => t('The code has 6 digits.') }),
 })

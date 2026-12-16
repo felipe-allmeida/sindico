@@ -11,6 +11,7 @@ import { isOn, routes } from './routes'
 import { screen } from './screen'
 import { session } from '../session/session'
 
+const AccessPage = screen(() => import('../../pages/access/AccessPage'), 'AccessPage')
 const AdminPage = screen(() => import('../../pages/admin/AdminPage'), 'AdminPage')
 const LoginPage = screen(() => import('../../pages/login/LoginPage'), 'LoginPage')
 const NotFoundPage = screen(() => import('../../pages/not-found/NotFoundPage'), 'NotFoundPage')
@@ -49,7 +50,7 @@ function SignInFrame() {
 }
 
 /**
- * The screens of the site, with who may reach them: the sign-in and the page not found, open to anyone; the administrator;
+ * The screens of the site, with who may reach them: the sign-in, the access link and the page not found, open to anyone; the administrator;
  * and the building's panel from routes.tsx.
  */
 export function AppRoutes(): ReactElement {
@@ -59,6 +60,7 @@ export function AppRoutes(): ReactElement {
     <Routes>
       <Route element={<SignInFrame />}>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/access" element={<AccessPage />} />
       </Route>
       <Route element={<PublicLayout />}>
         {/* An address the site does not have, with or without a session. */}
