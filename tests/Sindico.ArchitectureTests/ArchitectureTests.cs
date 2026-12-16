@@ -199,6 +199,31 @@ public class ArchitectureTests
     }
 
     /// <summary>
+    ///     Verifies that every file of tests in the integration project is marked with the <c>Integration</c>
+    ///     category.
+    /// </summary>
+    /// <remarks>
+    ///     Mutation testing leaves out the <c>Integration</c> category (<c>test-case-filter</c> in
+    ///     <c>stryker-config.json</c>), and for that reason it also ignores changes in the integration project
+    ///     (<c>ignore-changes-in</c>). A test there without the category would run in mutation while a change to it
+    ///     would not trigger the mutants it covers.
+    /// </remarks>
+    [Fact]
+    public void Every_integration_test_is_in_the_integration_category()
+    {
+        var test = new Regex(@"\[(Fact|Theory)\b");
+        var category = new Regex(@"\[Trait\(\s*""Category""\s*,\s*""Integration""\s*\)\]");
+
+        var offenders = SourceFiles(Path.Combine("tests", "Sindico.IntegrationTests"))
+            .Select(f => (File: Relative(f), Code: WithoutComments(File.ReadAllText(f))))
+            .Where(f => test.IsMatch(f.Code) && !category.IsMatch(f.Code))
+            .Select(f => f.File)
+            .ToList();
+
+        Assert.True(offenders.Count == 0, $"Mark these test classes with [Trait(\"Category\", \"Integration\")]: {string.Join(", ", offenders)}");
+    }
+
+    /// <summary>
     ///     Lists the hand-written C# files under a folder of the repository, without build output and migrations.
     /// </summary>
     private static IEnumerable<string> SourceFiles(string folder)

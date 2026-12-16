@@ -4,11 +4,11 @@
 |---|---|---|---|
 | Unidade | `tests/Sindico.UnitTests` | Uma regra com exemplos escolhidos | Todo envio |
 | Por propriedade (FsCheck) | `tests/Sindico.UnitTests/Properties` | Uma regra para qualquer entrada gerada ao acaso | Todo envio |
-| Arquitetura | `tests/Sindico.ArchitectureTests` | Condomínio em toda tabela, módulos isolados, relógio só pelo `TimeProvider`, texto do código em inglês, campo `[Sensitive]` fora de log e de mensagem de erro, resumo XML que descreve em vez de mandar | Todo envio |
+| Arquitetura | `tests/Sindico.ArchitectureTests` | Condomínio em toda tabela, módulos isolados, relógio só pelo `TimeProvider`, texto do código em inglês, campo `[Sensitive]` fora de log e de mensagem de erro, resumo XML que descreve em vez de mandar, todo teste de integração na categoria `Integration` | Todo envio |
 | Integração | `tests/Sindico.IntegrationTests` | API real com Postgres em contêiner; a varredura de isolamento (`TenantIsolation/`) chama toda rota da API com a sessão de um prédio e os ids de outro | Todo envio (precisa de Docker) |
 | Site (Vitest) | `web/src/**/*.test.ts(x)`, ao lado do arquivo que cobrem; o que percorre o site inteiro fica em `web/src/test/` | Telas com API falsa, regras de formatação; propriedades com fast-check; texto do código em inglês; telas montadas com os componentes compartilhados (`design.test.ts`) | Todo envio que mexe em `web/` |
 | Pacotes com falha de segurança | `scripts/api-dependency-audit.sh`, `pnpm audit --audit-level high` | Nenhum pacote NuGet com falha conhecida; nenhum pacote do site com falha alta ou crítica | Todo envio |
-| Mutação na API (Stryker.NET) | `stryker-config.json` | Se os testes percebem trocas no código de regra | Envio: só o que o envio mudou (mudança fora do código da API ou só de tradução, `.resx`, não conta). Segunda-feira: completo |
+| Mutação na API (Stryker.NET) | `stryker-config.json` | Se os testes percebem trocas no código de regra | Envio: só o que o envio mudou (mudança fora do código da API, só de tradução, `.resx`, ou só nos testes de integração não conta). Segunda-feira: completo |
 | Mutação no site (StrykerJS) | `web/stryker.config.mjs` | O mesmo, na lógica do site (`lib`, `api`, sessão) | Envio: só as linhas que o envio mudou, com limite de 10 minutos. Segunda-feira, ou à mão: completo |
 
 ## Propriedades já afirmadas
@@ -65,6 +65,8 @@ A mutação completa da API rodou no CI em 08/12/2026 e deu nota 90,63 (698 troc
 ## Mutação
 
 Roda só nas regras (`Domain`, `Sindico.Common`, guarda do condomínio, registro de alterações), porque é lento. Nota mínima para aceitar: 70. Meta: 85. O relatório fica em `StrykerOutput/`.
+
+Na API, a mutação usa só os testes de unidade: `test-case-filter` deixa de fora a categoria `Integration`. Por isso, num envio, mudança em `tests/Sindico.IntegrationTests` também não conta (`ignore-changes-in`): ela não muda nenhuma troca. As duas configurações andam juntas, e quem tirar uma tira a outra. Um teste de arquitetura falha se um teste do projeto de integração ficar sem a categoria `Integration`.
 
 No site a mutação roda na lógica (`src/lib`, `src/api`, sessão). As telas ficam de fora: as trocas nelas são quase todas classes de CSS e textos, e elas já são cobertas pelos testes de tela.
 
