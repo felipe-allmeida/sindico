@@ -1,7 +1,6 @@
 // Writes the landing page to dist/index.html after the panel was built to dist/app (see package.json "build").
-// The page is drawn once with the components and the theme of the panel (src/landing/render.tsx) and keeps no
-// script of its own. It uses the font files the panel build copied to dist/app/assets.
-import { readdirSync, rmSync, writeFileSync } from 'node:fs'
+// The page uses the font files and FAQ module the frontend build copied to dist/app/assets.
+import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'vite'
 
 // Vite empties only dist/app: what an older build left beside it goes.
@@ -17,10 +16,13 @@ function font(prefix) {
 }
 
 const fonts = { heading: font('space-grotesk-latin-wght-normal-'), body: font('inter-latin-wght-normal-') }
+const manifest = JSON.parse(readFileSync('dist/app/.vite/manifest.json', 'utf8'))
+const faq = manifest['src/landing/faq-client.tsx']?.file
+if (!faq) throw new Error('The frontend build has no landing FAQ module')
 const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error' })
 try {
   const landing = await vite.ssrLoadModule('/src/landing/render.tsx')
-  writeFileSync('dist/index.html', landing.renderLanding(fonts))
+  writeFileSync('dist/index.html', landing.renderLanding({ ...fonts, faq: `/app/${faq}` }))
   // For search engines and AI assistants: what to read, and the service in plain Markdown.
   writeFileSync('dist/robots.txt', landing.renderRobots())
   writeFileSync('dist/sitemap.xml', landing.renderSitemap(new Date().toISOString().slice(0, 10)))

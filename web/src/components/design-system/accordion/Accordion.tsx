@@ -13,12 +13,12 @@ export type AccordionProps = {
   headingLevel?: 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
   children: ReactNode
 } & (
-  | ({ native?: false } & Pick<MuiAccordionProps, 'defaultExpanded' | 'expanded' | 'disabled' | 'onChange'>)
+  | ({ native?: false } & Pick<MuiAccordionProps, 'id' | 'defaultExpanded' | 'expanded' | 'disabled' | 'onChange' | 'disableGutters' | 'variant'>)
   | ({ native: true } & Pick<MuiAccordionProps, 'defaultExpanded'>)
 )
 
 export function Accordion({ title, headingLevel = 'h3', children, native, ...props }: AccordionProps): ReactElement {
-  const id = useId()
+  const generatedId = useId()
 
   if (native) {
     return (
@@ -41,6 +41,8 @@ export function Accordion({ title, headingLevel = 'h3', children, native, ...pro
       </Box>
     )
   }
+
+  const id = 'id' in props ? props.id ?? generatedId : generatedId
 
   return (
     <MuiAccordion {...props} slotProps={{ heading: { component: headingLevel } }}>

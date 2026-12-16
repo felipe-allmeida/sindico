@@ -4,15 +4,24 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Icon } from '../components/design-system/icon/Icon'
-import { chats, type Chat, type ChatMessage } from './content'
+import { Icon } from '../../components/design-system/icon/Icon'
+import { chats, type Chat, type ChatMessage } from '../content'
+import { LandingSection } from './LandingSection'
 
 /** The example conversations on WhatsApp, side by side on a wide screen and one below the other on a phone. */
-export function Chats(): ReactElement {
+export function WhatsAppSection(): ReactElement {
+  const { t } = useTranslation()
   return (
-    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(3, minmax(0, 1fr))' } }}>
-      {chats().map((chat) => <ChatWindow key={chat.title} chat={chat} />)}
-    </Box>
+    <LandingSection id="whatsapp" title={t('What the conversation on WhatsApp looks like')}>
+      <Stack spacing={2.5}>
+        <Typography variant="title" component="p" sx={{ fontWeight: 400, maxWidth: '48rem' }}>
+          {t('The resident writes as to a person, and the assistant answers at any hour. Examples with made-up data.')}
+        </Typography>
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(3, minmax(0, 1fr))' } }}>
+          {chats().map((chat) => <ChatWindow key={chat.title} chat={chat} />)}
+        </Box>
+      </Stack>
+    </LandingSection>
   )
 }
 

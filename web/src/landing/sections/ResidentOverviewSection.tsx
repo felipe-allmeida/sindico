@@ -4,33 +4,37 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Icon } from '../components/design-system/icon/Icon'
-import { List } from '../components/design-system/list/List'
-import { ListItem } from '../components/design-system/list-item/ListItem'
-import { Split } from '../components/design-system/split/Split'
-import { StatusTag } from '../components/design-system/status-tag/StatusTag'
-import { features } from './content'
+import { Icon } from '../../components/design-system/icon/Icon'
+import { List } from '../../components/design-system/list/List'
+import { ListItem } from '../../components/design-system/list-item/ListItem'
+import { Split } from '../../components/design-system/split/Split'
+import { StatusTag } from '../../components/design-system/status-tag/StatusTag'
+import { features } from '../content'
+import { LandingSection } from './LandingSection'
 
 /** What residents and the board can follow, with an illustrated view of the panel. */
-export function ResidentOverview(): ReactElement {
+export function ResidentOverviewSection(): ReactElement {
+  const { t } = useTranslation()
   return (
-    <Split side="left" aside={<ResidentPreview />}>
-      <Stack spacing={2.5} sx={{ pl: { lg: 3 } }}>
-        <List dividers>
-          {features().map(({ icon, title, text }) => (
-            <ListItem key={title}>
-              <Stack direction="row" spacing={1.5}>
-                <Box sx={{ color: 'primary.main', flex: 'none', pt: 0.25 }}><Icon name={icon} /></Box>
-                <Stack spacing={0.5}>
-                  <Typography variant="title" component="h3">{title}</Typography>
-                  <Typography color="text.secondary">{text}</Typography>
+    <LandingSection id="on-your-phone" title={t('What the building follows on the phone')}>
+      <Split side="left" aside={<ResidentPreview />}>
+        <Stack spacing={2.5} sx={{ pl: { lg: 3 } }}>
+          <List dividers>
+            {features().map(({ icon, title, text }) => (
+              <ListItem key={title}>
+                <Stack direction="row" spacing={1.5}>
+                  <Box sx={{ color: 'primary.main', flex: 'none', pt: 0.25 }}><Icon name={icon} /></Box>
+                  <Stack spacing={0.5}>
+                    <Typography variant="title" component="h3">{title}</Typography>
+                    <Typography color="text.secondary">{text}</Typography>
+                  </Stack>
                 </Stack>
-              </Stack>
-            </ListItem>
-          ))}
-        </List>
-      </Stack>
-    </Split>
+              </ListItem>
+            ))}
+          </List>
+        </Stack>
+      </Split>
+    </LandingSection>
   )
 }
 

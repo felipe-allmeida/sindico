@@ -77,7 +77,7 @@ export function CashFlow({ writes }: CashFlowProps): ReactElement {
     { label: t('Events fund'), cents: position.eventsFundCents },
     { label: t('Late fees owed'), cents: position.delinquencyCents },
   ].filter((fund): fund is { label: string; cents: number } => fund.cents !== null)
-  const color = (pick: (palette: Theme['palette']) => string) => pick((theme.vars ?? theme).palette as Theme['palette'])
+  const palette = (theme.vars ?? theme).palette
 
   const choosePeriod = (next: Period) => {
     // Choosing the months by hand starts from the months already on the screen.
@@ -133,14 +133,14 @@ export function CashFlow({ writes }: CashFlowProps): ReactElement {
                 ? (
                   <LineChart title={t('Balance at the end of each month')} dataLabel={t('See the numbers')} categoryLabel={t('Month')} height={220}
                     description={t('Worked out from the balance of the last statement and what each month left.')}
-                    series={[{ id: 'balance', label: t('Balance'), color: color((p) => p.text.primary) }]}
-                    splitAtZero={{ below: color((p) => p.error.main), above: color((p) => p.text.primary) }}
+                    series={[{ id: 'balance', label: t('Balance'), color: palette.text.primary }]}
+                    splitAtZero={{ below: palette.error.main, above: palette.text.primary }}
                     formatValue={(value) => shortCents(value * 100)}
                     data={statements.map((statement, i) => ({ category: shortMonth(statement.month), values: { balance: Math.round(balances[i]! / 100) } }))} />
                 )
                 : (
                   <BarChart title={t('Income and expenses month by month')} dataLabel={t('See the numbers')} categoryLabel={t('Month')} height={220}
-                    series={[{ id: 'income', label: t('Income'), color: color((p) => p.primary.main) }, { id: 'expense', label: t('Expenses'), color: color((p) => p.text.secondary) }]}
+                    series={[{ id: 'income', label: t('Income'), color: palette.primary.main }, { id: 'expense', label: t('Expenses'), color: palette.text.secondary }]}
                     data={statements.map((statement, i) => ({
                       category: shortMonth(statement.month),
                       values: { income: Math.round(money[i]!.incomeCents / 100), expense: Math.round(money[i]!.expenseCents / 100) },
