@@ -10,6 +10,7 @@ import { LandingPage } from './LandingPage'
 
 /** The addresses of the two font files the landing page uses: the headings and the text. */
 export type LandingFonts = { heading: string; body: string }
+type LandingAssets = LandingFonts & { faq: string }
 
 /** The public address of the site, for search engines and for previews of a shared link. */
 const siteAddress = 'https://sindico.pampadevs.com/'
@@ -24,11 +25,9 @@ function escape(text: string): string {
 }
 
 /**
- * The landing page as a complete HTML document: drawn once with the components and the theme of the panel, with
- * the styles it uses written in the page and no script of its own, so a phone shows it without downloading React.
- * @remarks Only /app/theme.js runs, to apply the theme and wire the header controls.
+ * The landing page as an HTML document with its styles inlined and a module that hydrates the FAQ.
  */
-export function renderLanding(fonts: LandingFonts, whatsApp: string = salesWhatsApp): string {
+export function renderLanding(assets: LandingAssets, whatsApp: string = salesWhatsApp): string {
   const cache = createCache({ key: 'lp' })
   const emotion = createEmotionServer(cache)
   const body = renderToString(
@@ -43,8 +42,8 @@ export function renderLanding(fonts: LandingFonts, whatsApp: string = salesWhats
   const description = escape(serviceSummary())
   const structured = JSON.stringify(structuredData(whatsApp)).replace(/</g, '\\u003c')
   const fontFaces = [
-    `@font-face{font-family:'Space Grotesk Variable';font-style:normal;font-display:swap;font-weight:300 700;src:url(${fonts.heading}) format('woff2-variations')}`,
-    `@font-face{font-family:'Inter Variable';font-style:normal;font-display:swap;font-weight:100 900;src:url(${fonts.body}) format('woff2-variations')}`,
+    `@font-face{font-family:'Space Grotesk Variable';font-style:normal;font-display:swap;font-weight:300 700;src:url(${assets.heading}) format('woff2-variations')}`,
+    `@font-face{font-family:'Inter Variable';font-style:normal;font-display:swap;font-weight:100 900;src:url(${assets.body}) format('woff2-variations')}`,
   ].join('')
 
   return `<!doctype html>
@@ -60,8 +59,8 @@ export function renderLanding(fonts: LandingFonts, whatsApp: string = salesWhats
     <meta property="og:title" content="${title}" />
     <meta property="og:description" content="${description}" />
     <meta property="og:locale" content="pt_BR" />
-    <link rel="preload" href="${fonts.heading}" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="${fonts.body}" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="${assets.heading}" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="${assets.body}" as="font" type="font/woff2" crossorigin />
     <script src="/app/theme.js" data-default-theme="${landingDefaultTheme}"></script>
     <style>${fontFaces}</style>
     ${styles}
@@ -69,6 +68,7 @@ export function renderLanding(fonts: LandingFonts, whatsApp: string = salesWhats
   </head>
   <body>
     ${body}
+    <script type="module" src="${escape(assets.faq)}"></script>
   </body>
 </html>
 `

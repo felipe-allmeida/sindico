@@ -10,23 +10,21 @@ export type StepperProps = {
 const markerSize = 32
 const lineWidth = 2
 const centerLine = (markerSize - lineWidth) / 2
+const stepGap = 2.5
 
 /** A vertical sequence with numbered markers and a line joining each pair of steps. */
 export function Stepper({ steps }: StepperProps): ReactElement {
   return (
-    <Box component="ol" role="list" sx={{ maxWidth: 820 }}>
+    <Box component="ol" role="list" sx={{ display: 'grid', gridAutoRows: '1fr', rowGap: stepGap, maxWidth: 820 }}>
       {steps.map(({ title, text }, index) => (
-        <Box component="li" key={title} sx={{
+        <Box component="li" key={title} sx={(theme) => ({
           position: 'relative', display: 'grid',
           gridTemplateColumns: `${markerSize}px minmax(0, 1fr)`, gap: 2,
-          '&:not(:last-child)': {
-            pb: 2.5,
-            '&::after': {
-              content: '""', position: 'absolute', bgcolor: 'divider',
-              top: markerSize, bottom: 0, left: centerLine, width: lineWidth,
-            },
+          '&:not(:last-child)::after': {
+            content: '""', position: 'absolute', bgcolor: 'divider',
+            top: markerSize, bottom: theme.spacing(-stepGap), left: centerLine, width: lineWidth,
           },
-        }}>
+        })}>
           <Box component="span" aria-hidden="true" sx={{
             display: 'grid', placeItems: 'center', width: markerSize, height: markerSize,
             borderRadius: 999, bgcolor: 'primary.main', color: 'primary.contrastText', typography: 'body2', fontWeight: 700,

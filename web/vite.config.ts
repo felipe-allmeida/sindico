@@ -19,7 +19,7 @@ function landing(): Plugin {
           const { renderLanding } = await server.ssrLoadModule('/src/landing/render.tsx')
           const { devFonts } = await server.ssrLoadModule('/src/landing/devFonts.ts')
           response.setHeader('Content-Type', 'text/html; charset=utf-8')
-          response.end(renderLanding(devFonts))
+          response.end(renderLanding({ ...devFonts, faq: '/app/src/landing/faq-dev.ts' }))
         } catch (error) {
           next(error)
         }
@@ -31,7 +31,11 @@ function landing(): Plugin {
 export default defineConfig({
   // The panel answers under /app; the landing page takes the root (scripts/build-landing.mjs writes it to dist/).
   base: '/app/',
-  build: { outDir: 'dist/app' },
+  build: {
+    outDir: 'dist/app',
+    manifest: true,
+    rolldownOptions: { input: { panel: 'index.html', 'landing-faq': 'src/landing/faq-client.tsx' } },
+  },
   plugins: [react(), landing()],
   server: {
     port: 5173,

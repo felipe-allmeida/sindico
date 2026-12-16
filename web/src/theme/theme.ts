@@ -5,6 +5,9 @@ import type { CSSProperties } from 'react'
 type BrandColours = { main: string; contrastText: string }
 
 declare module '@mui/material/styles' {
+  interface CssThemeVariables {
+    enabled: true
+  }
   interface PaletteColor {
     /** The pale background behind a text in the colour, such as a status tag. */
     soft: string

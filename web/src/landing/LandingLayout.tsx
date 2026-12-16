@@ -1,6 +1,7 @@
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Container from '@mui/material/Container'
+import GlobalStyles from '@mui/material/GlobalStyles'
 import IconButton from '@mui/material/IconButton'
 import Link from '@mui/material/Link'
 import Stack from '@mui/material/Stack'
@@ -36,7 +37,8 @@ export function LandingLayout({ contactUrl, children }: LandingLayoutProps): Rea
   ]
   return (
     <>
-      <Box component="header" sx={{
+      <GlobalStyles styles={{ '@media (prefers-reduced-motion: no-preference)': { html: { scrollBehavior: 'smooth' } } }} />
+      <Box component="header" data-landing-header sx={{
         bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider',
         position: { xs: 'relative', lg: 'static' }, zIndex: { xs: 2, lg: 'auto' },
       }}>
