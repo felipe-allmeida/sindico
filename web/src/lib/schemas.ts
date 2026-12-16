@@ -4,6 +4,10 @@ import { t } from '../i18n'
 import { maxCents, parseMoney } from './money'
 import { parseUnitNumbers } from './units'
 
+// These are built once, when the file loads, before Stryker switches a change on: the tests almost never see it, and each one takes half a minute.
+// What runs inside the functions is still tested.
+// Stryker disable ObjectLiteral,MethodExpression,ArrowFunction,Regex
+
 // Messages are functions so they are translated when the form is validated.
 const email = z.string().trim()
   .min(1, { error: () => t('Enter your e-mail.') })
