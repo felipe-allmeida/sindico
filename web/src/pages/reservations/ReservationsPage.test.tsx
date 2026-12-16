@@ -1,7 +1,7 @@
 import { screen, waitFor, within, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { fullDate, shiftMonth, todayISO } from '../../lib/dates'
+import { fullDate, monthName, shiftMonth, todayISO } from '../../lib/dates'
 import { fakeApi, me, renderAt, signIn } from '../../test/server'
 
 const today = todayISO()
@@ -33,6 +33,8 @@ describe('bookings', () => {
     expect(screen.queryByRole('button', { name: /^Aprovar/ })).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Mês seguinte' }))
+    // The resident counts their own booking and the shift another unit waits for, once each.
+    expect(within(screen.getByRole('group', { name: 'Áreas' })).getAllByRole('button').map((chip) => chip.textContent)).toEqual(['Todas2', 'Salão2'])
     await user.click(await screen.findByRole('button', { name: `${fullDate(later)}: 1 confirmada, 1 ocupado por outra unidade` }))
     const day = screen.getByRole('region', { name: 'Dia escolhido' })
     expect(within(day).getByText('Pedido em análise')).toBeInTheDocument()
@@ -56,6 +58,34 @@ describe('bookings', () => {
     expect(await screen.findByRole('heading', { name: 'Reservas' })).toBeInTheDocument()
   })
 
+  it('a resident counts, area by area and month by month, what they hold and the days other units hold, once each', async () => {
+    signIn()
+    const farther = `${shiftMonth(today.slice(0, 7), 2)}-03`
+    fakeApi({
+      'GET /me': me('Resident'), 'GET /building/areas': [hall, grill], 'GET /building/draws': [],
+      'GET /building/reservations': [
+        { ...booking, mine: true, status: 'Confirmed' },
+        { ...booking, id: 'r5', shift: 'Tarde', mine: true, status: 'Cancelled' },
+        { ...booking, id: 'r6', areaId: 'a4', areaName: 'Churrasqueira', shift: '', shiftHours: '', date: laterNext, mine: true },
+      ],
+      'GET /building/areas/a3/taken': [{ date: later, shift: 'Noite' }, { date: later, shift: 'Tarde', waiting: true }, { date: laterNext, shift: 'Noite' }, { date: farther, shift: 'Noite' }],
+      'GET /building/areas/a4/taken': [{ date: laterNext, shift: '' }],
+    })
+    const user = userEvent.setup()
+    renderAt('/reservations')
+
+    await user.click(await screen.findByRole('button', { name: 'Mês seguinte' }))
+    const areas = screen.getByRole('group', { name: 'Áreas' })
+    // Their own evening, the afternoon another unit waits for and the evening another unit holds; their cancelled afternoon frees nothing they hold.
+    await waitFor(() => expect(within(areas).getAllByRole('button').map((chip) => chip.textContent)).toEqual(['Todas4', 'Salão3', 'Churrasqueira1']))
+    await user.click(screen.getByRole('button', { name: `${fullDate(laterNext)}: 1 aguardando, 1 ocupado por outra unidade` }))
+    expect(within(screen.getByRole('region', { name: 'Dia escolhido' })).getByText('Ocupado')).toBeInTheDocument()
+
+    await user.click(within(areas).getByRole('button', { name: /^Churrasqueira/ }))
+    expect(screen.getByRole('button', { name: new RegExp(`^${fullDate(later)}: `) })).not.toHaveAccessibleName(/outra unidade/)
+    expect(screen.getByRole('button', { name: `${fullDate(laterNext)}: 1 aguardando` })).toBeInTheDocument()
+  })
+
   it('the team sees first what waits, with who asked, approves at once and refuses only after giving the reason', async () => {
     signIn()
     const calls = fakeApi({
@@ -65,8 +95,10 @@ describe('bookings', () => {
     const user = userEvent.setup()
     renderAt('/reservations')
 
-    expect(await screen.findByRole('tab', { name: 'Para aprovar (1)' })).toHaveAttribute('aria-selected', 'true')
+    expect(await screen.findByRole('tab', { name: 'Para aprovar (1 aguardando)' })).toHaveAttribute('aria-selected', 'true')
     expect(await screen.findByText('Noite (19:00–23:00) · B 201 · Bianca Tavares')).toBeInTheDocument()
+    // What waits comes before the calendar, the first thing read on a phone.
+    expect(screen.getByRole('tablist', { name: 'Reservas' }).compareDocumentPosition(screen.getByRole('button', { name: 'Mês seguinte' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByText('Aniversário.')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /^Aprovar Salão/ }))
@@ -81,29 +113,39 @@ describe('bookings', () => {
     await waitFor(() => expect(calls.find((c) => c.path === '/building/reservations/r1/refuse')?.body).toEqual({ reason: 'Dia de obra.' }))
   })
 
-  it('the cards of the areas tell how each one is booked and choosing one shows only its bookings', async () => {
+  it('the areas are a row of buttons with the bookings of the month, and choosing one shows only its bookings', async () => {
     signIn()
+    const thisMonth = today.slice(0, 7)
     fakeApi({
-      'GET /me': me('Manager'), 'GET /building/areas': [hall, grill], 'GET /building/draws': [], ...people,
-      'GET /building/reservations': [booking, { ...booking, id: 'r2', areaId: 'a4', areaName: 'Churrasqueira', shift: '', shiftHours: '', date: laterNext }],
+      'GET /me': me('Manager'), 'GET /building/areas': [hall, { ...grill, booking: { ...grill.booking, needsApproval: false, notes: 'Limpar a grelha ao sair.' } }], 'GET /building/draws': [], ...people,
+      'GET /building/reservations': [booking, { ...booking, id: 'r2', areaId: 'a4', areaName: 'Churrasqueira', shift: '', shiftHours: '', date: laterNext },
+        { ...booking, id: 'r3', date: `${thisMonth}-28`, status: 'Confirmed' }, { ...booking, id: 'r4', date: `${thisMonth}-27`, status: 'Cancelled' }],
     })
     const user = userEvent.setup()
     renderAt('/reservations')
 
-    const cards = await screen.findByRole('group', { name: 'Áreas' })
-    const hallCard = within(cards).getByRole('button', { name: /^Salão/ })
-    expect(hallCard).toHaveTextContent('até 60 pessoas · 2 turnos')
-    expect(hallCard).toHaveTextContent('1pela frente')
-    expect(within(cards).getByRole('button', { name: /^Churrasqueira/ })).toHaveTextContent('até 20 pessoas · dia inteiro')
-    expect(screen.getByRole('tab', { name: 'Para aprovar (2)' })).toBeInTheDocument()
+    const areas = await screen.findByRole('group', { name: 'Áreas' })
+    const chips = () => within(areas).getAllByRole('button').map((chip) => chip.textContent)
+    expect(chips()).toEqual(['Todas1', 'Salão1', 'Churrasqueira0'])
+    expect(screen.getByText(`2 áreas · 1 reserva em ${monthName(thisMonth)}`)).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Para aprovar (2 aguardando)' })).toBeInTheDocument()
 
-    await user.click(hallCard)
-    expect(hallCard).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('tab', { name: 'Para aprovar (1)' })).toBeInTheDocument()
-    expect(screen.getByText('Mostrando só Salão.')).toBeInTheDocument()
+    await user.click(within(areas).getByRole('button', { name: /^Salão/ }))
+    expect(within(areas).getByRole('button', { name: /^Salão/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(areas).getByRole('button', { name: /^Todas/ })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('tab', { name: 'Para aprovar (1 aguardando)' })).toBeInTheDocument()
+    expect(screen.getByText(`· até 60 pessoas · 2 turnos · 1 reserva em ${monthName(thisMonth)}`, { exact: false })).toHaveTextContent(/^Salão · até 60/)
 
-    await user.click(screen.getByRole('button', { name: 'Mostrar todas as áreas' }))
-    expect(screen.getByRole('tab', { name: 'Para aprovar (2)' })).toBeInTheDocument()
+    // The counts follow the month on the calendar.
+    await user.click(screen.getByRole('button', { name: 'Mês seguinte' }))
+    expect(chips()).toEqual(['Todas2', 'Salão1', 'Churrasqueira1'])
+    await user.click(within(areas).getByRole('button', { name: /^Churrasqueira/ }))
+    expect(screen.getByText(/até 20 pessoas · dia inteiro · confirma na hora · 1 reserva em/)).toBeInTheDocument()
+    expect(screen.getByText('Limpar a grelha ao sair.')).toBeInTheDocument()
+
+    await user.click(within(areas).getByRole('button', { name: /^Todas/ }))
+    expect(screen.getByRole('tab', { name: 'Para aprovar (2 aguardando)' })).toBeInTheDocument()
+    expect(screen.getByText(`2 áreas · 2 reservas em ${monthName(shiftMonth(thisMonth, 1))}`)).toBeInTheDocument()
   })
 
   it('the calendar outlines what each day holds and the day chosen opens beside it, where a draw can be marked', async () => {

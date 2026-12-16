@@ -1,10 +1,11 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Entry, FinancePanel, Statement } from '../../api/types'
+import type { Entry, FinancePanel, Finding, MonthSummary, Statement } from '../../api/types'
 import { currentMonth, monthName, shiftMonth } from '../../lib/dates'
+import { balancesOf, entriesToCheck, toCheckOf } from '../../components/features/accounts/balance'
 import { shortCents } from '../../components/features/accounts/money'
-import { monthsBetween, presetRange } from '../../components/features/accounts/period'
+import { monthsBetween, presetRange, shortMonth } from '../../components/features/accounts/period'
 import { choose, fakeApi, me, renderAt, signIn } from '../../test/server'
 
 const month = currentMonth()
@@ -42,7 +43,8 @@ describe('accounts', () => {
 
     expect(await screen.findByText('1 de 2 despesas com comprovante (50%).')).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Lançamentos' })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.queryByRole('tab', { name: 'Importar extrato' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Importar' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Visão geral', 'Lançamentos'])
     expect(screen.getByText(/^4 lançamentos em /)).toBeInTheDocument()
     expect(screen.getByText('1 sem comprovante.')).toBeInTheDocument()
 
@@ -350,12 +352,13 @@ describe('cash flow', () => {
     const calls = fakeApi({ 'GET /me': me('Resident'), 'GET /finance/panel': panel, 'GET /finance/statement': month })
     renderAt('/accounts')
 
-    expect(await screen.findByText('R$ 1,52 mi')).toHaveAttribute('title', 'R$ 1.523.400,18')
+    await screen.findByText('Saldo', { selector: 'dt' })
+    expect(figure('Saldo')).toEqual(['R$ 1,52 mi', 'R$ 1.523.400,18'])
     expect(screen.getByText(/^Extrato até \d\d\/\d\d\/\d{4}$/)).toBeInTheDocument()
     expect(screen.getByText('R$ 87.900,00')).toBeInTheDocument()
     expect(screen.getByText('R$ 9.876,54')).toBeInTheDocument()
     expect(screen.queryByText('Fundo de eventos')).not.toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: 'Fluxo de caixa' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: 'Visão geral' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByRole('combobox', { name: 'Período' })).toHaveTextContent('Este ano')
 
     const months = Number(now.slice(5))
@@ -456,7 +459,7 @@ describe('accounts on a wide screen', () => {
     const user = userEvent.setup()
     const view = renderAt('/accounts')
 
-    await choose(user, 'Período', 'Este mês')
+    await user.click(within(await screen.findByRole('group', { name: 'Período' })).getByRole('button', { name: 'Este mês' }))
     const months = await screen.findByRole('table', { name: 'Mês a mês' })
     expect(within(months).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Mês', 'Entradas', 'Saídas', 'Resultado', 'Com comprovante'])
     expect(within(months).getByText('1 de 2')).toBeInTheDocument()
@@ -472,5 +475,135 @@ describe('accounts on a wide screen', () => {
     expect(within(water).getByText('− R$ 300,00')).toBeInTheDocument()
     await user.click(within(water).getByRole('button', { name: 'Cancelar lançamento' }))
     expect(screen.getByLabelText('Por que este lançamento está sendo cancelado')).toBeInTheDocument()
+  })
+})
+
+describe('what the team still has to check, and the balance month by month', () => {
+  const real = window.matchMedia
+  afterEach(() => { window.matchMedia = real })
+  const now = currentMonth()
+  const three = [shiftMonth(now, -2), shiftMonth(now, -1), now]
+  const odd = entry({ id: 'e9', description: 'Bomba da piscina', amountCents: 900000 })
+
+  function finding(overrides: Partial<Finding> = {}): Finding {
+    return { key: 'k1', kind: 'AboveAverage', account: '', amountCents: 900000, referenceCents: 100000, competenceMonth: null, entries: [odd], verdict: null, note: '', reviewedAt: null, ...overrides }
+  }
+
+  function summary(month: string, findings: Finding[] | null): MonthSummary {
+    return { month, accounts: [], incomeCents: 0, expenseCents: 0, resultCents: 0, entries: 1, previous: null, topExpenses: [], changes: [], findings }
+  }
+
+  const routes = (role: 'Manager' | 'Resident') => ({
+    'GET /me': me(role),
+    'GET /finance/panel': { lastImportAt: `${now}-05T12:00:00Z`, accounts: [{ account: '', balanceCents: 50000, balanceOn: `${now}-03`, reserveFundCents: null, eventsFundCents: null, delinquencyCents: null }] },
+    'GET /finance/statement': statement([], { month: now, incomeCents: 0, expenseCents: 0, resultCents: 0 }),
+    'GET /finance/summary': summary(now, []),
+    // Every month of the year answers for itself, so the months on the screen never repeat.
+    ...Object.fromEntries(monthsBetween(shiftMonth(now, -23), now).map((m) => [`GET /finance/statement?month=${m}`, statement([], { month: m, incomeCents: 0, expenseCents: 0, resultCents: 0 })])),
+    ...Object.fromEntries(three.map((m) => [`GET /finance/statement?month=${m}`, statement(m === now ? [entry(), odd] : [], { month: m, incomeCents: 40000, expenseCents: 10000, resultCents: 30000 })])),
+    [`GET /finance/summary?month=${now}`]: summary(now, [finding(), finding({ key: 'k2', verdict: 'Cleared' })]),
+  })
+
+  it('counts what departs from the usual, marks its month and its entry, and draws the balance at the end of each month', async () => {
+    window.matchMedia = (query: string) => ({ ...real(query), matches: query.includes('min-width') })
+    signIn()
+    fakeApi(routes('Manager'))
+    const user = userEvent.setup()
+    const view = renderAt('/accounts')
+
+    await user.click(within(await screen.findByRole('group', { name: 'Período' })).getByRole('button', { name: '3 meses' }))
+    await waitFor(() => expect(within(screen.getByRole('table', { name: 'Mês a mês' })).getAllByRole('row')).toHaveLength(4))
+    const months = screen.getByRole('table', { name: 'Mês a mês' })
+    const checks = screen.getByText('A conferir', { selector: 'dt' }).parentElement!
+    expect(within(checks).getByText('1')).toBeInTheDocument()
+    expect(within(checks).getByRole('link', { name: `Abrir o resumo de ${shortMonth(now)}` })).toHaveAttribute('href', `/accounts/summary?month=${now}`)
+    const chart = screen.getByRole('figure', { name: 'Saldo no fim de cada mês' })
+    await user.click(within(chart).getByText('Ver os números'))
+    expect(within(within(chart).getByRole('table')).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell').map((c) => c.textContent))).toEqual([['-R$ 100'], ['R$ 200'], ['R$ 500']])
+    expect(screen.queryByRole('figure', { name: 'Entradas e saídas mês a mês' })).not.toBeInTheDocument()
+
+    expect(within(months).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Mês', 'Entradas', 'Saídas', 'Resultado', 'Com comprovante', 'Saldo final'])
+    const row = (m: string) => within(months).getByRole('button', { name: monthName(m) }).closest('tr')!
+    expect(within(row(shiftMonth(now, -2))).getByText('-R$ 100,00')).toBeInTheDocument()
+    expect(within(row(shiftMonth(now, -1))).getByText('R$ 200,00')).toBeInTheDocument()
+    expect(within(row(now)).getByText('R$ 500,00')).toBeInTheDocument()
+    expect(within(row(now)).getByText('1 a conferir')).toBeInTheDocument()
+    expect(within(row(shiftMonth(now, -1))).queryByText(/a conferir/)).not.toBeInTheDocument()
+    view.unmount()
+
+    renderAt('/accounts?tab=entries')
+    const table = await screen.findByRole('table', { name: 'Lançamentos' })
+    await within(table).findByText('A conferir')
+    expect(within(within(table).getByText('Bomba da piscina').closest('tr')!).getByText('A conferir')).toBeInTheDocument()
+    expect(within(within(table).getByText('Conserto do portão').closest('tr')!).queryByText('A conferir')).not.toBeInTheDocument()
+  })
+
+  it('on a phone the month and the entry carry the same mark, and with nothing to check the box says so', async () => {
+    signIn()
+    fakeApi({ ...routes('Manager'), [`GET /finance/summary?month=${now}`]: summary(now, [finding({ verdict: 'Problem' })]) })
+    const user = userEvent.setup()
+    const view = renderAt('/accounts')
+
+    await choose(user, 'Período', '3 meses')
+    await screen.findByText('Nada fora do comum')
+    expect(screen.getByText('A conferir', { selector: 'dt' }).nextElementSibling).toHaveTextContent('0')
+    view.unmount()
+
+    fakeApi(routes('Manager'))
+    renderAt('/accounts?tab=entries')
+    const odd = (await screen.findByText('Bomba da piscina')).closest('li')!
+    expect(await within(odd).findByText('A conferir')).toBeInTheDocument()
+    expect(within(screen.getByText('Conserto do portão').closest('li')!).queryByText('A conferir')).not.toBeInTheDocument()
+  })
+
+  it('a resident sees no box to check and never asks for what departs from the usual', async () => {
+    signIn()
+    const calls = fakeApi(routes('Resident'))
+    renderAt('/accounts')
+
+    await screen.findByText('Saldo', { selector: 'dt' })
+    expect(screen.getByText('Resultado do período', { selector: 'dt' })).toBeInTheDocument()
+    expect(screen.queryByText('A conferir', { selector: 'dt' })).not.toBeInTheDocument()
+    expect(calls.some((c) => c.path.startsWith('/finance/summary'))).toBe(false)
+  })
+
+  it('with the balance outside the months chosen, the chart goes back to the bars, the expenses in a neutral colour and never in yellow', async () => {
+    signIn()
+    fakeApi(routes('Resident'))
+    const user = userEvent.setup()
+    renderAt('/accounts')
+
+    await choose(user, 'Período', 'Escolher os meses')
+    await choose(user, 'De', monthName(shiftMonth(now, -14)))
+    await choose(user, 'Até', monthName(shiftMonth(now, -13)))
+    const chart = await screen.findByRole('figure', { name: 'Entradas e saídas mês a mês' })
+    expect(screen.queryByRole('figure', { name: 'Saldo no fim de cada mês' })).not.toBeInTheDocument()
+    const fills = [...chart.querySelectorAll('rect[fill]')].map((bar) => bar.getAttribute('fill')).filter((fill) => fill?.startsWith('var('))
+    expect(new Set(fills)).toEqual(new Set(['var(--mui-palette-primary-main)', 'var(--mui-palette-text-secondary)']))
+  })
+
+  it('works out each balance from the one the statement gives', () => {
+    const months = ['2026-01', '2026-02', '2026-03', '2026-04']
+    expect(balancesOf(months, [10, 20, 30, 40], 100, '2026-02-10')).toEqual([80, 100, 130, 170])
+    expect(balancesOf(months, [10, 20, 30, 40], 100, '2026-04-30')).toEqual([10, 30, 60, 100])
+    expect(balancesOf(months, [10, 20, 30, 40], 100, '2026-01-31')).toEqual([100, 120, 150, 190])
+    expect(balancesOf(months, [10, 20, 30, 40], 100, '2025-12-31')).toBeNull()
+    expect(balancesOf(months, [10, 20, 30, 40], null, '2026-02-10')).toBeNull()
+    expect(balancesOf(months, [10, 20, 30, 40], 100, null)).toBeNull()
+  })
+
+  it('counts only what nobody checked, in the account chosen', () => {
+    const summaries = [
+      summary('2026-01', [finding(), finding({ key: 'k2', account: 'COMERCIAL' }), finding({ key: 'k3', verdict: 'Cleared' })]),
+      summary('2026-02', [finding({ verdict: 'Problem' })]),
+      summary('2026-03', null),
+      undefined,
+    ]
+    expect([...toCheckOf(summaries, null)]).toEqual([['2026-01', 2]])
+    expect([...toCheckOf(summaries, 'COMERCIAL')]).toEqual([['2026-01', 1]])
+    expect([...toCheckOf(summaries, 'RESIDENCIAL')]).toEqual([])
+    expect([...entriesToCheck(summaries[0])]).toEqual(['e9'])
+    expect([...entriesToCheck(summaries[1])]).toEqual([])
+    expect([...entriesToCheck(undefined)]).toEqual([])
   })
 })

@@ -49,7 +49,7 @@ describe('commitments', () => {
       'GET /service/visits': visits([], { kept: 2, missed: 1, keptPercent: 66 }), 'GET /building/obligations': obligations, 'GET /service/contract': contractTerms(),
       'GET /service/surveys': [survey({ id: 's2', title: 'Pesquisa de janeiro' }), survey({ closedAt: '2026-12-15T12:00:00Z', answers: 3, result })],
     })
-    renderAt('/commitments')
+    renderAt('/commitments?tab=contract')
 
     expect(await screen.findByText('9 de 10 chamados respondidos em até 4 horas úteis.')).toBeInTheDocument()
     expect(await screen.findByText('3 de 4 despesas com comprovante (75%).')).toBeInTheDocument()
@@ -65,8 +65,8 @@ describe('commitments', () => {
     expect(screen.getByRole('progressbar', { name: 'Resposta aos chamados: 90%' })).toHaveAttribute('aria-valuenow', '90')
     for (const [name, href] of [['Ver chamados ›', '/tickets'], ['Ver contas ›', '/accounts?tab=entries'], ['Ver visitas ›', '/visits'], ['Ver contratações ›', '/procurements'], ['Ver prazos ›', '/commitments?tab=deadlines'], ['Ver pesquisas ›', '/survey']] as const)
       expect(screen.getByRole('link', { name })).toHaveAttribute('href', href)
-    expect(screen.getByRole('tab', { name: 'Compromissos do contrato' })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByRole('tab', { name: 'Prazos do prédio' })).toHaveAttribute('aria-selected', 'false')
+    expect(screen.getByRole('tab', { name: 'Contrato (4 pedem atenção)' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: 'Prazos (3 pedem atenção)' })).toHaveAttribute('aria-selected', 'false')
   })
 
   it('says there is nothing to measure where nothing happened yet', async () => {
@@ -78,7 +78,7 @@ describe('commitments', () => {
       'GET /service/visits': visits([], { kept: 0, missed: 0, keptPercent: null }), 'GET /finance/procurements': [],
       'GET /building/obligations': { open: 0, overdue: 0, dueSoon: 0, items: [] }, 'GET /service/surveys': [survey()], 'GET /service/contract': contractTerms(),
     })
-    renderAt('/commitments')
+    renderAt('/commitments?tab=contract')
 
     expect(await screen.findByText('Nenhum chamado chegou ao prazo neste mês.')).toBeInTheDocument()
     expect(await screen.findByText('Nenhuma despesa neste mês.')).toBeInTheDocument()
@@ -96,7 +96,7 @@ describe('commitments', () => {
       'GET /building/obligations': obligations, 'GET /service/surveys': [], 'GET /service/contract': contractTerms(), 'GET /finance/procurements': [],
     })
     const user = userEvent.setup()
-    renderAt('/commitments')
+    renderAt('/commitments?tab=contract')
 
     await screen.findByText('3 de 4 despesas com comprovante (75%).')
     await user.click(screen.getByRole('button', { name: 'Mês anterior' }))
@@ -113,7 +113,33 @@ describe('tabs of commitments', () => {
   const real = window.matchMedia
   afterEach(() => { window.matchMedia = real })
 
-  it('the deadlines open from their tab and from the old address of the obligations', async () => {
+  it('numbers each tab in red when something is late and in yellow when it is only near', async () => {
+    const tone = (name: string) => screen.getByRole('tab', { name }).querySelector('[data-tone]')?.getAttribute('data-tone')
+    const terms = contractTerms({ receiptsEnabled: false, visitsEnabled: false, quotesEnabled: false })
+    signIn()
+    fakeApi({
+      'GET /me': me('Resident'), 'GET /service/contract': terms, 'GET /service/surveys': [], 'GET /finance/procurements': [],
+      'GET /tickets/summary': { month, targetHours: 4, opened: 3, onTime: 2, late: 1, running: 0, overdue: 0, onTimePercent: 66 },
+      'GET /building/obligations': { open: 4, overdue: 0, dueSoon: 1, items: [] },
+    })
+    const first = renderAt('/commitments')
+    await screen.findByRole('tab', { name: 'Contrato (2 pedem atenção)' })
+    expect(tone('Prazos (1 pede atenção)')).toBe('wait')
+    expect(tone('Contrato (2 pedem atenção)')).toBe('wait')
+    first.unmount()
+
+    fakeApi({
+      'GET /me': me('Resident'), 'GET /service/contract': terms, 'GET /service/surveys': [], 'GET /finance/procurements': [],
+      'GET /tickets/summary': { month, targetHours: 4, opened: 3, onTime: 2, late: 0, running: 0, overdue: 1, onTimePercent: 66 },
+      'GET /building/obligations': { open: 4, overdue: 1, dueSoon: 0, items: [] },
+    })
+    renderAt('/commitments')
+    await screen.findByRole('tab', { name: 'Contrato (2 pedem atenção)' })
+    expect(tone('Prazos (1 pede atenção)')).toBe('bad')
+    expect(tone('Contrato (2 pedem atenção)')).toBe('bad')
+  })
+
+  it('the deadlines open first, the contract from its tab, and the old address of the obligations opens the deadlines', async () => {
     signIn()
     fakeApi({
       'GET /me': me('Resident'), 'GET /service/contract': contractTerms({ responseEnabled: false, receiptsEnabled: false, visitsEnabled: false, quotesEnabled: false, obligationsEnabled: false }),
@@ -122,30 +148,32 @@ describe('tabs of commitments', () => {
     const user = userEvent.setup()
     const first = renderAt('/commitments')
 
-    await user.click(await screen.findByRole('tab', { name: 'Prazos do prédio' }))
     expect(await screen.findByText('Nenhuma obrigação cadastrada ainda.')).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: 'Prazos do prédio' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: 'Prazos' })).toHaveAttribute('aria-selected', 'true')
+    await user.click(screen.getByRole('tab', { name: 'Contrato' }))
+    expect(await screen.findByText('Este contrato ainda não tem compromissos.')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Contrato' })).toHaveAttribute('aria-selected', 'true')
     first.unmount()
 
     renderAt('/obligations')
-    expect(await screen.findByRole('tab', { name: 'Prazos do prédio' })).toHaveAttribute('aria-selected', 'true')
+    expect(await screen.findByRole('tab', { name: 'Prazos' })).toHaveAttribute('aria-selected', 'true')
     expect(await screen.findByText('Nenhuma obrigação cadastrada ainda.')).toBeInTheDocument()
   })
 
   it('who reads only the building sees only the deadlines, and who reads only the service only the commitments', async () => {
     signIn()
     fakeApi({ 'GET /me': { ...me('Resident'), permissions: ['building:read'] }, 'GET /building/obligations': nothing })
-    const first = renderAt('/commitments')
+    const first = renderAt('/commitments?tab=contract')
 
-    expect(await screen.findByRole('tab', { name: 'Prazos do prédio' })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.queryByRole('tab', { name: 'Compromissos do contrato' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('tab', { name: /^Prazos/ })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.queryByRole('tab', { name: /^Contrato/ })).not.toBeInTheDocument()
     first.unmount()
 
     const calls = fakeApi({ 'GET /me': { ...me('Resident'), permissions: ['service:read'] }, 'GET /service/contract': contractTerms({ responseEnabled: false, receiptsEnabled: false, visitsEnabled: false, quotesEnabled: false }), 'GET /service/surveys': [] })
-    renderAt('/commitments?tab=deadlines')
+    renderAt('/commitments')
 
-    expect(await screen.findByRole('tab', { name: 'Compromissos do contrato' })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.queryByRole('tab', { name: 'Prazos do prédio' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('tab', { name: /^Contrato/ })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.queryByRole('tab', { name: /^Prazos/ })).not.toBeInTheDocument()
     await screen.findByText('Este contrato ainda não tem compromissos.')
     expect(calls.some((c) => c.path.startsWith('/building/obligations'))).toBe(false)
   })
@@ -157,7 +185,7 @@ describe('tabs of commitments', () => {
       'GET /me': me('Resident'), 'GET /service/surveys': [], 'GET /building/obligations': { open: 3, overdue: 0, dueSoon: 1, items: [] },
       'GET /service/contract': contractTerms({ responseEnabled: false, receiptsEnabled: false, visitsEnabled: false, quotesEnabled: false, custom: [{ id: 'c1', text: 'Plantão no sábado', kept: true }] }),
     })
-    renderAt('/commitments')
+    renderAt('/commitments?tab=contract')
 
     const table = await screen.findByRole('table', { name: /^Compromissos de / })
     expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Compromisso', 'No mês', 'Situação', 'Próximo passo'])
@@ -180,7 +208,7 @@ describe('contract', () => {
   it('everyone reads what was promised, with the numbers of the contract', async () => {
     signIn()
     fakeApi(routes('Resident'))
-    renderAt('/commitments')
+    renderAt('/commitments?tab=contract')
 
     for (const promise of ['Responder todo chamado em até 8 horas úteis', 'Visitar o prédio toda semana', 'Mostrar o comprovante de toda despesa',
       'Levantar 2 orçamentos em cada contratação', 'Manter as obrigações do prédio em dia'])
@@ -192,7 +220,7 @@ describe('contract', () => {
   it('the team does not change the contract', async () => {
     signIn()
     fakeApi(routes('Staff'))
-    renderAt('/commitments')
+    renderAt('/commitments?tab=contract')
 
     await screen.findByText('Responder todo chamado em até 8 horas úteis')
     expect(screen.queryByRole('button', { name: 'Alterar o contrato' })).not.toBeInTheDocument()
@@ -207,7 +235,7 @@ describe('contract', () => {
       'PUT /service/contract': (body) => { current = { ...(body as Contract), custom: [], updatedAt: '2026-12-08T12:00:00Z' }; return { body: current } },
     })
     const user = userEvent.setup()
-    renderAt('/commitments')
+    renderAt('/commitments?tab=contract')
 
     await user.click(await screen.findByRole('button', { name: 'Alterar o contrato' }))
     const hours = screen.getByLabelText('Horas úteis para responder um chamado')
@@ -230,7 +258,7 @@ describe('contract', () => {
     signIn()
     const calls = fakeApi(routes('Manager'))
     const user = userEvent.setup()
-    renderAt('/commitments')
+    renderAt('/commitments?tab=contract')
 
     await user.click(await screen.findByRole('button', { name: 'Alterar o contrato' }))
     await user.clear(screen.getByLabelText('Horas úteis para responder um chamado'))
@@ -250,7 +278,7 @@ describe('contract', () => {
     signIn()
     fakeApi({ ...routes('Manager'), 'PUT /service/contract': () => ({ status: 400, body: { title: 'O prazo de resposta deve ficar entre 1 e 72 horas úteis.', error_code: 'service.invalid_response_hours' } }) })
     const user = userEvent.setup()
-    renderAt('/commitments')
+    renderAt('/commitments?tab=contract')
 
     await user.click(await screen.findByRole('button', { name: 'Alterar o contrato' }))
     await user.click(screen.getByRole('button', { name: 'Salvar contrato' }))
@@ -272,12 +300,14 @@ describe('contract as a list of the building', () => {
   it('shows only what this building was promised and asks nothing about the rest', async () => {
     signIn()
     const calls = fakeApi(routes('Resident', contractTerms({ responseEnabled: false, receiptsEnabled: false, obligationsEnabled: false, visitsCount: 2, visitsPeriod: 'Month', custom: written })))
-    renderAt('/commitments')
+    renderAt('/commitments?tab=contract')
 
     await screen.findByText('Fazer 2 visitas ao prédio todo mês')
     expect(names(await commitmentRows())).toEqual(['2 visitas por mês', 'Orçamentos em cada contratação', 'Reunião mensal com o conselho', 'Plantão no sábado', 'Satisfação dos moradores'])
+    // The deadlines are still asked once, for the number on their tab; the contract itself asks nothing about them.
     const paths = calls.map((c) => c.path)
-    expect(paths.some((p) => p.startsWith('/tickets/summary') || p.startsWith('/finance/statement') || p.startsWith('/building/obligations'))).toBe(false)
+    expect(paths.some((p) => p.startsWith('/tickets/summary') || p.startsWith('/finance/statement'))).toBe(false)
+    expect(paths.filter((p) => p.startsWith('/building/obligations'))).toHaveLength(1)
   })
 
   it('says a monthly visit promise in visits made, not in weeks', async () => {
@@ -286,7 +316,7 @@ describe('contract as a list of the building', () => {
       ...routes('Resident', contractTerms({ visitsCount: 2, visitsPeriod: 'Month' })),
       'GET /service/visits': visits([], { kept: 0, missed: 1, keptPercent: 50, required: 2, period: 'Month', monthVisits: 1 }),
     })
-    renderAt('/commitments')
+    renderAt('/commitments?tab=contract')
 
     expect(await screen.findByText('1 de 2 visitas feitas no mês.')).toBeInTheDocument()
     expect(screen.getByText('O mês terminou sem as visitas prometidas.')).toBeInTheDocument()
@@ -295,7 +325,7 @@ describe('contract as a list of the building', () => {
   it('a contract without commitments says so', async () => {
     signIn()
     fakeApi(routes('Resident', contractTerms({ responseEnabled: false, visitsEnabled: false, receiptsEnabled: false, quotesEnabled: false, obligationsEnabled: false })))
-    renderAt('/commitments')
+    renderAt('/commitments?tab=contract')
 
     expect(await screen.findByText('Este contrato ainda não tem compromissos.')).toBeInTheDocument()
     expect(names(await commitmentRows())).toEqual(['Satisfação dos moradores'])
@@ -304,7 +334,7 @@ describe('contract as a list of the building', () => {
   it('everyone reads how each written commitment was marked, and only the manager marks', async () => {
     signIn()
     fakeApi(routes('Staff', contractTerms({ custom: written })))
-    renderAt('/commitments')
+    renderAt('/commitments?tab=contract')
 
     const rows = await commitmentRows()
     const meeting = rows.find((li) => li.querySelector('b')?.textContent === 'Reunião mensal com o conselho')!
@@ -329,7 +359,7 @@ describe('contract as a list of the building', () => {
       [`PUT /service/commitments/c1/marks/${month}`]: (body) => set('c1', body),
     })
     const user = userEvent.setup()
-    renderAt('/commitments')
+    renderAt('/commitments?tab=contract')
 
     await user.click(await screen.findByRole('button', { name: 'Marcar "Plantão no sábado" como não cumprido' }))
     await waitFor(() => expect(screen.getByRole('button', { name: 'Marcar "Plantão no sábado" como não cumprido' })).toHaveAttribute('aria-pressed', 'true'))
@@ -346,7 +376,7 @@ describe('contract as a list of the building', () => {
     signIn()
     const calls = fakeApi({ ...routes('Manager', contractTerms({ custom: written })), 'PUT /service/contract': () => ({ body: contractTerms() }) })
     const user = userEvent.setup()
-    renderAt('/commitments')
+    renderAt('/commitments?tab=contract')
 
     await user.click(await screen.findByRole('button', { name: 'Alterar o contrato' }))
     await user.click(screen.getByRole('checkbox', { name: 'Mostrar o comprovante de toda despesa' }))
@@ -372,7 +402,7 @@ describe('contract as a list of the building', () => {
     signIn()
     const calls = fakeApi(routes('Manager', contractTerms()))
     const user = userEvent.setup()
-    renderAt('/commitments')
+    renderAt('/commitments?tab=contract')
 
     await user.click(await screen.findByRole('button', { name: 'Alterar o contrato' }))
     await user.clear(screen.getByLabelText('Número de visitas'))

@@ -1,5 +1,4 @@
 import Box from '@mui/material/Box'
-import Link from '@mui/material/Link'
 import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
@@ -16,9 +15,9 @@ import { PageHeader } from '../../components/design-system/page-header/PageHeade
 import { Page } from '../../components/design-system/page/Page'
 import { Skeleton } from '../../components/design-system/skeleton/Skeleton'
 import { Split } from '../../components/design-system/split/Split'
-import { todayISO } from '../../lib/dates'
+import { monthName, todayISO } from '../../lib/dates'
 import { unitLabel } from '../../lib/labels'
-import { AreaCards } from '../../components/features/reservations/AreaCards'
+import { AreaCards, areaDetails } from '../../components/features/reservations/AreaCards'
 import { BookingCalendar, emptyDay, type BookingDay } from '../../components/features/reservations/BookingCalendar'
 import { BookingPanel, type PanelTab } from '../../components/features/reservations/BookingPanel'
 import { NewBookingCard } from '../../components/features/reservations/NewBookingCard'
@@ -78,9 +77,10 @@ export function ReservationsPage() {
   const drawsOfDay = (draws.data ?? []).filter((d) => d.date === day && inArea(d.areaId) && (d.open || team))
 
   // A resident learns which days other units hold, never who holds them; their own bookings are not counted twice.
-  const others: OtherSlot[] = team ? [] : bookable.flatMap((area, i) => (taken[i]?.data ?? [])
-    .filter((s) => inArea(area.id) && !all.some((r) => r.mine && isOpen(r) && r.areaId === area.id && r.date === s.date && r.shift === s.shift))
+  const othersEverywhere: OtherSlot[] = team ? [] : bookable.flatMap((area, i) => (taken[i]?.data ?? [])
+    .filter((s) => !all.some((r) => r.mine && isOpen(r) && r.areaId === area.id && r.date === s.date && r.shift === s.shift))
     .map((s) => ({ areaId: area.id, areaName: area.name, date: s.date, shift: s.shift, waiting: s.waiting === true })))
+  const others = othersEverywhere.filter((s) => inArea(s.areaId))
 
   const days: Record<string, BookingDay> = {}
   const at = (date: string) => (days[date] ??= { ...emptyDay })
@@ -91,7 +91,12 @@ export function ReservationsPage() {
   for (const s of others) at(s.date).taken += 1
   for (const d of openDraws) if (inArea(d.areaId)) at(d.date).draw = d.title
 
-  const counts = team ? new Map(bookable.map((a) => [a.id, all.filter((r) => r.areaId === a.id && isOpen(r)).length])) : null
+  // What each area holds in the month on the calendar; a resident also counts the days other units hold.
+  const ofMonth = (date: string) => date.startsWith(month)
+  const counts = new Map(bookable.map((a) => [a.id,
+    all.filter((r) => r.areaId === a.id && isOpen(r) && ofMonth(r.date)).length + othersEverywhere.filter((s) => s.areaId === a.id && ofMonth(s.date)).length]))
+  const ofChosen = counts.get(areaId) ?? 0
+  const inTheMonth = [...counts.values()].reduce((sum, count) => sum + count, 0)
   const names = new Map((members.data ?? []).map((m) => [m.userId, m.name]))
   const unitOf = new Map<string, string>()
   for (const unit of units.data ?? []) for (const r of unit.residents) if (!unitOf.has(r.userId)) unitOf.set(r.userId, unitLabel(unit))
@@ -117,13 +122,13 @@ export function ReservationsPage() {
               <AreaCards areas={bookable} selected={areaId} onSelect={setAreaId} counts={counts} />
               <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                 {chosen
-                  ? <>{t('Showing only {{area}}.', { area: chosen.name })} <Link component="button" type="button" onClick={() => setAreaId('')} sx={{ textUnderlineOffset: 4, verticalAlign: 'baseline' }}>{t('Show all areas')}</Link>{chosen.booking?.notes && <Box component="span" sx={{ display: 'block', whiteSpace: 'pre-line' }}>{chosen.booking.notes}</Box>}</>
-                  : t('{{count}} areas booked here. Choose one to see only its bookings.', { count: bookable.length })}
+                  ? <><Box component="b" sx={{ color: 'text.primary', fontWeight: 600 }}>{chosen.name}</Box> · {[areaDetails(chosen, t), t('{{count}} bookings in {{month}}', { count: ofChosen, month: monthName(month) })].filter(Boolean).join(' · ')}{chosen.booking?.notes && <Box component="span" sx={{ display: 'block', whiteSpace: 'pre-line' }}>{chosen.booking.notes}</Box>}</>
+                  : `${t('{{count}} areas', { count: bookable.length })} · ${t('{{count}} bookings in {{month}}', { count: inTheMonth, month: monthName(month) })}`}
               </Typography>
             </Box>
           )}
 
-          <Split side="left" aside={
+          <Split asideFirst aside={
             <BookingPanel team={team} tab={tab} onTab={setTab} first={first} day={day} today={today} ofDay={ofDay}
               othersOfDay={others.filter((s) => s.date === day)} drawsOfDay={drawsOfDay} areas={bookable} areaId={areaId} rowOf={rowOf} />
           }>

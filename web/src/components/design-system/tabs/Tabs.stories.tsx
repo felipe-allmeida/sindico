@@ -23,3 +23,11 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 export const WithInitialSelection: Story = { args: { defaultValue: 'updates' } }
+export const WithCounts: Story = {
+  args: {
+    items: [
+      { value: 'deadlines', label: 'Deadlines', content: 'The elevator report is past due.', count: { value: 3, tone: 'bad', label: '3 need attention' } },
+      { value: 'contract', label: 'Contract', content: 'Two answers came late this month.', count: { value: 2, tone: 'wait', label: '2 need attention' } },
+    ],
+  },
+}

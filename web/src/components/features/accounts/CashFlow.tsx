@@ -1,20 +1,23 @@
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import useMediaQuery from '@mui/material/useMediaQuery'
-import type { Theme } from '@mui/material/styles'
+import { useTheme, type Theme } from '@mui/material/styles'
 import { useState, type ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useFinancePanel, useStatements } from '../../../api/queries'
+import { useFinancePanel, useMonthSummaries, useStatements } from '../../../api/queries'
 import { errorMessage } from '../../../api/client'
 import type { AccountPosition } from '../../../api/types'
 import { BarChart } from '../../design-system/bar-chart/BarChart'
 import { Card } from '../../design-system/card/Card'
 import { ErrorNote } from '../../design-system/error-note/ErrorNote'
+import { LineChart } from '../../design-system/line-chart/LineChart'
+import { Link } from '../../design-system/link/Link'
 import { Row } from '../../design-system/row/Row'
 import { Skeleton } from '../../design-system/skeleton/Skeleton'
 import { fullDate } from '../../../lib/dates'
 import { formatCents } from '../../../lib/money'
 import { MissingStatementCard } from '../finance-panel/MissingStatementCard'
+import { balancesOf, toCheckOf } from './balance'
 import { Figure } from './Figure'
 import { AccountField, FilterLine, PeriodFields } from './FlowFilters'
 import { MonthsCard } from './MonthsCard'
@@ -39,6 +42,7 @@ type CashFlowProps = {
 /** The money of a period in one page: the balance of the last statement, what came in and went out, and each month. */
 export function CashFlow({ writes }: CashFlowProps): ReactElement {
   const { t } = useTranslation()
+  const theme = useTheme()
   const wide = useMediaQuery((theme: Theme) => theme.breakpoints.up('md'), { noSsr: true })
   const [period, setPeriod] = useState<Period>('year')
   const [range, setRange] = useState(() => presetRange('year'))
@@ -47,6 +51,8 @@ export function CashFlow({ writes }: CashFlowProps): ReactElement {
   const months = monthsBetween(...(period === 'custom' ? range : presetRange(period)))
   const queries = useStatements(months)
   const panel = useFinancePanel()
+  // Only who records the accounts reads what departs from the usual.
+  const summaries = useMonthSummaries(months, writes)
 
   const statements = queries.flatMap((query) => (query.data ? [query.data] : []))
   const loading = queries.some((query) => query.isPending) || panel.isPending
@@ -60,11 +66,18 @@ export function CashFlow({ writes }: CashFlowProps): ReactElement {
   const result = total((m) => m.resultCents)
   const position = positionOf(panel.data?.accounts ?? [], chosen)
   const balance = position?.balanceCents ?? null
+  const balances = balancesOf(statements.map((statement) => statement.month), money.map((m) => m.resultCents), balance, position?.balanceOn ?? null)
+  // The summaries are asked for only when the person records the accounts, so for anyone else they never arrive.
+  const checking = summaries.every((query) => query.data !== undefined)
+  const toCheck = checking ? toCheckOf(summaries.map((query) => query.data), chosen) : new Map<string, number>()
+  const checks = [...toCheck.values()].reduce((sum, n) => sum + n, 0)
+  const lastToCheck = [...toCheck.keys()].at(-1)
   const funds = position && [
     { label: t('Reserve fund'), cents: position.reserveFundCents },
     { label: t('Events fund'), cents: position.eventsFundCents },
     { label: t('Late fees owed'), cents: position.delinquencyCents },
   ].filter((fund): fund is { label: string; cents: number } => fund.cents !== null)
+  const color = (pick: (palette: Theme['palette']) => string) => pick((theme.vars ?? theme).palette as Theme['palette'])
 
   const choosePeriod = (next: Period) => {
     // Choosing the months by hand starts from the months already on the screen.
@@ -76,7 +89,7 @@ export function CashFlow({ writes }: CashFlowProps): ReactElement {
     <>
       <FilterLine>
         <AccountField accounts={accounts} account={chosen} onChange={setAccount} />
-        <PeriodFields period={period} onPeriod={choosePeriod} from={range[0]} to={range[1]} onRange={(from, to) => setRange([from, to])} />
+        <PeriodFields period={period} onPeriod={choosePeriod} from={range[0]} to={range[1]} onRange={(from, to) => setRange([from, to])} wide={wide} />
       </FilterLine>
 
       {failed && <ErrorNote>{errorMessage(failed)}</ErrorNote>}
@@ -87,12 +100,20 @@ export function CashFlow({ writes }: CashFlowProps): ReactElement {
           {panel.data?.lastImportAt === null && <MissingStatementCard writes={writes} />}
 
           <Row component="dl" spacing={1.5}>
-            <Figure main xs={12} label={t('Balance')} value={balance === null ? '—' : shortCents(balance)} full={balance === null ? undefined : formatCents(balance)}
+            <Figure main xs={12} md={checking ? 4 : 3} xl={checking ? 4 : undefined} label={t('Balance')}
+              value={balance === null ? '—' : shortCents(balance)} full={balance === null ? undefined : formatCents(balance)}
               negative={balance !== null && balance < 0}
               note={position?.balanceOn ? t('Statement up to {{date}}', { date: fullDate(position.balanceOn) }) : t('No statement imported yet')} />
-            <Figure label={t('Income')} value={shortCents(income)} full={formatCents(income)} />
-            <Figure label={t('Expenses')} value={shortCents(expense)} full={formatCents(expense)} />
-            <Figure xs={12} label={t('Result of the period')} value={shortCents(result)} full={formatCents(result)} negative={result < 0} />
+            <Figure md={checking ? 4 : 3} xl={checking ? 2 : undefined} label={t('Income')} value={shortCents(income)} full={formatCents(income)} />
+            <Figure md={checking ? 4 : 3} xl={checking ? 2 : undefined} label={t('Expenses')} value={shortCents(expense)} full={formatCents(expense)} />
+            <Figure xs={checking ? 6 : 12} md={checking ? 6 : 3} xl={checking ? 2 : undefined} label={t('Result of the period')}
+              value={shortCents(result)} full={formatCents(result)} negative={result < 0} />
+            {checking && (
+              <Figure md={6} xl={2} label={t('To check')} value={String(checks)} warn={checks > 0}
+                note={lastToCheck
+                  ? <Link to={`/accounts/summary?month=${lastToCheck}`}>{t('Open the summary of {{month}}', { month: shortMonth(lastToCheck) })}</Link>
+                  : t('Nothing departs from the usual')} />
+            )}
           </Row>
 
           {funds && funds.length > 0 && (
@@ -108,16 +129,27 @@ export function CashFlow({ writes }: CashFlowProps): ReactElement {
 
           {statements.length > 1 && (
             <Card>
-              <BarChart title={t('Income and expenses month by month')} dataLabel={t('See the numbers')} categoryLabel={t('Month')} height={220}
-                series={[{ id: 'income', label: t('Income') }, { id: 'expense', label: t('Expenses') }]}
-                data={statements.map((statement, i) => ({
-                  category: shortMonth(statement.month),
-                  values: { income: Math.round(money[i]!.incomeCents / 100), expense: Math.round(money[i]!.expenseCents / 100) },
-                }))} />
+              {balances
+                ? (
+                  <LineChart title={t('Balance at the end of each month')} dataLabel={t('See the numbers')} categoryLabel={t('Month')} height={220}
+                    description={t('Worked out from the balance of the last statement and what each month left.')}
+                    series={[{ id: 'balance', label: t('Balance'), color: color((p) => p.text.primary) }]}
+                    splitAtZero={{ below: color((p) => p.error.main), above: color((p) => p.text.primary) }}
+                    formatValue={(value) => shortCents(value * 100)}
+                    data={statements.map((statement, i) => ({ category: shortMonth(statement.month), values: { balance: Math.round(balances[i]! / 100) } }))} />
+                )
+                : (
+                  <BarChart title={t('Income and expenses month by month')} dataLabel={t('See the numbers')} categoryLabel={t('Month')} height={220}
+                    series={[{ id: 'income', label: t('Income'), color: color((p) => p.primary.main) }, { id: 'expense', label: t('Expenses'), color: color((p) => p.text.secondary) }]}
+                    data={statements.map((statement, i) => ({
+                      category: shortMonth(statement.month),
+                      values: { income: Math.round(money[i]!.incomeCents / 100), expense: Math.round(money[i]!.expenseCents / 100) },
+                    }))} />
+                )}
             </Card>
           )}
 
-          <MonthsCard statements={statements} account={chosen} wide={wide} />
+          <MonthsCard statements={statements} account={chosen} wide={wide} balances={balances} toCheck={toCheck} />
 
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
             {t('The numbers come from the entries and from the statements of the administrator: the system does not move money and does not charge anyone.')}

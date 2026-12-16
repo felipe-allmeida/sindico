@@ -14,6 +14,7 @@ import { currentMonth, todayISO } from '../../lib/dates'
 import { initials } from '../../lib/labels'
 import { Avatar } from '../../components/design-system/avatar/Avatar'
 import { BarChart } from '../../components/design-system/bar-chart/BarChart'
+import { LineChart } from '../../components/design-system/line-chart/LineChart'
 import { DataTable } from '../../components/design-system/data-table/DataTable'
 import { LinearProgress } from '../../components/design-system/linear-progress/LinearProgress'
 import { Link as AppLink } from '../../components/design-system/link/Link'
@@ -428,6 +429,11 @@ export function DesignPage() {
         <BarChart title={t('Requests by week')} dataLabel={t('See the numbers')} categoryLabel={t('Week')}
           series={[{ id: 'opened', label: t('Opened') }, { id: 'closed', label: t('Closed') }]}
           data={[{ category: '1', values: { opened: 6, closed: 4 } }, { category: '2', values: { opened: 3, closed: 5 } }, { category: '3', values: { opened: 4, closed: 4 } }]} />
+      </Piece>
+            <Piece names="LineChart" use={t('Follows one amount over time, such as the balance at the end of each month. Below zero the line can turn red, and the numbers are also in a table.')}>
+        <LineChart title={t('Balance at the end of each month')} dataLabel={t('See the numbers')} categoryLabel={t('Month')}
+          series={[{ id: 'balance', label: t('Balance') }]} splitAtZero={{ below: 'var(--mui-palette-error-main)', above: 'var(--mui-palette-text-primary)' }}
+          data={[{ category: '1', values: { balance: -20 } }, { category: '2', values: { balance: 15 } }, { category: '3', values: { balance: 40 } }]} />
       </Piece>
           </Group>
 

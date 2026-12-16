@@ -75,7 +75,7 @@ export function pendingItems(sources: PendingSources, now: Date = new Date()): P
 
   for (const commitment of sources.custom ?? []) {
     if (commitment.kept !== false) continue
-    items.push({ key: `commitment-${commitment.id}`, to: '/commitments', title: commitment.text, detail: t('Commitment marked as not kept this month'), tone: 'bad' })
+    items.push({ key: `commitment-${commitment.id}`, to: '/commitments?tab=contract', title: commitment.text, detail: t('Commitment marked as not kept this month'), tone: 'bad' })
   }
 
   const statement = sources.statement

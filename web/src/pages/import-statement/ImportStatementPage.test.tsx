@@ -50,6 +50,9 @@ describe('import of the statement', () => {
 
     expect(await screen.findByText('Nenhum ainda. O primeiro extrato importado aparece aqui, com os dias que ele cobre.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Conferir o arquivo' })).toBeDisabled()
+    const steps = () => within(screen.getByRole('list', { name: 'Etapas da importação' })).getAllByRole('listitem')
+    const step = () => steps().find((item) => item.getAttribute('aria-current') === 'step')?.textContent
+    expect(step()).toBe('1Enviar o arquivo')
     await choose(user, 'Conta deste extrato', /^Residencial/)
     await user.upload(screen.getByLabelText('Arquivo do extrato'), sheet())
     await user.click(screen.getByRole('button', { name: 'Conferir o arquivo' }))
@@ -67,11 +70,15 @@ describe('import of the statement', () => {
     expect(within(lines).getByText('Informe um valor maior que zero.')).toBeInTheDocument()
     expect(within(lines).getAllByText(`De ${monthName(month)}`)).toHaveLength(3)
     expect(calls.filter((c) => c.method === 'POST').map((c) => c.path)).toEqual(['/finance/imports/preview'])
+    expect(step()).toBe('2Conferir os lançamentos')
+    expect(steps()[0]).toHaveTextContent('Enviar o arquivo (concluída)')
 
     await user.click(screen.getByRole('button', { name: 'Importar 2 lançamentos' }))
 
     expect(await screen.findByRole('heading', { name: 'Extrato importado' })).toBeInTheDocument()
     expect(screen.getByText('2 lançamentos importados')).toBeInTheDocument()
+    expect(step()).toBeUndefined()
+    expect(steps().map((item) => item.textContent)).toEqual(['✓Enviar o arquivo (concluída)', '✓Conferir os lançamentos (concluída)', '✓Gravar (concluída)'])
     expect(screen.getByRole('link', { name: `Ver o resumo de ${monthName(month)}` })).toHaveAttribute('href', `/accounts/summary?month=${month}`)
     expect(screen.queryByRole('heading', { name: 'Lançamentos do arquivo' })).not.toBeInTheDocument()
     expect(calls.filter((c) => c.method === 'POST').map((c) => [c.path, c.body])).toEqual([
@@ -182,8 +189,8 @@ describe('import of the statement', () => {
     const calls = fakeApi({ 'GET /me': me('Resident'), 'GET /finance/statement': emptyStatement, 'GET /finance/panel': { lastImportAt: null, accounts: [] } })
     renderAt('/accounts/import')
 
-    expect(await screen.findByRole('tab', { name: 'Fluxo de caixa' })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.queryByRole('tab', { name: 'Importar extrato' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('tab', { name: 'Visão geral' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.queryByRole('tab', { name: 'Importar' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Importar extrato' })).not.toBeInTheDocument()
     expect(calls.some((c) => c.path.startsWith('/finance/imports'))).toBe(false)
   })

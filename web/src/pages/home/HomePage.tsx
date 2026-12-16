@@ -103,7 +103,7 @@ function TeamHome(): ReactElement {
             context={waiting === undefined ? undefined : t('{{count}} without an answer', { count: waiting })} />
         </KpiCell>
         <KpiCell>
-          <Kpi to="/commitments" label={t('Answered within the deadline')} value={percent(summary.data?.onTimePercent)}
+          <Kpi to="/commitments?tab=contract" label={t('Answered within the deadline')} value={percent(summary.data?.onTimePercent)}
             change={changeOf(summary.data?.onTimePercent, previous.data?.onTimePercent, 'up', ` ${t('pts')}`)}
             context={summary.data ? t('within {{hours}} business hours', { hours: summary.data.targetHours }) : undefined} />
         </KpiCell>

@@ -54,14 +54,15 @@ export function BookingRow({ reservation: r, team = false, who, unit, rivals = 0
 
       {!deciding && <StatusTag tone={tone[r.status]}>{statusLabel}</StatusTag>}
       {deciding && (
-        <>
+        // Refuse and Approve stay side by side on the right; while the reason is asked, it takes the whole line alone.
+        <Box sx={{ display: 'flex', gap: 1, ml: 'auto', flex: 'none', '&:has([role="group"])': { flex: '1 1 100%', '& > button': { display: 'none' } } }}>
           <ReasonAsk label={t('Refuse')} name={t('Refuse {{name}}', { name })} yes={t('Refuse booking')} pending={decide.isPending}
             onConfirm={(reason) => decide.mutate({ id: r.id, action: 'refuse', reason })} />
           {!draw && (
             <Button variant="contained" disabled={decide.isPending} aria-label={t('Approve {{name}}', { name })}
               onClick={() => decide.mutate({ id: r.id, action: 'confirm' })}>{t('Approve')}</Button>
           )}
-        </>
+        </Box>
       )}
       {isOpen(r) && r.mine && (
         <Confirm as="ghost" label={t('Cancel')} name={t('Cancel {{name}}', { name })} yes={t('Yes, cancel')} pending={decide.isPending}

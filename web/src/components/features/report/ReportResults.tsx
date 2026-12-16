@@ -77,7 +77,7 @@ export function ReportResults({ judged, kept, rows, lastSurvey }: ReportResultsP
       <Typography variant="caption" component="p" sx={{ color: 'text.secondary' }}>
         {t('Issued on {{date}}. Requests, visits, receipts and hirings are those of the month; obligations are as they stand on the day of issue. Each request is judged against the deadline in force when it was opened.', { date: fullDate(todayISO()) })}
       </Typography>
-      <Typography sx={noPrint}><MuiLink component={Link} to="/commitments" sx={{ textUnderlineOffset: 4 }}>‹ {t('Back to commitments')}</MuiLink></Typography>
+      <Typography sx={noPrint}><MuiLink component={Link} to="/commitments?tab=contract" sx={{ textUnderlineOffset: 4 }}>‹ {t('Back to commitments')}</MuiLink></Typography>
     </>
   )
 }

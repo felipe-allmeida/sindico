@@ -33,11 +33,11 @@ export type CommitmentRow = {
 /** A paragraph that takes the size of the text around it. */
 const line = { m: 0 }
 
-/** Every commitment the contract promises, measured in a month, with what the reader may see of each. */
-export function useCommitmentRows(month: string) {
+/** Every commitment the contract promises, measured in a month, with what the reader may see of each; nothing is asked while it is off. */
+export function useCommitmentRows(month: string, enabled = true) {
   const { t } = useTranslation()
   const me = useCurrentUser()
-  const contract = useContract(month)
+  const contract = useContract(month, enabled)
   const terms = contract.data && shownContract(contract.data)
   const summary = useTicketSummary(month, terms?.responseEnabled === true)
   const statement = useStatement(month, terms?.receiptsEnabled === true)
@@ -45,7 +45,7 @@ export function useCommitmentRows(month: string) {
   const building = me.can(Permission.BuildingRead)
   const obligations = useObligations(terms?.obligationsEnabled === true && building)
   const procurements = useProcurements(terms?.quotesEnabled === true && me.can(Permission.FinanceRead))
-  const surveys = useSurveys(features.survey)
+  const surveys = useSurveys(features.survey && enabled)
   const lastSurvey = surveys.data?.find((s) => s.closedAt !== null && s.result !== null)
   const said = new Map(terms ? promises(terms).map((p) => [p.key, p.text]) : [])
 

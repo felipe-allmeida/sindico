@@ -29,7 +29,7 @@ describe('parts of the site turned off', () => {
   it('leave the menu', async () => {
     signIn()
     fakeApi(routes('Manager'))
-    renderAt('/commitments')
+    renderAt('/commitments?tab=contract')
 
     await screen.findByRole('link', { name: 'Compromissos' })
     const menu = screen.getAllByRole('link').map((a) => a.getAttribute('href'))
@@ -50,7 +50,7 @@ describe('parts of the site turned off', () => {
   it('take their commitments and cards out of the commitments screen, and nothing about them is asked', async () => {
     signIn()
     const calls = fakeApi(routes('Resident'))
-    renderAt('/commitments')
+    renderAt('/commitments?tab=contract')
 
     await screen.findByText('Responder todo chamado em até 4 horas úteis')
     const rows = within(await screen.findByRole('list', { name: /^Compromissos de / })).getAllByRole('listitem')
@@ -77,7 +77,7 @@ describe('parts of the site turned off', () => {
     signIn()
     const calls = fakeApi({ ...routes('Manager'), 'PUT /service/contract': () => ({ body: contractTerms() }) })
     const user = userEvent.setup()
-    renderAt('/commitments')
+    renderAt('/commitments?tab=contract')
 
     await user.click(await screen.findByRole('button', { name: 'Alterar o contrato' }))
     expect(screen.queryByRole('checkbox', { name: 'Mostrar o comprovante de toda despesa' })).not.toBeInTheDocument()

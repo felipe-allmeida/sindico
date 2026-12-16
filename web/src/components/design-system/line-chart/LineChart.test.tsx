@@ -30,4 +30,21 @@ describe('LineChart', () => {
     expect(cells[0]).toHaveTextContent('0')
     expect(cells[1]).toBeEmptyDOMElement()
   })
+
+  it('paints a line in the colour of its series, and below zero in another colour when asked', () => {
+    const data = [{ category: 'January', values: { balance: -2 } }, { category: 'February', values: { balance: 3 } }]
+    const { unmount } = render(<LineChart title="Balance" dataLabel="See" categoryLabel="Month" series={[{ id: 'balance', label: 'Balance', color: '#111111' }]} data={data} />)
+    let figure = screen.getByRole('figure', { name: 'Balance' })
+    expect(figure.querySelector('.MuiLineChart-line')).toHaveAttribute('stroke', '#111111')
+    expect(figure.querySelectorAll('linearGradient')).toHaveLength(0)
+    unmount()
+
+    render(<LineChart title="Balance" dataLabel="See" categoryLabel="Month" series={[{ id: 'balance', label: 'Balance', color: '#111111' }]}
+      splitAtZero={{ below: '#ff0000', above: '#111111' }} data={data} />)
+    figure = screen.getByRole('figure', { name: 'Balance' })
+    const gradient = figure.querySelector('linearGradient')!
+    expect(figure.querySelector('.MuiLineChart-line')).toHaveAttribute('stroke', `url(#${gradient.id})`)
+    expect([...gradient.querySelectorAll('stop')].map((stop) => stop.getAttribute('stop-color'))).toEqual(['#ff0000', '#111111'])
+    expect(figure.querySelectorAll('.MuiLineChart-line')).toHaveLength(1)
+  })
 })
