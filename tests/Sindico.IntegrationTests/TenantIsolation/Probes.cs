@@ -220,6 +220,7 @@ public static class Probes
         Foreign("GET /tickets/{id:guid}", (a, _) => Get($"/tickets/{a.Ticket}")),
         Foreign("POST /tickets/{id:guid}/messages", (a, _) => Json(HttpMethod.Post, $"/tickets/{a.Ticket}/messages", new { body = "Resolvido?" })),
         Foreign("PUT /tickets/{id:guid}/resolve", (a, _) => Send(HttpMethod.Put, $"/tickets/{a.Ticket}/resolve")),
+        Foreign("PUT /tickets/{id:guid}/urgent", (a, _) => Json(HttpMethod.Put, $"/tickets/{a.Ticket}/urgent", new { urgent = true })),
         Foreign("GET /tickets/{id:guid}/attachments/{attachmentId:guid}/file", (a, _) => Get($"/tickets/{a.Ticket}/attachments/{a.TicketAttachment}/file")),
         Foreign("GET /tickets/{id:guid}/attachments/{attachmentId:guid}/file", (a, b) => Get($"/tickets/{b.Ticket}/attachments/{a.TicketAttachment}/file")),
 

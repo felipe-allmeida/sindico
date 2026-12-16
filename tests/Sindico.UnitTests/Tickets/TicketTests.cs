@@ -28,6 +28,44 @@ public class TicketTests
     }
 
     [Fact]
+    public void A_request_is_not_urgent_unless_opened_as_urgent_and_nobody_is_alerted_yet()
+    {
+        var common = Opened();
+        var urgent = Ticket.Open(Resident, "Cheiro de gás", "Maintenance", Monday10, urgent: true).Value!;
+
+        Assert.False(common.Urgent);
+        Assert.True(urgent.Urgent);
+        Assert.Null(urgent.AlertedAt);
+        Assert.Equal(common.ResponseDueAt, urgent.ResponseDueAt);
+    }
+
+    [Fact]
+    public void Only_the_first_alert_is_kept()
+    {
+        var ticket = Ticket.Open(Resident, "Cheiro de gás", "Maintenance", Monday10, urgent: true).Value!;
+
+        ticket.RecordAlert(Monday10.AddMinutes(1));
+        ticket.RecordAlert(Monday10.AddMinutes(5));
+
+        Assert.Equal(Monday10.AddMinutes(1), ticket.AlertedAt);
+    }
+
+    [Fact]
+    public void The_team_marks_and_unmarks_a_request_as_urgent_without_touching_the_alert_or_the_deadline()
+    {
+        var ticket = Ticket.Open(Resident, "Cheiro de gás", "Maintenance", Monday10, urgent: true).Value!;
+        ticket.RecordAlert(Monday10.AddMinutes(1));
+        var due = ticket.ResponseDueAt;
+
+        ticket.MarkUrgent(false);
+        Assert.False(ticket.Urgent);
+        ticket.MarkUrgent(true);
+
+        Assert.True(ticket.Urgent);
+        Assert.Equal((due, Monday10.AddMinutes(1)), (ticket.ResponseDueAt, ticket.AlertedAt));
+    }
+
+    [Fact]
     public void A_request_opened_at_night_is_due_the_next_morning()
     {
         var ticket = Ticket.Open(Resident, "Barulho", "Neighbors", Monday10.AddHours(12)).Value!;

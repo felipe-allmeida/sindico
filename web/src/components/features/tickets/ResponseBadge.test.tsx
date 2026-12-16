@@ -7,7 +7,7 @@ function ticket(overrides: Partial<Ticket> = {}): Ticket {
   return {
     id: 't1', number: 41, subject: 'Vazamento na garagem', category: 'Maintenance', status: 'Answered', openedByUserId: 'u2',
     openedAt: '2026-12-08T13:00:00Z', responseDueAt: '2026-12-08T17:00:00Z', firstResponseAt: '2026-12-08T14:00:00Z', resolvedAt: null,
-    responseState: 'OnTime', ...overrides,
+    responseState: 'OnTime', urgent: false, alertedAt: null, ...overrides,
   }
 }
 
