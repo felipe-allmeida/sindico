@@ -5,6 +5,7 @@ using Sindico.Common.Results;
 using Sindico.Common.Tenancy;
 using Sindico.Identity.Contracts;
 using Sindico.Persistence;
+using Sindico.Persistence.Jobs;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 
@@ -21,6 +22,7 @@ public static class Core
         services.AddSingleton(sp => new ErrorLocalizer(
             sp.GetRequiredService<IStringLocalizerFactory>(), [typeof(Error).Assembly, .. Modules.Assemblies]));
         services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<Sindico.Common.Security.AttemptLimiter>();
         services.AddSingleton(new ModelAssemblies(Modules.Assemblies));
 
         services.AddScoped<TenantContext>();
@@ -73,24 +75,16 @@ public static class Core
         services.AddScoped<Sindico.Building.Infrastructure.BookingDesk>();
         services.AddScoped<Sindico.Building.Infrastructure.PollDesk>();
         services.AddScoped<Sindico.Common.Conversation.IBookingDesk>(sp => sp.GetRequiredService<Sindico.Building.Infrastructure.BookingDesk>());
-        services.AddSingleton<Sindico.Building.Infrastructure.DocumentReadingQueue>();
-        services.AddSingleton<Sindico.Common.Knowledge.IDocumentReadingQueue>(sp => sp.GetRequiredService<Sindico.Building.Infrastructure.DocumentReadingQueue>());
-        services.AddHostedService<Sindico.Building.Infrastructure.DocumentReadingWorker>();
         services.AddScoped<Sindico.Building.Infrastructure.DocumentReader>();
         services.AddScoped<Sindico.Common.Knowledge.IDocumentTranscriber, Sindico.Conversation.Infrastructure.ClaudeTranscriber>();
         services.AddScoped<Sindico.Conversation.Infrastructure.IQuestionAnswerer, Sindico.Conversation.Infrastructure.ClaudeAnswerer>();
+        services.AddJob<Sindico.Common.Knowledge.DocumentToRead, Sindico.Building.Infrastructure.DocumentReader>();
         services.Configure<Sindico.Conversation.Infrastructure.MetaOptions>(config.GetSection("Meta"));
         services.AddHttpClient<Sindico.Conversation.Infrastructure.IChatSender, Sindico.Conversation.Infrastructure.MetaSender>();
         services.AddSingleton<Sindico.Conversation.Infrastructure.MetaMediaCache>();
-        services.AddSingleton<Sindico.Conversation.Infrastructure.AnnouncementQueue>();
-        services.AddSingleton<Sindico.Common.Conversation.INoticeAnnouncer>(sp => sp.GetRequiredService<Sindico.Conversation.Infrastructure.AnnouncementQueue>());
-        services.AddHostedService<Sindico.Conversation.Infrastructure.AnnouncementWorker>();
-        services.AddScoped<Sindico.Conversation.Infrastructure.NoticeBroadcast>();
-        services.AddSingleton<Sindico.Conversation.Infrastructure.RequestUpdateQueue>();
-        services.AddSingleton<Sindico.Common.Conversation.IRequestUpdates>(sp => sp.GetRequiredService<Sindico.Conversation.Infrastructure.RequestUpdateQueue>());
-        services.AddSingleton<Sindico.Common.Conversation.IBookingUpdates>(sp => sp.GetRequiredService<Sindico.Conversation.Infrastructure.RequestUpdateQueue>());
-        services.AddHostedService<Sindico.Conversation.Infrastructure.RequestUpdateWorker>();
-        services.AddScoped<Sindico.Conversation.Infrastructure.RequestUpdateSender>();
+        services.AddJob<Sindico.Common.Conversation.NoticeAnnouncement, Sindico.Conversation.Infrastructure.NoticeBroadcast>();
+        services.AddJob<Sindico.Common.Conversation.RequestUpdate, Sindico.Conversation.Infrastructure.RequestUpdateSender>();
+        services.AddJob<Sindico.Common.Conversation.BookingUpdate, Sindico.Conversation.Infrastructure.RequestUpdateSender>();
         services.AddScoped<Sindico.Common.Conversation.IAnnouncementLog, Sindico.Conversation.Infrastructure.AnnouncementLog>();
         services.AddHttpClient<Sindico.Conversation.Infrastructure.IChatMedia, Sindico.Conversation.Infrastructure.MetaMedia>();
         services.Configure<Sindico.Conversation.Infrastructure.AnthropicOptions>(config.GetSection("Anthropic"));

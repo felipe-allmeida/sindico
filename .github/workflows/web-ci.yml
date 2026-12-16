@@ -9,6 +9,13 @@ on:
     - cron: "0 6 * * 1" # full mutation run, Monday morning
   workflow_dispatch: # full mutation run, by hand
 
+# A new push to a pull request cancels the run still going for the older commit of the same pull request.
+# Runs on main, scheduled and by hand each get a group of their own, so none is cancelled: every push to main
+# mutates only what it changed, and skipping one would leave its changes unchecked.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 # The names differ from the jobs of api-ci: the rule of main asks for the check "test", which is the one of the API.
 jobs:
   web-test:

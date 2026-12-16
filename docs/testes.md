@@ -17,6 +17,7 @@
 - Ninguém dá a outra pessoa um papel com mais permissões que o seu.
 - Um código de acesso diferente do emitido nunca é aceito; um vencido nunca é aceito.
 - Qualquer sequência de tentativas respeita: aceito no máximo uma vez, travado depois de 5 erros.
+- Em qualquer ritmo de pedidos, nenhuma janela do freio de tentativas admite mais que o limite, e um pedido só é recusado com a janela cheia.
 - Para quaisquer dados de dois condomínios, um não lê nem grava linha do outro.
 - Normalizar o bloco ou o número de uma unidade duas vezes dá o mesmo que uma; o resultado não tem minúscula nem espaço sobrando.
 - Uma unidade criada sempre tem número e nunca passa do tamanho máximo.
@@ -53,6 +54,10 @@
 - No site: para qualquer texto digitado, a lista de unidades sai sem vazios e sem repetidos; um intervalo dentro do limite gera todos os números do início ao fim.
 
 ## Medições
+
+Em 16/12/2026, com a fila durável e a limpeza dos rascunhos vencidos: 1.161 testes de unidade e por propriedade, 16 de arquitetura e 173 de integração, todos passando; cobertura da API de 98% das linhas e 91,6% dos ramos.
+
+Em 16/12/2026, com o freio de tentativas no login: 1.105 testes de unidade e por propriedade, 10 de arquitetura, 165 de integração e 597 do site, todos passando.
 
 Em 16/12/2026, com o chamado urgente: 1.084 testes de unidade e por propriedade, 10 de arquitetura, 158 de integração e 583 do site. Com a máquina carregada, um teste pesado do site por vez estourou os 10 s na suíte inteira e passou sozinho.
 
