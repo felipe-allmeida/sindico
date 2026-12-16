@@ -519,7 +519,7 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
             .First(m => m.GetProperty("role").GetString() == "Resident").GetProperty("email").GetString()!);
         Model(_ => Understood(Intent.Greeting));
         await Say(phone, "oi");
-        var day = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(20);
+        var day = api.Today.AddDays(20);
         var written = day.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
         object[] shifts = [new { name = "Tarde", start = "13:00", end = "18:00" }, new { name = "Noite", start = "19:00", end = "23:00" }];
         async Task<Guid> Area(object body) => (await (await manager.PostAsJsonAsync("/building/areas", body)).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
@@ -584,7 +584,7 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
             .First(m => m.GetProperty("role").GetString() == "Resident").GetProperty("email").GetString()!);
         Model(_ => Understood(Intent.Greeting));
         await Say(phone, "oi");
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = api.Today;
         var month = new DateOnly(today.Year, today.Month, 1).AddMonths(1);
         var (dayA, dayB, dayC, dayD) = (month.AddDays(5), month.AddDays(6), month.AddMonths(1).AddDays(5), month.AddMonths(1).AddDays(9));
         string Written(DateOnly d) => d.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
@@ -747,7 +747,7 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         var (manager, phone) = await CondoWithResident("Edifício Reserva na Conversa");
         var (_, stranger) = await CondoWithResident("Edifício Sem Áreas");
         var culture = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = api.Today;
         var (day, other) = (today.AddDays(10), today.AddDays(11));
         string Short(DateOnly d) => d.ToString("dddd, dd/MM", culture);
         string Long(DateOnly d) => d.ToString("dddd, dd/MM/yyyy", culture);
@@ -841,7 +841,7 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         var resident = await api.LoginAsync((await manager.GetFromJsonAsync<JsonElement>("/members")).EnumerateArray()
             .First(m => m.GetProperty("role").GetString() == "Resident").GetProperty("email").GetString()!);
         var culture = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
-        var today = Sindico.Common.Time.CondoCalendar.DateOf(DateTimeOffset.UtcNow);
+        var today = api.Today;
         var (near, far) = (today.AddDays(8), today.AddDays(9));
         string Short(DateOnly d) => d.ToString("dddd, dd/MM", culture);
         string Long(DateOnly d) => d.ToString("dddd, dd/MM/yyyy", culture);

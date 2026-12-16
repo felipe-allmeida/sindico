@@ -7,6 +7,7 @@ using Sindico.Conversation.Infrastructure;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Sindico.UnitTests.Conversation;
 
@@ -318,7 +319,7 @@ public class MetaTests
     }
 
     private static MetaSender Sender(HttpClient http, MetaOptions options, Sindico.Common.Files.IFileStore? files = null) =>
-        new(http, Options.Create(options), files ?? new NoFiles(), new MetaMediaCache(), TimeProvider.System, NullLogger<MetaSender>.Instance);
+        new(http, Options.Create(options), files ?? new NoFiles(), new MetaMediaCache(), new FakeTimeProvider(new DateTimeOffset(2026, 12, 16, 15, 0, 0, TimeSpan.Zero)), NullLogger<MetaSender>.Instance);
 
     [Fact]
     public async Task A_picture_is_uploaded_once_and_sent_by_its_identifier()

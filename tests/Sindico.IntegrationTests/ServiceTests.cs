@@ -14,8 +14,8 @@ public class ServiceTests(ApiFixture api)
     private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4, 5, 6, 7, 8];
 
     private static string Mail(string prefix) => $"{prefix}-{Guid.NewGuid():N}@exemplo.test";
-    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-3));
-    private static DateOnly Monday => Today.AddDays(-(((int)Today.DayOfWeek + 6) % 7));
+    private DateOnly Today => api.Today;
+    private DateOnly Monday => Today.AddDays(-(((int)Today.DayOfWeek + 6) % 7));
     private static string Iso(DateOnly date) => date.ToString("yyyy-MM-dd");
     private static string MonthOf(DateOnly date) => date.ToString("yyyy-MM");
 
@@ -69,7 +69,7 @@ public class ServiceTests(ApiFixture api)
         var after = await resident.GetFromJsonAsync<JsonElement>($"/service/visits?month={month}");
         var download = await resident.GetAsync($"/service/visits/{visit}/photos/{photo}");
 
-        static JsonElement ThisWeek(JsonElement list) => list.GetProperty("weeks").EnumerateArray().Single(w => w.GetProperty("start").GetString() == Iso(Monday));
+        JsonElement ThisWeek(JsonElement list) => list.GetProperty("weeks").EnumerateArray().Single(w => w.GetProperty("start").GetString() == Iso(Monday));
         Assert.Equal(("Running", 0), (ThisWeek(before).GetProperty("state").GetString(), ThisWeek(before).GetProperty("visits").GetInt32()));
         Assert.Equal(JsonValueKind.Null, before.GetProperty("keptPercent").ValueKind);
         Assert.Equal(("Kept", 1, Iso(Monday.AddDays(6))), (ThisWeek(after).GetProperty("state").GetString(), ThisWeek(after).GetProperty("visits").GetInt32(), ThisWeek(after).GetProperty("end").GetString()));
@@ -321,7 +321,7 @@ public class ServiceContractTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.OK, decided.StatusCode);
     }
 
-    private static string Month(int shift = 0) => DateTime.UtcNow.AddHours(-3).AddMonths(shift).ToString("yyyy-MM");
+    private string Month(int shift = 0) => api.Today.AddMonths(shift).ToString("yyyy-MM");
 
     private static async Task<JsonElement> PutContract(HttpClient client, object body) =>
         await (await client.PutAsJsonAsync("/service/contract", body)).Content.ReadFromJsonAsync<JsonElement>();
@@ -463,7 +463,7 @@ public class ServiceContractTests(ApiFixture api)
     public async Task Visits_are_judged_by_what_the_contract_promises()
     {
         var (manager, _, resident) = await NewCondoAsync();
-        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-3));
+        var today = api.Today;
         await manager.PostAsJsonAsync("/service/visits", new { date = today, notes = "Ronda." });
 
         var weekly = await resident.GetFromJsonAsync<JsonElement>("/service/visits");

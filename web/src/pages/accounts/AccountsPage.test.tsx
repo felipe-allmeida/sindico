@@ -116,7 +116,7 @@ describe('accounts', () => {
     expect(posts.map((c) => c.path)).toEqual(['/finance/files', '/finance/entries'])
     expect(posts[0]!.body).toEqual({ file: 'nota.pdf' })
     expect(posts[1]!.body).toEqual({
-      account: '', date: `${new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())}`, description: 'Conserto do portão',
+      account: '', date: '2026-12-16', description: 'Conserto do portão',
       category: 'Maintenance', amountCents: 145090, supplier: 'Serralheria Sul', receiptFileId: 'f9',
     })
   })

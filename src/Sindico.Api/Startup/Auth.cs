@@ -59,6 +59,10 @@ public static class Auth
                 RoleClaimType = IdentityClaims.Role,
             };
         });
+        // The token is checked by the same clock that issued it, not by the machine clock.
+        services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+            .Configure<TimeProvider>((o, clock) => o.TokenValidationParameters.LifetimeValidator = (notBefore, expires, _, parameters) =>
+                TokenLifetime.IsCurrent(notBefore, expires, clock.GetUtcNow(), parameters.ClockSkew));
         services.AddAuthorization();
         return services;
     }
