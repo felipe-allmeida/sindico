@@ -91,6 +91,50 @@ public class AttemptLimiterTests
     }
 
     [Fact]
+    public void Keys_are_swept_once_every_period_and_not_at_every_attempt()
+    {
+        var limiter = new AttemptLimiter(_clock);
+        var shorter = new AttemptLimit("shorter", 1, TimeSpan.FromMinutes(1));
+        limiter.TryAttempt(shorter, "a", out _);
+
+        _clock.Advance(TimeSpan.FromMinutes(2));
+        limiter.TryAttempt(shorter, "b", out _);
+        Assert.Equal(2, limiter.TrackedKeys);
+
+        _clock.Advance(AttemptLimiter.SweepEvery - TimeSpan.FromMinutes(2));
+        limiter.TryAttempt(shorter, "c", out _);
+        Assert.Equal(1, limiter.TrackedKeys);
+    }
+
+    [Fact]
+    public async Task The_address_filter_lets_the_handler_run_until_the_limit_and_then_answers_429()
+    {
+        var filter = new AddressLimitFilter(Limit with { Attempts = 1 });
+        var services = Http().RequestServices;
+        var limiter = new AttemptLimiter(_clock);
+        var handled = 0;
+        EndpointFilterDelegate handler = _ => { handled++; return ValueTask.FromResult<object?>("handled"); };
+        EndpointFilterInvocationContext Call()
+        {
+            var http = new DefaultHttpContext { RequestServices = new Provider(services, limiter) };
+            http.Connection.RemoteIpAddress = IPAddress.Parse("203.0.113.7");
+            return new DefaultEndpointFilterInvocationContext(http);
+        }
+
+        var first = await filter.InvokeAsync(Call(), handler);
+        var second = await filter.InvokeAsync(Call(), handler);
+
+        Assert.Equal("handled", first);
+        Assert.Equal(429, Assert.IsType<ProblemHttpResult>(second).StatusCode);
+        Assert.Equal(1, handled);
+    }
+
+    private sealed class Provider(IServiceProvider inner, AttemptLimiter limiter) : IServiceProvider
+    {
+        public object? GetService(Type serviceType) => serviceType == typeof(AttemptLimiter) ? limiter : inner.GetService(serviceType);
+    }
+
+    [Fact]
     public void A_key_still_inside_its_window_is_kept_by_the_sweep()
     {
         var limiter = new AttemptLimiter(_clock);

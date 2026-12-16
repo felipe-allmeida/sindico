@@ -45,10 +45,20 @@ public static class ClientAddress
     /// <param name="limit">The limit for each address.</param>
     /// <returns>The same endpoint, for chaining.</returns>
     public static RouteHandlerBuilder LimitAttemptsByAddress(this RouteHandlerBuilder builder, AttemptLimit limit) =>
-        builder.AddEndpointFilter(async (context, next) =>
-        {
-            var http = context.HttpContext;
-            return http.RequestServices.GetRequiredService<AttemptLimiter>().Refusal(limit, Of(http), http)
-                   ?? await next(context);
-        });
+        builder.AddEndpointFilter(new AddressLimitFilter(limit));
+}
+
+/// <summary>
+///     Refuses the requests of an endpoint beyond a limit for each client address, before the handler runs.
+/// </summary>
+/// <param name="limit">The limit for each address.</param>
+public sealed class AddressLimitFilter(AttemptLimit limit) : IEndpointFilter
+{
+    /// <inheritdoc />
+    public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    {
+        var http = context.HttpContext;
+        return http.RequestServices.GetRequiredService<AttemptLimiter>().Refusal(limit, ClientAddress.Of(http), http)
+               ?? await next(context);
+    }
 }
