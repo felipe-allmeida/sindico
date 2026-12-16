@@ -9,7 +9,7 @@
 | Site (Vitest) | `web/src/**/*.test.ts(x)`, ao lado do arquivo que cobrem; o que percorre o site inteiro fica em `web/src/test/` | Telas com API falsa, regras de formatação; propriedades com fast-check; texto do código em inglês; telas montadas com os componentes compartilhados (`design.test.ts`) | Todo envio que mexe em `web/` |
 | Pacotes com falha de segurança | `scripts/api-dependency-audit.sh`, `pnpm audit --audit-level high` | Nenhum pacote NuGet com falha conhecida; nenhum pacote do site com falha alta ou crítica | Todo envio |
 | Mutação na API (Stryker.NET) | `stryker-config.json` | Se os testes percebem trocas no código de regra | Envio: só o que o envio mudou (mudança fora do código da API ou só de tradução, `.resx`, não conta). Segunda-feira: completo |
-| Mutação no site (StrykerJS) | `web/stryker.config.mjs` | O mesmo, na lógica do site (`lib`, `api`, sessão) | Todo envio que mexe em `web/` |
+| Mutação no site (StrykerJS) | `web/stryker.config.mjs` | O mesmo, na lógica do site (`lib`, `api`, sessão) | Envio: só as linhas que o envio mudou, com limite de 10 minutos. Segunda-feira, ou à mão: completo |
 
 ## Propriedades já afirmadas
 
@@ -65,3 +65,5 @@ A mutação completa da API rodou no CI em 08/12/2026 e deu nota 90,63 (698 troc
 Roda só nas regras (`Domain`, `Sindico.Common`, guarda do condomínio, registro de alterações), porque é lento. Nota mínima para aceitar: 70. Meta: 85. O relatório fica em `StrykerOutput/`.
 
 No site a mutação roda na lógica (`src/lib`, `src/api`, sessão). As telas ficam de fora: as trocas nelas são quase todas classes de CSS e textos, e elas já são cobertas pelos testes de tela.
+
+Num envio, `web/scripts/mutation-changed.mjs` separa as linhas de lógica que mudaram e só elas são testadas; o resultado das outras vem do cache, então a nota continua sendo a da lógica inteira. Se nenhuma linha de lógica mudou, não há nada a testar. Ficam de fora os textos de `infoTopics.ts` e, em `schemas.ts`, o que é montado quando o arquivo carrega: o Stryker só liga a troca depois disso, então os testes quase nunca a veem. Para rodar aqui: `node scripts/mutation-changed.mjs origin/main`, dentro de `web/`.
