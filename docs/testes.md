@@ -54,9 +54,13 @@
 
 ## Medições
 
+<<<<<<< HEAD
 Em 16/12/2026, com o chamado urgente: 1.084 testes de unidade e por propriedade, 10 de arquitetura, 158 de integração e 583 do site. Com a máquina carregada, um teste pesado do site por vez estourou os 10 s na suíte inteira e passou sozinho.
 
 Em 16/12/2026, com a marca no relatório do mês: 1.075 testes de unidade e por propriedade, 10 de arquitetura, 159 de integração e 586 do site, todos passando.
+=======
+Em 16/12/2026, com a marca no relatório do mês: 1.094 testes de unidade e por propriedade, 10 de arquitetura, 162 de integração e 587 do site, todos passando. Com a máquina carregada, as telas de referência e de conversas passaram de 10 s na suíte inteira do site e passaram sozinhas.
+>>>>>>> 54c3b7d (Count the tests with the brand on the report)
 
 Em 16/12/2026, com o gasto da IA por prédio e o cache de uma hora da biblioteca: 1.080 testes de unidade e por propriedade, 10 de arquitetura, 156 de integração e 578 do site. Aqui, com a máquina carregada, o teste da tela de referência (`DesignPage`) passou sozinho e falhou na suíte inteira do site, também com o código da main.
 
