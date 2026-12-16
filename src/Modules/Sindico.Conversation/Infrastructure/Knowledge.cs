@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using Anthropic;
 using Anthropic.Models.Messages;
+using Sindico.Conversation.Domain;
 using Sindico.Common.Knowledge;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -24,16 +25,30 @@ public interface IQuestionAnswerer
 ///     Answers questions with Claude, giving it the documents of the building and asking for a fixed JSON shape.
 /// </summary>
 /// <remarks>
-///     The documents go in the instructions, which are cached, so questions asked close together do not pay for
-///     them again. The question is not written to the log.
+///     <para>
+///         The documents go in the instructions, cached for one hour, so the questions of a building asked within an
+///         hour of each other read them from the cache instead of paying for them again; every read starts the hour
+///         again. Nothing that changes from one question to the next comes before them: the instructions are fixed
+///         and the documents always come in the same order, so the cached part is the same for every question of the
+///         building. The question comes after them, in the message.
+///     </para>
+///     <para>
+///         Writing to the one-hour cache costs twice the price of the input, against 1.25 times for the five-minute
+///         one, and reading costs a twentieth of it on the answer model. Residents ask a few questions per hour, more
+///         than five minutes apart, so with the five-minute cache almost every question wrote the library again,
+///         paying more than with no cache at all. With the one-hour cache, two questions within the hour already cost
+///         less than two writes of five minutes.
+///     </para>
+///     <para>
+///         The question is not written to the log.
+///     </para>
 /// </remarks>
-public sealed class ClaudeAnswerer(IOptions<AnthropicOptions> options, ILogger<ClaudeAnswerer> logger) : IQuestionAnswerer
+public sealed class ClaudeAnswerer(ClaudeConnection claude, IModelMeter meter, ILogger<ClaudeAnswerer> logger) : IQuestionAnswerer
 {
     public const int AnswerMaxLength = 900;
 
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
-    private readonly AnthropicOptions _options = options.Value;
-    private AnthropicClient? _client;
+    private readonly AnthropicOptions _options = claude.Options;
 
     public const string Instructions = """
         You answer one question from a resident of a condominium building in Brazil, sent by WhatsApp to the service
@@ -79,20 +94,20 @@ public sealed class ClaudeAnswerer(IOptions<AnthropicOptions> options, ILogger<C
         {
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
             limit.CancelAfter(Timeout);
-            _client ??= _options.CreateClient();
-            var response = await _client.Messages.Create(new MessageCreateParams
+            var response = await claude.Client.Messages.Create(new MessageCreateParams
             {
                 Model = _options.AnswerModel.Trim(),
                 MaxTokens = 4000,
                 System = new List<TextBlockParam>
                 {
                     new() { Text = Instructions },
-                    new() { Text = Library(documents), CacheControl = new CacheControlEphemeral() },
+                    new() { Text = Library(documents), CacheControl = new CacheControlEphemeral { Ttl = Ttl.Ttl1h } },
                 },
                 OutputConfig = new OutputConfig { Effort = Effort.Medium, Format = new JsonOutputFormat { Schema = Schema } },
                 Messages = [new UserMessageParam { Content = question.Trim() }],
             }, cancellationToken: limit.Token);
             ClaudeUsage.Log(logger, "answerer", _options.AnswerModel.Trim(), response.Usage.InputTokens, response.Usage.OutputTokens, response.Usage.CacheReadInputTokens, response.Usage.CacheCreationInputTokens);
+            await meter.RecordAsync(ModelTask.Answer, _options.AnswerModel.Trim(), response.Usage);
 
             return Parse(string.Concat(response.Content.Select(b => b.Value).OfType<TextBlock>().Select(b => b.Text)));
         }
@@ -143,11 +158,10 @@ public sealed class ClaudeAnswerer(IOptions<AnthropicOptions> options, ILogger<C
 ///     It runs once per document, when the team sends it, so it uses the model set for reading documents, which is
 ///     more careful than the one that reads short messages.
 /// </remarks>
-public sealed class ClaudeTranscriber(IOptions<AnthropicOptions> options, ILogger<ClaudeTranscriber> logger) : IDocumentTranscriber
+public sealed class ClaudeTranscriber(ClaudeConnection claude, IModelMeter meter, ILogger<ClaudeTranscriber> logger) : IDocumentTranscriber
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(3);
-    private readonly AnthropicOptions _options = options.Value;
-    private AnthropicClient? _client;
+    private readonly AnthropicOptions _options = claude.Options;
 
     public bool IsConfigured => _options.IsConfigured;
 
@@ -165,12 +179,11 @@ public sealed class ClaudeTranscriber(IOptions<AnthropicOptions> options, ILogge
         {
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
             limit.CancelAfter(Timeout);
-            _client ??= _options.CreateClient();
             var data = Convert.ToBase64String(content);
             ContentBlockParam file = contentType == "application/pdf"
                 ? new DocumentBlockParam { Source = new Base64PdfSource { Data = data } }
                 : new ImageBlockParam { Source = new Base64ImageSource { Data = data, MediaType = Kind(contentType) } };
-            var response = await _client.Messages.Create(new MessageCreateParams
+            var response = await claude.Client.Messages.Create(new MessageCreateParams
             {
                 Model = _options.ReadingModel.Trim(),
                 MaxTokens = 16000,
@@ -178,6 +191,7 @@ public sealed class ClaudeTranscriber(IOptions<AnthropicOptions> options, ILogge
                 Messages = [new UserMessageParam { Content = new List<ContentBlockParam> { file } }],
             }, cancellationToken: limit.Token);
             ClaudeUsage.Log(logger, "transcriber", _options.ReadingModel.Trim(), response.Usage.InputTokens, response.Usage.OutputTokens, response.Usage.CacheReadInputTokens, response.Usage.CacheCreationInputTokens);
+            await meter.RecordAsync(ModelTask.Transcribe, _options.ReadingModel.Trim(), response.Usage);
 
             if (response.StopReason != StopReason.EndTurn)
             {

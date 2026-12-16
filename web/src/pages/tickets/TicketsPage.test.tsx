@@ -52,7 +52,7 @@ describe('requests', () => {
     expect(row).not.toHaveTextContent('Aguardando a equipe')
     expect(screen.getByText('Respondido · 101 · Taxas e cobranças')).toBeInTheDocument()
     expect(row).not.toHaveTextContent('Marina Dias')
-    expect(within(row).getByText(/^(há 1 hora|ontem)$/)).toBeInTheDocument()
+    expect(within(row).getByText('há 1 hora')).toBeInTheDocument()
     expect(within(row).getByText('sem resposta')).toBeInTheDocument()
     expect(within(screen.getByText('Portão').closest('a')!).getByText('atrasado')).toBeInTheDocument()
     expect(screen.getAllByText(/^(sem resposta|atrasado)$/)).toHaveLength(2)
@@ -304,7 +304,7 @@ describe('one request', () => {
     expect(screen.getByPlaceholderText('Escrever para o síndico')).toBeInTheDocument()
     expect(screen.getByText('Enviar uma mensagem reabre o chamado.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Mais ações' })).not.toBeInTheDocument()
-    expect(screen.getByText(/^Encerrado (há 1 hora|ontem)$/)).toBeInTheDocument()
+    expect(screen.getByText('Encerrado há 1 hora')).toBeInTheDocument()
     expect(screen.getByText('Você', { selector: 'dd' })).toBeInTheDocument()
   })
 

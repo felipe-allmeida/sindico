@@ -21,7 +21,7 @@ Hoje o dono do projeto cria o prédio e dá o acesso ao síndico. Isso continua 
 - [ ] Importar unidades e pessoas de uma planilha ou PDF, com a IA extraindo as linhas e a equipe conferindo antes de gravar.
 - [ ] Corrigir cadastro: editar e apagar unidade, remover pessoa, trocar e-mail.
 - [ ] Criar o prédio e dar o acesso de síndico em um passo só, pela tela do administrador.
-- [ ] Varredura automática de isolamento entre prédios: um teste que tenta ler dados de outro prédio em cada rota.
+- [x] Varredura automática de isolamento entre prédios: um teste que tenta ler dados de outro prédio em cada rota (`tests/Sindico.IntegrationTests/TenantIsolation`).
 - [ ] Freio de tentativas no login.
 - [ ] Cópia de segurança do banco e dos arquivos, com uma restauração testada.
 
@@ -31,10 +31,10 @@ Hoje o dono do projeto cria o prédio e dá o acesso ao síndico. Isso continua 
 
 A pergunta sobre documento manda a biblioteca inteira do prédio ao modelo. A estimativa de 09/12/2026 é de cerca de R$ 0,60 por dúvida respondida, o que consome o preço proposto de R$ 6 por apartamento. O modelo que responde continua sendo o Sonnet, porque o Haiku responde pior; o que muda é quanto se manda e quantas vezes.
 
-- [ ] Medir o custo real por dúvida no piloto, antes e depois de cada mudança.
+- [x] Medir o custo real por dúvida no piloto, antes e depois de cada mudança.
 - [ ] Guardar a resposta: pergunta já respondida vira informação do prédio e a próxima igual sai do banco, sem modelo.
 - [ ] Escolher antes de ler: o Haiku aponta quais documentos importam e o Sonnet lê só esses.
-- [ ] Cache da biblioteca com duração de uma hora em vez de minutos.
+- [x] Cache da biblioteca com duração de uma hora em vez de minutos.
 - [ ] Teto de gasto por prédio no mês, com aviso ao administrador.
 
 **Pronto quando:** o custo de IA de um prédio fica abaixo de 10% da mensalidade dele, medido em um mês de uso real. O número de 10% é proposta; confirmar quando houver medição.

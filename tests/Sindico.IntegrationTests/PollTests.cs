@@ -17,7 +17,7 @@ public class PollTests(ApiFixture api)
     private sealed record Person(HttpClient Client, Guid Id);
 
     private static string Mail(string prefix) => $"{prefix}-{Guid.NewGuid():N}@exemplo.test";
-    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-3));
+    private DateOnly Today => api.Today;
     private static string Iso(DateOnly date) => date.ToString("yyyy-MM-dd");
 
     private async Task<(HttpClient Manager, Guid CondoId)> NewCondoAsync()
@@ -44,7 +44,7 @@ public class PollTests(ApiFixture api)
         return new Person(await api.LoginAsync(email), id);
     }
 
-    private static Task<HttpResponseMessage> OpenAsync(HttpClient client, string? counting = null, bool ownersOnly = false, string question = "Trocar o piso do hall?") =>
+    private Task<HttpResponseMessage> OpenAsync(HttpClient client, string? counting = null, bool ownersOnly = false, string question = "Trocar o piso do hall?") =>
         client.PostAsJsonAsync("/building/polls", new { question, options = new[] { "Sim", "Não" }, counting, ownersOnly, lastDay = Iso(Today.AddDays(7)) });
 
     private static async Task<(Guid Id, Guid[] Options)> OpenedAsync(Task<HttpResponseMessage> opening)

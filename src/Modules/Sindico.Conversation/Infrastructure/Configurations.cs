@@ -84,3 +84,15 @@ internal sealed class DraftFileConfiguration : IEntityTypeConfiguration<DraftFil
         b.HasIndex(x => new { x.CondoId, x.PhoneKey });
     }
 }
+
+internal sealed class ModelCallConfiguration : IEntityTypeConfiguration<ModelCall>
+{
+    public void Configure(EntityTypeBuilder<ModelCall> b)
+    {
+        b.ToTable("model_calls");
+        b.Property(x => x.Model).HasMaxLength(ModelCall.ModelMaxLength);
+        b.Property(x => x.Task).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Cost).HasPrecision(18, 6);
+        b.HasIndex(x => new { x.CondoId, x.At });
+    }
+}

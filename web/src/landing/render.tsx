@@ -4,7 +4,7 @@ import createEmotionServer from '@emotion/server/create-instance'
 import { renderToString } from 'react-dom/server'
 import { t } from '../i18n'
 import { SiteTheme } from '../theme/SiteTheme'
-import { salesContactUrl, salesWhatsApp } from './contact'
+import { provider, salesContactUrl, salesWhatsApp } from './contact'
 import { chats, features, hiringSteps, questions, services, serviceSummary, steps } from './content'
 import { LandingPage } from './LandingPage'
 
@@ -18,6 +18,15 @@ const landingDefaultTheme = 'dark'
 
 /** Where Sign in leads, as a whole address. */
 const panelAddress = `${siteAddress}app/`
+
+/**
+ * The icons and the picture of a shared link, copied by the build from the panel's public folder to the root of the
+ * site (see scripts/build-landing.mjs), where crawlers may read them: robots.txt closes /app/.
+ */
+export const brandFiles = ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'og-image.png'] as const
+
+/** The picture shown when the address is shared (WhatsApp, LinkedIn, search results), with its size in pixels. */
+const shareImage = { address: `${siteAddress}og-image.png`, width: 1200, height: 630 }
 
 /** Escapes a text placed inside an attribute or the title of the page. */
 function escape(text: string): string {
@@ -38,7 +47,8 @@ export function renderLanding(assets: LandingAssets, whatsApp: string = salesWha
     </CacheProvider>,
   )
   const styles = emotion.constructStyleTagsFromChunks(emotion.extractCriticalToChunks(body))
-  const title = escape(t('Sindico: condominium management with every promise measured'))
+  const title = escape(t('Professional condominium manager in Porto Alegre and its region | Sindico'))
+  const heading = escape(t('Professional management for condominiums in Porto Alegre and its region'))
   const description = escape(serviceSummary())
   const structured = JSON.stringify(structuredData(whatsApp)).replace(/</g, '\\u003c')
   const fontFaces = [
@@ -59,6 +69,15 @@ export function renderLanding(assets: LandingAssets, whatsApp: string = salesWha
     <meta property="og:title" content="${title}" />
     <meta property="og:description" content="${description}" />
     <meta property="og:locale" content="pt_BR" />
+    <meta property="og:site_name" content="${escape(t('Sindico'))}" />
+    <meta property="og:image" content="${shareImage.address}" />
+    <meta property="og:image:width" content="${shareImage.width}" />
+    <meta property="og:image:height" content="${shareImage.height}" />
+    <meta property="og:image:alt" content="${heading}" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preload" href="${assets.heading}" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="${assets.body}" as="font" type="font/woff2" crossorigin />
     <script src="/app/theme.js" data-default-theme="${landingDefaultTheme}"></script>
@@ -80,17 +99,38 @@ export function renderLanding(assets: LandingAssets, whatsApp: string = salesWha
  */
 export function structuredData(whatsApp: string = salesWhatsApp): object {
   const contactUrl = salesContactUrl(whatsApp)
+  const organization = `${provider.url}#organization`
   return {
     '@context': 'https://schema.org',
     '@graph': [
+      {
+        '@type': 'Organization',
+        '@id': organization,
+        name: provider.name,
+        url: provider.url,
+        taxID: provider.taxId,
+        logo: `${siteAddress}favicon.svg`,
+      },
+      {
+        '@type': 'WebSite',
+        '@id': `${siteAddress}#website`,
+        name: t('Sindico'),
+        url: siteAddress,
+        inLanguage: 'pt-BR',
+        publisher: { '@id': organization },
+      },
       {
         '@type': 'Service',
         name: t('Sindico'),
         serviceType: t('Condominium management'),
         description: serviceSummary(),
         url: siteAddress,
-        areaServed: { '@type': 'Country', name: t('Brazil') },
-        provider: { '@type': 'Organization', name: 'PampaDevs' },
+        image: shareImage.address,
+        areaServed: [
+          { '@type': 'City', name: 'Porto Alegre' },
+          { '@type': 'AdministrativeArea', name: t('Porto Alegre metropolitan region') },
+        ],
+        provider: { '@id': organization },
         ...(contactUrl ? { availableChannel: { '@type': 'ServiceChannel', serviceUrl: contactUrl } } : {}),
       },
       {
@@ -114,7 +154,7 @@ export function renderLlms(whatsApp: string = salesWhatsApp): string {
   return [
     `# ${t('Sindico')}`,
     `> ${serviceSummary()}`,
-    t('Sindico is a service by PampaDevs.'),
+    t('Sindico is a service by PampaDevs (CNPJ {{taxId}}), serving Porto Alegre and its metropolitan region.', { taxId: provider.taxId }),
     `## ${t('How it works')}\n\n${list(steps())}`,
     `## ${t('What our manager does')}\n\n${list(services())}`,
     `## ${t('What the conversation on WhatsApp looks like')}\n\n${t('The resident writes as to a person, and the assistant answers at any hour. Examples with made-up data.')}\n\n${chats().map((chat) => `### ${chat.title}\n\n${chat.messages.map((m) => `- **${m.from === 'resident' ? t('Resident') : t('Virtual assistant')}:** ${m.text.replace(/\*/g, '').replace(/\n+/g, ' ')}`).join('\n')}`).join('\n\n')}`,
@@ -125,16 +165,23 @@ export function renderLlms(whatsApp: string = salesWhatsApp): string {
   ].join('\n\n') + '\n'
 }
 
-/** The rules for crawlers: the landing page is open, the panel is private, and the sitemap says what to read. */
+/**
+ * The rules for crawlers: the landing page is open, the panel is private, and the sitemap says what to read.
+ * @remarks The built files of the panel stay open: the landing page loads its fonts from there.
+ */
 export function renderRobots(): string {
-  return `User-agent: *\nDisallow: /app/\n\nSitemap: ${siteAddress}sitemap.xml\n`
+  return `User-agent: *\nAllow: /app/assets/\nDisallow: /app/\n\nSitemap: ${siteAddress}sitemap.xml\n`
 }
 
-/** The public addresses of the site, with the day they last changed. */
-export function renderSitemap(changedOn: string): string {
+/**
+ * The public addresses of the site.
+ * @remarks No date of change: the build would write the day of the build, and search engines stop trusting a date
+ * that changes when the page does not.
+ */
+export function renderSitemap(): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>${siteAddress}</loc><lastmod>${changedOn}</lastmod></url>
+  <url><loc>${siteAddress}</loc></url>
 </urlset>
 `
 }

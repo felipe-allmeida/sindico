@@ -33,7 +33,7 @@ public static class Core
         services.AddScoped<Sindico.Common.Security.IUnitCensus, Sindico.Units.Infrastructure.UnitCensus>();
         services.AddScoped<Sindico.Common.Security.IUnitDirectory, Sindico.Units.Infrastructure.UnitDirectory>();
         services.AddScoped<Sindico.Common.Import.IResidentRegistry, Sindico.Identity.Infrastructure.ResidentRegistry>();
-        services.AddSingleton<Sindico.Common.Import.IRosterReader, Sindico.Conversation.Infrastructure.ClaudeRosterReader>();
+        services.AddScoped<Sindico.Common.Import.IRosterReader, Sindico.Conversation.Infrastructure.ClaudeRosterReader>();
         services.AddScoped<Sindico.Units.Infrastructure.RosterDesk>();
 
         services.AddScoped<Sindico.Common.Service.IServiceTerms, Sindico.Service.Infrastructure.ServiceTermsReader>();
@@ -75,8 +75,8 @@ public static class Core
         services.AddSingleton<Sindico.Common.Knowledge.IDocumentReadingQueue>(sp => sp.GetRequiredService<Sindico.Building.Infrastructure.DocumentReadingQueue>());
         services.AddHostedService<Sindico.Building.Infrastructure.DocumentReadingWorker>();
         services.AddScoped<Sindico.Building.Infrastructure.DocumentReader>();
-        services.AddSingleton<Sindico.Common.Knowledge.IDocumentTranscriber, Sindico.Conversation.Infrastructure.ClaudeTranscriber>();
-        services.AddSingleton<Sindico.Conversation.Infrastructure.IQuestionAnswerer, Sindico.Conversation.Infrastructure.ClaudeAnswerer>();
+        services.AddScoped<Sindico.Common.Knowledge.IDocumentTranscriber, Sindico.Conversation.Infrastructure.ClaudeTranscriber>();
+        services.AddScoped<Sindico.Conversation.Infrastructure.IQuestionAnswerer, Sindico.Conversation.Infrastructure.ClaudeAnswerer>();
         services.Configure<Sindico.Conversation.Infrastructure.MetaOptions>(config.GetSection("Meta"));
         services.AddHttpClient<Sindico.Conversation.Infrastructure.IChatSender, Sindico.Conversation.Infrastructure.MetaSender>();
         services.AddSingleton<Sindico.Conversation.Infrastructure.MetaMediaCache>();
@@ -92,7 +92,11 @@ public static class Core
         services.AddScoped<Sindico.Common.Conversation.IAnnouncementLog, Sindico.Conversation.Infrastructure.AnnouncementLog>();
         services.AddHttpClient<Sindico.Conversation.Infrastructure.IChatMedia, Sindico.Conversation.Infrastructure.MetaMedia>();
         services.Configure<Sindico.Conversation.Infrastructure.AnthropicOptions>(config.GetSection("Anthropic"));
-        services.AddSingleton<Sindico.Conversation.Infrastructure.IMessageInterpreter, Sindico.Conversation.Infrastructure.ClaudeInterpreter>();
+        // The callers of the model are scoped: each records what it spent for the condo of its scope.
+        services.AddSingleton<Sindico.Conversation.Infrastructure.ClaudeConnection>();
+        services.AddScoped<Sindico.Conversation.Infrastructure.IModelMeter, Sindico.Conversation.Infrastructure.ModelMeter>();
+        services.AddScoped<Sindico.Common.Conversation.IModelSpend, Sindico.Conversation.Infrastructure.ModelSpending>();
+        services.AddScoped<Sindico.Conversation.Infrastructure.IMessageInterpreter, Sindico.Conversation.Infrastructure.ClaudeInterpreter>();
         services.AddScoped<Sindico.Conversation.Infrastructure.ConversationEngine>();
         services.AddSingleton<Sindico.Common.Conversation.IConversation, Sindico.Conversation.Infrastructure.ConversationGateway>();
 
