@@ -4,7 +4,7 @@ import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   useContract, useConversationSummary, useDashboard, useMyUnits, useNotices, useObligations, useReservations, useStatement,
-  useStatements, useSurveys, useTicketOverview, useTicketSummary, useTickets, useVisits,
+  usePolls, useStatements, useSurveys, useTicketOverview, useTicketSummary, useTickets, useVisits,
 } from '../../api/queries'
 import { Permission } from '../../api/types'
 import { features } from '../../app/features'
@@ -22,6 +22,7 @@ import { changeOf, compactCents, weeklyTickets } from '../../components/features
 import { Kpi, KpiCell, KpiGrid } from '../../components/features/home/Kpi'
 import { NoticesCard } from '../../components/features/home/NoticesCard'
 import { ObligationsCard } from '../../components/features/home/ObligationsCard'
+import { OpenPollsCard } from '../../components/features/home/OpenPollsCard'
 import { PendingCard } from '../../components/features/home/PendingCard'
 import { pendingItems } from '../../components/features/home/pending'
 import { RecentRequestsCard } from '../../components/features/home/RecentRequestsCard'
@@ -58,6 +59,8 @@ function TeamHome(): ReactElement {
   const conversations = useConversationSummary()
   const reservations = useReservations()
   const obligations = useObligations(reads)
+  const polls = usePolls(reads)
+  const openPolls = (polls.data ?? []).filter((p) => p.isOpen)
   const contract = useContract()
   const dashboard = useDashboard(me.can(Permission.UnitsRead))
   const months = Array.from({ length: monthsShown }, (_, i) => shiftMonth(month, i - monthsShown + 1))
@@ -120,6 +123,8 @@ function TeamHome(): ReactElement {
         )}
       </KpiGrid>
 
+      {openPolls.length > 0 && <OpenPollsCard polls={openPolls} team />}
+
       {/* Side by side from a laptop up; one chart alone, as when the accounts are off, takes the whole width. */}
       <Row spacing={1.5} autoColumns={{ minWidth: 420 }}>
         <Column stretch>
@@ -165,6 +170,8 @@ function ResidentHome(): ReactElement {
   // The team is the one being evaluated, so only the others are invited to answer.
   const surveys = useSurveys(features.survey && me.can(Permission.ServiceRead) && !me.can(Permission.ServiceWrite))
   const toAnswer = surveys.data?.find((s) => s.closedAt === null && s.myScore === null)
+  const polls = usePolls(reads)
+  const openPolls = (polls.data ?? []).filter((p) => p.isOpen)
 
   const today = todayISO()
   const open = (tickets.data ?? []).filter((ticket) => ticket.status !== 'Resolved')
@@ -186,6 +193,7 @@ function ResidentHome(): ReactElement {
       </Box>
 
       {toAnswer && <SurveyInvitationCard toAnswer={toAnswer} />}
+      {openPolls.length > 0 && <OpenPollsCard polls={openPolls} team={false} />}
 
       <Row spacing={1.5} autoColumns={{ minWidth: 150 }}>
         <Column stretch>

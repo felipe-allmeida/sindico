@@ -11,6 +11,7 @@ const AreasPage = screen(() => import('../../pages/areas/AreasPage'), 'AreasPage
 const DocumentsPage = screen(() => import('../../pages/documents/DocumentsPage'), 'DocumentsPage')
 const InfoPage = screen(() => import('../../pages/info/InfoPage'), 'InfoPage')
 const NoticesPage = screen(() => import('../../pages/notices/NoticesPage'), 'NoticesPage')
+const PollsPage = screen(() => import('../../pages/polls/PollsPage'), 'PollsPage')
 const ObligationsPage = screen(() => import('../../pages/obligations/ObligationsPage'), 'ObligationsPage')
 const ReservationsPage = screen(() => import('../../pages/reservations/ReservationsPage'), 'ReservationsPage')
 const ConversationPage = screen(() => import('../../pages/conversation/ConversationPage'), 'ConversationPage')
@@ -87,6 +88,7 @@ export const routes: readonly AppRoute[] = [
   { path: '/commitments', page: CommitmentsPage, menu: { group: 'management', label: (t) => t('Commitments'), icon: 'Check', permission: Permission.ServiceRead } },
   { path: '/report', page: ReportPage },
   { path: '/notices', page: NoticesPage, menu: { group: 'service', label: (t) => t('Notices'), icon: 'Bell', permission: Permission.BuildingRead } },
+  { path: '/polls', page: PollsPage, menu: { group: 'service', label: (t) => t('Polls'), icon: 'Poll', permission: Permission.BuildingRead } },
   { path: '/accounts', page: AccountsPage, feature: 'accounts', menu: { group: 'management', label: (t) => t('Accounts'), icon: 'Wallet', permission: Permission.FinanceRead } },
   { path: '/accounts/panel', page: FinancePanelPage, feature: 'accounts' },
   { path: '/accounts/summary', page: MonthSummaryPage, feature: 'accounts' },

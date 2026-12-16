@@ -148,6 +148,31 @@ export const newNoticeSchema = z.object({
 
 export const newDocumentSchema = z.object({ title, category: z.string() })
 
+/** The limits of a poll, the same the API checks: an option fits a row of a WhatsApp list. */
+export const pollLimits = { question: 120, explanation: 300, option: 24, minOptions: 2, maxOptions: 10 } as const
+
+export const newPollSchema = z.object({
+  question: z.string().trim()
+    .min(1, { error: () => t('Write the question.') })
+    .max(pollLimits.question, { error: () => t('The question is too long.') }),
+  explanation: z.string().trim().max(pollLimits.explanation, { error: () => t('The explanation is too long.') }),
+  options: z.array(z.object({
+    text: z.string().trim()
+      .min(1, { error: () => t('Write the option or remove it.') })
+      .max(pollLimits.option, { error: () => t('Up to {{max}} letters.', { max: pollLimits.option }) }),
+  })).refine((options) => new Set(options.map((o) => o.text.trim().toLocaleLowerCase())).size === options.length, {
+    error: () => t('Two options are the same.'),
+  }),
+  counting: z.enum(['Unit', 'Person']),
+  ownersOnly: z.boolean(),
+  lastDay: date,
+})
+
+export const lastDaySchema = z.object({ lastDay: date })
+
+export type NewPollForm = z.infer<typeof newPollSchema>
+export type LastDayForm = z.infer<typeof lastDaySchema>
+
 export type NewObligationForm = z.infer<typeof newObligationSchema>
 export type CompletionForm = z.infer<typeof completionSchema>
 export type NewNoticeForm = z.infer<typeof newNoticeSchema>
