@@ -27,7 +27,7 @@ export function LandingPage({ whatsApp }: LandingPageProps): ReactElement {
         contactUrl={contactUrl}
         title={(
           <Typography variant="display" component="h1" sx={{ typography: { md: 'hero' } }}>
-            {t('Professional management for your condominium')}
+            {t('Professional management for condominiums in Porto Alegre and its region')}
           </Typography>
         )}
       />

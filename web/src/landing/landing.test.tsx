@@ -1,6 +1,7 @@
 // @vitest-environment node
+import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { renderLanding, renderLlms, renderRobots, renderSitemap } from './render'
+import { brandFiles, renderLanding, renderLlms, renderRobots, renderSitemap, structuredData } from './render'
 
 const fonts = { heading: '/app/assets/heading.woff2', body: '/app/assets/body.woff2', faq: '/app/assets/landing-faq.js' }
 
@@ -10,9 +11,9 @@ describe('landing page', () => {
 
     expect(page).toMatch(/^<!doctype html>/)
     expect(page).toContain('<html lang="pt-BR" data-theme="dark">')
-    expect(page).toContain('<title>Síndico: gestão de condomínio com cada promessa medida</title>')
-    expect(page).toMatch(/<h1[^>]*>Sindicatura profissional para o seu condomínio<\/h1>/)
-    expect(page).toContain('Nossos síndicos cuidam das despesas, da manutenção e dos chamados do condomínio.')
+    expect(page).toContain('<title>Síndico profissional em Porto Alegre e região | Síndico</title>')
+    expect(page).toMatch(/<h1[^>]*>Sindicatura profissional para condomínios em Porto Alegre e região<\/h1>/)
+    expect(page).toContain('Nossos síndicos profissionais cuidam das despesas, da manutenção e dos chamados de condomínios em Porto Alegre e região.')
     // The structured data is a script tag too, but a browser does not run it.
     expect(page.match(/<script[^>]*>/g)).toEqual([
       '<script src="/app/theme.js" data-default-theme="dark">',
@@ -59,9 +60,15 @@ describe('landing page', () => {
     expect(hiring).toMatch(/<ol\b[\s\S]*Primeira conversa[\s\S]*Contratação e transição[\s\S]*<\/ol>/)
     const faq = page.match(/<section\b[^>]* id="faq"[^>]*>[\s\S]*?<\/section>/)?.[0]
     expect(faq).toContain('id="landing-faq-accordions"')
-    expect(faq?.match(/aria-expanded="false"/g)).toHaveLength(4)
+    expect(faq?.match(/aria-expanded="false"/g)).toHaveLength(7)
     expect(faq).toMatch(/<h3[^>]*><button\b[^>]*aria-controls="landing-faq-1-panel"[^>]*>[\s\S]*?O morador precisa instalar aplicativo\?/)
     expect(faq).toMatch(/id="landing-faq-1-panel"[^>]*role="region"/)
+  })
+
+  it('says who provides the service, with the CNPJ and the region served', () => {
+    const page = renderLanding(fonts, '')
+    const footer = page.match(/<footer\b[^>]*>[\s\S]*?<\/footer>/)?.[0]
+    expect(footer).toContain('O Síndico é um serviço da PampaDevs (CNPJ 61.102.377/0001-46), em Porto Alegre e região metropolitana.')
   })
 
   it('serves the main links inside a native mobile menu', () => {
@@ -112,16 +119,46 @@ describe('what search engines and AI assistants read', () => {
     const json = page.match(/<script type="application\/ld\+json">(.*?)<\/script>/)?.[1] ?? ''
     const data = JSON.parse(json) as { '@graph': { '@type': string; mainEntity?: { name: string }[] }[] }
 
-    expect(data['@graph'].map((node) => node['@type'])).toEqual(['Service', 'FAQPage'])
-    expect(data['@graph'][1]?.mainEntity?.map((q) => q.name)).toContain('O morador precisa instalar aplicativo?')
+    expect(data['@graph'].map((node) => node['@type'])).toEqual(['Organization', 'WebSite', 'Service', 'FAQPage'])
+    expect(data['@graph'][3]?.mainEntity?.map((q) => q.name)).toContain('O morador precisa instalar aplicativo?')
     // The same questions are on the page, as search engines require.
     expect(page).toContain('O morador precisa instalar aplicativo?')
+  })
+
+  it('the company and the region served are in the structured data, and the service points at the company', () => {
+    const data = structuredData('') as { '@graph': Record<string, unknown>[] }
+    const [organization, website, service] = data['@graph']
+
+    expect(organization).toMatchObject({ '@id': 'https://pampadevs.com/#organization', name: 'PampaDevs', taxID: '61.102.377/0001-46', logo: 'https://sindico.pampadevs.com/favicon.svg' })
+    expect(website).toMatchObject({ url: 'https://sindico.pampadevs.com/', inLanguage: 'pt-BR', publisher: { '@id': 'https://pampadevs.com/#organization' } })
+    expect(service).toMatchObject({
+      provider: { '@id': 'https://pampadevs.com/#organization' },
+      areaServed: [{ '@type': 'City', name: 'Porto Alegre' }, { '@type': 'AdministrativeArea', name: 'Região Metropolitana de Porto Alegre' }],
+    })
+    expect(service).not.toHaveProperty('availableChannel')
+  })
+
+  it('a shared link shows the picture of the service, and the browser tab shows its icon', () => {
+    const page = renderLanding(fonts, '')
+
+    expect(page).toContain('<meta property="og:site_name" content="Síndico" />')
+    expect(page).toContain('<meta property="og:image" content="https://sindico.pampadevs.com/og-image.png" />')
+    expect(page).toContain('<meta property="og:image:width" content="1200" />')
+    expect(page).toContain('<meta property="og:image:height" content="630" />')
+    expect(page).toContain('<meta name="twitter:card" content="summary_large_image" />')
+    expect(page).toContain('<link rel="icon" href="/favicon.svg" type="image/svg+xml" />')
+    expect(page).toContain('<link rel="apple-touch-icon" href="/apple-touch-icon.png" />')
+    // The build copies these files to the root; each one exists in the public folder of the panel.
+    expect(brandFiles).toEqual(['favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'og-image.png'])
+    for (const name of brandFiles) expect(existsSync(`public/${name}`), name).toBe(true)
   })
 
   it('llms.txt tells the service in Markdown, with the way to talk and to sign in', () => {
     const text = renderLlms('5551000000000')
 
-    expect(text).toMatch(/^# Síndico\n\n> Nossos síndicos cuidam/)
+    expect(text).toMatch(/^# Síndico\n\n> Nossos síndicos profissionais cuidam/)
+    expect(text).toContain('O Síndico é um serviço da PampaDevs (CNPJ 61.102.377/0001-46), em Porto Alegre e região metropolitana.')
+    expect(text).toContain('### Quanto custa o serviço?')
     expect(text).toContain('1. **Primeira conversa**')
     expect(text).toContain('4. **Contratação e transição**')
     expect(text).toContain('## O que nosso síndico faz')
@@ -131,8 +168,8 @@ describe('what search engines and AI assistants read', () => {
     expect(text).toContain('[Entrar no painel](https://sindico.pampadevs.com/app/)')
   })
 
-  it('robots.txt keeps the panel private and points at the sitemap, which lists the landing page', () => {
-    expect(renderRobots()).toBe('User-agent: *\nDisallow: /app/\n\nSitemap: https://sindico.pampadevs.com/sitemap.xml\n')
-    expect(renderSitemap('2026-12-14')).toContain('<url><loc>https://sindico.pampadevs.com/</loc><lastmod>2026-12-14</lastmod></url>')
+  it('robots.txt keeps the panel private but its built files, and points at the sitemap, which lists the landing page', () => {
+    expect(renderRobots()).toBe('User-agent: *\nAllow: /app/assets/\nDisallow: /app/\n\nSitemap: https://sindico.pampadevs.com/sitemap.xml\n')
+    expect(renderSitemap()).toContain('<url><loc>https://sindico.pampadevs.com/</loc></url>')
   })
 })

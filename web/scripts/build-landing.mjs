@@ -1,6 +1,6 @@
 // Writes the landing page to dist/index.html after the panel was built to dist/app (see package.json "build").
 // The page uses the font files and FAQ module the frontend build copied to dist/app/assets.
-import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'vite'
 
 // Vite empties only dist/app: what an older build left beside it goes.
@@ -25,9 +25,11 @@ try {
   writeFileSync('dist/index.html', landing.renderLanding({ ...fonts, faq: `/app/${faq}` }))
   // For search engines and AI assistants: what to read, and the service in plain Markdown.
   writeFileSync('dist/robots.txt', landing.renderRobots())
-  writeFileSync('dist/sitemap.xml', landing.renderSitemap(new Date().toISOString().slice(0, 10)))
+  writeFileSync('dist/sitemap.xml', landing.renderSitemap())
   writeFileSync('dist/llms.txt', landing.renderLlms())
+  // The icons and the picture of a shared link, at the root where crawlers may read them (robots.txt closes /app/).
+  for (const name of landing.brandFiles) copyFileSync(`dist/app/${name}`, `dist/${name}`)
 } finally {
   await vite.close()
 }
-console.log('landing page written to dist/index.html, with robots.txt, sitemap.xml and llms.txt')
+console.log('landing page written to dist/index.html, with robots.txt, sitemap.xml, llms.txt and the icons')
