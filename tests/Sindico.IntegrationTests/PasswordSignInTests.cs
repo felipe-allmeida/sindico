@@ -216,4 +216,47 @@ public class PasswordSignInTests(ApiFixture api)
         Assert.Equal("identity.password_too_short", (await Body(response)).GetProperty("error_code").GetString());
         Assert.False((await client.GetFromJsonAsync<JsonElement>("/me")).GetProperty("hasPassword").GetBoolean());
     }
+
+    [Fact]
+    public async Task Five_wrong_current_passwords_lock_the_change()
+    {
+        var person = Mail("trava");
+        await api.RegisterCondoAsync("Edifício Trava Troca", person);
+        await api.SetPasswordAsync(person, Password);
+        var client = await GoogleSession(person);
+
+        for (var i = 0; i < PasswordLock.MaxFailures; i++)
+            Assert.Equal(HttpStatusCode.Conflict, (await client.PutAsJsonAsync("/me/password", new { current = "senha errada " + i, password = "outra senha nova" })).StatusCode);
+        var refused = await client.PutAsJsonAsync("/me/password", new { current = Password, password = "outra senha nova" });
+
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        Assert.Equal("me.wrong_password", (await Body(refused)).GetProperty("error_code").GetString());
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SignIn(person, Password)).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_right_current_password_starts_the_count_again()
+    {
+        var person = Mail("zera");
+        await api.RegisterCondoAsync("Edifício Zera Troca", person);
+        await api.SetPasswordAsync(person, Password);
+        var client = await GoogleSession(person);
+        await client.PutAsJsonAsync("/me/password", new { current = "senha errada", password = "outra senha nova" });
+        Assert.Equal(1, (await LockOf(person))!.Failures);
+
+        var right = await client.PutAsJsonAsync("/me/password", new { current = Password, password = "outra senha nova" });
+
+        Assert.Equal(HttpStatusCode.NoContent, right.StatusCode);
+        Assert.Equal(0, (await LockOf(person))!.Failures);
+    }
+
+    [Fact]
+    public async Task A_session_without_a_condo_cannot_change_the_password()
+    {
+        var admin = await api.LoginAsync(ApiFixture.AdminEmail);
+
+        var response = await admin.PutAsJsonAsync("/me/password", new { password = Password });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
 }
