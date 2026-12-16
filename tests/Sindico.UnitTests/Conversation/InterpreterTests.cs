@@ -35,6 +35,15 @@ public class InterpreterTests
     }
 
     [Fact]
+    public void A_question_about_polls_is_read_as_such_and_the_model_is_told_it_never_picks_an_option()
+    {
+        var read = ClaudeInterpreter.Parse("""{"intent":"polls","category":"Other","subject":"","question":"","emergency":false}""", Categories)!;
+
+        Assert.Equal(Intent.Polls, read.Intent);
+        Assert.Contains("you never pick an option for the person", ClaudeInterpreter.Instructions);
+    }
+
+    [Fact]
     public void The_model_is_shown_the_text_and_no_name_or_phone()
     {
         var shown = ClaudeInterpreter.Describe(new InterpreterInput("tem um vazamento", "", Awaiting.Details, true, "Elevador", Categories));
@@ -135,7 +144,7 @@ public class InterpreterTests
         var properties = schema["properties"];
 
         Assert.Equal(Categories, properties.GetProperty("category").GetProperty("enum").EnumerateArray().Select(c => c.GetString()));
-        Assert.Equal(12, properties.GetProperty("intent").GetProperty("enum").GetArrayLength());
+        Assert.Equal(13, properties.GetProperty("intent").GetProperty("enum").GetArrayLength());
         Assert.False(schema["additionalProperties"].GetBoolean());
     }
 

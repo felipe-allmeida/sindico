@@ -149,6 +149,37 @@ public class ConversationTests
 
         Assert.Equal((ChatStep.ChoosingCondo, null, null), (session.Step, session.CondoId, session.Category));
     }
+
+    [Fact]
+    public void The_poll_shown_is_kept_only_while_the_conversation_waits_for_the_vote()
+    {
+        var poll = Guid.NewGuid();
+        var condo = Guid.NewGuid();
+        var session = new ChatSession("555199990000", DateTimeOffset.UnixEpoch);
+        session.ChooseCondo(condo);
+
+        session.AskPoll();
+        Assert.Equal((ChatStep.ChoosingPoll, (Guid?)null, condo), (session.Step, session.PollId, session.CondoId));
+        session.AskVote(poll);
+        Assert.Equal((ChatStep.Voting, poll, condo), (session.Step, session.PollId, session.CondoId));
+
+        // Every other step forgets it, so a later number is never read as a vote.
+        foreach (var leave in new Action[]
+        {
+            session.ToMenu, session.AskPoll, session.AskCategory, session.AskCondo, () => session.ChooseCondo(condo),
+            () => session.Clarify("x"), () => session.Offer("x"),
+        })
+        {
+            session.AskVote(poll);
+            leave();
+            Assert.NotEqual(ChatStep.Voting, session.Step);
+            Assert.Null(session.PollId);
+        }
+
+        session.AskVote(poll);
+        session.Touch(DateTimeOffset.UnixEpoch + ChatSession.IdleLimit + TimeSpan.FromSeconds(1));
+        Assert.Equal((ChatStep.Menu, (Guid?)null), (session.Step, session.PollId));
+    }
 }
 
 public class MetaTests

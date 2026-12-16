@@ -163,7 +163,7 @@ public class ConversationTests(ApiFixture api)
         var opened = await Say(phone, "Vazamento na garagem\nPerto da vaga 12, desde ontem.");
 
         Assert.Equal(
-            ["Olá, Rita. Este é o atendimento do Edifício Conversa.\nResponda com um número:\n1. Abrir um chamado\n2. Meus chamados\n3. Avisos"], menu);
+            ["Olá, Rita. Este é o atendimento do Edifício Conversa.\nResponda com um número:\n1. Abrir um chamado\n2. Meus chamados\n3. Avisos\n4. Enquetes"], menu);
         Assert.StartsWith("Sobre o que é o chamado? Responda com um número, ou 0 para voltar:\n1. Manutenção\n2. Cobrança", Assert.Single(categories));
         Assert.Equal(["Descreva o chamado em uma mensagem. Responda 0 para cancelar."], describe);
         Assert.Matches(@"^Chamado aberto\. Protocolo: \*\d+\*\. A equipe responde até \d{2}/\d{2} às \d{2}:\d{2}\.\nResponda 0 para ver as opções de novo\.$", Assert.Single(opened));
@@ -413,5 +413,113 @@ public class ConversationTests(ApiFixture api)
         var seen = (await resident.GetFromJsonAsync<JsonElement>("/building/notices")).EnumerateArray().Single();
 
         Assert.Equal(JsonValueKind.Null, seen.GetProperty("delivery").ValueKind);
+    }
+
+    [Fact]
+    public async Task A_resident_lists_the_open_polls_and_votes_by_number_or_by_the_option_for_every_unit_of_theirs()
+    {
+        var managerEmail = Mail("sindico");
+        await api.RegisterCondoAsync("Edifício Enquete", managerEmail);
+        var manager = await api.LoginAsync(managerEmail);
+        var phone = NewPhone();
+        var added = await manager.PostAsJsonAsync("/members", new { name = "Rita Moradora", email = Mail("morador"), role = "Resident", phone = phone.Typed });
+        added.EnsureSuccessStatusCode();
+        var rita = (await added.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("userId").GetGuid();
+        (await manager.PostAsJsonAsync("/units", new { part = "", numbers = new[] { "101", "102", "103" } })).EnsureSuccessStatusCode();
+        var units = (await manager.GetFromJsonAsync<JsonElement>("/units")).EnumerateArray().Select(u => u.GetProperty("id").GetGuid()).ToList();
+        foreach (var unit in units.Take(2)) (await manager.PutAsJsonAsync($"/units/{unit}/residents/{rita}", new { kind = "Owner" })).EnsureSuccessStatusCode();
+        const string back = "\nResponda 0 para ver as opções de novo.";
+
+        var none = Assert.Single(await Say(phone.WhatsApp, "4"));
+
+        var (soon, late) = (api.Today.AddDays(3), api.Today.AddDays(9));
+        async Task<(Guid Id, Guid[] Options)> OpenAsync(string question, string explanation, DateOnly lastDay)
+        {
+            var response = await manager.PostAsJsonAsync("/building/polls", new
+            {
+                question, explanation, options = new[] { "Sim", "Não" }, counting = "Unit", lastDay = lastDay.ToString("yyyy-MM-dd"),
+            });
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+            var poll = await response.Content.ReadFromJsonAsync<JsonElement>();
+            return (poll.GetProperty("id").GetGuid(), [.. poll.GetProperty("options").EnumerateArray().Select(o => o.GetProperty("id").GetGuid())]);
+        }
+
+        var (painting, _) = await OpenAsync("Pintar a fachada?", "", late);
+        var (floor, floorOptions) = await OpenAsync("Trocar o piso do hall?", "O orçamento é de R$ 20 mil.", soon);
+        var listed = Assert.Single(await Say(phone.WhatsApp, "4"));
+        var wrong = Assert.Single(await Say(phone.WhatsApp, "7"));
+        var ballot = Assert.Single(await Say(phone.WhatsApp, "1"));
+        var again = Assert.Single(await Say(phone.WhatsApp, "talvez"));
+        var voted = Assert.Single(await Say(phone.WhatsApp, "2"));
+        var afterVote = await manager.GetFromJsonAsync<JsonElement>($"/building/polls/{floor}/turnout");
+
+        Assert.Equal("Não há enquete aberta para você votar." + back, none);
+        Assert.Equal(
+            $"Enquetes abertas:\n1. Trocar o piso do hall? (até {soon:dd/MM})\n2. Pintar a fachada? (até {late:dd/MM})\nResponda com o número da enquete." + back,
+            listed);
+        Assert.Equal(listed, wrong);
+        Assert.Equal(
+            $"*Trocar o piso do hall?*\nO orçamento é de R$ 20 mil.\nVotação até {soon:dd/MM} às 20:00. O voto é secreto: a equipe vê quem votou, nunca o que você escolheu.\n\n"
+            + "1. Sim\n2. Não\n\nResponda com o número da sua opção." + back,
+            ballot);
+        Assert.Equal(ballot, again);
+        Assert.Equal($"Voto registrado: *Não*. Você pode mudar até {soon:dd/MM} às 20:00." + back, voted);
+        // The vote counts for both units of the person, and the team sees who voted, never the choice.
+        Assert.Equal(units.Take(2).Order(), afterVote.GetProperty("voted").EnumerateArray().Select(v => v.GetGuid()).Order());
+        Assert.DoesNotContain(floorOptions[1].ToString(), afterVote.GetRawText());
+
+        // Back at the list the vote shows, and the option can also be written out to change it.
+        var relisted = Assert.Single(await Say(phone.WhatsApp, "4"));
+        var mine = Assert.Single(await Say(phone.WhatsApp, "1"));
+        var changed = Assert.Single(await Say(phone.WhatsApp, "sim"));
+        var site = (await manager.GetFromJsonAsync<JsonElement>("/building/polls")).EnumerateArray().Single(p => p.GetProperty("id").GetGuid() == floor);
+
+        Assert.Contains($"1. Trocar o piso do hall? (até {soon:dd/MM}, você já votou)\n2. Pintar a fachada? (até {late:dd/MM})\n", relisted);
+        Assert.EndsWith("\n\nSeu voto agora: *Não*. Responda com outro número para mudar." + back, mine);
+        Assert.StartsWith("Voto registrado: *Sim*.", changed);
+        Assert.Equal(2, site.GetProperty("voted").GetInt32());
+
+        // With one poll open its options come at once, and a poll closed meanwhile takes no vote.
+        (await manager.PutAsync($"/building/polls/{floor}/close", null)).EnsureSuccessStatusCode();
+        var only = Assert.Single(await Say(phone.WhatsApp, "4"));
+        (await manager.PutAsync($"/building/polls/{painting}/close", null)).EnsureSuccessStatusCode();
+        var gone = Assert.Single(await Say(phone.WhatsApp, "1"));
+        var menu = Assert.Single(await Say(phone.WhatsApp, "0"));
+
+        Assert.StartsWith($"*Pintar a fachada?*\nVotação até {late:dd/MM} às 20:00.", only);
+        Assert.Equal("Esta enquete não está mais aberta." + back, gone);
+        Assert.EndsWith("3. Avisos\n4. Enquetes", menu);
+        Assert.Equal(0, (await manager.GetFromJsonAsync<JsonElement>("/building/polls")).EnumerateArray()
+            .Single(p => p.GetProperty("id").GetGuid() == painting).GetProperty("voted").GetInt32());
+    }
+
+    [Fact]
+    public async Task Who_has_no_unit_is_not_offered_a_poll_and_a_refused_vote_is_explained()
+    {
+        var managerEmail = Mail("sindico");
+        await api.RegisterCondoAsync("Edifício Proprietários", managerEmail);
+        var manager = await api.LoginAsync(managerEmail);
+        var phone = NewPhone();
+        var added = await manager.PostAsJsonAsync("/members", new { name = "Rita Moradora", email = Mail("morador"), role = "Resident", phone = phone.Typed });
+        added.EnsureSuccessStatusCode();
+        var rita = (await added.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("userId").GetGuid();
+        (await manager.PostAsJsonAsync("/units", new { part = "", numbers = new[] { "201" } })).EnsureSuccessStatusCode();
+        var unit = (await manager.GetFromJsonAsync<JsonElement>("/units")).EnumerateArray().Single().GetProperty("id").GetGuid();
+        var opened = await manager.PostAsJsonAsync("/building/polls", new
+        {
+            question = "Trocar a portaria?", options = new[] { "Sim", "Não" }, ownersOnly = false, lastDay = api.Today.AddDays(5).ToString("yyyy-MM-dd"),
+        });
+        Assert.Equal(HttpStatusCode.Created, opened.StatusCode);
+
+        var withoutUnit = Assert.Single(await Say(phone.WhatsApp, "4"));
+        (await manager.PutAsJsonAsync($"/units/{unit}/residents/{rita}", new { kind = "Tenant" })).EnsureSuccessStatusCode();
+        var ballot = Assert.Single(await Say(phone.WhatsApp, "4"));
+        // The link to the unit goes away before the answer: the vote is checked again and refused.
+        (await manager.DeleteAsync($"/units/{unit}/residents/{rita}")).EnsureSuccessStatusCode();
+        var refused = Assert.Single(await Say(phone.WhatsApp, "1"));
+
+        Assert.StartsWith("Não há enquete aberta para você votar.", withoutUnit);
+        Assert.StartsWith("*Trocar a portaria?*", ballot);
+        Assert.Equal("Não consegui registrar o voto: Esta enquete é respondida por quem tem unidade no prédio.\nResponda 0 para ver as opções de novo.", refused);
     }
 }

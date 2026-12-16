@@ -158,7 +158,7 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 
 ## Enquetes
 
-Só a API existe por enquanto. As telas e a conversa pelo WhatsApp ainda não usam as enquetes.
+A tela fica em `/polls` (menu Enquetes), com um cartão no Início enquanto há enquete aberta. Pelo WhatsApp o morador lista as enquetes abertas em que pode votar e vota pelo número da opção (ou escrevendo a opção); o modelo só reconhece que a pessoa quer as enquetes, nunca escolhe a opção. A conversa pede ao módulo do prédio por `IBallotBox`, que usa as mesmas regras do site.
 
 - A equipe faz uma pergunta ao prédio inteiro, com 2 a 10 opções de até 24 letras (o que cabe numa lista do WhatsApp). Cada um escolhe uma. É consulta de opinião, sem valor legal: não substitui a votação da assembleia.
 - Ao criar, a equipe define se o voto é por unidade ou por pessoa e se é só para proprietários. Isso, a pergunta e as opções não mudam depois.

@@ -23,6 +23,10 @@ public enum Intent
     MyRequests,
     Notices,
     /// <summary>
+    ///     The person asks about the open polls of the building, or wants to vote in one.
+    /// </summary>
+    Polls,
+    /// <summary>
     ///     A request that cannot be opened yet because something essential is missing, such as where the problem is.
     /// </summary>
     AskDetails,
@@ -256,6 +260,8 @@ public sealed class ClaudeInterpreter(ClaudeConnection claude, IModelMeter meter
         - add_to_request: "recent_request" is given and the message only adds information to that same request.
         - my_requests: the person asks about the state of requests they already opened.
         - notices: the person asks about notices or announcements from the management team.
+        - polls: the person asks about the polls (enquetes) of the building or wants to vote in one. The system
+          lists the open polls and their options; you never pick an option for the person.
         - book_area: the person asks to book or reserve one of the areas in "bookable_areas", or says yes to an
           offer to book it. Give "area", "date" and "shift" as far as the message and "earlier" tell them, and
           leave empty what they do not tell: the system asks for what is missing.
@@ -381,7 +387,7 @@ public sealed class ClaudeInterpreter(ClaudeConnection claude, IModelMeter meter
     private static readonly Dictionary<string, Intent> IntentNames = new()
     {
         ["open_request"] = Intent.OpenRequest, ["add_to_request"] = Intent.AddToRequest, ["my_requests"] = Intent.MyRequests,
-        ["notices"] = Intent.Notices, ["ask_details"] = Intent.AskDetails, ["offer_request"] = Intent.OfferRequest,
+        ["notices"] = Intent.Notices, ["polls"] = Intent.Polls, ["ask_details"] = Intent.AskDetails, ["offer_request"] = Intent.OfferRequest,
         ["book_area"] = Intent.BookArea, ["area_day"] = Intent.AreaDay, ["cancel_booking"] = Intent.CancelBooking, ["send_document"] = Intent.SendDocument,
         ["out_of_scope"] = Intent.OutOfScope, ["greeting"] = Intent.Greeting,
     };
