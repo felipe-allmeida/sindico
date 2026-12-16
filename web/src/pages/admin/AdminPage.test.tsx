@@ -6,8 +6,8 @@ import { fakeApi, me, renderAt, signIn } from '../../test/server'
 
 const later = () => new Date(Date.now() + 3_600_000).toISOString()
 const condos = [
-  { id: 'c1', name: 'Residencial Jacarandá', createdAt: '2026-03-02T12:00:00Z', managers: ['Paula Souza'], people: 12, units: 40 },
-  { id: 'c2', name: 'Edifício Figueira', createdAt: '2026-11-20T12:00:00Z', managers: [], people: 0, units: 0 },
+  { id: 'c1', name: 'Residencial Jacarandá', createdAt: '2026-03-02T12:00:00Z', managers: ['Paula Souza'], people: 12, units: 40, aiSpentThisMonth: 37.5, aiCostPerAnswer: 0.4125 },
+  { id: 'c2', name: 'Edifício Figueira', createdAt: '2026-11-20T12:00:00Z', managers: [], people: 0, units: 0, aiSpentThisMonth: 0, aiCostPerAnswer: null },
 ]
 
 function signInAsAdmin() {
@@ -45,6 +45,19 @@ describe('administrator', () => {
     expect(within(first).getByText('12')).toBeInTheDocument()
     const second = screen.getByRole('heading', { name: 'Edifício Figueira' }).closest('li')!
     expect(within(second).getByText(/Sem síndico/)).toBeInTheDocument()
+  })
+
+  it('shows what the AI cost each building this month and per question answered', async () => {
+    fakeApi({ 'GET /admin/condos': condos })
+    signInAsAdmin()
+    renderAt('/admin')
+
+    const first = (await screen.findByRole('heading', { name: 'Residencial Jacarandá' })).closest('li')!
+    expect(within(first).getByText('IA no mês').nextSibling).toHaveTextContent('R$ 37,50')
+    expect(within(first).getByText('Por dúvida respondida').nextSibling).toHaveTextContent('R$ 0,41')
+    const second = screen.getByRole('heading', { name: 'Edifício Figueira' }).closest('li')!
+    expect(within(second).getByText('IA no mês').nextSibling).toHaveTextContent('R$ 0,00')
+    expect(within(second).getByText('Por dúvida respondida').nextSibling).toHaveTextContent('—')
   })
 
   it('an empty service invites to create the first building', async () => {

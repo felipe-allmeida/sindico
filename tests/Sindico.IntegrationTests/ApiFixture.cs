@@ -9,6 +9,7 @@ using Sindico.Identity.Domain;
 using Sindico.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -135,6 +136,15 @@ public sealed class ApiFixture : IAsyncLifetime
     }
 
     public HttpClient Anonymous() => _factory.CreateClient();
+
+    /// <summary>
+    ///     Returns the same server with some services replaced, on the same database, clock and stand-ins.
+    /// </summary>
+    /// <remarks>
+    ///     The caller disposes it. Used to run a real caller of the model against a stub of the API.
+    /// </remarks>
+    public WebApplicationFactory<Program> With(Action<IServiceCollection> replace) =>
+        _factory.WithWebHostBuilder(host => host.ConfigureTestServices(replace));
     public IServiceProvider Services => _factory.Services;
 
     public async Task<(Guid CondoId, Guid ManagerId)> RegisterCondoAsync(string condo, string managerEmail)
