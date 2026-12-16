@@ -16,6 +16,8 @@
 
   if (landingDefault === null || landingDefault === undefined) return
   document.addEventListener('DOMContentLoaded', () => {
+    wireHeaderAnchors()
+
     const menu = document.querySelector('[data-landing-menu]')
     if (menu) {
       menu.addEventListener('click', (event) => {
@@ -49,4 +51,50 @@
       }
     })
   })
+
+  function wireHeaderAnchors() {
+    const header = document.querySelector('[data-landing-header]')
+    if (!header) return
+
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+    let frame = null
+    const stopScroll = () => {
+      if (frame !== null) window.cancelAnimationFrame(frame)
+      frame = null
+    }
+    for (const event of ['wheel', 'pointerdown', 'keydown', 'popstate']) {
+      window.addEventListener(event, stopScroll, { passive: true })
+    }
+
+    header.addEventListener('click', (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+
+      const link = event.target.closest('a[href^="#"]')
+      const target = link && document.getElementById(link.hash.slice(1))
+      if (!target || reducedMotion.matches) return
+
+      event.preventDefault()
+      stopScroll()
+      if (window.location.hash !== link.hash) window.history.pushState(null, '', link.hash)
+      target.setAttribute('tabindex', '-1')
+      target.focus({ preventScroll: true })
+
+      const start = window.scrollY
+      const bottom = root.scrollHeight - root.clientHeight
+      const end = Math.min(start + target.getBoundingClientRect().top, bottom)
+      const distance = end - start
+      if (distance === 0) return
+
+      const duration = Math.min(1200, Math.max(500, 400 + Math.abs(distance) * 0.16))
+      let startedAt
+      const scrollFrame = (now) => {
+        startedAt ??= now
+        const progress = Math.min((now - startedAt) / duration, 1)
+        const eased = 1 - (1 - progress) ** 3
+        window.scrollTo({ top: start + distance * eased, behavior: 'instant' })
+        frame = progress < 1 ? window.requestAnimationFrame(scrollFrame) : null
+      }
+      frame = window.requestAnimationFrame(scrollFrame)
+    })
+  }
 })()

@@ -34,6 +34,15 @@ web/src/
   landing/
     LandingPage.tsx
     LandingLayout.tsx
+    sections/
+      HeroSection.tsx
+      HowItWorksSection.tsx
+      ServicesSection.tsx
+      WhatsAppSection.tsx
+      ResidentOverviewSection.tsx
+      HiringSection.tsx
+      FaqSection.tsx
+      LandingSection.tsx
     contact.ts
     content.ts
     devFonts.ts
@@ -185,7 +194,9 @@ Para uma lista que precisa de colunas responsivas, use `Row component="ul"` com 
 
 A raiz do endereço (`/`) serve a página de apresentação do serviço em `landing/LandingPage.tsx`, por meio de `landing/render.tsx`, fora do roteador da aplicação. O painel responde em `/app/`, base do Vite e do roteador. O caminho interno `/` de `app/routing/routes.tsx` abre a página inicial do painel em `/app/`.
 
-A página de apresentação usa o tema e os componentes do design system. Depois do build do painel, `scripts/build-landing.mjs` renderiza a página e grava `dist/index.html` com os estilos no HTML. Em desenvolvimento, o Vite renderiza a página a cada pedido em `/`. As perguntas frequentes e o menu do cabeçalho em telas menores abrem com elementos HTML nativos. O único script executável é `/app/theme.js`. Ele aplica o tema antes da renderização, liga o botão de tema e fecha o menu quando a pessoa segue um link, clica ou move o foco para fora, ou pressiona Escape dentro do menu. A landing page começa no tema escuro na ausência de uma escolha salva entre claro e escuro. Os links de contato usam o WhatsApp do serviço, definido em `landing/contact.ts`. Os textos em `landing/content.ts` também alimentam os dados estruturados do serviço e das perguntas frequentes e o `llms.txt`. O script de build grava ainda o `sitemap.xml` e o `robots.txt`.
+`LandingPage` define a ordem das seções. Cada seção fica em um componente próprio em `landing/sections/`. As seções com título usam `LandingSection` para compartilhar a largura, o espaçamento e a alternância dos fundos.
+
+A página de apresentação usa o tema e os componentes do design system. Depois do build do painel, `scripts/build-landing.mjs` renderiza a página e grava `dist/index.html` com os estilos no HTML. Em desenvolvimento, o Vite renderiza a página a cada pedido em `/`. Só o FAQ é hidratado no navegador pelo módulo `landing/faq-client.tsx`, para ativar o `Accordion` e o `Collapse` do MUI. O menu do cabeçalho em telas menores usa HTML nativo. O script `/app/theme.js` aplica o tema antes da renderização, liga o botão de tema e fecha o menu quando a pessoa segue um link, clica ou move o foco para fora, ou pressiona Escape dentro do menu. A landing page começa no tema escuro na ausência de uma escolha salva entre claro e escuro. Os links de contato usam o WhatsApp do serviço, definido em `landing/contact.ts`. Os textos em `landing/content.ts` também alimentam os dados estruturados do serviço e das perguntas frequentes e o `llms.txt`. O script de build grava ainda o `sitemap.xml` e o `robots.txt`.
 
 O nginx serve a página em `/`, o painel em `/app/` e manda qualquer outro endereço para o mesmo caminho debaixo de `/app`, para os links antigos (`/tickets/123`) continuarem funcionando.
 

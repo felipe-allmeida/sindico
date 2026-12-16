@@ -2,10 +2,10 @@
 import { describe, expect, it } from 'vitest'
 import { renderLanding, renderLlms, renderRobots, renderSitemap } from './render'
 
-const fonts = { heading: '/app/assets/heading.woff2', body: '/app/assets/body.woff2' }
+const fonts = { heading: '/app/assets/heading.woff2', body: '/app/assets/body.woff2', faq: '/app/assets/landing-faq.js' }
 
 describe('landing page', () => {
-  it('is a whole page in Portuguese with its styles inside and no script but the theme choice', () => {
+  it('is a whole page in Portuguese with inlined styles and scripts for the header and FAQ', () => {
     const page = renderLanding(fonts, '5551000000000')
 
     expect(page).toMatch(/^<!doctype html>/)
@@ -14,16 +14,22 @@ describe('landing page', () => {
     expect(page).toMatch(/<h1[^>]*>Sindicatura profissional para o seu condomínio<\/h1>/)
     expect(page).toContain('Nossos síndicos cuidam das despesas, da manutenção e dos chamados do condomínio.')
     // The structured data is a script tag too, but a browser does not run it.
-    expect(page.match(/<script[^>]*>/g)).toEqual(['<script src="/app/theme.js" data-default-theme="dark">', '<script type="application/ld+json">'])
+    expect(page.match(/<script[^>]*>/g)).toEqual([
+      '<script src="/app/theme.js" data-default-theme="dark">',
+      '<script type="application/ld+json">',
+      '<script type="module" src="/app/assets/landing-faq.js">',
+    ])
     expect(page).toContain('data-landing-theme-toggle="true"')
     // The colours of both schemes travel in the page, so the dark choice applies before anything downloads.
     expect(page).toContain('--mui-palette-primary-main')
     expect(page).toContain('url(/app/assets/heading.woff2)')
+    expect(page).toContain('scroll-behavior:smooth')
   })
 
   it('offers sign-in immediately after the theme toggle in the header', () => {
     const page = renderLanding(fonts, '')
     const header = page.match(/<header\b[^>]*>[\s\S]*?<\/header>/)?.[0]
+    expect(header).toMatch(/^<header\b[^>]* data-landing-header="true"/)
     expect(header).toMatch(/data-landing-theme-toggle="true"[\s\S]*?<\/button><a\b[^>]* href="\/app\/"[^>]*>Entrar<\/a>/)
   })
 
@@ -44,7 +50,7 @@ describe('landing page', () => {
     expect(page).toMatch(/--mui-palette-whatsapp-contrastText:\s*#ffffff/i)
   })
 
-  it('lays out the commercial sections in order and renders the FAQ with native disclosures', () => {
+  it('lays out the commercial sections in order and renders the FAQ as MUI accordions', () => {
     const page = renderLanding(fonts, '')
     const sectionIds = Array.from(page.matchAll(/<section\b[^>]* id="([^"]+)"/g), (match) => match[1])
     expect(sectionIds).toEqual(['how-it-works', 'services', 'whatsapp', 'on-your-phone', 'how-to-hire', 'faq'])
@@ -52,8 +58,10 @@ describe('landing page', () => {
     const hiring = page.match(/<section\b[^>]* id="how-to-hire"[^>]*>[\s\S]*?<\/section>/)?.[0]
     expect(hiring).toMatch(/<ol\b[\s\S]*Primeira conversa[\s\S]*Contratação e transição[\s\S]*<\/ol>/)
     const faq = page.match(/<section\b[^>]* id="faq"[^>]*>[\s\S]*?<\/section>/)?.[0]
-    expect(faq?.match(/<details\b/g)).toHaveLength(4)
-    expect(faq).toMatch(/<summary[^>]*><h3[^>]*>O morador precisa instalar aplicativo\?/)
+    expect(faq).toContain('id="landing-faq-accordions"')
+    expect(faq?.match(/aria-expanded="false"/g)).toHaveLength(4)
+    expect(faq).toMatch(/<h3[^>]*><button\b[^>]*aria-controls="landing-faq-1-panel"[^>]*>[\s\S]*?O morador precisa instalar aplicativo\?/)
+    expect(faq).toMatch(/id="landing-faq-1-panel"[^>]*role="region"/)
   })
 
   it('serves the main links inside a native mobile menu', () => {
