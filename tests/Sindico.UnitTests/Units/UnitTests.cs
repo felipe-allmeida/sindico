@@ -68,6 +68,16 @@ public class UnitTests
     }
 
     [Fact]
+    public void A_part_at_the_length_limit_is_accepted()
+    {
+        var unit = Unit.Create("A", "101", Now, "Residencial").Value!;
+        var atLimit = new string('P', Sindico.Common.Security.PartLabel.MaxLength);
+
+        Assert.Null(unit.Edit(atLimit, "A", "101"));
+        Assert.Equal(atLimit, unit.Part);
+    }
+
+    [Fact]
     public void Occupancy_links_a_person_to_a_unit_and_changes_kind()
     {
         var (unit, user) = (Guid.CreateVersion7(), Guid.CreateVersion7());
