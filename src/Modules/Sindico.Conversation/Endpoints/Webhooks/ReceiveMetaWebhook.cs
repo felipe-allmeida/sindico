@@ -1,5 +1,6 @@
 using Sindico.Common.Conversation;
 using Sindico.Common.Endpoints;
+using Sindico.Common.Security;
 using Sindico.Conversation.Domain;
 using Sindico.Conversation.Infrastructure;
 using Sindico.Persistence;
@@ -16,9 +17,18 @@ public sealed class ReceiveMetaWebhook : IEndpoint
 {
     public const int MaxBodyBytes = 1024 * 1024;
 
+    /// <summary>
+    ///     How many calls one client address may make.
+    /// </summary>
+    /// <remarks>
+    ///     Meta sends every message of every building from a few addresses, so the limit is wide: it stops a flood of
+    ///     calls, whose bodies would each be read and checked, without holding back real messages.
+    /// </remarks>
+    public static readonly AttemptLimit PerAddress = new("meta-webhook:address", 600, TimeSpan.FromMinutes(1));
+
     // Anonymous on purpose: Meta calls it without a session and proves itself by signing the body with the app secret.
     public void Map(IEndpointRouteBuilder app) =>
-        app.MapPost("/webhooks/meta", Handle).AllowAnonymous().WithTags("Webhooks");
+        app.MapPost("/webhooks/meta", Handle).AllowAnonymous().WithTags("Webhooks").LimitAttemptsByAddress(PerAddress);
 
     /// <summary>
     ///     Receives the messages people sent to our WhatsApp number and answers each one.
