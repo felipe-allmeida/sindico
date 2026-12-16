@@ -226,16 +226,16 @@ describe('units', () => {
 })
 
 describe('people', () => {
-  it('lists people with role and unit', async () => {
+  it('lists people with their units and bond, the e-mail inside the person', async () => {
     signIn()
     fakeApi({ 'GET /me': me('Counselor'), 'GET /units': units, 'GET /members': members })
     renderAt('/people')
 
     expect(await screen.findByText('2 pessoas')).toBeInTheDocument()
-    const row = (await screen.findByText('Marina Dias')).closest('li')!
-    expect(within(row).getByText('marina@predio.com')).toBeInTheDocument()
-    expect(within(row).getByText('Morador')).toBeInTheDocument()
-    expect(await within(row).findByText('101')).toBeInTheDocument()
+    const line = await within(screen.getByRole('list', { name: 'Pessoas' })).findByRole('button', { name: /^Marina Dias101 · Inquilino/ })
+    expect(screen.queryByText('marina@predio.com')).not.toBeInTheDocument()
+    await userEvent.setup().click(line)
+    expect(screen.getByRole('region', { name: 'Marina Dias' })).toHaveTextContent('marina@predio.com')
     expect(screen.queryByRole('button', { name: 'Adicionar pessoa' })).not.toBeInTheDocument()
   })
 
@@ -342,7 +342,7 @@ describe('people', () => {
       renderAt('/people')
 
       const table = await screen.findByRole('table', { name: 'Pessoas' })
-      expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Nome', 'Unidade', 'Papel', 'Celular'])
+      expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Nome', 'Unidade', 'Vínculo', 'Celular'])
       const row = within(table).getByRole('rowheader', { name: /Marina Dias/ }).closest('tr')!
       expect(await within(row).findByText('101')).toBeInTheDocument()
       expect(within(row).getByText('(51) 99999-0000')).toBeInTheDocument()
