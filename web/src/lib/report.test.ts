@@ -27,6 +27,12 @@ describe('service report', () => {
     expect(rows().map((r) => r.key)).toEqual(['response', 'visits', 'receipts', 'quotes', 'obligations'])
   })
 
+  it('without the visits read, counts none and judges no week', () => {
+    expect(row('visits', { visits: undefined })).toMatchObject({ result: 'Nenhuma semana foi avaliada ainda.', state: 'none' })
+    expect(row('visits', { visits: undefined, contract: contractTerms({ visitsPeriod: 'Month', visitsCount: 2 }) }))
+      .toMatchObject({ result: '0 de 2 visitas feitas no mês.' })
+  })
+
   it('says what was promised with the numbers of the contract', () => {
     const custom = { contract: contractTerms({ responseHours: 1, requiredQuotes: 2, updatedAt: '2026-12-01T12:00:00Z' }) }
     expect(row('response').promise).toBe('Responder todo chamado em até 4 horas úteis')
