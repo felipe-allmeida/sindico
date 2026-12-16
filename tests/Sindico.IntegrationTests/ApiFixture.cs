@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
 using Testcontainers.MsSql;
 
 namespace Sindico.IntegrationTests;
@@ -64,6 +65,24 @@ public sealed class ApiFixture : IAsyncLifetime
     /// </summary>
     public ScriptedRosterReader Roster { get; } = new();
 
+    /// <summary>
+    ///     The clock of the test server: a Wednesday at midday in Brasília (15:00 UTC), far from midnight and from the
+    ///     turn of the month.
+    /// </summary>
+    /// <remarks>
+    ///     It moves a millisecond on every reading, so that two records never share the same instant. A test that needs
+    ///     "today" reads it here, never from the machine clock, so it passes at any hour.
+    /// </remarks>
+    public FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 12, 16, 15, 0, 0, TimeSpan.Zero))
+    {
+        AutoAdvanceAmount = TimeSpan.FromMilliseconds(1),
+    };
+
+    /// <summary>
+    ///     Gets today in the condo time zone, by the clock of the test server.
+    /// </summary>
+    public DateOnly Today => Sindico.Common.Time.CondoCalendar.Today(Clock);
+
     public async Task InitializeAsync()
     {
         await _database.StartAsync();
@@ -83,6 +102,8 @@ public sealed class ApiFixture : IAsyncLifetime
             host.UseSetting("Meta:PhoneNumberId", CapturingChatSender.PhoneNumberId);
             host.ConfigureServices(services =>
             {
+                services.RemoveAll<TimeProvider>();
+                services.AddSingleton<TimeProvider>(Clock);
                 services.RemoveAll<IEmailSender>();
                 services.AddSingleton<IEmailSender>(Emails);
                 services.RemoveAll<IGoogleTokenValidator>();
@@ -150,10 +171,10 @@ public sealed class ApiFixture : IAsyncLifetime
         var user = await db.Set<User>().FirstOrDefaultAsync(u => u.Email == email);
         if (user is null)
         {
-            user = new User(email, role.ToString(), DateTimeOffset.UtcNow);
+            user = new User(email, role.ToString(), Clock.GetUtcNow());
             db.Add(user);
         }
-        db.Add(new Membership(condoId, user.Id, role, DateTimeOffset.UtcNow));
+        db.Add(new Membership(condoId, user.Id, role, Clock.GetUtcNow()));
         await db.SaveChangesAsync();
     }
 

@@ -109,18 +109,23 @@ public class ArchitectureTests
     ///     Verifies that the code reads the time from <see cref="TimeProvider" /> and never from the machine clock.
     /// </summary>
     /// <remarks>
-    ///     A fixed clock is what makes rules about "today" and "in the past" testable.
+    ///     A fixed clock is what makes rules about "today" and "in the past" testable. The tests follow the same rule:
+    ///     a test that reads the machine clock passes or fails by the hour at which it runs. The system clock is
+    ///     chosen once, where the API is put together.
     /// </remarks>
     [Fact]
     public void Code_reads_the_time_from_the_time_provider()
     {
-        var clock = new Regex(@"\bDateTime(Offset)?\s*\.\s*(Now|UtcNow|Today)\b");
+        var machine = new Regex(@"\bDateTime(Offset)?\s*\.\s*(Now|UtcNow|Today)\b");
+        var system = new Regex(@"\bTimeProvider\s*\.\s*System\b");
+        var root = Path.Combine("src", "Sindico.Api", "Startup", "Core.cs");
 
-        var offenders = SourceFiles("src")
-            .Where(f => clock.IsMatch(WithoutComments(File.ReadAllText(f))))
-            .Select(Relative);
+        var offenders = SourceFiles("src").Concat(SourceFiles("tests"))
+            .Select(f => (File: Relative(f), Code: WithoutComments(File.ReadAllText(f))))
+            .Where(f => machine.IsMatch(f.Code) || (f.File != root && system.IsMatch(f.Code)))
+            .Select(f => f.File);
 
-        Assert.True(!offenders.Any(), $"Use TimeProvider instead of DateTime.Now/UtcNow in: {string.Join(", ", offenders)}");
+        Assert.True(!offenders.Any(), $"Use the TimeProvider received instead of the machine clock in: {string.Join(", ", offenders)}");
     }
 
     /// <summary>

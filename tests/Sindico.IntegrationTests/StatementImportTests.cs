@@ -14,17 +14,17 @@ public class StatementImportTests(ApiFixture api)
     /// <summary>
     ///     The first day of last month in the Brasília calendar: a statement of a whole month that is never in the future.
     /// </summary>
-    private static readonly DateOnly Month = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-3)).AddDays(1 - DateTime.UtcNow.AddHours(-3).Day).AddMonths(-1);
+    private DateOnly Month => api.Today.AddDays(1 - api.Today.Day).AddMonths(-1);
 
-    private static string MonthText => Month.ToString("yyyy-MM");
+    private string MonthText => Month.ToString("yyyy-MM");
     private static string Mail(string prefix) => $"{prefix}-{Guid.NewGuid():N}@exemplo.test";
-    private static DateOnly Day(int day) => Month.AddDays(day - 1);
+    private DateOnly Day(int day) => Month.AddDays(day - 1);
 
     /// <summary>
     ///     Returns an invented statement of last month: the energy bill paid twice, an elevator bill with a part
     ///     inside and a water bill of the month before.
     /// </summary>
-    private static byte[] Statement(string? account = "Residencial", params object?[][] extra)
+    private byte[] Statement(string? account = "Residencial", params object?[][] extra)
     {
         var (competence, before) = (Month.ToString("MM/yyyy"), Month.AddMonths(-1).ToString("MM/yyyy"));
         return StatementSheet.Statement(account,
