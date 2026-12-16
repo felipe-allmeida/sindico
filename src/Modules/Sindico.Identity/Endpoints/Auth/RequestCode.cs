@@ -1,5 +1,6 @@
 using Sindico.Common.Email;
 using Sindico.Common.Endpoints;
+using Sindico.Common.Security;
 using Sindico.Identity.Contracts;
 using Sindico.Identity.Domain;
 using Sindico.Persistence;
@@ -29,18 +30,36 @@ public sealed class RequestCode : IEndpoint
     /// </remarks>
     public const string EmailBody = "Your code is {0}. It is valid for {1} minutes. If you did not request it, ignore this e-mail.";
 
+    /// <summary>
+    ///     How many codes one e-mail may ask for.
+    /// </summary>
+    public static readonly AttemptLimit PerEmail = new("request-code:email", 5, TimeSpan.FromMinutes(15));
+
+    /// <summary>
+    ///     How many codes one client address may ask for, whatever the e-mails.
+    /// </summary>
+    public static readonly AttemptLimit PerAddress = new("request-code:address", 20, TimeSpan.FromMinutes(15));
+
     public void Map(IEndpointRouteBuilder app) =>
-        app.MapPost("/auth/request-code", Handle).AllowAnonymous().WithTags("Auth");
+        app.MapPost("/auth/request-code", Handle).AllowAnonymous().WithTags("Auth").LimitAttemptsByAddress(PerAddress);
 
     /// <summary>
     ///     Sends a sign-in code to the given e-mail if it belongs to a user.
     /// </summary>
     /// <remarks>
-    ///     Always answers 202 Accepted, whether the e-mail exists or not, so the endpoint does not reveal who has an
-    ///     account. A server without an e-mail provider refuses the request instead of storing a code nobody gets.
+    ///     <para>
+    ///         Always answers 202 Accepted, whether the e-mail exists or not, so the endpoint does not reveal who has
+    ///         an account. A server without an e-mail provider refuses the request instead of storing a code nobody
+    ///         gets.
+    ///     </para>
+    ///     <para>
+    ///         Beyond <see cref="PerEmail" /> or <see cref="PerAddress" /> the request is refused with 429 and nothing
+    ///         is stored or sent. The limit of an e-mail counts every request for it, with or without an account, so
+    ///         the refusal does not reveal who has one either.
+    ///     </para>
     /// </remarks>
     private static async Task<IResult> Handle(
-        RequestCodeRequest request, AppDbContext db, IEmailSender email, TimeProvider clock,
+        RequestCodeRequest request, AppDbContext db, IEmailSender email, TimeProvider clock, AttemptLimiter limiter,
         IStringLocalizer<RequestCode> text, IOptions<AdminOptions> admins, HttpContext http, CancellationToken ct)
     {
         if (!email.IsConfigured) return IdentityErrors.EmailCodeUnavailable.ToProblem(http);
@@ -48,6 +67,8 @@ public sealed class RequestCode : IEndpoint
             return IdentityErrors.InvalidEmail.ToProblem(http);
 
         var address = EmailAddress.Normalize(request.Email!);
+        if (limiter.Refusal(PerEmail, address, http) is { } refusal) return refusal;
+
         var known = await db.Set<User>().AnyAsync(u => u.Email == address, ct);
         if (!known && admins.Value.Includes(address))
         {

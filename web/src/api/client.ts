@@ -21,6 +21,7 @@ const fallbackMessage: Record<number, () => string> = {
   401: () => t('Your session has ended. Sign in again.'),
   403: () => t('You do not have permission to do this.'),
   404: () => t('Not found.'),
+  429: () => t('Too many attempts. Wait a few minutes and try again.'),
 }
 
 const genericMessage = () => t('Something went wrong. Try again.')

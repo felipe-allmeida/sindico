@@ -63,6 +63,17 @@ internal sealed class AnnouncementConfiguration : IEntityTypeConfiguration<Annou
     }
 }
 
+internal sealed class NoticeDeliveryConfiguration : IEntityTypeConfiguration<NoticeDelivery>
+{
+    public void Configure(EntityTypeBuilder<NoticeDelivery> b)
+    {
+        b.ToTable("chat_notice_deliveries");
+        b.Property(x => x.PhoneKey).HasMaxLength(15);
+        b.Property(x => x.Outcome).HasConversion<string>().HasMaxLength(20);
+        b.HasIndex(x => new { x.CondoId, x.NoticeId, x.PhoneKey }).IsUnique();
+    }
+}
+
 internal sealed class PendingNoticeConfiguration : IEntityTypeConfiguration<PendingNotice>
 {
     public void Configure(EntityTypeBuilder<PendingNotice> b)

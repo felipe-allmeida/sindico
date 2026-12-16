@@ -21,6 +21,16 @@ public sealed class BlobFileStore(BlobContainerClient container) : IFileStore
         return blob.Exists().Value ? blob.OpenRead() : null;
     }
 
+    public async Task DeleteAsync(string key, CancellationToken ct) =>
+        await container.GetBlobClient(Checked(key)).DeleteIfExistsAsync(cancellationToken: ct);
+
+    public async IAsyncEnumerable<StoredKey> ListAsync([System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
+    {
+        await foreach (var blob in container.GetBlobsAsync(cancellationToken: ct))
+            if (DiskFileStore.IsValidKey(blob.Name))
+                yield return new StoredKey(blob.Name, blob.Properties.LastModified ?? blob.Properties.CreatedOn ?? DateTimeOffset.MinValue);
+    }
+
     private static string Checked(string key) =>
         DiskFileStore.IsValidKey(key) ? key : throw new ArgumentException("The file key has characters that are not allowed.", nameof(key));
 }

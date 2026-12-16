@@ -99,6 +99,7 @@ export const ptBR: Record<string, string> = {
   'Your session has ended. Sign in again.': 'Sua sessão terminou. Entre de novo.',
   'You do not have permission to do this.': 'Você não tem permissão para isso.',
   'Not found.': 'Não encontrado.',
+  'Too many attempts. Wait a few minutes and try again.': 'Muitas tentativas. Espere alguns minutos e tente de novo.',
   'No connection to the server. Try again in a moment.': 'Sem conexão com o servidor. Tente de novo em instantes.',
   'Something went wrong. Try again.': 'Algo deu errado. Tente de novo.',
 

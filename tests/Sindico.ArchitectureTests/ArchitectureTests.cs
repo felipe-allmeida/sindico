@@ -6,6 +6,7 @@ using Sindico.Identity.Domain;
 using Sindico.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.Extensions.Configuration;
 
 namespace Sindico.ArchitectureTests;
 
@@ -84,6 +85,8 @@ public class ArchitectureTests
             // Answers only whether a person is also in another condo, so a manager never chooses the e-mail (the key
             // to the account) of someone who signs in elsewhere too. Approved by the owner of the project.
             Path.Combine("Sindico.Identity", "Infrastructure", "SharedAccounts.cs"),
+            // A background job is found before its condo is known; it reads only the job and its condo.
+            Path.Combine("Sindico.Persistence", "Jobs", "JobRunner.cs"),
         ];
 
         var offenders = Directory.EnumerateFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories)
@@ -93,6 +96,25 @@ public class ArchitectureTests
             .Select(f => Path.GetRelativePath(root, f));
 
         Assert.Empty(offenders);
+    }
+
+    /// <summary>
+    ///     Verifies that the Worker always does the background jobs, the API too unless told not to, and the migration
+    ///     never.
+    /// </summary>
+    [Theory]
+    [InlineData("--worker", null, true)]
+    [InlineData("--worker", "false", true)]
+    [InlineData("", null, true)]
+    [InlineData("", "true", true)]
+    [InlineData("", "false", false)]
+    [InlineData("--migrate", null, false)]
+    public void The_worker_does_the_jobs_and_the_api_unless_told_not_to(string arg, string? runInApi, bool runs)
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(runInApi is null ? [] : [new("Jobs:RunInApi", runInApi)]).Build();
+
+        Assert.Equal(runs, Jobs.RunsJobs(RunMode.From([arg]), config));
     }
 
     [Fact]

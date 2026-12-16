@@ -1,5 +1,6 @@
 using Sindico.Building.Domain;
 using Sindico.Common.Endpoints;
+using Sindico.Common.Jobs;
 using Sindico.Common.Knowledge;
 using Sindico.Common.Security;
 using Sindico.Common.Tenancy;
@@ -25,15 +26,14 @@ public sealed class AnswerFromDocument : IEndpoint
     ///     Marking a document whose text was not read yet, or whose reading failed, puts it in the line again.
     /// </remarks>
     private static async Task<IResult> Handle(
-        Guid id, AnswerFromDocumentRequest request, AppDbContext db, ITenantContext tenant, IDocumentReadingQueue reading,
+        Guid id, AnswerFromDocumentRequest request, AppDbContext db, ITenantContext tenant, IJobQueue jobs,
         HttpContext http, CancellationToken ct)
     {
         var document = await db.Set<Document>().FirstOrDefaultAsync(d => d.Id == id && d.RemovedAt == null, ct);
         if (document is null) return BuildingErrors.DocumentNotFound.ToProblem(http);
 
-        var queue = document.Answer(request.Use);
+        if (document.Answer(request.Use)) jobs.Enqueue(new DocumentToRead(document.Id));
         await db.SaveChangesAsync(ct);
-        if (queue) reading.Enqueue(tenant.CondoId!.Value, document.Id);
         return Results.Ok(DocumentResponse.From(document));
     }
 }

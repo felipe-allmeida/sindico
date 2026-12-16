@@ -1,4 +1,5 @@
 using Sindico.Common.Endpoints;
+using Sindico.Common.Security;
 using Sindico.Identity.Contracts;
 using Sindico.Identity.Domain;
 using Sindico.Persistence;
@@ -14,8 +15,13 @@ public sealed record GoogleSignInRequest(string? IdToken, Guid? CondoId);
 
 public sealed class GoogleSignIn : IEndpoint
 {
+    /// <summary>
+    ///     How many Google sign-ins one client address may try.
+    /// </summary>
+    public static readonly AttemptLimit PerAddress = new("google:address", 30, TimeSpan.FromMinutes(15));
+
     public void Map(IEndpointRouteBuilder app) =>
-        app.MapPost("/auth/google", Handle).AllowAnonymous().WithTags("Auth");
+        app.MapPost("/auth/google", Handle).AllowAnonymous().WithTags("Auth").LimitAttemptsByAddress(PerAddress);
 
     /// <summary>
     ///     Starts the session of a person who signed in with a Google account.

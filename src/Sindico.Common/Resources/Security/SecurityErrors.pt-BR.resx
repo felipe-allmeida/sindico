@@ -15,4 +15,7 @@
   <data name="auth.forbidden" xml:space="preserve">
     <value>Você não tem permissão para isso.</value>
   </data>
+  <data name="auth.too_many_attempts" xml:space="preserve">
+    <value>Muitas tentativas. Espere alguns minutos e tente de novo.</value>
+  </data>
 </root>

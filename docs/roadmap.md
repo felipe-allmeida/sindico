@@ -22,7 +22,7 @@ Hoje o dono do projeto cria o prédio e dá o acesso ao síndico. Isso continua 
 - [x] Corrigir cadastro: editar e apagar unidade, remover pessoa, trocar papel e e-mail.
 - [ ] Criar o prédio e dar o acesso de síndico em um passo só, pela tela do administrador.
 - [x] Varredura automática de isolamento entre prédios: um teste que tenta ler dados de outro prédio em cada rota (`tests/Sindico.IntegrationTests/TenantIsolation`).
-- [ ] Freio de tentativas no login.
+- [x] Freio de tentativas no login: limite por e-mail e por endereço no pedido de código, e por endereço na digitação do código, na entrada pelo Google e no webhook da Meta.
 - [ ] Cópia de segurança do banco e dos arquivos, com uma restauração testada.
 
 **Pronto quando:** um prédio de 60 unidades sai da planilha do síndico e fica pronto para uso em menos de 30 minutos, e a varredura de isolamento roda a cada mudança no código.
