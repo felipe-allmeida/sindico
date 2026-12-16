@@ -17,6 +17,7 @@ const members = [
 describe('login', () => {
   it('without a session any screen leads to login, and the code opens the screen asked for', async () => {
     const calls = fakeApi({
+      'GET /auth/options': { googleClientId: null, emailCode: true, appleClientId: null, facebookAppId: null },
       'POST /auth/request-code': () => ({ status: 202 }),
       'POST /auth/verify-code': () => ({ body: { token: 'novo', expiresAt: new Date(Date.now() + 3_600_000).toISOString(), condoId: 'c1', role: 'Manager' } }),
       'GET /me': me('Manager'),
@@ -26,7 +27,8 @@ describe('login', () => {
     const user = userEvent.setup()
     renderAt('/units')
 
-    await user.type(await screen.findByLabelText('E-mail'), 'paula@predio.com')
+    await user.click(await screen.findByRole('button', { name: 'Receber um código por e-mail' }))
+    await user.type(screen.getByLabelText('E-mail'), 'paula@predio.com')
     await user.click(screen.getByRole('button', { name: 'Receber código' }))
     await user.type(await screen.findByLabelText('Código'), '123456')
     await user.click(screen.getByRole('button', { name: 'Entrar' }))
@@ -38,13 +40,15 @@ describe('login', () => {
 
   it('an invalid e-mail does not call the API and a wrong code shows the server message', async () => {
     const calls = fakeApi({
+      'GET /auth/options': { googleClientId: null, emailCode: true, appleClientId: null, facebookAppId: null },
       'POST /auth/request-code': () => ({ status: 202 }),
       'POST /auth/verify-code': () => ({ status: 401, body: { title: 'Código inválido ou vencido. Peça um novo.', error_code: 'auth.invalid_code' } }),
     })
     const user = userEvent.setup()
     renderAt('/login')
 
-    await user.type(await screen.findByLabelText('E-mail'), 'paula')
+    await user.click(await screen.findByRole('button', { name: 'Receber um código por e-mail' }))
+    await user.type(screen.getByLabelText('E-mail'), 'paula')
     await user.click(screen.getByRole('button', { name: 'Receber código' }))
     expect(await screen.findByText('Informe um e-mail válido.')).toBeInTheDocument()
     expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0)

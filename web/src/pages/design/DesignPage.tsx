@@ -52,6 +52,7 @@ import { Tag } from '../../components/design-system/tag/Tag'
 import { Textarea } from '../../components/design-system/textarea/Textarea'
 import { ThemePicker } from '../../components/design-system/theme-picker/ThemePicker'
 import { Tips } from '../../components/design-system/tips/Tips'
+import { Tooltip } from '../../components/design-system/tooltip/Tooltip'
 import { Group } from '../../components/features/design/Group'
 import { Piece } from '../../components/features/design/Piece'
 import { code } from '../../components/features/design/design'
@@ -356,6 +357,17 @@ export function DesignPage() {
               <Piece names="PasswordInput" use={t('The Input of a password: hidden as it is typed, with a button at the end that shows it. What is typed is never trimmed.')}>
         <Field label={t('Password')} htmlFor="design-password">
           <PasswordInput id="design-password" autoComplete="new-password" />
+        </Field>
+      </Piece>
+              <Piece names="Tooltip" use={t('Tooltip says more about a control while the pointer or the keyboard is on it, such as why it does nothing yet. A Field takes such a small action at the end of the line of its label.')}>
+        <Field label={t('Password')} htmlFor="design-password-forgot" action={(
+          <Tooltip title={t('Coming soon. For now, ask the team of your building for a new access link.')}>
+            <Link component="button" type="button" aria-disabled="true" underline="none" sx={{ typography: 'body2', color: 'text.disabled', cursor: 'default' }}>
+              {t('Forgot the password')}
+            </Link>
+          </Tooltip>
+        )}>
+          <PasswordInput id="design-password-forgot" autoComplete="current-password" />
         </Field>
       </Piece>
               <Piece names="ThemePicker" use={t('The look of the site: the one of the system, light or dark. It applies at once and stays on this device. It sits on My account; the menu of the person has it too.')}>

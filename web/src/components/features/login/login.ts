@@ -1,5 +1,6 @@
+import { useCallback, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { api, ApiError } from '../../../api/client'
+import { api, ApiError, errorMessage } from '../../../api/client'
 import type { PersonCondo, Session } from '../../../api/types'
 import { session } from '../../../app/session/session'
 
@@ -7,7 +8,13 @@ import { session } from '../../../app/session/session'
 export const stepSx = { mt: 2.5, display: 'flex', flexDirection: 'column', gap: 2 } as const
 
 /** What proves who the person is, and where it is sent. The same proof goes again with the building chosen. */
-export type Proof = { path: '/auth/google'; body: { idToken: string } } | { path: '/auth/verify-code'; body: { email: string; code: string } }
+export type Proof =
+  | { path: '/auth/google'; body: { idToken: string } }
+  | { path: '/auth/verify-code'; body: { email: string; code: string } }
+  | { path: '/auth/password'; body: { email: string; password: string } }
+  | { path: '/auth/apple'; body: { idToken: string } }
+  | { path: '/auth/facebook'; body: { accessToken: string } }
+  | { path: '/auth/access-link'; body: { token: string; password: string } }
 
 /** A proven person of more than one building, who still has to say which one to open. */
 export type CondoChoice = { proof: Proof; condos: PersonCondo[] }
@@ -31,4 +38,28 @@ export function useEnter() {
     const from = (location.state as { from?: string } | null)?.from
     navigate(result.role === 'Admin' ? '/admin' : from && from !== '/login' && from !== '/admin' ? from : '/', { replace: true })
   }
+}
+
+/**
+ * Sends a proof and goes on: into the panel, or to the choice of the building. What the server refused is the failure.
+ * @remarks `prove` stays the same function for the life of the step, so a provider can keep it as its callback.
+ */
+export function useProof(onChoose: (choice: CondoChoice) => void) {
+  const enter = useEnter()
+  const [failure, setFailure] = useState<string | null>(null)
+  const latest = useRef({ enter, onChoose })
+  latest.current = { enter, onChoose }
+
+  const prove = useCallback(async (proof: Proof) => {
+    setFailure(null)
+    try {
+      const result = await signInWith(proof)
+      if ('condos' in result) latest.current.onChoose(result)
+      else latest.current.enter(result)
+    } catch (e) {
+      setFailure(errorMessage(e))
+    }
+  }, [])
+
+  return { failure, setFailure, prove }
 }

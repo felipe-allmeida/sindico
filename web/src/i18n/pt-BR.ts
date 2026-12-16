@@ -127,13 +127,21 @@ export const ptBR: Record<string, string> = {
 
   // Sign in
   'Sign in to the panel': 'Entrar no painel',
-  'We send a 6-digit code to your e-mail. There is no password.': 'Enviamos um código de 6 números para o seu e-mail. Não há senha.',
+  'Use the e-mail registered in your building.': 'Use o e-mail cadastrado no seu prédio.',
+  'or with e-mail and password': 'ou com e-mail e senha',
+  'Forgot the password': 'Esqueci a senha',
+  'Coming soon. For now, ask the team of your building for a new access link.': 'Em breve. Por enquanto, peça à equipe do prédio um novo link de acesso.',
+  'Enter your password.': 'Informe sua senha.',
+  'No access yet? Talk to the team of your building.': 'Ainda não tem acesso? Fale com a equipe do seu prédio.',
+  'Get a code by e-mail': 'Receber um código por e-mail',
+  'Sign in with password': 'Entrar com senha',
+  'We send a 6-digit code to your e-mail.': 'Enviamos um código de 6 números para o seu e-mail.',
   'E-mail': 'E-mail',
   'Get code': 'Receber código',
-  or: 'ou',
-  'Use the Google account of the e-mail registered in your building.': 'Use a conta Google do e-mail cadastrado no seu prédio.',
   'Could not load the Google sign-in. Check your connection and reload the page.': 'Não deu para carregar a entrada com Google. Confira a conexão e recarregue a página.',
-  'Signing in is not available right now. Try again later.': 'A entrada no painel está indisponível agora. Tente de novo mais tarde.',
+  'Could not load the Apple sign-in. Check your connection and reload the page.': 'Não deu para carregar a entrada com Apple. Confira a conexão e recarregue a página.',
+  'Could not load the Facebook sign-in. Check your connection and reload the page.': 'Não deu para carregar a entrada com Facebook. Confira a conexão e recarregue a página.',
+  'Apple did not finish the sign-in. Try again.': 'A Apple não concluiu a entrada. Tente de novo.',
   'If <bold>{{email}}</bold> has access, the code arrives in a moment. It is valid for 10 minutes.':
     'Se <bold>{{email}}</bold> tiver acesso, o código chega em instantes. Ele vale por 10 minutos.',
   'Code': 'Código',
@@ -152,6 +160,20 @@ export const ptBR: Record<string, string> = {
   'Next tip': 'Próxima dica',
   'Pause tips': 'Pausar dicas',
   'Resume tips': 'Continuar dicas',
+  'A notice published in Notices reaches the WhatsApp of every registered resident.': 'Um aviso publicado em Avisos chega no WhatsApp de cada morador cadastrado.',
+  'What is written in Information is what the WhatsApp assistant answers when a resident asks.':
+    'O que está escrito em Informações é o que a assistente do WhatsApp responde quando um morador pergunta.',
+  'When two units ask for the hall on the same day, a draw decides and everyone hears it on WhatsApp.':
+    'Quando duas unidades pedem o salão no mesmo dia, um sorteio decide e todos ficam sabendo pelo WhatsApp.',
+  'Keep the convention and the house rules in Documents: the WhatsApp assistant answers from them.':
+    'Guarde a convenção e o regimento em Documentos: a assistente do WhatsApp responde a partir deles.',
+  'Import the statement of the administradora in Accounts and the panel points out what is unusual in the month.':
+    'Importe o extrato da administradora em Contas e o painel aponta o que foge do comum no mês.',
+  'A request opened over WhatsApp shows in Requests with the response deadline already running.':
+    'Um chamado aberto pelo WhatsApp aparece em Chamados com o prazo de resposta já correndo.',
+  'In Conversations, the team reads what residents asked the assistant and what it answered.':
+    'Em Conversas, a equipe lê o que perguntaram à assistente e o que ela respondeu.',
+  'Register every unit and resident at once by sending a spreadsheet in Units.': 'Cadastre todas as unidades e moradores de uma vez enviando uma planilha em Unidades.',
 
   // Home
   'Hello, {{name}}': 'Olá, {{name}}',
@@ -1226,6 +1248,8 @@ export const ptBR: Record<string, string> = {
   'Nobody registered yet.': 'Ninguém cadastrado ainda.',
   'Signs in with an account of Apple or Facebook: a pill the width of the form, with the mark and the colours of the provider. Google draws its own button.': 'Entra com uma conta da Apple ou do Facebook: uma pílula da largura do formulário, com a marca e as cores do provedor. O Google desenha o próprio botão.',
   'The Input of a password: hidden as it is typed, with a button at the end that shows it. What is typed is never trimmed.': 'O Input de uma senha: escondida enquanto se digita, com um botão no fim que a mostra. O que se digita nunca é aparado.',
+  'Tooltip says more about a control while the pointer or the keyboard is on it, such as why it does nothing yet. A Field takes such a small action at the end of the line of its label.':
+    'Tooltip diz mais sobre um controle enquanto o mouse ou o teclado está nele, como por que ele ainda não faz nada. Um Field aceita uma pequena ação assim no fim da linha do rótulo.',
   'Password': 'Senha',
   'Tips about the panel over the dark drawing beside the sign-in, one at a time: they turn by themselves, hold while pointed at or under the keyboard, and the buttons go to the next one or pause them. On a phone one tip shows for the visit, and none turns when the device asks for less motion.': 'Dicas sobre o painel sobre o desenho escuro ao lado da entrada, uma por vez: elas giram sozinhas, param com o mouse ou o teclado em cima, e os botões passam para a próxima ou as pausam. No celular aparece uma dica por visita, e nenhuma gira quando o aparelho pede menos movimento.',
   'A tip says in one line what a screen of the panel does for the building.': 'Uma dica diz em uma linha o que uma tela do painel faz pelo prédio.',

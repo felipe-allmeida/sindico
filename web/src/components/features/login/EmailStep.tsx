@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react'
 import Box from '@mui/material/Box'
+import MuiLink from '@mui/material/Link'
 import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -15,10 +16,12 @@ import { stepSx } from './login'
 
 type EmailStepProps = {
   onSent: (email: string) => void
-  autoFocus: boolean
+  /** Goes back to the password. */
+  onBack: () => void
 }
 
-export function EmailStep({ onSent, autoFocus }: EmailStepProps): ReactElement {
+/** The e-mail that gets a code, the way in offered where the server sends e-mail. */
+export function EmailStep({ onSent, onBack }: EmailStepProps): ReactElement {
   const { t } = useTranslation()
   const [failure, setFailure] = useState<string | null>(null)
   const form = useForm<EmailForm>({ resolver: zodResolver(emailSchema), defaultValues: { email: '' } })
@@ -36,13 +39,17 @@ export function EmailStep({ onSent, autoFocus }: EmailStepProps): ReactElement {
 
   return (
     <Box component="form" onSubmit={submit} noValidate sx={stepSx}>
-      <Typography sx={{ color: 'text.secondary' }}>{t('We send a 6-digit code to your e-mail. There is no password.')}</Typography>
+      <Typography sx={{ color: 'text.secondary' }}>{t('We send a 6-digit code to your e-mail.')}</Typography>
       <Field label={t('E-mail')} htmlFor="email" error={error}>
-        <Input id="email" type="email" autoComplete="email" autoFocus={autoFocus} aria-invalid={!!error} aria-describedby={error ? 'email-error' : undefined}
+        {/* The person asked for the code just now, so the e-mail is where they type next. */}
+        <Input id="email" type="email" autoComplete="email" autoFocus aria-invalid={!!error} aria-describedby={error ? 'email-error' : undefined}
           {...form.register('email')} />
       </Field>
       {failure && <ErrorNote>{failure}</ErrorNote>}
       <Button variant="contained" type="submit" disabled={form.formState.isSubmitting}>{t('Get code')}</Button>
+      <MuiLink component="button" type="button" sx={{ typography: 'body2', textUnderlineOffset: 4, alignSelf: 'flex-start' }} onClick={onBack}>
+        {t('Sign in with password')}
+      </MuiLink>
     </Box>
   )
 }

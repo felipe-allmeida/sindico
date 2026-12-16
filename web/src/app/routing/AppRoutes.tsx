@@ -1,7 +1,10 @@
 import Box from '@mui/material/Box'
 import { Suspense, useSyncExternalStore, type ReactElement, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { Loading } from '../../components/design-system/loading/Loading'
+import { signInTips } from '../../components/features/login/tips'
+import { AuthLayout } from '../../layout/AuthLayout'
 import { Layout } from '../../layout/Layout'
 import { PublicLayout } from '../../layout/PublicLayout'
 import { isOn, routes } from './routes'
@@ -39,6 +42,12 @@ function BuildingPanel() {
   return <Layout key={session.get()?.condoId} />
 }
 
+/** The frame of the sign-in, with the tips about the screens of the parts of the pilot that are on. */
+function SignInFrame() {
+  const { t } = useTranslation()
+  return <AuthLayout tips={signInTips(t)} />
+}
+
 /**
  * The screens of the site, with who may reach them: the sign-in and the page not found, open to anyone; the administrator;
  * and the building's panel from routes.tsx.
@@ -48,8 +57,10 @@ export function AppRoutes(): ReactElement {
     // The sign-in and the administrator wait here for their code; the screens of the panel wait inside it.
     <Suspense fallback={<Box sx={{ p: 4 }}><Loading /></Box>}>
     <Routes>
-      <Route element={<PublicLayout />}>
+      <Route element={<SignInFrame />}>
         <Route path="/login" element={<LoginPage />} />
+      </Route>
+      <Route element={<PublicLayout />}>
         {/* An address the site does not have, with or without a session. */}
         <Route path="*" element={<NotFoundPage />} />
       </Route>

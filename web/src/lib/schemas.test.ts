@@ -3,7 +3,7 @@ import { t } from '../i18n'
 import {
   answerSchema, codeSchema, completionSchema, contractSchema, emailSchema, messageSchema, newCondoSchema, newDocumentSchema, newEntrySchema,
   newNoticeSchema, newObligationSchema, newPersonSchema, newProcurementSchema, newQuoteSchema, newSurveySchema, newTicketSchema,
-  newUnitsSchema, newVisitSchema, phoneSchema, reasonSchema,
+  newUnitsSchema, newVisitSchema, passwordSignInSchema, phoneSchema, reasonSchema,
 } from './schemas'
 
 const first = (result: { error?: { issues: { message: string }[] } }) => result.error?.issues[0]?.message
@@ -13,6 +13,13 @@ describe('forms', () => {
     expect(emailSchema.safeParse({ email: ' ana@predio.com ' }).data).toEqual({ email: 'ana@predio.com' })
     expect(first(emailSchema.safeParse({ email: '' }))).toBe('Informe seu e-mail.')
     expect(first(emailSchema.safeParse({ email: 'ana' }))).toBe('Informe um e-mail válido.')
+  })
+
+  it('signs in with the e-mail as written and the password exactly as typed', () => {
+    expect(passwordSignInSchema.safeParse({ email: ' ana@predio.com ', password: '  segredo  ' }).data).toEqual({ email: 'ana@predio.com', password: '  segredo  ' })
+    expect(passwordSignInSchema.safeParse({ email: 'ana@predio.com', password: ' ' }).success).toBe(true)
+    expect(first(passwordSignInSchema.safeParse({ email: 'ana@predio.com', password: '' }))).toBe('Informe sua senha.')
+    expect(first(passwordSignInSchema.safeParse({ email: 'ana', password: 'x' }))).toBe('Informe um e-mail válido.')
   })
 
   it('requires a 6-digit code', () => {

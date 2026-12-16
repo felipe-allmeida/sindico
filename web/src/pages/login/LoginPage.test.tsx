@@ -1,13 +1,20 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, screen, waitFor } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { session } from '../../app/session/session'
+import type { AppleId } from '../../lib/apple'
+import type { FacebookSdk } from '../../lib/facebook'
 import type { GoogleId } from '../../lib/google'
 import { fakeApi, me, renderAt } from '../../test/server'
 
 const newSession = (role = 'Manager', condoId: string | null = 'c1') => ({
   body: { token: 'novo', expiresAt: new Date(Date.now() + 3_600_000).toISOString(), condoId, role },
 })
+
+/** The ways of signing in a server offers: by default only the password, which is always there. */
+const options = (overrides: Record<string, unknown> = {}) => ({ googleClientId: null, emailCode: false, appleClientId: null, facebookAppId: null, ...overrides })
+
+const wrong = { status: 401, body: { title: 'E-mail ou senha incorretos.', error_code: 'auth.invalid_password' } }
 
 /** Stands in for the script of Google: keeps what the screen configured, and lets the test answer as Google would. */
 function fakeGoogle() {
@@ -30,16 +37,282 @@ function fakeGoogle() {
   return google
 }
 
+/** Stands in for the script of Apple: keeps how the screen configured it and answers the popup as Apple would. */
+function fakeApple(answer: () => Promise<{ authorization: { id_token: string } }>) {
+  const apple = { config: null as Parameters<AppleId['auth']['init']>[0] | null }
+  window.AppleID = { auth: { init: (config) => { apple.config = config }, signIn: answer } }
+  return apple
+}
+
+/** Stands in for the SDK of Facebook: keeps what the screen asked for and answers the popup as Facebook would. */
+function fakeFacebook(answer: { authResponse: { accessToken: string } | null }) {
+  const facebook = { scope: null as string | null }
+  const sdk: FacebookSdk = {
+    init: () => {},
+    login: (callback, asked) => {
+      facebook.scope = asked.scope
+      callback(answer)
+    },
+  }
+  window.FB = sdk
+  return facebook
+}
+
+async function typePassword(user: UserEvent, email: string, password: string) {
+  await user.type(await screen.findByLabelText('E-mail'), email)
+  await user.type(screen.getByLabelText('Senha'), password)
+  await user.click(screen.getByRole('button', { name: 'Entrar' }))
+}
+
 afterEach(() => {
+  vi.unstubAllEnvs()
   delete window.google
-  document.head.querySelectorAll('script[src*="accounts.google.com"]').forEach((s) => s.remove())
+  delete window.AppleID
+  delete window.FB
+  document.head.querySelectorAll('script[src*="accounts.google.com"], script[src*="apple"], script[src*="facebook"]').forEach((s) => s.remove())
+})
+
+describe('signing in with the password', () => {
+  it('signs in with e-mail and password and opens the panel', async () => {
+    const calls = fakeApi({
+      'GET /auth/options': options(),
+      'POST /auth/password': () => newSession(),
+      'GET /me': me('Manager'),
+      'GET /units': [],
+      'GET /members': [],
+    })
+    const user = userEvent.setup()
+    renderAt('/units')
+
+    expect(await screen.findByText('Painel do condomínio')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Entrar no painel' })).toBeInTheDocument()
+    expect(screen.getByText('Use o e-mail cadastrado no seu prédio.')).toBeInTheDocument()
+    expect(await screen.findByText('Ainda não tem acesso? Fale com a equipe do seu prédio.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Senha')).toHaveAttribute('autocomplete', 'current-password')
+    await typePassword(user, ' paula@predio.test ', 'segredo-forte')
+
+    expect(calls.find((c) => c.path === '/auth/password')?.body).toEqual({ email: 'paula@predio.test', password: 'segredo-forte' })
+    expect(await screen.findByRole('heading', { name: 'Unidades' })).toBeInTheDocument()
+    expect(session.token()).toBe('novo')
+  })
+
+  it('a wrong password shows the message of the server and keeps the e-mail typed', async () => {
+    fakeApi({ 'GET /auth/options': options(), 'POST /auth/password': () => wrong })
+    const user = userEvent.setup()
+    renderAt('/login')
+
+    await typePassword(user, 'paula@predio.test', 'errada')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('E-mail ou senha incorretos.')
+    expect(screen.getByLabelText('E-mail')).toHaveValue('paula@predio.test')
+    expect(session.token()).toBeNull()
+  })
+
+  it('the password is sent exactly as typed', async () => {
+    const calls = fakeApi({ 'GET /auth/options': options(), 'POST /auth/password': () => wrong })
+    const user = userEvent.setup()
+    renderAt('/login')
+
+    await typePassword(user, 'paula@predio.test', '  segredo  ')
+
+    await screen.findByRole('alert')
+    expect(calls.find((c) => c.path === '/auth/password')?.body).toEqual({ email: 'paula@predio.test', password: '  segredo  ' })
+  })
+
+  it('asks for the e-mail and the password before calling the server', async () => {
+    const calls = fakeApi({ 'GET /auth/options': options() })
+    const user = userEvent.setup()
+    renderAt('/login')
+
+    await user.click(await screen.findByRole('button', { name: 'Entrar' }))
+
+    expect(await screen.findByText('Informe seu e-mail.')).toBeInTheDocument()
+    expect(screen.getByText('Informe sua senha.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Senha')).toHaveAttribute('aria-describedby', 'password-error')
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0)
+  })
+
+  it('Forgot the password is shown and disabled, and says what to do meanwhile', async () => {
+    const calls = fakeApi({ 'GET /auth/options': options() })
+    const user = userEvent.setup()
+    renderAt('/login')
+
+    const forgot = await screen.findByRole('button', { name: 'Esqueci a senha' })
+    expect(forgot).toHaveAttribute('aria-disabled', 'true')
+    await user.hover(forgot)
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Em breve. Por enquanto, peça à equipe do prédio um novo link de acesso.')
+    await user.click(forgot)
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0)
+    expect(screen.getByLabelText('E-mail')).toBeInTheDocument()
+  })
+
+  it('when the server does not say how to sign in, the password still works', async () => {
+    const calls = fakeApi({ 'POST /auth/password': () => newSession(), 'GET /me': me('Manager'), 'GET /units': [], 'GET /members': [] })
+    const user = userEvent.setup()
+    renderAt('/units')
+
+    await typePassword(user, 'paula@predio.test', 'segredo-forte')
+
+    expect(await screen.findByRole('heading', { name: 'Unidades' })).toBeInTheDocument()
+    expect(calls.some((c) => c.path === '/auth/password')).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Receber um código por e-mail' })).not.toBeInTheDocument()
+  })
+})
+
+describe('the ways a server offers', () => {
+  it('shows Apple and Facebook only when the server has them', async () => {
+    fakeApi({ 'GET /auth/options': options() })
+    const first = renderAt('/login')
+
+    expect(await screen.findByLabelText('E-mail')).toHaveFocus()
+    expect(screen.queryByRole('button', { name: 'Entrar com Apple' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Entrar com Facebook' })).not.toBeInTheDocument()
+    expect(screen.queryByText('ou com e-mail e senha')).not.toBeInTheDocument()
+    first.unmount()
+
+    fakeApple(() => new Promise(() => {}))
+    fakeFacebook({ authResponse: null })
+    fakeApi({ 'GET /auth/options': options({ appleClientId: 'com.sindico.web', facebookAppId: '1234' }) })
+    renderAt('/login')
+
+    expect(await screen.findByRole('button', { name: 'Entrar com Apple' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Entrar com Facebook' })).toBeInTheDocument()
+    expect(screen.getByText('ou com e-mail e senha')).toBeInTheDocument()
+    expect(screen.getByLabelText('E-mail')).not.toHaveFocus()
+  })
+
+  it('the code by e-mail is offered only when the server sends it', async () => {
+    fakeApi({ 'GET /auth/options': options() })
+    const first = renderAt('/login')
+    expect(await screen.findByLabelText('E-mail')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Receber um código por e-mail' })).not.toBeInTheDocument()
+    first.unmount()
+
+    fakeApi({ 'GET /auth/options': options({ emailCode: true }) })
+    const user = userEvent.setup()
+    renderAt('/login')
+    await user.click(await screen.findByRole('button', { name: 'Receber um código por e-mail' }))
+
+    expect(screen.getByText('Enviamos um código de 6 números para o seu e-mail.')).toBeInTheDocument()
+    expect(screen.getByLabelText('E-mail')).toHaveFocus()
+    expect(screen.queryByLabelText('Senha')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Entrar com senha' }))
+    expect(screen.getByLabelText('Senha')).toBeInTheDocument()
+  })
+})
+
+describe('signing in with Apple', () => {
+  it('the button is configured with the Services ID of the server and the token of Apple opens the session', async () => {
+    // The tests run at the root; the built panel is served under /app.
+    vi.stubEnv('BASE_URL', '/app/')
+    const apple = fakeApple(async () => ({ authorization: { id_token: 'token-da-apple' } }))
+    const calls = fakeApi({ 'GET /auth/options': options({ appleClientId: 'com.sindico.web' }), 'POST /auth/apple': () => newSession(), 'GET /me': me('Manager'), 'GET /units': [], 'GET /members': [] })
+    const user = userEvent.setup()
+    renderAt('/units')
+
+    const button = await screen.findByRole('button', { name: 'Entrar com Apple' })
+    await waitFor(() => expect(button).toBeEnabled())
+    expect(apple.config).toEqual({ clientId: 'com.sindico.web', scope: 'email', redirectURI: `${location.origin}/app/login`, usePopup: true })
+    await user.click(button)
+
+    expect(await screen.findByRole('heading', { name: 'Unidades' })).toBeInTheDocument()
+    expect(calls.find((c) => c.path === '/auth/apple')?.body).toEqual({ idToken: 'token-da-apple' })
+  })
+
+  it('closing the popup of Apple is not an error, and anything else is', async () => {
+    let refusal = { error: 'popup_closed_by_user' }
+    fakeApple(() => Promise.reject(refusal))
+    const calls = fakeApi({ 'GET /auth/options': options({ appleClientId: 'com.sindico.web' }) })
+    const user = userEvent.setup()
+    renderAt('/login')
+    const button = await screen.findByRole('button', { name: 'Entrar com Apple' })
+    await waitFor(() => expect(button).toBeEnabled())
+
+    await user.click(button)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    refusal = { error: 'user_cancelled_authorize' }
+    await user.click(button)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+    refusal = { error: 'popup_blocked_by_browser' }
+    await user.click(button)
+    expect(await screen.findByRole('alert')).toHaveTextContent('A Apple não concluiu a entrada. Tente de novo.')
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0)
+  })
+
+  it('a person the server refuses sees the message of the server', async () => {
+    fakeApple(async () => ({ authorization: { id_token: 'token-escondido' } }))
+    fakeApi({
+      'GET /auth/options': options({ appleClientId: 'com.sindico.web' }),
+      'POST /auth/apple': () => ({ status: 401, body: { title: 'Entre de novo escolhendo Compartilhar meu e-mail.', error_code: 'auth.apple_private_email' } }),
+    })
+    const user = userEvent.setup()
+    renderAt('/login')
+    const button = await screen.findByRole('button', { name: 'Entrar com Apple' })
+    await waitFor(() => expect(button).toBeEnabled())
+
+    await user.click(button)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Entre de novo escolhendo Compartilhar meu e-mail.')
+    expect(session.token()).toBeNull()
+  })
+})
+
+describe('signing in with Facebook', () => {
+  it('asks Facebook for the e-mail and the token of Facebook opens the session', async () => {
+    const facebook = fakeFacebook({ authResponse: { accessToken: 'token-do-facebook' } })
+    const calls = fakeApi({ 'GET /auth/options': options({ facebookAppId: '1234' }), 'POST /auth/facebook': () => newSession(), 'GET /me': me('Manager'), 'GET /units': [], 'GET /members': [] })
+    const user = userEvent.setup()
+    renderAt('/units')
+
+    const button = await screen.findByRole('button', { name: 'Entrar com Facebook' })
+    await waitFor(() => expect(button).toBeEnabled())
+    await user.click(button)
+
+    expect(await screen.findByRole('heading', { name: 'Unidades' })).toBeInTheDocument()
+    expect(facebook.scope).toBe('email')
+    expect(calls.find((c) => c.path === '/auth/facebook')?.body).toEqual({ accessToken: 'token-do-facebook' })
+  })
+
+  it('giving up on the popup of Facebook calls nobody', async () => {
+    fakeFacebook({ authResponse: null })
+    const calls = fakeApi({ 'GET /auth/options': options({ facebookAppId: '1234' }) })
+    const user = userEvent.setup()
+    renderAt('/login')
+    const button = await screen.findByRole('button', { name: 'Entrar com Facebook' })
+    await waitFor(() => expect(button).toBeEnabled())
+
+    await user.click(button)
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0)
+  })
+
+  it('when the scripts of Apple and Facebook do not load the screen says so and the password still works', async () => {
+    const append = vi.spyOn(document.head, 'appendChild').mockImplementation((node) => {
+      queueMicrotask(() => (node as HTMLScriptElement).onerror?.(new Event('error')))
+      return node
+    })
+    fakeApi({ 'GET /auth/options': options({ appleClientId: 'com.sindico.web', facebookAppId: '1234' }), 'POST /auth/password': () => newSession(), 'GET /me': me('Manager'), 'GET /units': [], 'GET /members': [] })
+    const user = userEvent.setup()
+    renderAt('/units')
+
+    expect(await screen.findByText('Não deu para carregar a entrada com Apple. Confira a conexão e recarregue a página.')).toBeInTheDocument()
+    expect(await screen.findByText('Não deu para carregar a entrada com Facebook. Confira a conexão e recarregue a página.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Entrar com Apple' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Entrar com Facebook' })).toBeDisabled()
+    append.mockRestore()
+
+    await typePassword(user, 'paula@predio.test', 'segredo-forte')
+    expect(await screen.findByRole('heading', { name: 'Unidades' })).toBeInTheDocument()
+  })
 })
 
 describe('signing in with Google', () => {
   it('the button is configured with the client ID of the server and the token opens the session', async () => {
     const google = fakeGoogle()
     const calls = fakeApi({
-      'GET /auth/options': { googleClientId: 'id-do-teste', emailCode: true },
+      'GET /auth/options': options({ googleClientId: 'id-do-teste' }),
       'POST /auth/google': () => newSession(),
       'GET /me': me('Manager'),
       'GET /units': [],
@@ -47,10 +320,9 @@ describe('signing in with Google', () => {
     })
     renderAt('/units')
 
-    expect(await screen.findByText('Use a conta Google do e-mail cadastrado no seu prédio.')).toBeInTheDocument()
     await waitFor(() => expect(google.clientId).toBe('id-do-teste'))
-    expect(google.button).toMatchObject({ locale: 'pt-BR' })
-    expect(screen.getByText('ou')).toBeInTheDocument()
+    expect(google.button).toMatchObject({ locale: 'pt-BR', shape: 'pill' })
+    expect(screen.getByText('ou com e-mail e senha')).toBeInTheDocument()
     expect(screen.getByLabelText('E-mail')).toBeInTheDocument()
 
     await google.answer('token-do-google')
@@ -63,7 +335,7 @@ describe('signing in with Google', () => {
   it('an account the server refuses sees the message of the server and stays out', async () => {
     const google = fakeGoogle()
     fakeApi({
-      'GET /auth/options': { googleClientId: 'id-do-teste', emailCode: true },
+      'GET /auth/options': options({ googleClientId: 'id-do-teste' }),
       'POST /auth/google': () => ({ status: 401, body: { title: 'Este e-mail não tem acesso a nenhum condomínio.', error_code: 'auth.no_condo' } }),
     })
     renderAt('/login')
@@ -78,7 +350,7 @@ describe('signing in with Google', () => {
   it('the administrator lands on the screen above the buildings', async () => {
     const google = fakeGoogle()
     fakeApi({
-      'GET /auth/options': { googleClientId: 'id-do-teste', emailCode: false },
+      'GET /auth/options': options({ googleClientId: 'id-do-teste' }),
       'POST /auth/google': () => newSession('Admin', null),
       'GET /admin/condos': [],
     })
@@ -90,43 +362,20 @@ describe('signing in with Google', () => {
     expect(await screen.findByRole('heading', { name: 'Prédios' })).toBeInTheDocument()
   })
 
-  it('a server that sends no e-mail offers only Google', async () => {
-    fakeGoogle()
-    fakeApi({ 'GET /auth/options': { googleClientId: 'id-do-teste', emailCode: false } })
-    renderAt('/login')
-
-    expect(await screen.findByText('Use a conta Google do e-mail cadastrado no seu prédio.')).toBeInTheDocument()
-    expect(screen.queryByLabelText('E-mail')).not.toBeInTheDocument()
-    expect(screen.queryByText('ou')).not.toBeInTheDocument()
-  })
-
-  it('a server without Google offers only the code, and one that offers nothing says so', async () => {
-    fakeApi({ 'GET /auth/options': { googleClientId: null, emailCode: true } })
-    const first = renderAt('/login')
-    expect(await screen.findByLabelText('E-mail')).toBeInTheDocument()
-    expect(screen.queryByText('Use a conta Google do e-mail cadastrado no seu prédio.')).not.toBeInTheDocument()
-    first.unmount()
-
-    fakeApi({ 'GET /auth/options': { googleClientId: null, emailCode: false } })
-    renderAt('/login')
-    expect(await screen.findByRole('alert')).toHaveTextContent('A entrada no painel está indisponível agora. Tente de novo mais tarde.')
-  })
-
-  it('when the script of Google does not load the screen says so and the code still works', async () => {
+  it('when the script of Google does not load the screen says so and the password still works', async () => {
     const append = vi.spyOn(document.head, 'appendChild').mockImplementation((node) => {
       queueMicrotask(() => (node as HTMLScriptElement).onerror?.(new Event('error')))
       return node
     })
-    fakeApi({ 'GET /auth/options': { googleClientId: 'id-do-teste', emailCode: true }, 'POST /auth/request-code': () => ({ status: 202 }) })
+    fakeApi({ 'GET /auth/options': options({ googleClientId: 'id-do-teste' }), 'POST /auth/password': () => newSession(), 'GET /me': me('Manager'), 'GET /units': [], 'GET /members': [] })
     const user = userEvent.setup()
-    renderAt('/login')
+    renderAt('/units')
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Não deu para carregar a entrada com Google. Confira a conexão e recarregue a página.')
     append.mockRestore()
 
-    await user.type(screen.getByLabelText('E-mail'), 'paula@predio.test')
-    await user.click(screen.getByRole('button', { name: 'Receber código' }))
-    expect(await screen.findByLabelText('Código')).toBeInTheDocument()
+    await typePassword(user, 'paula@predio.test', 'segredo-forte')
+    expect(await screen.findByRole('heading', { name: 'Unidades' })).toBeInTheDocument()
   })
 })
 
@@ -135,9 +384,29 @@ describe('a person of more than one building', () => {
   const question = { status: 409, body: { title: 'Este e-mail está em mais de um condomínio. Escolha um.', error_code: 'auth.condo_required', condos } }
   const chosen = (body: unknown) => (body as { condoId?: string }).condoId
 
+  it('a person of several condos chooses after the password', async () => {
+    const calls = fakeApi({
+      'GET /auth/options': options(),
+      'POST /auth/password': (body) => chosen(body) ? newSession('Counselor', chosen(body)) : question,
+    })
+    const user = userEvent.setup()
+    renderAt('/login')
+    await typePassword(user, 'paula@predio.test', ' segredo ')
+
+    expect(await screen.findByText('Em qual condomínio você quer entrar?')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Edifício Aroeira/ }))
+
+    await waitFor(() => expect(session.get()?.condoId).toBe('c2'))
+    expect(calls.filter((c) => c.path === '/auth/password').map((c) => c.body)).toEqual([
+      { email: 'paula@predio.test', password: ' segredo ' },
+      { email: 'paula@predio.test', password: ' segredo ', condoId: 'c2' },
+    ])
+  })
+
   it('chooses the building after the code, which goes again with the choice', async () => {
     const calls = fakeApi({
-      'GET /auth/options': { googleClientId: null, emailCode: true },
+      'GET /auth/options': options({ emailCode: true }),
       'POST /auth/request-code': () => ({ status: 202 }),
       'POST /auth/verify-code': (body) => chosen(body) ? newSession('Manager', chosen(body)) : question,
       'GET /me': me('Manager'),
@@ -146,7 +415,8 @@ describe('a person of more than one building', () => {
     })
     const user = userEvent.setup()
     renderAt('/units')
-    await user.type(await screen.findByLabelText('E-mail'), 'paula@predio.test')
+    await user.click(await screen.findByRole('button', { name: 'Receber um código por e-mail' }))
+    await user.type(screen.getByLabelText('E-mail'), 'paula@predio.test')
     await user.click(screen.getByRole('button', { name: 'Receber código' }))
     await user.type(await screen.findByLabelText('Código'), '123456')
     await user.click(screen.getByRole('button', { name: 'Entrar' }))
@@ -166,7 +436,7 @@ describe('a person of more than one building', () => {
   it('chooses the building after Google too', async () => {
     const google = fakeGoogle()
     const calls = fakeApi({
-      'GET /auth/options': { googleClientId: 'id-do-teste', emailCode: false },
+      'GET /auth/options': options({ googleClientId: 'id-do-teste' }),
       'POST /auth/google': (body) => chosen(body) ? newSession('Counselor', chosen(body)) : question,
     })
     const user = userEvent.setup()
@@ -182,7 +452,7 @@ describe('a person of more than one building', () => {
   it('sees why the choice failed and can start again', async () => {
     const google = fakeGoogle()
     fakeApi({
-      'GET /auth/options': { googleClientId: 'id-do-teste', emailCode: true },
+      'GET /auth/options': options({ googleClientId: 'id-do-teste' }),
       'POST /auth/google': (body) => chosen(body) ? { status: 401, body: { title: 'O Google não confirmou esta entrada. Tente de novo.', error_code: 'auth.invalid_google_token' } } : question,
     })
     const user = userEvent.setup()
@@ -194,6 +464,6 @@ describe('a person of more than one building', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('O Google não confirmou esta entrada. Tente de novo.')
     expect(session.token()).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Usar outro e-mail' }))
-    expect(await screen.findByLabelText('E-mail')).toBeInTheDocument()
+    expect(await screen.findByLabelText('Senha')).toBeInTheDocument()
   })
 })

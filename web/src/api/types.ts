@@ -76,7 +76,12 @@ export interface PersonCondo {
 export interface SignInOptions {
   /** The public client ID of the application at Google, or null when signing in with Google is off. */
   googleClientId: string | null
+  /** Whether the server sends a code by e-mail. */
   emailCode: boolean
+  /** The Services ID the site gives to Apple, or null when signing in with Apple is off. */
+  appleClientId: string | null
+  /** The app ID the site gives to Facebook, or null when signing in with Facebook is off. */
+  facebookAppId: string | null
 }
 
 export interface Session {

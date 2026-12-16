@@ -49,6 +49,7 @@ web/src/
     render.tsx
     landing.test.tsx
   layout/
+    AuthLayout.tsx
     Layout.tsx
     LayoutHeader.tsx
     LayoutNavigation.tsx
@@ -171,7 +172,8 @@ Todo caminho sem rota correspondente deve exibir a página não encontrada (`pag
 ### Layouts da aplicação
 
 - `Layout` é o layout autenticado. Ele envolve as páginas protegidas do painel e oferece cabeçalho, navegação e área de conteúdo da rota.
-- `PublicLayout` é o layout público do painel. O roteador o usa para o login e a página não encontrada. A página de apresentação tem cabeçalho e rodapé próprios em `landing/LandingLayout.tsx`.
+- `AuthLayout` é a moldura dividida do login: o formulário de um lado e, do outro, o desenho dos prédios com as dicas do painel. O roteador o usa em `/login` por meio de `SignInFrame`, em `app/routing/AppRoutes.tsx`, que monta as dicas com `signInTips` (`components/features/login/tips.ts`) e deixa de fora as de telas desligadas em `features.ts`.
+- `PublicLayout` é o layout público do painel. O roteador o usa para a página não encontrada. A página de apresentação tem cabeçalho e rodapé próprios em `landing/LandingLayout.tsx`.
 
 ### Componentes de layout
 
