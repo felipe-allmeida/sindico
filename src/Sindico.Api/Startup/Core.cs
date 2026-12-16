@@ -22,6 +22,7 @@ public static class Core
         services.AddSingleton(sp => new ErrorLocalizer(
             sp.GetRequiredService<IStringLocalizerFactory>(), [typeof(Error).Assembly, .. Modules.Assemblies]));
         services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<Sindico.Common.Security.AttemptLimiter>();
         services.AddSingleton(new ModelAssemblies(Modules.Assemblies));
 
         services.AddScoped<TenantContext>();
