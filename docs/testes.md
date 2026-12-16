@@ -5,7 +5,7 @@
 | Unidade | `tests/Sindico.UnitTests` | Uma regra com exemplos escolhidos | Todo envio |
 | Por propriedade (FsCheck) | `tests/Sindico.UnitTests/Properties` | Uma regra para qualquer entrada gerada ao acaso | Todo envio |
 | Arquitetura | `tests/Sindico.ArchitectureTests` | Condomínio em toda tabela, módulos isolados, relógio só pelo `TimeProvider`, texto do código em inglês, campo `[Sensitive]` fora de log e de mensagem de erro, resumo XML que descreve em vez de mandar | Todo envio |
-| Integração | `tests/Sindico.IntegrationTests` | API real com Postgres em contêiner | Todo envio (precisa de Docker) |
+| Integração | `tests/Sindico.IntegrationTests` | API real com Postgres em contêiner; a varredura de isolamento (`TenantIsolation/`) chama toda rota da API com a sessão de um prédio e os ids de outro | Todo envio (precisa de Docker) |
 | Site (Vitest) | `web/src/**/*.test.ts(x)`, ao lado do arquivo que cobrem; o que percorre o site inteiro fica em `web/src/test/` | Telas com API falsa, regras de formatação; propriedades com fast-check; texto do código em inglês; telas montadas com os componentes compartilhados (`design.test.ts`) | Todo envio que mexe em `web/` |
 | Pacotes com falha de segurança | `scripts/api-dependency-audit.sh`, `pnpm audit --audit-level high` | Nenhum pacote NuGet com falha conhecida; nenhum pacote do site com falha alta ou crítica | Todo envio |
 | Mutação na API (Stryker.NET) | `stryker-config.json` | Se os testes percebem trocas no código de regra | Envio: só o que o envio mudou (mudança fora do código da API ou só de tradução, `.resx`, não conta). Segunda-feira: completo |
@@ -67,3 +67,9 @@ Roda só nas regras (`Domain`, `Sindico.Common`, guarda do condomínio, registro
 No site a mutação roda na lógica (`src/lib`, `src/api`, sessão). As telas ficam de fora: as trocas nelas são quase todas classes de CSS e textos, e elas já são cobertas pelos testes de tela.
 
 Num envio, `web/scripts/mutation-changed.mjs` separa as linhas de lógica que mudaram e só elas são testadas; o resultado das outras vem do cache, então a nota continua sendo a da lógica inteira. Se nenhuma linha de lógica mudou, não há nada a testar. Ficam de fora os textos de `infoTopics.ts` e, em `schemas.ts`, o que é montado quando o arquivo carrega: o Stryker só liga a troca depois disso, então os testes quase nunca a veem. Para rodar aqui: `node scripts/mutation-changed.mjs origin/main`, dentro de `web/`.
+
+## Varredura de isolamento entre prédios
+
+`tests/Sindico.IntegrationTests/TenantIsolation` monta dois prédios com dados em todos os módulos e, com a sessão do prédio B, chama cada rota da API com os ids do prédio A. A resposta tem de ser a mesma que para ids que não existem em lugar nenhum (em geral 404), não pode trazer nenhum id nem texto do prédio A, e nenhuma linha ou arquivo do prédio A pode mudar.
+
+As rotas vêm do `EndpointDataSource`: rota nova faz o teste falhar até ganhar uma sonda em `Probes.All` ou um motivo em `Probes.Excused` (só as anônimas e as do administrador ficam de fora). Se a varredura achar um vazamento, corrige-se a rota, nunca a sonda.
