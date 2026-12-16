@@ -21,7 +21,7 @@ Hoje o dono do projeto cria o prédio e dá o acesso ao síndico. Isso continua 
 - [ ] Importar unidades e pessoas de uma planilha ou PDF, com a IA extraindo as linhas e a equipe conferindo antes de gravar.
 - [ ] Corrigir cadastro: editar e apagar unidade, remover pessoa, trocar e-mail.
 - [ ] Criar o prédio e dar o acesso de síndico em um passo só, pela tela do administrador.
-- [ ] Varredura automática de isolamento entre prédios: um teste que tenta ler dados de outro prédio em cada rota.
+- [x] Varredura automática de isolamento entre prédios: um teste que tenta ler dados de outro prédio em cada rota (`tests/Sindico.IntegrationTests/TenantIsolation`).
 - [ ] Freio de tentativas no login.
 - [ ] Cópia de segurança do banco e dos arquivos, com uma restauração testada.
 
