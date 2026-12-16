@@ -68,9 +68,28 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
-    environment: *api-environment
+    environment:
+      <<: *api-environment
+      # The worker below does the background jobs (notices, replies, reading of documents).
+      Jobs__RunInApi: "false"
     volumes:
       # Receipts, quotes, documents and photos of visits. Part of the backup, together with the database.
+      - files:/data/files
+    networks: [internal]
+
+  # Does the background jobs and the daily check of the file store. Jobs wait in the database, so nothing is lost
+  # while it restarts.
+  worker:
+    image: ghcr.io/felipe-allmeida/sindico/api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    command: ["--worker"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment: *api-environment
+    volumes:
       - files:/data/files
     networks: [internal]
 

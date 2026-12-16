@@ -16,6 +16,7 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
     private static int _next = Random.Shared.Next(100_000_000, 190_000_000);
     private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 9, 8, 7, 6];
     private static readonly byte[] Pdf = Encoding.ASCII.GetBytes("%PDF-1.7\nfake document for tests\n%%EOF");
+    private readonly Dictionary<string, Guid> _condoOf = [];
 
     public void Dispose()
     {
@@ -37,11 +38,12 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
     private async Task<(HttpClient Manager, string Phone)> CondoWithResident(string condo)
     {
         var managerEmail = Mail("sindico");
-        await api.RegisterCondoAsync(condo, managerEmail);
+        var (condoId, _) = await api.RegisterCondoAsync(condo, managerEmail);
         var manager = await api.LoginAsync(managerEmail);
         var rest = Interlocked.Increment(ref _next).ToString("D9")[1..];
         (await manager.PostAsJsonAsync("/members", new { name = "Rita Moradora", email = Mail("morador"), role = "Resident", phone = $"(51) 9{rest[..4]}-{rest[4..]}" }))
             .EnsureSuccessStatusCode();
+        _condoOf[$"5551{rest}"] = condoId;
         return (manager, $"5551{rest}");
     }
 
@@ -500,7 +502,7 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         // A refused message waits for the person and opens their next conversation.
         api.Chat.Refusing[phone] = true;
         (await manager.PutAsync($"/tickets/{id}/resolve", null)).EnsureSuccessStatusCode();
-        await Task.Delay(300);
+        await api.JobsDoneAsync(_condoOf[phone]);
         api.Chat.Refusing.TryRemove(phone, out _);
         Model(_ => Understood(Intent.Greeting));
         var next = Assert.Single(await Say(phone, "oi"));
@@ -557,7 +559,7 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         var atOnceBody = await atOnce.Content.ReadFromJsonAsync<JsonElement>();
         var ownCancel = await resident.PutAsync($"/building/reservations/{atOnceBody.GetProperty("id").GetGuid()}/cancel", null);
         var ownRefuse = await manager.PutAsync($"/building/reservations/{otherId}/refuse", null);
-        await Task.Delay(300);
+        await api.JobsDoneAsync(_condoOf[phone]);
 
         Assert.Equal(HttpStatusCode.Created, asked.StatusCode);
         Assert.Equal(("Salão", "Noite", "19:00-23:00", "Aniversário.", "Pending", true), (booking.GetProperty("areaName").GetString(), booking.GetProperty("shift").GetString(), booking.GetProperty("shiftHours").GetString(), booking.GetProperty("note").GetString(), booking.GetProperty("status").GetString(), booking.GetProperty("mine").GetBoolean()));

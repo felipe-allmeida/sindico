@@ -198,10 +198,11 @@ public sealed class ConversationEngine(
     /// </summary>
     private async Task<int> AttachFilesAsync(PhonePerson person, string key, Guid requestId, CancellationToken ct)
     {
-        var limit = clock.GetUtcNow() - ChatSession.IdleLimit;
-        var drafts = await db.Set<DraftFile>().Where(d => d.PhoneKey == key).ToListAsync(ct);
+        var now = clock.GetUtcNow();
+        // An expired draft is left to the daily check of the file store, which deletes its bytes with it.
+        var drafts = (await db.Set<DraftFile>().Where(d => d.PhoneKey == key).ToListAsync(ct)).Where(d => d.IsWaiting(now)).ToList();
         db.RemoveRange(drafts);
-        List<StoredFile> files = [.. drafts.Where(d => d.At >= limit).Select(d => new StoredFile(d.Id, d.FileName, d.ContentType, d.Size)), .. _incoming];
+        List<StoredFile> files = [.. drafts.Select(d => new StoredFile(d.Id, d.FileName, d.ContentType, d.Size)), .. _incoming];
         _incoming.Clear();
         if (files.Count == 0) return 0;
         return (await desk.AttachAsync(person.UserId, requestId, files, ct)).IsSuccess ? files.Count : 0;
