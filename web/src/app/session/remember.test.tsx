@@ -30,7 +30,11 @@ describe('the remembered device in the browser', () => {
     session.set({ ...fresh({ id: 'd1', token: 'x' }), condoId: null, role: 'Admin' })
     expect(session.device()).toBeNull()
 
-    localStorage.setItem('sindico.device', '{"id":"d1"}')
+    for (const broken of [{ id: 'd1' }, { id: 'd1', token: 'x' }, { id: 'd1', condoId: 'c1' }, { token: 'x', condoId: 'c1' }]) {
+      localStorage.setItem('sindico.device', JSON.stringify(broken))
+      expect(session.device()).toBeNull()
+    }
+    localStorage.setItem('sindico.device', 'null')
     expect(session.device()).toBeNull()
     localStorage.setItem('sindico.device', 'nao-e-json')
     expect(session.device()).toBeNull()
@@ -161,6 +165,8 @@ describe('the remembered devices in the account', () => {
 
     await waitFor(() => expect(calls.some((c) => c.method === 'DELETE' && c.path === '/me/devices/d2')).toBe(true))
     expect(session.device()).toEqual(kept)
+    // The list is asked again after the end, so the device ended leaves it.
+    await waitFor(() => expect(calls.filter((c) => c.method === 'GET' && c.path === '/me/devices')).toHaveLength(2))
   })
 
   it('ending this device forgets it here too', async () => {
