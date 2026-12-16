@@ -209,13 +209,15 @@ describe('polls of the team', () => {
 
   it('follows who voted, moves the last day and closes the poll after confirming', async () => {
     signIn()
+    // The list answers what the server holds now, so the screen shows a change only when it reads the list again.
+    let current = poll({ voted: 2, voters: 4, mine: [] })
     const calls = fakeApi({
       'GET /me': me('Manager'),
-      'GET /building/polls': [poll({ voted: 2, voters: 4, mine: [] })],
+      'GET /building/polls': () => ({ body: [current] }),
       'GET /building/polls/p1/turnout': { voted: ['u-102', 'u-101'], missing: ['u-201'], unitsWithoutVoter: ['u-301'] },
       'GET /units': [unit('u-101', '101'), unit('u-102', '102'), unit('u-201', '201'), unit('u-301', '301')],
-      'PUT /building/polls/p1/last-day': () => ({ body: poll({ lastDay: '2026-12-27' }) }),
-      'PUT /building/polls/p1/close': () => ({ body: closed() }),
+      'PUT /building/polls/p1/last-day': () => ({ body: (current = { ...current, lastDay: '2026-12-27', endsAt: '2026-12-27T23:00:00Z' }) }),
+      'PUT /building/polls/p1/close': () => ({ body: (current = { ...current, isOpen: false, closedAt: '2026-12-16T15:00:00Z' }) }),
     })
     const user = userEvent.setup()
     renderAt('/polls')
@@ -247,6 +249,7 @@ describe('polls of the team', () => {
     await user.click(open.getByRole('button', { name: 'Salvar último dia' }))
     await waitFor(() => expect(calls.find((c) => c.path.endsWith('/last-day'))?.body).toEqual({ lastDay: '2026-12-27' }))
     expect(await open.findByText('Último dia alterado.')).toBeInTheDocument()
+    expect(await open.findByText(/Encerra em 27\/12\/2026 às 20h/)).toBeInTheDocument()
 
     await user.click(open.getByRole('button', { name: 'Encerrar enquete' }))
     expect(open.getByText('A votação para agora e o resultado final aparece para o prédio todo.')).toBeInTheDocument()
@@ -255,6 +258,8 @@ describe('polls of the team', () => {
     await user.click(open.getByRole('button', { name: 'Encerrar enquete' }))
     await user.click(open.getByRole('button', { name: 'Encerrar agora' }))
     await waitFor(() => expect(calls.some((c) => c.method === 'PUT' && c.path === '/building/polls/p1/close')).toBe(true))
+    expect(await screen.findByText('Não há enquete aberta no momento.')).toBeInTheDocument()
+    expect((await card('Reformar o jardim este ano?')).getByText('Encerrada')).toBeInTheDocument()
   })
 
   it('names the people of a poll by person, and says when nobody voted', async () => {
