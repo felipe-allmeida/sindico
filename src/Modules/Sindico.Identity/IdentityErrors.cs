@@ -21,5 +21,7 @@ public static class IdentityErrors
     public static readonly Error RoleNotAllowed = new("members.role_not_allowed", "Only the manager gives this role.", ErrorKind.Forbidden);
     public static readonly Error OwnRole = new("members.own_role", "You cannot change your own role.", ErrorKind.Conflict);
     public static readonly Error CondoNotFound = new("admin.condo_not_found", "Condo not found.", ErrorKind.NotFound);
+    public static readonly Error DeviceNotRemembered = new("auth.device_not_remembered", "This device is no longer remembered. Sign in again.", ErrorKind.Unauthorized);
+    public static readonly Error DeviceNotFound = new("me.device_not_found", "Device not found.", ErrorKind.NotFound);
     public static readonly Error RegistrationClosed = new("onboarding.closed", "Not found.", ErrorKind.NotFound);
 }

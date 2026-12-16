@@ -3,6 +3,7 @@ import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSignInOptions } from '../../api/queries'
+import { Checkbox } from '../../components/design-system/checkbox/Checkbox'
 import { ErrorNote } from '../../components/design-system/error-note/ErrorNote'
 import type { CondoChoice } from '../../components/features/login/login'
 import { CondoStep } from '../../components/features/login/CondoStep'
@@ -14,6 +15,7 @@ export function LoginPage() {
   const { t } = useTranslation()
   const [email, setEmail] = useState<string | null>(null)
   const [choice, setChoice] = useState<CondoChoice | null>(null)
+  const [remember, setRemember] = useState(false)
   const options = useSignInOptions()
   const googleClientId = options.data?.googleClientId ?? null
   const emailCode = options.data?.emailCode ?? true
@@ -28,10 +30,10 @@ export function LoginPage() {
         ) : choice !== null ? (
           <CondoStep choice={choice} onBack={() => { setChoice(null); setEmail(null) }} />
         ) : email !== null ? (
-          <CodeStep email={email} onBack={() => setEmail(null)} onChoose={setChoice} />
+          <CodeStep email={email} remember={remember} onBack={() => setEmail(null)} onChoose={setChoice} />
         ) : (
           <>
-            {googleClientId && <GoogleStep clientId={googleClientId} onChoose={setChoice} />}
+            {googleClientId && <GoogleStep clientId={googleClientId} remember={remember} onChoose={setChoice} />}
             {googleClientId && emailCode && (
               <Typography variant="body2"
                 sx={{ mt: 2.5, display: 'flex', alignItems: 'center', gap: 1.5, color: 'text.secondary', '&::before, &::after': { content: '""', height: '1px', flex: 1, bgcolor: 'divider' } }}>
@@ -41,6 +43,15 @@ export function LoginPage() {
             {emailCode && <EmailStep onSent={setEmail} autoFocus={!googleClientId} />}
             {!googleClientId && !emailCode && <Box sx={{ mt: 2.5 }}><ErrorNote>{t('Signing in is not available right now. Try again later.')}</ErrorNote></Box>}
           </>
+        )}
+        {!options.isPending && choice === null && (googleClientId || emailCode) && (
+          <Box sx={{ mt: 2 }}>
+            <Checkbox id="remember-device" label={t('Remember this device for 30 days')} checked={remember}
+              onChange={(event) => setRemember(event.target.checked)} />
+            <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary' }}>
+              {t('You will not need a code to come back. Leave it unchecked on a shared computer.')}
+            </Typography>
+          </Box>
         )}
       </Box>
     </Box>

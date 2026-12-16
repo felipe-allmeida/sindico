@@ -340,8 +340,12 @@ flowchart LR
 
 ### Login do site
 
-- Hoje: código de 6 números por e-mail a cada sessão, e a sessão dura 8 horas e morre com a aba.
-- Vai para: lembrar o aparelho por 30 dias e chave de acesso (digital, rosto ou PIN do aparelho). O código por e-mail fica como reserva para aparelho novo.
+- A sessão dura 8 horas e vive só na aba (`sessionStorage`). Entra-se com código de 6 números por e-mail ou com o Google.
+- Na entrada, a pessoa pode marcar "lembrar este aparelho por 30 dias". O servidor grava o aparelho lembrado (`RememberedDevice`, que pertence ao prédio da sessão) com validade de 30 dias contada pelo `TimeProvider`, e entrega uma vez um token de renovação, do qual guarda só o hash. O site guarda o token no `localStorage`; ao abrir o painel sem sessão, troca o token por uma sessão nova de 8 horas em `POST /auth/renew`, sem código.
+- O token de renovação só serve para isso e só no prédio em que foi emitido: o pedido diz o prédio, o servidor o fixa antes de ler qualquer coisa e o filtro do condomínio continua ligado, então um token de outro prédio não acha aparelho. Renovar não estende os 30 dias e dá o papel que a pessoa tem agora. Não renova se o aparelho foi encerrado, se venceu, se a pessoa saiu do prédio ou se o e-mail dela mudou. A sessão do administrador não lembra aparelho.
+- Em "Minha conta" a pessoa vê os aparelhos lembrados no prédio e encerra qualquer um; sair da conta encerra o aparelho em que ela está. `RememberedDevices.EndAllOfAsync` (em `Sindico.Identity/Infrastructure`) é o ponto único que encerra todos os aparelhos de uma pessoa no prédio, chamado ao remover a pessoa e ao trocar o e-mail.
+- Limite conhecido: o token fica no `localStorage`, ao alcance de um script que rode no site. É o mesmo risco do token da sessão, que já vive no navegador; quem não quer isso não marca a opção, e o aparelho se encerra pela conta.
+- Vai para: chave de acesso (digital, rosto ou PIN do aparelho). O código por e-mail fica como reserva para aparelho novo.
 - Entrar com Google já existe e é a entrada da primeira hospedagem, que ainda não envia e-mail. Microsoft é possível e depende de criar a credencial.
 - A regra de quem entra não muda: só e-mail cadastrado em um prédio ou na lista de administradores.
 
@@ -354,7 +358,7 @@ flowchart LR
 
 ### Ordem de construção
 
-1. Login sem código.
+1. Login sem código. Lembrar o aparelho por 30 dias está feito; falta a chave de acesso.
 2. Corrigir cadastro (editar e apagar unidade, remover pessoa, trocar e-mail) e importar planilha de unidades e pessoas.
 3. Celular no cadastro, motor de conversa e simulador. Feito na primeira versão, por menu.
 4. Varredura automática de isolamento entre prédios e freio de tentativas no login.

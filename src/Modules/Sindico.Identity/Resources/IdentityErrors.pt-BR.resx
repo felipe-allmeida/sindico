@@ -66,4 +66,10 @@
   <data name="members.phone_taken" xml:space="preserve">
     <value>Outra pessoa deste condomínio já tem este celular.</value>
   </data>
+  <data name="auth.device_not_remembered" xml:space="preserve">
+    <value>Este aparelho não está mais lembrado. Entre de novo.</value>
+  </data>
+  <data name="me.device_not_found" xml:space="preserve">
+    <value>Aparelho não encontrado.</value>
+  </data>
 </root>

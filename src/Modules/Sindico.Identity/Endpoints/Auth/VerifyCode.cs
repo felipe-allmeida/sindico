@@ -10,7 +10,9 @@ using Microsoft.Extensions.Options;
 
 namespace Sindico.Identity.Endpoints.Auth;
 
-public sealed record VerifyCodeRequest(string? Email, string? Code, Guid? CondoId);
+/// <param name="Remember">Whether to remember the device of the sign-in for <see cref="RememberedDevice.Lifetime" />.</param>
+/// <param name="DeviceName">How the site describes the device to remember.</param>
+public sealed record VerifyCodeRequest(string? Email, string? Code, Guid? CondoId, bool Remember = false, string? DeviceName = null);
 
 public sealed class VerifyCode : IEndpoint
 {
@@ -49,7 +51,8 @@ public sealed class VerifyCode : IEndpoint
         }
 
         var user = await db.Set<User>().FirstAsync(u => u.Email == address, ct);
-        var (response, mustChoose) = await SessionStart.ForAsync(user, address, request.CondoId, db, tokens, admins.Value, http, ct);
+        var remember = request.Remember ? new DeviceToRemember(request.DeviceName, now) : null;
+        var (response, mustChoose) = await SessionStart.ForAsync(user, address, request.CondoId, db, tokens, admins.Value, http, ct, remember);
         if (!mustChoose) await db.SaveChangesAsync(ct);
         return response;
     }

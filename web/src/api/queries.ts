@@ -1,6 +1,6 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, upload, submitForm } from './client'
-import type { AccessLogEntry } from './types'
+import type { AccessLogEntry, RememberedDevice } from './types'
 import type { BuildingInfo, Draw, Reservation, TakenSlot, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Entry, EntryCategory, FinancePanel, FindingVerdict, ImportRecord, MonthSummary, Procurement, Statement, StatementImport, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Roster, RosterEntry, RosterOutcome, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
 
 // The panel reloads data every minute; there are no live updates.
@@ -8,6 +8,7 @@ const everyMinute = 60_000
 
 export const keys = {
   me: ['me'] as const,
+  devices: ['me', 'devices'] as const,
   dashboard: ['dashboard'] as const,
   units: ['units'] as const,
   myUnits: ['my-units'] as const,
@@ -67,6 +68,20 @@ export function useUpdateMe() {
   return useMutation({
     mutationFn: (body: { name: string; phone: string | null }) => api<{ name: string; email: string; phone: string | null }>('/me', { method: 'PUT', body }),
     onSuccess: () => client.invalidateQueries({ queryKey: keys.me }),
+  })
+}
+
+/** The devices on which the person stays signed in to this building. */
+export function useDevices() {
+  return useQuery({ queryKey: keys.devices, queryFn: () => api<RememberedDevice[]>('/me/devices') })
+}
+
+/** Ends a remembered device, which then asks for a code again. */
+export function useEndDevice() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => api<void>(`/me/devices/${id}`, { method: 'DELETE' }),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.devices }),
   })
 }
 

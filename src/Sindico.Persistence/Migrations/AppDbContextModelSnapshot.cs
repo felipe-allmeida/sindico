@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216170448_AddModelCalls";
+    public override string LastMigrationId => "20261216201608_AddRememberedDevices";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1837,6 +1837,71 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_memberships_condo_id_user_id");
 
                 b.ToTable("memberships");
+            });
+
+        modelBuilder.Entity("Sindico.Identity.Domain.RememberedDevice", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("CondoId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("condo_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("Email")
+                    .IsRequired()
+                    .HasMaxLength(254)
+                    .HasColumnType("nvarchar(254)")
+                    .HasColumnName("email");
+
+                b.Property<DateTimeOffset?>("EndedAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("ended_at");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("expires_at");
+
+                b.Property<DateTimeOffset>("LastUsedAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("last_used_at");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
+                    .HasColumnName("name");
+
+                b.Property<string>("TokenHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("nvarchar(64)")
+                    .HasColumnName("token_hash");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("user_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_remembered_devices");
+
+                b.HasIndex("CondoId")
+                    .HasDatabaseName("ix_remembered_devices_condo_id");
+
+                b.HasIndex("TokenHash")
+                    .IsUnique()
+                    .HasDatabaseName("ix_remembered_devices_token_hash");
+
+                b.HasIndex("CondoId", "UserId")
+                    .HasDatabaseName("ix_remembered_devices_condo_id_user_id");
+
+                b.ToTable("remembered_devices");
             });
 
         modelBuilder.Entity("Sindico.Identity.Domain.User", b =>
