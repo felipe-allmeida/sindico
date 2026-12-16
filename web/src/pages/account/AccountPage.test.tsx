@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { expect, it } from 'vitest'
 import { fakeApi, me, renderAt, signIn } from '../../test/server'
 
-const empty = { 'GET /tickets': [], 'GET /building/reservations': [], 'GET /building/obligations': { open: 0, overdue: 0, dueSoon: 0, items: [] } }
+const empty = { 'GET /me/devices': [], 'GET /tickets': [], 'GET /building/reservations': [], 'GET /building/obligations': { open: 0, overdue: 0, dueSoon: 0, items: [] } }
 
 it('shows the data of the person, how they sign in and their building', async () => {
   signIn()

@@ -169,7 +169,7 @@ describe('a person of more than one building', () => {
   it('the account lists the buildings with the current one marked, and goes to another', async () => {
     const user = userEvent.setup()
     signIn()
-    const calls = fakeApi({ ...common, 'GET /me': two, 'POST /auth/switch-condo': () => ({ status: 404, body: { title: 'Prédio não encontrado.', error_code: 'admin.condo_not_found' } }) })
+    const calls = fakeApi({ ...common, 'GET /me': two, 'GET /me/devices': [], 'POST /auth/switch-condo': () => ({ status: 404, body: { title: 'Prédio não encontrado.', error_code: 'admin.condo_not_found' } }) })
     renderAt('/account')
 
     await user.click(await screen.findByRole('button', { name: 'Entrar em Edifício Aroeira' }))
