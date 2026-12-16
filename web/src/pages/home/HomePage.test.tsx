@@ -33,7 +33,7 @@ function survey(overrides: Partial<Survey> = {}): Survey {
 function ticket(overrides: Partial<Ticket> = {}): Ticket {
   return {
     id: 't1', number: 101, subject: 'Vazamento na garagem', category: 'Maintenance', status: 'Open', openedByUserId: 'u2',
-    openedAt: hoursAgo(30), responseDueAt: hoursAgo(26), firstResponseAt: null, resolvedAt: null, responseState: 'Overdue', ...overrides,
+    openedAt: hoursAgo(30), responseDueAt: hoursAgo(26), firstResponseAt: null, resolvedAt: null, responseState: 'Overdue', urgent: false, alertedAt: null, ...overrides,
   }
 }
 
@@ -85,6 +85,26 @@ function teamApi(extra: Record<string, object> = {}) {
 }
 
 describe('home of the team', () => {
+  it('puts an urgent request at the very top of what waits for the team, answered or not, until it is resolved', async () => {
+    signIn()
+    teamApi({
+      'GET /tickets': [
+        ticket(),
+        ticket({ id: 't5', number: 105, subject: 'Cheiro de gás no hall', status: 'Answered', responseState: 'OnTime', firstResponseAt: hoursAgo(1), urgent: true, alertedAt: hoursAgo(2) }),
+        ticket({ id: 't6', number: 106, subject: 'Elevador parado', status: 'Resolved', responseState: 'OnTime', resolvedAt: hoursAgo(1), urgent: true }),
+      ],
+    })
+    renderAt('/')
+
+    const list = await screen.findByRole('list', { name: 'Para resolver' })
+    await within(list).findByText('Cheiro de gás no hall')
+    const rows = within(list).getAllByRole('link')
+    expect(rows[0]).toHaveTextContent('Cheiro de gás no hall')
+    expect(rows[0]).toHaveTextContent('Chamado urgente · Respondido')
+    expect(rows[1]).toHaveTextContent('Vazamento na garagem')
+    expect(within(list).queryByText('Elevador parado')).not.toBeInTheDocument()
+  })
+
   it('opens with what waits for the team, the late first, each leading to where it is handled', async () => {
     signIn()
     teamApi()

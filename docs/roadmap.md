@@ -44,7 +44,7 @@ A pergunta sobre documento manda a biblioteca inteira do prédio ao modelo. A es
 No painel da administradora que vimos, só estava em uso o que era alimentado sem digitação. O resto estava vazio. Este marco tira a digitação das contas e entrega o que o síndico mostra ao prédio.
 
 - [ ] Contas sem digitar: importar o extrato em Excel da administradora e virar entradas e saídas do mês, com a equipe conferindo.
-- [ ] Chamado urgente: a mensagem marcada como emergência avisa a equipe na hora, por SMS ou e-mail. Aviso por WhatsApp entra no marco 4, porque mensagem que o sistema inicia precisa de modelo aprovado pela Meta.
+- [x] Chamado urgente: a mensagem marcada como emergência abre o chamado como urgente e avisa por e-mail, na hora, a equipe e o síndico daquele prédio; a equipe marca e desmarca no site, e o chamado urgente vem primeiro na lista e no Início. **Pendente:** o aviso por SMS, até escolher o serviço (ver decisões em aberto). Aviso por WhatsApp entra no marco 4, porque mensagem que o sistema inicia precisa de modelo aprovado pela Meta.
 - [ ] Relatório do mês com a marca do cliente (nome e logotipo do síndico ou da administradora).
 - [ ] Apoio à assembleia, ordinária (AGO) e extraordinária (AGE): pauta, edital de convocação, lista de presença e ata a partir da gravação ou das anotações.
 - [ ] Conversa do morador completa: consultar as contas da parte dele, responder a pesquisa e mandar áudio.

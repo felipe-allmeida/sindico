@@ -65,6 +65,8 @@ public static class Core
         }
 
         services.AddScoped<Sindico.Common.Security.IPhoneDirectory, Sindico.Identity.Infrastructure.PhoneDirectory>();
+        services.AddScoped<Sindico.Common.Security.ITeamDirectory, Sindico.Identity.Infrastructure.TeamDirectory>();
+        services.AddScoped<Sindico.Tickets.Infrastructure.UrgentAlert>();
         services.AddScoped<Sindico.Common.Conversation.IRequestDesk, Sindico.Tickets.Infrastructure.RequestDesk>();
         services.AddScoped<Sindico.Common.Conversation.INoticeBoard, Sindico.Building.Infrastructure.NoticeBoard>();
         services.AddScoped<Sindico.Common.Knowledge.IBuildingKnowledge, Sindico.Building.Infrastructure.BuildingKnowledge>();

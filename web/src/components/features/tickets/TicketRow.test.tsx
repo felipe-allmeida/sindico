@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Ticket } from '../../../api/types'
@@ -10,7 +10,7 @@ function ticket(overrides: Partial<Ticket> = {}): Ticket {
   return {
     id: 't1', number: 41, subject: 'Vazamento na garagem', category: 'Maintenance', status: 'Open', openedByUserId: 'u2',
     openedAt: new Date(Date.now() - 3 * hour).toISOString(), responseDueAt: new Date(Date.now() + hour).toISOString(), firstResponseAt: null, resolvedAt: null,
-    responseState: 'Running', ...overrides,
+    responseState: 'Running', urgent: false, alertedAt: null, ...overrides,
   }
 }
 
@@ -45,6 +45,19 @@ describe('TicketRow', () => {
     row({ ticket: ticket({ responseState: 'Overdue' }) })
 
     expect(screen.getByText('atrasado')).toBeInTheDocument()
+  })
+
+  it('says an urgent request is urgent until it is resolved, beside the tag of the deadline', () => {
+    const link = row({ ticket: ticket({ urgent: true }), team: true })
+
+    expect(within(link).getByText('urgente')).toBeInTheDocument()
+    expect(within(link).getByText('sem resposta')).toBeInTheDocument()
+  })
+
+  it('stops saying urgent once the request is resolved', () => {
+    row({ ticket: ticket({ urgent: true, status: 'Resolved', responseState: 'OnTime' }) })
+
+    expect(screen.queryByText('urgente')).not.toBeInTheDocument()
   })
 
   it('has no tag once answered or resolved, and says the status when the list mixes them', () => {

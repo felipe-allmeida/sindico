@@ -249,7 +249,7 @@ public sealed class ConversationEngine(
             case Intent.OpenRequest:
                 if (!person.Permissions.Contains(Permissions.TicketsOpen)) return [T(Replies.NotAllowed)];
                 var subject = read.Subject.Length > 0 ? read.Subject : Subject(full);
-                var opened = await desk.OpenAsync(person.UserId, subject, read.Category, Shorten(full, 4000), ct);
+                var opened = await desk.OpenAsync(person.UserId, subject, read.Category, Shorten(full, 4000), read.Emergency, ct);
                 if (!opened.IsSuccess) return [.. replies, errors.Localize(opened.Error!)];
                 var went = await AttachFilesAsync(person, key, opened.Value!.Id, ct);
                 session.ToMenu();
@@ -398,7 +398,7 @@ public sealed class ConversationEngine(
 
                 // A file without a caption waits for the description that comes next.
                 if (input.Length == 0 && _incoming.Count > 0) return [T(Replies.DescribeRequest)];
-                var written = await desk.OpenAsync(person.UserId, Subject(input), session.Category, input, ct);
+                var written = await desk.OpenAsync(person.UserId, Subject(input), session.Category, input, urgent: false, ct);
                 if (!written.IsSuccess) return [errors.Localize(written.Error!), T(Replies.DescribeRequest)];
                 var joined = await AttachFilesAsync(person, key, written.Value!.Id, ct);
                 session.ToMenu();

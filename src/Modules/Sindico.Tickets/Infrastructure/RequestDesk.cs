@@ -10,15 +10,16 @@ namespace Sindico.Tickets.Infrastructure;
 /// <summary>
 ///     Opens and lists requests on behalf of a person, with the same rules as the endpoints of the site.
 /// </summary>
-public sealed class RequestDesk(AppDbContext db, IServiceTerms contract, TimeProvider clock) : IRequestDesk
+public sealed class RequestDesk(AppDbContext db, IServiceTerms contract, TimeProvider clock, UrgentAlert alert) : IRequestDesk
 {
     public IReadOnlyList<string> Categories { get; } = Enum.GetNames<TicketCategory>();
 
-    public async Task<Result<OpenedRequest>> OpenAsync(Guid userId, string? subject, string? category, string? body, CancellationToken ct)
+    public async Task<Result<OpenedRequest>> OpenAsync(
+        Guid userId, string? subject, string? category, string? body, bool urgent, CancellationToken ct)
     {
         var now = clock.GetUtcNow();
         var terms = await contract.CurrentAsync(ct);
-        var opened = Ticket.Open(userId, subject, category, now, terms.ResponseHours);
+        var opened = Ticket.Open(userId, subject, category, now, terms.ResponseHours, urgent);
         if (!opened.IsSuccess) return opened.Error!;
         var ticket = opened.Value!;
 
@@ -28,6 +29,9 @@ public sealed class RequestDesk(AppDbContext db, IServiceTerms contract, TimePro
         db.Add(ticket);
         db.Add(message.Value!);
         await db.SaveChangesAsync(ct);
+
+        // The request is saved first, so the alert carries its protocol number and an e-mail failure loses nothing.
+        if (urgent && await alert.SendAsync(ticket, message.Value!.Body, ct)) await db.SaveChangesAsync(ct);
         return new OpenedRequest(ticket.Id, ticket.Number, ticket.ResponseDueAt);
     }
 
