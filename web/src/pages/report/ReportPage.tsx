@@ -2,7 +2,7 @@ import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { useContract, useObligations, useProcurements, useStatement, useSurveys, useTicketSummary, useVisits } from '../../api/queries'
+import { useBrand, useContract, useObligations, useProcurements, useStatement, useSurveys, useTicketSummary, useVisits } from '../../api/queries'
 import { features, shownContract } from '../../app/features'
 import { useCurrentUser } from '../../app/session/me'
 import { noPrint } from '../../theme/theme'
@@ -11,6 +11,7 @@ import { Loading } from '../../components/design-system/loading/Loading'
 import { currentMonth, monthName, monthOrCurrent, shiftMonth } from '../../lib/dates'
 import { reportRows } from '../../lib/report'
 import { ReportResults } from '../../components/features/report/ReportResults'
+import { ReportBrand } from '../../components/features/report/ReportBrand'
 
 /** The service report of a month: each promise of the contract next to what happened, made to be printed. */
 export function ReportPage() {
@@ -27,6 +28,7 @@ export function ReportPage() {
   const visits = useVisits(month, features.visits)
   const procurements = useProcurements(terms?.quotesEnabled === true)
   const obligations = useObligations()
+  const brand = useBrand()
   const surveys = useSurveys(features.survey)
   const lastSurvey = surveys.data?.find((s) => s.closedAt !== null && s.result !== null)
 
@@ -39,15 +41,19 @@ export function ReportPage() {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, maxWidth: 900 }}>
-      <Box component="header" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1.5 }}>
-        <div>
-          <Typography variant="display" component="h1" sx={{ lineHeight: 1.25 }}>{t('Service report')}</Typography>
-          <Typography sx={{ color: 'text.secondary', '&::first-letter': { textTransform: 'uppercase' } }}>{t('{{building}}, {{month}}', { building: me.condoName, month: monthName(month) })}</Typography>
-        </div>
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, ...noPrint }}>
-          <Button variant="outlined" color="inherit" aria-label={t('Previous month')} onClick={() => setMonth(shiftMonth(month, -1))}>‹</Button>
-          <Button variant="outlined" color="inherit" aria-label={t('Next month')} disabled={month >= currentMonth()} onClick={() => setMonth(shiftMonth(month, 1))}>›</Button>
-          <Button variant="contained" onClick={() => window.print()}>{t('Print')}</Button>
+      <Box component="header" sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+        {/* Who provides the service, when the manager registered it; without it the report starts at its title. */}
+        {brand.data && <ReportBrand brand={brand.data} />}
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1.5 }}>
+          <div>
+            <Typography variant="display" component="h1" sx={{ lineHeight: 1.25 }}>{t('Service report')}</Typography>
+            <Typography sx={{ color: 'text.secondary', '&::first-letter': { textTransform: 'uppercase' } }}>{t('{{building}}, {{month}}', { building: me.condoName, month: monthName(month) })}</Typography>
+          </div>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, ...noPrint }}>
+            <Button variant="outlined" color="inherit" aria-label={t('Previous month')} onClick={() => setMonth(shiftMonth(month, -1))}>‹</Button>
+            <Button variant="outlined" color="inherit" aria-label={t('Next month')} disabled={month >= currentMonth()} onClick={() => setMonth(shiftMonth(month, 1))}>›</Button>
+            <Button variant="contained" onClick={() => window.print()}>{t('Print')}</Button>
+          </Box>
         </Box>
       </Box>
 
