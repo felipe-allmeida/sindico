@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Contract, Procurement, Statement, Survey, TicketSummary, Visit, Visits } from '../../api/types'
 import { currentMonth, shiftMonth, todayISO } from '../../lib/dates'
+import { features } from '../../app/features'
 import { contractTerms, fakeApi, me, renderAt, signIn } from '../../test/server'
 
 const today = todayISO()
@@ -167,5 +168,24 @@ describe('brand on the service report', () => {
     await waitFor(() => expect(screen.queryByRole('group', { name: 'Quem presta o serviço' })).not.toBeInTheDocument())
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
     expect(header().firstElementChild).toContainElement(screen.getByRole('heading', { name: 'Relatório do serviço' }))
+  })
+})
+
+describe('service report with the visits turned off', () => {
+  it('opens without the visits and leaves their row out', async () => {
+    features.visits = false
+    signIn()
+    const calls = fakeApi({
+      'GET /me': me('Manager'), 'GET /service/contract': contractTerms(), 'GET /service/brand': { name: null, logo: null },
+      'GET /tickets/summary': { month, targetHours: 4, opened: 0, onTime: 0, late: 0, running: 0, overdue: 0, onTimePercent: null },
+      'GET /finance/statement': { month, incomeCents: 0, expenseCents: 0, resultCents: 0, expenses: 0, withReceipt: 0, receiptPercent: null, accounts: [], entries: [] },
+      'GET /finance/procurements': [], 'GET /building/obligations': { open: 0, overdue: 0, dueSoon: 0, items: [] }, 'GET /service/surveys': [],
+    })
+    renderAt('/report')
+
+    expect(await screen.findByText('Ainda não houve o que medir neste mês.')).toBeInTheDocument()
+    expect(screen.queryByText('Visitar o prédio toda semana')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('row')).toHaveLength(5)
+    expect(calls.some((c) => c.path.startsWith('/service/visits'))).toBe(false)
   })
 })

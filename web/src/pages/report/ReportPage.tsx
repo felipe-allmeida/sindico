@@ -34,7 +34,7 @@ export function ReportPage() {
 
   const ready = terms && summary.data && (!features.visits || visits.data) && obligations.data && (!terms.receiptsEnabled || statement.data) && (!terms.quotesEnabled || procurements.data)
   const rows = ready
-    ? reportRows({ month, contract: terms, summary: summary.data!, visits: visits.data!, statement: statement.data, procurements: procurements.data, obligations: obligations.data! })
+    ? reportRows({ month, contract: terms, summary: summary.data!, visits: visits.data, statement: statement.data, procurements: procurements.data, obligations: obligations.data! })
     : null
   const kept = rows?.filter((r) => r.state === 'kept').length ?? 0
   const judged = rows?.filter((r) => r.state !== 'none').length ?? 0
