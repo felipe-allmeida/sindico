@@ -29,7 +29,7 @@ public sealed record Actor(Guid UserId, Role Role)
 ///     sign-in) ends it together with the change. The change log records the membership, the person and what each
 ///     observer changed.
 /// </remarks>
-public sealed class MemberDesk(AppDbContext db, IEnumerable<IMembershipObserver> observers)
+public sealed class MemberDesk(AppDbContext db, SharedAccounts shared, IEnumerable<IMembershipObserver> observers)
 {
     /// <summary>
     ///     Takes a person out of the condo of the request.
@@ -97,13 +97,15 @@ public sealed class MemberDesk(AppDbContext db, IEnumerable<IMembershipObserver>
     /// <param name="ct">A <see cref="CancellationToken" /> to observe while waiting for the task to complete.</param>
     /// <returns>The error that kept the e-mail, or <see langword="null" /> when it changed or was already the same.</returns>
     /// <remarks>
-    ///     An address another person uses is refused, whatever condo that person is in.
+    ///     An address another person uses is refused, whatever condo that person is in. The e-mail of a person who
+    ///     is also in another condo is never changed here (<see cref="SharedAccounts" />): it is their key there too.
     /// </remarks>
     public async Task<Error?> ChangeEmailAsync(Actor actor, Guid userId, string? email, CancellationToken ct)
     {
         var membership = await db.Set<Membership>().FirstOrDefaultAsync(m => m.UserId == userId, ct);
         if (membership is null) return IdentityErrors.MemberNotFound;
         if (MembershipRules.ChangeEmail(actor.Role, actor.UserId == userId, membership.Role) is { } refused) return refused;
+        if (await shared.InAnotherCondoAsync(userId, membership.CondoId, ct)) return IdentityErrors.EmailShared;
 
         if (!EmailAddress.LooksValid(email)) return IdentityErrors.InvalidEmail;
         var address = EmailAddress.Normalize(email!);

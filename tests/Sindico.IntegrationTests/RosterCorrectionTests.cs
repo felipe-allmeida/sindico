@@ -231,6 +231,25 @@ public class RosterCorrectionTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task The_e_mail_of_a_person_who_is_also_in_another_condo_cannot_be_changed()
+    {
+        var (managerA, _, _) = await NewCondoAsync();
+        var (managerB, _, _) = await NewCondoAsync();
+        var email = Mail("dupla");
+        var inA = await AddAsync(managerA, email);
+        var inB = await AddAsync(managerB, email, "Manager");
+
+        var refused = await managerA.PutAsJsonAsync($"/members/{inA}/email", new { email = Mail("tomada") });
+
+        Assert.Equal(inA, inB);
+        var problem = await refused.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal((HttpStatusCode.Conflict, "members.email_shared"), (refused.StatusCode, problem.GetProperty("error_code").GetString()));
+        Assert.DoesNotContain("Edifício", problem.ToString());
+        Assert.Equal(email, (await MemberAsync(managerA, inA)).GetProperty("email").GetString());
+        Assert.Equal(email, (await MemberAsync(managerB, inB)).GetProperty("email").GetString());
+    }
+
+    [Fact]
     public async Task Nothing_of_another_condo_can_be_corrected()
     {
         var (managerA, condoA, _) = await NewCondoAsync();

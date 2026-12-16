@@ -25,6 +25,7 @@ public static class IdentityErrors
     public static readonly Error ManagerOnly = new("members.manager_only", "Only the manager changes the people of the management team.", ErrorKind.Forbidden);
     public static readonly Error OwnRemoval = new("members.own_removal", "You cannot remove yourself from the condo.", ErrorKind.Conflict);
     public static readonly Error OwnEmail = new("members.own_email", "You cannot change your own e-mail here.", ErrorKind.Conflict);
+    public static readonly Error EmailShared = new("members.email_shared", "This person is also in another condo.", ErrorKind.Conflict);
     public static readonly Error EmailTaken = new("members.email_taken", "Another person already uses this e-mail.", ErrorKind.Conflict);
     public static readonly Error CondoNotFound = new("admin.condo_not_found", "Condo not found.", ErrorKind.NotFound);
     public static readonly Error RegistrationClosed = new("onboarding.closed", "Not found.", ErrorKind.NotFound);

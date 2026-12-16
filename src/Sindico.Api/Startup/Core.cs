@@ -38,6 +38,7 @@ public static class Core
         // Who leaves the condo or changes e-mail: one desk does it, and every module that keeps something of the
         // person is told, in the same save. A unit with history in any module is kept.
         services.AddScoped<Sindico.Identity.Infrastructure.MemberDesk>();
+        services.AddScoped<Sindico.Identity.Infrastructure.SharedAccounts>();
         services.AddScoped<Sindico.Common.Security.IMembershipObserver, Sindico.Units.Infrastructure.UnitDepartures>();
         services.AddScoped<Sindico.Common.Security.IUnitHistory, Sindico.Tickets.Infrastructure.TicketUnitHistory>();
         services.AddScoped<Sindico.Common.Security.IUnitHistory, Sindico.Building.Infrastructure.BuildingUnitHistory>();

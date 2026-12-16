@@ -63,6 +63,9 @@
   <data name="members.own_email" xml:space="preserve">
     <value>Você não pode trocar o próprio e-mail aqui.</value>
   </data>
+  <data name="members.email_shared" xml:space="preserve">
+    <value>Esta pessoa também está em outro condomínio.</value>
+  </data>
   <data name="members.email_taken" xml:space="preserve">
     <value>Outra pessoa já usa este e-mail.</value>
   </data>

@@ -42,7 +42,7 @@ public class MemberDeskTests
     private (MemberDesk Desk, AppDbContext Db) Open(Guid? condo = null)
     {
         var db = _db.As(condo ?? _condo);
-        return (new MemberDesk(db, [new UnitDepartures(db), _witness]), db);
+        return (new MemberDesk(db, new SharedAccounts(db), [new UnitDepartures(db), _witness]), db);
     }
 
     private Guid Person(Role role, string email, Guid? condo = null)
@@ -161,6 +161,23 @@ public class MemberDeskTests
         Assert.Equal("ana.silva@exemplo.test", (await db.Set<User>().SingleAsync(u => u.Id == ana)).Email);
         Assert.Equal([$"email {ana}"], _witness.Calls);
         Assert.Contains(db.Set<ChangeLogEntry>(), e => e.Entity == "User" && e.EntityId == ana.ToString() && e.Action == "Modified");
+    }
+
+    [Fact]
+    public async Task The_e_mail_of_a_person_who_is_also_in_another_condo_stays()
+    {
+        var manager = Person(Role.Manager, "sindico@exemplo.test");
+        var ana = Person(Role.Resident, "ana@exemplo.test");
+        Person(Role.Manager, "ana@exemplo.test", _other);
+        var (desk, _) = Open();
+
+        Assert.Same(IdentityErrors.EmailShared, await desk.ChangeEmailAsync(new Actor(manager, Role.Manager), ana, "tomada@exemplo.test", CancellationToken.None));
+
+        using var db = _db.As(_condo);
+        Assert.Equal("ana@exemplo.test", (await db.Set<User>().SingleAsync(u => u.Id == ana)).Email);
+        Assert.Empty(_witness.Calls);
+        Assert.True(await new SharedAccounts(db).InAnotherCondoAsync(ana, _condo, CancellationToken.None));
+        Assert.False(await new SharedAccounts(db).InAnotherCondoAsync(manager, _condo, CancellationToken.None));
     }
 
     [Fact]
