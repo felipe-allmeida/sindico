@@ -55,7 +55,7 @@
 
 ## Medições
 
-Em 16/12/2026, com a correção do cadastro (unidades e pessoas): 1.141 testes de unidade e por propriedade, 10 de arquitetura, 166 de integração e 595 do site, todos passando.
+Em 16/12/2026, com a correção do cadastro (unidades e pessoas): 1.218 testes de unidade e por propriedade, 16 de arquitetura, 181 de integração e 604 do site, todos passando; cobertura da API de 98% das linhas e 91,9% dos ramos.
 
 Em 16/12/2026, com a fila durável e a limpeza dos rascunhos vencidos: 1.161 testes de unidade e por propriedade, 16 de arquitetura e 173 de integração, todos passando; cobertura da API de 98% das linhas e 91,6% dos ramos.
 
