@@ -855,7 +855,10 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         var onTheDay = await Book(today);
         var tooLate = Assert.Single(await Say(phone, "cancela minha reserva"));
         var onTheSite = await resident.PutAsJsonAsync($"/building/reservations/{onTheDay}/cancel", new { });
+        var toldBefore = api.Chat.SentTo(phone).Count;
         var byTeam = await manager.PutAsJsonAsync($"/building/reservations/{onTheDay}/cancel", new { reason = "Pedido do morador." });
+        // The team's cancelling is told in the background: wait for it, or it may arrive inside the next answer.
+        var toldByTeam = await Told(phone, toldBefore + 1);
         await Book(near);
         await Book(far);
         var which = Assert.Single(await Say(phone, "cancela minha reserva"));
@@ -870,6 +873,7 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         Assert.Equal($"Não consegui cancelar *Bar 1* em {Short(today)}: A reserva pode ser cancelada até a véspera. Fale com a administração.", tooLate);
         Assert.Equal(HttpStatusCode.Conflict, onTheSite.StatusCode);
         Assert.Equal(HttpStatusCode.OK, byTeam.StatusCode);
+        Assert.Equal($"A sua reserva de *Bar 1* para {today.ToString("dd/MM/yyyy", culture)} foi cancelada pela administração.\nMotivo: Pedido do morador.", toldByTeam);
         Assert.Equal($"Qual reserva você quer cancelar?\n- Bar 1, {Short(near)}\n- Bar 1, {Short(far)}", which);
         Assert.Equal($"Cancelei a sua reserva de *Bar 1* em *{Long(far)}*.", done);
         Assert.Equal($"Cancelei a sua reserva de *Bar 1* em *{Long(near)}*.", last);
