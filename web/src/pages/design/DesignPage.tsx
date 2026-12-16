@@ -40,6 +40,8 @@ import { ListItem } from '../../components/design-system/list-item/ListItem'
 import { Loading } from '../../components/design-system/loading/Loading'
 import { Page } from '../../components/design-system/page/Page'
 import { PageHeader } from '../../components/design-system/page-header/PageHeader'
+import { PasswordInput } from '../../components/design-system/password-input/PasswordInput'
+import { ProviderButton } from '../../components/design-system/provider-button/ProviderButton'
 import { RadioGroup } from '../../components/design-system/radio-group/RadioGroup'
 import { Ring } from '../../components/design-system/ring/Ring'
 import { Select } from '../../components/design-system/select/Select'
@@ -49,6 +51,7 @@ import { Stepper } from '../../components/design-system/stepper/Stepper'
 import { Tag } from '../../components/design-system/tag/Tag'
 import { Textarea } from '../../components/design-system/textarea/Textarea'
 import { ThemePicker } from '../../components/design-system/theme-picker/ThemePicker'
+import { Tips } from '../../components/design-system/tips/Tips'
 import { Group } from '../../components/features/design/Group'
 import { Piece } from '../../components/features/design/Piece'
 import { code } from '../../components/features/design/design'
@@ -327,6 +330,12 @@ export function DesignPage() {
           {confirmed && <Done>{confirmed}</Done>}
         </Row>
       </Piece>
+              <Piece names="ProviderButton" use={t('Signs in with an account of Apple or Facebook: a pill the width of the form, with the mark and the colours of the provider. Google draws its own button.')}>
+        <Stack spacing={1.5}>
+          <ProviderButton provider="apple" onClick={() => {}} />
+          <ProviderButton provider="facebook" onClick={() => {}} />
+        </Stack>
+      </Piece>
             </Columns>
           </Group>
 
@@ -342,6 +351,11 @@ export function DesignPage() {
         <Select id="design-unit" label={t('Unit')} defaultValue="302" options={[{ value: '301', label: '301' }, { value: '302', label: '302' }]} />
         <Field label={t('Note')} htmlFor="design-note">
           <Textarea id="design-note" rows={2} />
+        </Field>
+      </Piece>
+              <Piece names="PasswordInput" use={t('The Input of a password: hidden as it is typed, with a button at the end that shows it. What is typed is never trimmed.')}>
+        <Field label={t('Password')} htmlFor="design-password">
+          <PasswordInput id="design-password" autoComplete="new-password" />
         </Field>
       </Piece>
               <Piece names="ThemePicker" use={t('The look of the site: the one of the system, light or dark. It applies at once and stays on this device. It sits on My account; the menu of the person has it too.')}>
@@ -369,6 +383,14 @@ export function DesignPage() {
         </Row>
         <ErrorNote>{t('Something went wrong. Try again.')}</ErrorNote>
         <Loading />
+      </Piece>
+              <Piece names="Tips" use={t('Tips about the panel over the dark drawing beside the sign-in, one at a time: they turn by themselves and the button goes to the next one. On a phone the tip shows alone, and it stays still when the device asks for less motion.')}>
+        <Box sx={{ borderRadius: 1.5, bgcolor: 'rail.main', color: 'rail.contrastText', p: 2.5 }}>
+          <Tips tips={[
+            { where: t('Notices'), text: t('A tip says in one line what a screen of the panel does for the building.') },
+            { where: t('Components'), text: t('Each screen is put together from the pieces on this page.') },
+          ]} />
+        </Box>
       </Piece>
               <Piece names="ErrorFallback" use={t('What shows in the place of a screen that failed to draw: the menu stays and the screen can be drawn again. When the whole site fails, it offers to reload the page.')}>
         <ErrorFallback scope="page" onRecover={() => {}} />
