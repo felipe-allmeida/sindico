@@ -9,6 +9,7 @@ import Typography from '@mui/material/Typography'
 import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Icon } from '../components/design-system/icon/Icon'
+import { provider } from './contact'
 import { ProposalButton } from './ProposalButton'
 
 export const landingContainer = { maxWidth: 1120 } as const
@@ -97,7 +98,7 @@ export function LandingLayout({ contactUrl, children }: LandingLayoutProps): Rea
             )}
           </Box>
           <Typography variant="body2" sx={{ mt: 4, pt: 2.5, borderTop: 1, borderColor: 'rail.soft' }}>
-            {t('Sindico is a service by PampaDevs.')}
+            {t('Sindico is a service by PampaDevs (CNPJ {{taxId}}), serving Porto Alegre and its metropolitan region.', { taxId: provider.taxId })}
           </Typography>
         </Container>
       </Box>

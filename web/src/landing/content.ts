@@ -6,7 +6,7 @@ export type Topic = { title: string; text: string }
 export type TopicWithIcon = Topic & { icon: IconName }
 
 export function serviceSummary(): string {
-  return t('Our professional managers take care of your building’s expenses, maintenance and requests. The board and residents follow the work on their phones, and an AI assistant helps residents on WhatsApp.')
+  return t('Our professional managers take care of the expenses, maintenance and requests of condominiums in Porto Alegre and its region. The board and residents follow the work on their phones, and an AI assistant helps residents on WhatsApp.')
 }
 
 /** How the service works, in order. */
@@ -79,6 +79,9 @@ export function features(): TopicWithIcon[] {
 /** The questions a board or a manager asks first, with their answers. Search engines and AI assistants read them too. */
 export function questions(): Topic[] {
   return [
+    { title: t('What does a professional manager do?'), text: t('A professional manager is hired by the condominium and does not need to live in the building, as article 1,347 of the Civil Code allows. The manager takes care of expenses, maintenance, building obligations and resident support, and reports to the board and the assembly.') },
+    { title: t('Where does the service operate?'), text: t('In Porto Alegre and its metropolitan region.') },
+    { title: t('How much does the service cost?'), text: t('The price depends on the size of the condominium and what it needs. After the first conversation, we send a proposal with no obligation.') },
     { title: t('Does the resident need to install an app?'), text: t('No. The resident talks to the building through WhatsApp: opens requests, reads the notices and asks about the building.') },
     { title: t('Does the system issue bank slips or move money?'), text: t('No. Bank slips, payroll and bookkeeping stay with the administrator. The system records what was paid and received, with the receipts.') },
     { title: t('Who follows the commitments?'), text: t('Everyone in the building: the manager, the team, the board and the residents see the commitments of the month and whether they were kept. A resident does not see the personal data of a neighbour.') },
