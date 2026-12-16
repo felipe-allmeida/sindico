@@ -18,6 +18,7 @@ import { PageHeader } from '../../components/design-system/page-header/PageHeade
 import { Row } from '../../components/design-system/row/Row'
 import { StatusTag } from '../../components/design-system/status-tag/StatusTag'
 import { ThemePicker } from '../../components/design-system/theme-picker/ThemePicker'
+import { useGoToCondo } from '../../layout/useGoToCondo'
 import { useSignOut } from '../../layout/useSignOut'
 import { roleLabel } from '../../lib/labels'
 import { phoneLabel } from '../../lib/phone'
@@ -104,6 +105,7 @@ export function AccountPage(): ReactElement {
   const fresh = useMe()
   const signOut = useSignOut()
   const person = fresh.data ?? me
+  const { condos, go, isPending, error } = useGoToCondo()
 
   return (
     <Page>
@@ -124,7 +126,12 @@ export function AccountPage(): ReactElement {
               end={person.phone ? <StatusTag tone="good">{t('On')}</StatusTag> : <StatusTag tone="off">{t('No phone')}</StatusTag>} />
           </Card>
           <Card title={t('My buildings')}>
-            <Line title={person.condoName} note={roleLabel(person.role)} end={<StatusTag tone="off">{t('Current')}</StatusTag>} />
+            {condos.map(({ id, name, role }) => (
+              <Line key={id} title={name} note={roleLabel(role)} end={id === person.condoId
+                ? <StatusTag tone="off">{t('Current')}</StatusTag>
+                : <Button variant="outlined" color="inherit" size="small" fullWidth={false} disabled={isPending} aria-label={t('Enter {{name}}', { name })} onClick={() => go(id)}>{t('Enter')}</Button>} />
+            ))}
+            {error && <ErrorNote>{errorMessage(error)}</ErrorNote>}
           </Card>
         </Column>
       </Row>

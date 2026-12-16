@@ -74,9 +74,8 @@ public sealed class JwtTokenIssuer(IOptions<JwtOptions> options, TimeProvider cl
             new(IdentityClaims.Role, AdminOptions.RoleName),
         ]);
 
-    public (string Token, DateTimeOffset ExpiresAt) Issue(Guid userId, Guid condoId, Role role)
+    public (string Token, DateTimeOffset ExpiresAt) Issue(Guid userId, Guid condoId, Role role, DateTimeOffset? until = null)
     {
-
         var claims = new List<Claim>
         {
             new("sub", userId.ToString()),
@@ -85,14 +84,14 @@ public sealed class JwtTokenIssuer(IOptions<JwtOptions> options, TimeProvider cl
         };
         claims.AddRange(RolePermissions.Of(role).Select(p => new Claim(Permissions.ClaimType, p)));
 
-        return Sign(claims);
+        return Sign(claims, until);
     }
 
-    private (string Token, DateTimeOffset ExpiresAt) Sign(List<Claim> claims)
+    private (string Token, DateTimeOffset ExpiresAt) Sign(List<Claim> claims, DateTimeOffset? until = null)
     {
         var jwt = options.Value;
         var now = clock.GetUtcNow();
-        var expires = now.AddMinutes(jwt.LifetimeMinutes);
+        var expires = until ?? now.AddMinutes(jwt.LifetimeMinutes);
 
         var token = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {

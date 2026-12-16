@@ -83,9 +83,13 @@ public sealed class DocumentReader(
         }
 
         var stored = await db.Set<DocumentText>().FirstOrDefaultAsync(t => t.DocumentId == documentId, ct);
-        if (string.IsNullOrWhiteSpace(text))
+        if (text is null)
         {
             document.FailReading();
+        }
+        else if (string.IsNullOrWhiteSpace(text))
+        {
+            document.FindNoText();
         }
         else
         {

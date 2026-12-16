@@ -129,3 +129,71 @@ describe('signing in with Google', () => {
     expect(await screen.findByLabelText('Código')).toBeInTheDocument()
   })
 })
+
+describe('a person of more than one building', () => {
+  const condos = [{ id: 'c2', name: 'Edifício Aroeira', role: 'Counselor' }, { id: 'c1', name: 'Edifício Figueira', role: 'Manager' }]
+  const question = { status: 409, body: { title: 'Este e-mail está em mais de um condomínio. Escolha um.', error_code: 'auth.condo_required', condos } }
+  const chosen = (body: unknown) => (body as { condoId?: string }).condoId
+
+  it('chooses the building after the code, which goes again with the choice', async () => {
+    const calls = fakeApi({
+      'GET /auth/options': { googleClientId: null, emailCode: true },
+      'POST /auth/request-code': () => ({ status: 202 }),
+      'POST /auth/verify-code': (body) => chosen(body) ? newSession('Manager', chosen(body)) : question,
+      'GET /me': me('Manager'),
+      'GET /units': [],
+      'GET /members': [],
+    })
+    const user = userEvent.setup()
+    renderAt('/units')
+    await user.type(await screen.findByLabelText('E-mail'), 'paula@predio.test')
+    await user.click(screen.getByRole('button', { name: 'Receber código' }))
+    await user.type(await screen.findByLabelText('Código'), '123456')
+    await user.click(screen.getByRole('button', { name: 'Entrar' }))
+
+    expect(await screen.findByText('Em qual condomínio você quer entrar?')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Edifício Aroeira/ })).toHaveTextContent('Conselheiro')
+    await user.click(screen.getByRole('button', { name: /Edifício Figueira/ }))
+
+    expect(await screen.findByRole('heading', { name: 'Unidades' })).toBeInTheDocument()
+    expect(calls.filter((c) => c.path === '/auth/verify-code').map((c) => c.body)).toEqual([
+      { email: 'paula@predio.test', code: '123456' },
+      { email: 'paula@predio.test', code: '123456', condoId: 'c1' },
+    ])
+  })
+
+  it('chooses the building after Google too', async () => {
+    const google = fakeGoogle()
+    const calls = fakeApi({
+      'GET /auth/options': { googleClientId: 'id-do-teste', emailCode: false },
+      'POST /auth/google': (body) => chosen(body) ? newSession('Counselor', chosen(body)) : question,
+    })
+    const user = userEvent.setup()
+    renderAt('/login')
+    await waitFor(() => expect(google.clientId).toBe('id-do-teste'))
+    await google.answer('token-do-google')
+    await user.click(await screen.findByRole('button', { name: /Edifício Aroeira/ }))
+
+    await waitFor(() => expect(session.get()?.condoId).toBe('c2'))
+    expect(calls.filter((c) => c.path === '/auth/google').at(-1)?.body).toEqual({ idToken: 'token-do-google', condoId: 'c2' })
+  })
+
+  it('sees why the choice failed and can start again', async () => {
+    const google = fakeGoogle()
+    fakeApi({
+      'GET /auth/options': { googleClientId: 'id-do-teste', emailCode: true },
+      'POST /auth/google': (body) => chosen(body) ? { status: 401, body: { title: 'O Google não confirmou esta entrada. Tente de novo.', error_code: 'auth.invalid_google_token' } } : question,
+    })
+    const user = userEvent.setup()
+    renderAt('/login')
+    await waitFor(() => expect(google.clientId).toBe('id-do-teste'))
+    await google.answer('token-vencido')
+    await user.click(await screen.findByRole('button', { name: /Edifício Aroeira/ }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('O Google não confirmou esta entrada. Tente de novo.')
+    expect(session.token()).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Usar outro e-mail' }))
+    expect(await screen.findByLabelText('E-mail')).toBeInTheDocument()
+  })
+})

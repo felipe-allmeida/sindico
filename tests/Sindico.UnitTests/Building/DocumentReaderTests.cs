@@ -89,6 +89,37 @@ public class DocumentReaderTests
         Assert.Equal(["image/jpeg"], _transcriber.Asked);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData(" \n ")]
+    public async Task A_file_with_nothing_written_has_no_text_and_that_is_not_a_failure(string nothing)
+    {
+        _transcriber.Answer = nothing;
+        var photo = await AddAsync([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3]);
+        var pdf = await AddAsync(Pdf("", ""));
+
+        await ReadAsync(photo);
+        await ReadAsync(pdf);
+
+        Assert.Equal((DocumentReading.NoText, null), await StoredAsync(photo));
+        Assert.Equal((DocumentReading.NoText, null), await StoredAsync(pdf));
+    }
+
+    [Fact]
+    public async Task A_file_without_text_does_not_go_to_the_line_again()
+    {
+        _transcriber.Answer = "";
+        var id = await AddAsync([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3]);
+        await ReadAsync(id);
+
+        await using var db = _db.As(_condo);
+        var document = await db.Set<Document>().SingleAsync(d => d.Id == id);
+
+        Assert.False(document.Answer(false));
+        Assert.False(document.Answer(true));
+        Assert.Equal((true, DocumentReading.NoText), (document.UseInAnswers, document.Reading));
+    }
+
     [Fact]
     public async Task A_missing_or_broken_file_fails_the_reading()
     {

@@ -5,12 +5,15 @@ import { t } from '../i18n'
 export class ApiError extends Error {
   readonly status: number
   readonly code: string | null
+  /** The whole problem response, for an error that carries more than its message. */
+  readonly problem: Readonly<Record<string, unknown>>
 
-  constructor(status: number, message: string, code: string | null) {
+  constructor(status: number, message: string, code: string | null, problem: Record<string, unknown> = {}) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
+    this.problem = problem
   }
 }
 
@@ -52,7 +55,7 @@ async function send(path: string, init: { method?: string; body?: BodyInit; json
     // Only errors with a code carry a translated message; framework responses (401, 404) do not.
     const translated = problem?.error_code ? problem.title : undefined
     const message = translated ?? fallbackMessage[response.status]?.() ?? genericMessage()
-    throw new ApiError(response.status, message, problem?.error_code ?? null)
+    throw new ApiError(response.status, message, problem?.error_code ?? null, problem ?? {})
   }
 
   return response

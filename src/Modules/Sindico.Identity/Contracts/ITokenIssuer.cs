@@ -13,8 +13,9 @@ public interface ITokenIssuer
     /// <param name="userId">The identifier of the user.</param>
     /// <param name="condoId">The identifier of the condo of the session.</param>
     /// <param name="role">The role of the user in that condo.</param>
+    /// <param name="until">The moment the token expires, or <see langword="null" /> for the configured lifetime.</param>
     /// <returns>The token and the moment it expires.</returns>
-    (string Token, DateTimeOffset ExpiresAt) Issue(Guid userId, Guid condoId, Role role);
+    (string Token, DateTimeOffset ExpiresAt) Issue(Guid userId, Guid condoId, Role role, DateTimeOffset? until = null);
 
     /// <summary>
     ///     Issues the token of an administrator, which belongs to no condo and carries no condo permission.

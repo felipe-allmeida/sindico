@@ -1,62 +1,59 @@
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
 import Container from '@mui/material/Container'
-import Link from '@mui/material/Link'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import type { ReactElement } from 'react'
-import { Icon, type IconName } from '../components/design-system/icon/Icon'
 import { useTranslation } from 'react-i18next'
+import { Accordion } from '../components/design-system/accordion/Accordion'
+import { Card } from '../components/design-system/card/Card'
+import { Icon } from '../components/design-system/icon/Icon'
 import { Ring } from '../components/design-system/ring/Ring'
 import { StatusTag, type Tone } from '../components/design-system/status-tag/StatusTag'
+import { Stepper } from '../components/design-system/stepper/Stepper'
 import { Chats } from './Chats'
-import { whatsAppLink } from './contact'
-import { features, questions, steps } from './content'
-
-/** Where Sign in leads: the panel, which asks for the sign-in when there is no session. */
-export const panelAddress = '/app/'
+import { salesContactUrl } from './contact'
+import { hiringSteps, questions, services, serviceSummary, steps } from './content'
+import { landingContainer, LandingLayout, railAction } from './LandingLayout'
+import { ProposalButton } from './ProposalButton'
+import { ResidentOverview } from './ResidentOverview'
 
 export type LandingPageProps = {
   /** The WhatsApp number of the service; empty hides the buttons that start a conversation. */
   whatsApp: string
 }
 
-/**
- * The public page at the root of the address: what the service is, how it works and how to talk about it.
- * @remarks render.tsx puts it inside PublicLayout, with Sign in in the header.
- */
+/** The public page at the root of the address: what the service is, how it works and how to talk about it. */
 export function LandingPage({ whatsApp }: LandingPageProps): ReactElement {
   const { t } = useTranslation()
-  const talk = whatsApp === '' ? null : whatsAppLink(whatsApp, t('Hello! I would like to know more about the building management service.'))
+  const talk = salesContactUrl(whatsApp)
 
   return (
-    <>
+    <LandingLayout contactUrl={talk}>
       <Box component="section" sx={{ bgcolor: 'rail.main', color: 'rail.contrastText', pb: { xs: 5, md: 8 }, pt: { xs: 3, md: 6 } }}>
-        <Container maxWidth="lg" sx={{ display: 'grid', gap: { xs: 4, md: 6 }, gridTemplateColumns: { md: '1.1fr 0.9fr' }, alignItems: 'center' }}>
-          <Stack spacing={2.5}>
+        <Container maxWidth={false} sx={{ ...landingContainer, display: 'grid', gap: { xs: 4, md: 6 }, gridTemplateColumns: { md: 'minmax(0, 1.1fr) minmax(0, 0.9fr)' }, alignItems: 'center' }}>
+          <Stack spacing={2.5} sx={{ alignItems: { sm: 'flex-start' } }}>
             <Typography variant="display" component="h1" sx={{ typography: { md: 'hero' } }}>
-              {t('Condominium management with every promise measured and in sight of everyone')}
+              {t('Professional management for your condominium')}
             </Typography>
             <Typography variant="title" component="p" sx={{ fontWeight: 400, opacity: 0.9 }}>
-              {t('A building management service in which the board and the residents follow, on their phone, the requests, the accounts and the obligations of the building.')}
+              {serviceSummary()}
             </Typography>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
-              {talk && <Button href={talk} variant="contained" size="large">{t('Talk on WhatsApp')}</Button>}
-              <Button href={panelAddress} variant="outlined" color="inherit" size="large" sx={{ bgcolor: 'transparent', borderColor: 'rail.soft', '&:hover': { bgcolor: 'rail.soft' } }}>{t('Sign in to the panel')}</Button>
-            </Stack>
+            {talk && <ProposalButton href={talk} sx={railAction} />}
           </Stack>
           <Preview />
         </Container>
       </Box>
 
-      <Section title={t('How it works')}>
-        <Box component="ol" sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}>
-          {steps().map((step, index) => <Step key={step.title} number={index + 1} title={step.title}>{step.text}</Step>)}
-        </Box>
+      <Section id="how-it-works" title={t('How it works')}>
+        <ServiceFlow />
       </Section>
 
-      <Section title={t('What the conversation on WhatsApp looks like')} tinted>
+      <Section id="services" title={t('What our manager does')}>
+        <ServiceCards />
+      </Section>
+
+      <Section id="whatsapp" title={t('What the conversation on WhatsApp looks like')}>
         <Stack spacing={2.5}>
           <Typography variant="title" component="p" sx={{ fontWeight: 400, maxWidth: '48rem' }}>
             {t('The resident writes as to a person, and the assistant answers at any hour. Examples with made-up data.')}
@@ -65,53 +62,41 @@ export function LandingPage({ whatsApp }: LandingPageProps): ReactElement {
         </Stack>
       </Section>
 
-      <Section title={t('What the building follows on the phone')}>
-        <Box component="ul" sx={{ display: 'grid', gap: 2, gridTemplateColumns: { sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' } }}>
-          {features().map((feature) => <Feature key={feature.title} icon={feature.icon} title={feature.title}>{feature.text}</Feature>)}
-        </Box>
+      <Section id="on-your-phone" title={t('What the building follows on the phone')}>
+        <ResidentOverview />
       </Section>
 
-      <Section title={t('What stays with the administrator')} tinted>
-        <Typography variant="title" component="p" sx={{ fontWeight: 400, maxWidth: '48rem' }}>
-          {t('Bank slips, payroll and bookkeeping stay with the administrator of the building. The system records what was paid and received, and never moves money.')}
-        </Typography>
+      <Section id="how-to-hire" title={t('How to hire')}>
+        <Stack spacing={3}>
+          <Stepper steps={hiringSteps()} />
+          {talk && (
+            <ProposalButton href={talk} variant="outlined"
+              sx={{ alignSelf: { sm: 'flex-start' }, '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 3 } }} />
+          )}
+        </Stack>
       </Section>
 
-      <Section title={t('Frequent questions')}>
-        <Box component="dl" sx={{ display: 'grid', gap: 3, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
+      <Section id="faq" title={t('Frequent questions')}>
+        <Stack spacing={1} sx={{ width: '100%', maxWidth: 820 }}>
           {questions().map((q) => (
-            <Stack key={q.title} spacing={0.5}>
-              <Typography component="dt" variant="title" sx={{ fontWeight: 700 }}>{q.title}</Typography>
-              <Typography component="dd" color="text.secondary">{q.text}</Typography>
-            </Stack>
+            <Accordion key={q.title} title={q.title} native><Typography>{q.text}</Typography></Accordion>
           ))}
-        </Box>
+        </Stack>
       </Section>
-
-      <Box component="section" sx={{ bgcolor: 'primary.soft', py: { xs: 5, md: 7 } }}>
-        <Container maxWidth="lg">
-          <Stack spacing={2} sx={{ alignItems: { sm: 'flex-start' } }}>
-            <Typography variant="headline" component="h2">{t('Want this in your building?')}</Typography>
-            <Typography variant="title" component="p" sx={{ fontWeight: 400 }}>
-              {t('Tell us how the building is and we show the panel working.')}
-            </Typography>
-            {talk && <Button href={talk} variant="contained" size="large">{t('Talk on WhatsApp')}</Button>}
-            <Typography variant="body2">
-              {t('Already a client?')}{' '}
-              <Link href={panelAddress} sx={{ fontWeight: 600 }}>{t('Sign in')}</Link>
-            </Typography>
-          </Stack>
-        </Container>
-      </Box>
-    </>
+    </LandingLayout>
   )
 }
 
-/** A part of the page with its heading; tinted sets it apart from the one before. */
-function Section({ title, tinted = false, children }: { title: string; tinted?: boolean; children: ReactElement }): ReactElement {
+type SectionProps = { id: string; title: string; children: ReactElement }
+
+/** A part of the page with its heading and a surface that alternates with its neighbors. */
+function Section({ id, title, children }: SectionProps): ReactElement {
   return (
-    <Box component="section" sx={{ py: { xs: 5, md: 7 }, bgcolor: tinted ? 'background.paper' : undefined }}>
-      <Container maxWidth="lg">
+    <Box component="section" id={id} sx={{
+      py: { xs: 5, md: 7 }, bgcolor: 'background.default',
+      '&:nth-of-type(odd)': { bgcolor: 'background.paper' },
+    }}>
+      <Container maxWidth={false} sx={landingContainer}>
         <Stack spacing={3}>
           <Typography variant="headline" component="h2">{title}</Typography>
           {children}
@@ -121,29 +106,58 @@ function Section({ title, tinted = false, children }: { title: string; tinted?: 
   )
 }
 
-/** One step of how the service works, with its number. */
-function Step({ number, title, children }: { number: number; title: string; children: string }): ReactElement {
+/** The service sequence, connected across wide screens and stacked on phones. */
+function ServiceFlow(): ReactElement {
+  const flow = steps()
   return (
-    <Stack component="li" spacing={1}>
-      <Box aria-hidden sx={{ display: 'grid', placeItems: 'center', width: 40, height: 40, borderRadius: 999, bgcolor: 'primary.main', color: 'primary.contrastText', typography: 'title', fontWeight: 700 }}>
-        {number}
-      </Box>
-      <Typography variant="title" component="h3" sx={{ fontWeight: 700 }}>{title}</Typography>
-      <Typography color="text.secondary">{children}</Typography>
-    </Stack>
+    <Box component="ol" role="list" sx={{
+      display: 'grid', gap: { xs: 2.5, md: 4 }, gridTemplateColumns: { md: 'repeat(3, minmax(0, 1fr))' },
+    }}>
+      {flow.map(({ icon, title, text }, index) => (
+        <Stack key={title} component="li" direction={{ xs: 'row', md: 'column' }} spacing={1.5} sx={{ position: 'relative' }}>
+          <Box sx={{ display: 'grid', flex: 'none', placeItems: 'center', width: 48, height: 48, borderRadius: 999, bgcolor: 'primary.main', color: 'primary.contrastText' }}>
+            <Icon name={icon} size={24} />
+          </Box>
+          {index < flow.length - 1 && (
+            <Box aria-hidden="true" sx={{
+              display: { xs: 'none', md: 'flex' }, alignItems: 'center', position: 'absolute',
+              top: 15, left: 60, right: -20, color: 'primary.main',
+            }}>
+              <Box sx={{ flex: 1, borderTop: 1, borderColor: 'divider' }} />
+              <Icon name="Chevron" size={18} />
+            </Box>
+          )}
+          <Stack spacing={0.5}>
+            <Typography variant="title" component="h3">{title}</Typography>
+            <Typography color="text.secondary">{text}</Typography>
+          </Stack>
+        </Stack>
+      ))}
+    </Box>
   )
 }
 
-/** One thing the building follows, with its icon. */
-function Feature({ icon, title, children }: { icon: IconName; title: string; children: string }): ReactElement {
+/** The work the manager takes on and the scope that stays with the administrator. */
+function ServiceCards(): ReactElement {
   return (
-    <Paper component="li" variant="outlined" sx={{ p: 2.5, borderRadius: 2 }}>
-      <Stack spacing={1}>
-        <Box sx={{ color: 'primary.main', width: 28, height: 28 }}><Icon name={icon} size={28} /></Box>
-        <Typography variant="title" component="h3" sx={{ fontWeight: 700 }}>{title}</Typography>
-        <Typography color="text.secondary">{children}</Typography>
-      </Stack>
-    </Paper>
+    <Box component="ul" role="list" sx={{
+      display: 'grid', gap: 2, gridTemplateColumns: { sm: 'repeat(2, minmax(0, 1fr))', md: 'repeat(3, minmax(0, 1fr))' },
+      '& > li': { display: 'grid' },
+    }}>
+      {services().map(({ icon, title, text }) => (
+        <Box key={title} component="li">
+          <Card>
+            <Stack spacing={1.5}>
+              <Box sx={{ display: 'grid', placeItems: 'center', width: 44, height: 44, borderRadius: 1.5, bgcolor: 'primary.soft', color: 'primary.main' }}>
+                <Icon name={icon} size={24} />
+              </Box>
+              <Typography variant="title" component="h3">{title}</Typography>
+              <Typography color="text.secondary">{text}</Typography>
+            </Stack>
+          </Card>
+        </Box>
+      ))}
+    </Box>
   )
 }
 
@@ -155,7 +169,7 @@ function Preview(): ReactElement {
     { name: t('Elevator report'), state: t('Due in 12 days'), tone: 'wait' },
   ]
   return (
-    <Stack spacing={1}>
+    <Stack component="figure" spacing={1}>
       <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 2, color: 'text.primary' }}>
         <Stack spacing={2}>
           <Typography variant="title" component="p" sx={{ fontWeight: 700 }}>{t('Commitments of the month')}</Typography>
@@ -177,7 +191,7 @@ function Preview(): ReactElement {
           </Box>
         </Stack>
       </Paper>
-      <Typography variant="caption" sx={{ opacity: 0.8 }}>{t('Example of the commitments screen, with made-up numbers.')}</Typography>
+      <Typography component="figcaption" variant="caption" sx={{ opacity: 0.8 }}>{t('Example of the commitments screen, with made-up numbers.')}</Typography>
     </Stack>
   )
 }

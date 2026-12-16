@@ -33,6 +33,12 @@ function RequireSession({ children }: { children: ReactNode }) {
   return children
 }
 
+/** The panel of the building of the session. Going to another building draws it anew, so nothing typed or loaded in one shows in the other. */
+function BuildingPanel() {
+  useSession()
+  return <Layout key={session.get()?.condoId} />
+}
+
 /**
  * The screens of the site, with who may reach them: the sign-in and the page not found, open to anyone; the administrator;
  * and the building's panel from routes.tsx.
@@ -48,7 +54,7 @@ export function AppRoutes(): ReactElement {
         <Route path="*" element={<NotFoundPage />} />
       </Route>
       <Route path="/admin" element={<RequireSession><RequireKind admin><AdminPage /></RequireKind></RequireSession>} />
-      <Route element={<RequireSession><RequireKind admin={false}><Layout /></RequireKind></RequireSession>}>
+      <Route element={<RequireSession><RequireKind admin={false}><BuildingPanel /></RequireKind></RequireSession>}>
         {routes.filter(isOn).map(({ path, page: Page }) => path === '/'
           ? <Route key={path} index element={<Page />} />
           : <Route key={path} path={path.slice(1)} element={<Page />} />)}

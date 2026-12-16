@@ -2,6 +2,8 @@ import { createTheme } from '@mui/material/styles'
 import { ptBR } from '@mui/material/locale'
 import type { CSSProperties } from 'react'
 
+type BrandColours = { main: string; contrastText: string }
+
 declare module '@mui/material/styles' {
   interface PaletteColor {
     /** The pale background behind a text in the colour, such as a status tag. */
@@ -11,17 +13,17 @@ declare module '@mui/material/styles' {
     soft?: string
   }
   interface Palette {
-    /**
-     * The menu: the dark column on the side, or the bar at the bottom of a phone. soft marks the open screen and what the
-     * pointer is over, muted is the name of a group of screens and line divides the parts of the menu.
-     */
-    rail: { main: string; contrastText: string; soft: string; muted: string; line: string }
+    /** The menu: the dark column on the side, or the bar at the bottom of a phone. */
+    rail: { main: string; contrastText: string; soft: string }
+    /** The brand colours used by the WhatsApp contact button. */
+    whatsapp: BrandColours
     /** A state that was not judged, such as a month with nothing to measure. */
     idle: string
   }
   interface PaletteOptions {
-    rail?: { main: string; contrastText: string; soft: string; muted: string; line: string }
+    whatsapp?: BrandColours
     idle?: string
+    rail?: { main: string; contrastText: string; soft: string; muted: string; line: string }
   }
   interface TypeBackground {
     /** A step above the paper: the head of a table, a count beside a name. */
@@ -55,6 +57,7 @@ declare module '@mui/material/Typography' {
 
 const display = "'Space Grotesk Variable', 'Segoe UI', system-ui, sans-serif"
 const body = "'Inter Variable', 'Segoe UI', system-ui, sans-serif"
+const whatsapp = { main: '#25D366', contrastText: '#FFFFFF' }
 
 /**
  * The look of the site: the colours of the light and dark schemes, the fonts, the sizes of text and the corners.
@@ -76,6 +79,7 @@ export const theme = createTheme(
           divider: '#dedad0',
           rail: { main: '#14233b', contrastText: '#e6ebf3', soft: '#24406b', muted: '#a3b0c4', line: '#26385a' },
           idle: '#c9c3b6',
+          whatsapp,
         },
       },
       dark: {
@@ -89,6 +93,7 @@ export const theme = createTheme(
           divider: '#2c3f5c',
           rail: { main: '#0a1220', contrastText: '#f3efe6', soft: '#213a61', muted: '#9eabc0', line: '#1b2a42' },
           idle: '#3a4a63',
+          whatsapp,
         },
       },
     },

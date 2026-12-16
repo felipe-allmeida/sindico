@@ -231,9 +231,9 @@ Vieram 21 tabelas com conteúdo (1 prédio, 3 pessoas, 6 chamados, 44 mensagens 
 
 ## Atualizar
 
-**Todo push na `main` vai para produção.** O fluxo `docker` constrói as imagens do commit e, quando termina bem, o fluxo `deploy-azure` roda sozinho com a etiqueta daquele commit (`sha-xxxxxxx`). Leva uns 10 minutos do push até o ar. Os testes (`api-ci`, `web-ci`) rodam ao lado e não seguram a publicação: um push com teste quebrado também vai para o ar.
+**Todo push na `main` vai para produção.** O fluxo `docker` constrói as imagens do commit e, quando termina bem, o fluxo `deploy-azure` roda sozinho e põe no ar o commit mais novo da `main` (`sha-xxxxxxx`). Se dois pushes saem quase juntos e as imagens terminam fora de ordem, o mais antigo não passa por cima do mais novo. Leva uns 10 minutos do push até o ar. Os testes (`api-ci`, `web-ci`) rodam ao lado e não seguram a publicação: um push com teste quebrado também vai para o ar.
 
-O fluxo troca a API primeiro, espera ela responder (as migrações rodam aí), troca o site e confere os dois. Se a API não responder em 10 minutos, o fluxo falha e o painel fica fora até o conserto. Para voltar a uma versão: *Actions → deploy-azure → Run workflow*, com a etiqueta antiga. Voltar a imagem não desfaz migração: se a versão nova mudou tabelas, restaure o banco junto.
+O fluxo troca a API primeiro, espera ela responder já na versão nova (as migrações rodam aí), troca o site e confere do mesmo jeito. A versão no ar aparece em `/up` na API e em `/version.txt` no site. Se a API não responder em 10 minutos, o fluxo falha e o painel fica fora até o conserto. Para voltar a uma versão: *Actions → deploy-azure → Run workflow*, com a etiqueta antiga. Voltar a imagem não desfaz migração: se a versão nova mudou tabelas, restaure o banco junto.
 
 Sem o GitHub, da sua máquina: `az webapp restart -g rg-sindico-prod -n sindico-api-xxxxxx` e o mesmo para o `web` baixam a `latest` de novo.
 

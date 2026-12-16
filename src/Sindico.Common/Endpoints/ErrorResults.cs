@@ -17,15 +17,24 @@ public static class ErrorResults
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown error kind."),
     };
 
-    public static IResult ToProblem(this Error error, HttpContext http) =>
-        Microsoft.AspNetCore.Http.Results.Problem(
+    /// <summary>
+    ///     Returns the problem response of an error, with its stable code and its message in the language of the request.
+    /// </summary>
+    /// <param name="more">What else the response carries, by name, for an error the caller can act on.</param>
+    public static IResult ToProblem(this Error error, HttpContext http, params (string Name, object? Value)[] more)
+    {
+        var extensions = new Dictionary<string, object?>
+        {
+            ["error_code"] = error.Code,
+            ["trace_id"] = Activity.Current?.Id ?? http.TraceIdentifier,
+        };
+        foreach (var (name, value) in more) extensions[name] = value;
+
+        return Microsoft.AspNetCore.Http.Results.Problem(
             statusCode: StatusOf(error.Kind),
             title: http.RequestServices.GetRequiredService<ErrorLocalizer>().Localize(error),
-            extensions: new Dictionary<string, object?>
-            {
-                ["error_code"] = error.Code,
-                ["trace_id"] = Activity.Current?.Id ?? http.TraceIdentifier,
-            });
+            extensions: extensions);
+    }
 
     public static IResult ToHttp<T>(this Result<T> result, HttpContext http, Func<T, IResult>? onSuccess = null) =>
         result.IsSuccess

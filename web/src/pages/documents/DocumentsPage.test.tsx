@@ -161,6 +161,21 @@ describe('documents', () => {
     await waitFor(() => expect(calls.find((c) => c.path === '/building/documents/d1/answers')?.body).toEqual({ use: true }))
   })
 
+  it('a file with nothing written is told as such, not as a failure to try again', async () => {
+    signIn()
+    fakeApi({ 'GET /me': me('Staff'), 'GET /building/documents': [document({ useInAnswers: true, reading: 'NoText' })] })
+    const user = userEvent.setup()
+    renderAt('/documents')
+
+    const row = await screen.findByRole('button', { name: /^Convenção do condomínio/ })
+    expect(row).toHaveTextContent('Sem texto')
+    expect(row).not.toHaveTextContent('Assistente lendo')
+    await user.click(row)
+    expect(screen.getByText('Não há texto neste arquivo para a assistente usar. Os moradores continuam vendo o documento.')).toBeInTheDocument()
+    expect(screen.queryByText('Não foi possível ler o texto deste documento.')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Tentar ler de novo' })).not.toBeInTheDocument()
+  })
+
   it('the team removes a document only after confirming', async () => {
     signIn()
     const calls = fakeApi({ 'GET /me': me('Staff'), 'GET /building/documents': [document()], 'PUT /building/documents/d1/remove': () => ({ status: 204 }) })

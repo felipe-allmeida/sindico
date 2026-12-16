@@ -61,6 +61,15 @@ export interface Me {
   email: string
   /** The phone that recognizes the person on WhatsApp in this building, as digits with the country code, or null. */
   phone: string | null
+  /** Every building the person belongs to. The current one is not here when an administrator entered it. */
+  condos: PersonCondo[]
+}
+
+/** A building the person belongs to, with their role in it. */
+export interface PersonCondo {
+  id: string
+  name: string
+  role: string
 }
 
 /** The ways of signing in the server offers. */
@@ -424,7 +433,7 @@ export interface BuildingDocument {
   uploadedAt: string
   /** Whether the WhatsApp assistant may answer residents from this document. */
   useInAnswers: boolean
-  reading: 'NotRead' | 'Waiting' | 'Ready' | 'Failed'
+  reading: 'NotRead' | 'Waiting' | 'Ready' | 'Failed' | 'NoText'
 }
 
 export interface ConversationSummary {

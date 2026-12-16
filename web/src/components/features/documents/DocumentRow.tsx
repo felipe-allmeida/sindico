@@ -56,6 +56,7 @@ export function DocumentRow({ document, writes, open, onToggle }: DocumentRowPro
   const tag = !document.useInAnswers ? null
     : document.reading === 'Ready' ? <StatusTag tone="good">{t('Assistant answers')}</StatusTag>
     : document.reading === 'Failed' ? <StatusTag tone="bad">{t('Reading failed')}</StatusTag>
+    : document.reading === 'NoText' ? <StatusTag tone="off">{t('No text')}</StatusTag>
     : <StatusTag tone="off">{t('Assistant reading')}</StatusTag>
   const reading = !document.useInAnswers
     ? <Typography component="span" variant="caption" sx={{ color: 'text.secondary' }}>{t('Residents see the document, but the assistant does not answer from it.')}</Typography>
@@ -63,7 +64,9 @@ export function DocumentRow({ document, writes, open, onToggle }: DocumentRowPro
       ? <Typography component="span" variant="caption" sx={{ color: 'success.main' }}>{t('The assistant answers residents from this document.')}</Typography>
       : document.reading === 'Failed'
         ? <Typography component="span" variant="caption" sx={{ color: 'error.main', fontWeight: 600 }}>{t('The text of this document could not be read.')}</Typography>
-        : <Typography component="span" variant="caption" sx={{ color: 'text.secondary' }}>{t('Reading the text of the document. A long scanned document takes a few minutes.')}</Typography>
+        : document.reading === 'NoText'
+          ? <Typography component="span" variant="caption" sx={{ color: 'text.secondary' }}>{t('There is no text in this file for the assistant to use. Residents still see the document.')}</Typography>
+          : <Typography component="span" variant="caption" sx={{ color: 'text.secondary' }}>{t('Reading the text of the document. A long scanned document takes a few minutes.')}</Typography>
 
   return (
     <ListItem>

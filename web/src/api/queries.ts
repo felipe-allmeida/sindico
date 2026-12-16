@@ -44,6 +44,11 @@ export function useEnterCondo() {
   return useMutation({ mutationFn: (id: string) => api<Session>(`/admin/condos/${id}/enter`, { method: 'POST', body: {} }) })
 }
 
+/** Asks for a session in another building of the person; the caller swaps the sessions. */
+export function useSwitchCondo() {
+  return useMutation({ mutationFn: (condoId: string) => api<Session>('/auth/switch-condo', { method: 'POST', body: { condoId } }) })
+}
+
 /** Asks the server which ways of signing in it offers. Without an answer the screen offers the e-mail code. */
 export function useSignInOptions() {
   return useQuery({ queryKey: ['sign-in-options'], queryFn: () => api<SignInOptions>('/auth/options'), staleTime: Infinity, retry: false })

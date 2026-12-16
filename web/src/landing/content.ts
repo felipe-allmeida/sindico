@@ -3,24 +3,75 @@ import { t } from '../i18n'
 
 /** A text of the landing page with its heading: a step, a thing the building follows or a question. */
 export type Topic = { title: string; text: string }
+export type TopicWithIcon = Topic & { icon: IconName }
+
+export function serviceSummary(): string {
+  return t('Our professional managers take care of your building’s expenses, maintenance and requests. The board and residents follow the work on their phones, and an AI assistant helps residents on WhatsApp.')
+}
 
 /** How the service works, in order. */
-export function steps(): Topic[] {
+export function steps(): TopicWithIcon[] {
   return [
-    { title: t('The contract becomes commitments'), text: t('Response time for requests, a receipt for every expense, the obligations of the building up to date. The system measures each one, every month.') },
-    { title: t('The resident talks through WhatsApp'), text: t('An assistant opens requests, delivers the notices and answers questions about the building, in the words of the resident. No app to install.') },
-    { title: t('Everyone sees the result'), text: t('Each month a report shows each commitment and whether it was kept, ready to print for the meeting.') },
+    { icon: 'Checklist', title: t('The contract becomes commitments'), text: t('Response time for requests, a receipt for every expense, the obligations of the building up to date. The system measures each one, every month.') },
+    { icon: 'WhatsApp', title: t('The resident talks through WhatsApp'), text: t('An assistant opens requests, delivers the notices and answers questions about the building, in the words of the resident. No app to install.') },
+    { icon: 'Folder', title: t('Everyone sees the result'), text: t('Each month a report shows each commitment and whether it was kept, ready to print for the meeting.') },
+  ]
+}
+
+/** The steps from first contact to hiring the service. */
+export function hiringSteps(): Topic[] {
+  return [
+    { title: t('First conversation'), text: t('Tell us about your condominium and what needs attention right now.') },
+    { title: t('Proposal for the condominium'), text: t('We send a proposal with the scope of the service, the price and how the work will be organized.') },
+    { title: t('Presentation to the condominium'), text: t('We present the proposal and answer questions before the condominium makes its decision.') },
+    { title: t('Hiring and transition'), text: t('Once the proposal is approved, we formalize the agreement and plan the handover and the start of management.') },
+  ]
+}
+
+export function services(): TopicWithIcon[] {
+  return [
+    {
+      icon: 'Wallet',
+      title: t('Expenses and receipts'),
+      text: t('We track expenses, organize receipts and prepare the financial information for the board.'),
+    },
+    {
+      icon: 'Building',
+      title: t('Maintenance and building obligations'),
+      text: t('The team coordinates maintenance, follows inspections and due dates, and records the work done.'),
+    },
+    {
+      icon: 'ChatBubble',
+      title: t('Requests and resident support'),
+      text: t('We coordinate the response to each request and keep the resident informed.'),
+    },
+    {
+      icon: 'Pin',
+      title: t('Visits to the condominium'),
+      text: t('During visits, we check the common areas, record what we find and follow up on what needs attention.'),
+    },
+    {
+      icon: 'Bell',
+      title: t('Notices for residents'),
+      text: t('We publish notices about scheduled maintenance, service interruptions and changes to the condominium routine.'),
+    },
+    {
+      icon: 'Info',
+      title: t('What stays with the administrator'),
+      text: t('Bank slips, payroll and bookkeeping stay with the administrator of the building. The system records what was paid and received, and never moves money.'),
+    },
   ]
 }
 
 /** What the building follows on the phone, each with its icon. */
-export function features(): (Topic & { icon: IconName })[] {
+export function features(): TopicWithIcon[] {
   return [
     { icon: 'MailOpen', title: t('Requests with a deadline'), text: t('Each request has a clock to be answered, and the share answered on time is in sight of everyone.') },
     { icon: 'Wallet', title: t('Accounts with receipts'), text: t('Income and expenses of the month, with the receipt of each expense.') },
     { icon: 'Checklist', title: t('Obligations of the building'), text: t('Permit, reports, insurance and maintenance, with the due date and the proof of the last time.') },
     { icon: 'Bell', title: t('Notices and documents'), text: t('Notices reach the residents on WhatsApp, and the documents of the building stay in one place.') },
     { icon: 'Calendar', title: t('Common areas and bookings'), text: t('Photos and rules of each area, and bookings with approval and a calendar.') },
+    { icon: 'Check', title: t('Commitments of the month'), text: t('The report shows which commitments were met, such as answering requests on time and keeping building obligations up to date.') },
     { icon: 'ChatBubble', title: t('Assistant on WhatsApp'), text: t('Answers about the building from its own documents, and the team sees what was left without an answer.') },
   ]
 }
