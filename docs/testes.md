@@ -55,7 +55,7 @@
 
 ## Medições
 
-Em 16/12/2026, com o freio de tentativas no login: 1.082 testes de unidade e por propriedade, 10 de arquitetura, 160 de integração e 586 do site, todos passando.
+Em 16/12/2026, com o freio de tentativas no login: 1.082 testes de unidade e por propriedade, 10 de arquitetura, 162 de integração e 586 do site, todos passando.
 
 Em 16/12/2026, com o chamado urgente: 1.084 testes de unidade e por propriedade, 10 de arquitetura, 158 de integração e 583 do site. Com a máquina carregada, um teste pesado do site por vez estourou os 10 s na suíte inteira e passou sozinho.
 
