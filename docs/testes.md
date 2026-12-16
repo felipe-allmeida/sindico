@@ -55,13 +55,13 @@
 
 ## Medições
 
+Em 16/12/2026, com a marca no relatório do mês e a impressão sempre em cores claras, depois da fila durável e do freio no login: 1.175 testes de unidade e por propriedade, 16 de arquitetura, 179 de integração e 608 do site. Com a máquina carregada, uma rodada inteira do site teve 10 testes passando de 10 s; os 8 arquivos passaram sozinhos e a rodada seguinte passou inteira.
+
 Em 16/12/2026, com a fila durável e a limpeza dos rascunhos vencidos: 1.161 testes de unidade e por propriedade, 16 de arquitetura e 173 de integração, todos passando; cobertura da API de 98% das linhas e 91,6% dos ramos.
 
 Em 16/12/2026, com o freio de tentativas no login: 1.105 testes de unidade e por propriedade, 10 de arquitetura, 165 de integração e 597 do site, todos passando.
 
 Em 16/12/2026, com o chamado urgente: 1.084 testes de unidade e por propriedade, 10 de arquitetura, 158 de integração e 583 do site. Com a máquina carregada, um teste pesado do site por vez estourou os 10 s na suíte inteira e passou sozinho.
-
-Em 16/12/2026, com a marca no relatório do mês e a impressão sempre em cores claras: 1.098 testes de unidade e por propriedade, 10 de arquitetura, 164 de integração e 599 do site, todos passando na suíte inteira.
 
 Em 16/12/2026, com o gasto da IA por prédio e o cache de uma hora da biblioteca: 1.080 testes de unidade e por propriedade, 10 de arquitetura, 156 de integração e 578 do site. Aqui, com a máquina carregada, o teste da tela de referência (`DesignPage`) passou sozinho e falhou na suíte inteira do site, também com o código da main.
 
