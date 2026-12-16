@@ -45,7 +45,7 @@ No painel da administradora que vimos, só estava em uso o que era alimentado se
 
 - [ ] Contas sem digitar: importar o extrato em Excel da administradora e virar entradas e saídas do mês, com a equipe conferindo.
 - [x] Chamado urgente: a mensagem marcada como emergência abre o chamado como urgente e avisa por e-mail, na hora, a equipe e o síndico daquele prédio; a equipe marca e desmarca no site, e o chamado urgente vem primeiro na lista e no Início. **Pendente:** o aviso por SMS, até escolher o serviço (ver decisões em aberto). Aviso por WhatsApp entra no marco 4, porque mensagem que o sistema inicia precisa de modelo aprovado pela Meta.
-- [ ] Relatório do mês com a marca do cliente (nome e logotipo do síndico ou da administradora).
+- [x] Relatório do mês com a marca do cliente (nome e logotipo do síndico ou da administradora).
 - [ ] Apoio à assembleia, ordinária (AGO) e extraordinária (AGE): pauta, edital de convocação, lista de presença e ata a partir da gravação ou das anotações.
 - [ ] Conversa do morador completa: consultar as contas da parte dele, responder a pesquisa e mandar áudio.
 

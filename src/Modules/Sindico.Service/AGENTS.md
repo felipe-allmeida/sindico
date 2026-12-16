@@ -4,6 +4,7 @@
 
 **Limites.**
 - O contrato do prédio é uma lista: cinco compromissos medidos (`ServiceContract`, cada um ligado ou não, com seu número) e até 10 escritos pelo síndico (`CustomCommitment`), marcados mês a mês (`CommitmentMark`). Um por condomínio; sem linha, vale `ContractTerms.Default`. Tickets e Finance leem só `IServiceTerms` (`Infrastructure/ServiceTermsReader.cs`), nunca a entidade. Só `contract:write` (síndico) altera ou marca. Compromisso escrito nunca é apagado, só retirado (`RemovedAt`). A avaliação das visitas (`VisitSummary.Of`) recebe número e período do contrato.
+- A marca do relatório (`ServiceBrand`, uma por condomínio) é o nome de quem presta o serviço e um logotipo (JPEG, PNG ou WebP por `FileRules`, bytes em `IFileStore`). Todos leem com `service:read`; só `contract:write` (síndico) altera. Cada logotipo enviado ganha id novo, e só o logotipo em uso é lido.
 - O estado de cada semana e o percentual do mês nunca são gravados: `VisitSummary.Of` calcula na leitura, com o dia vindo de `CondoCalendar`.
 - A semana vai de segunda a domingo e pertence ao mês da sua segunda-feira. Semana anterior à primeira visita do condomínio não é julgada.
 - Visita não se edita nem se apaga: a errada é cancelada com motivo (`Void`) e deixa de contar. O dia não pode ser futuro; a hora do registro vem do servidor.
