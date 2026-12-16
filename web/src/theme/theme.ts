@@ -204,3 +204,13 @@ export const noPrint = { '@media print': { display: 'none' } } as const
 export const visuallyHidden = {
   position: 'absolute', width: '1px', height: '1px', p: 0, m: '-1px', overflow: 'hidden', clip: 'rect(0, 0, 0, 0)', whiteSpace: 'nowrap', border: 0,
 } as const
+
+/**
+ * The colours of the light scheme on paper, whichever scheme is on screen: a printed page is dark text on white.
+ * @remarks The variables are the ones MUI writes for the light scheme, set again over the dark one only when printing.
+ */
+export const printInLight = {
+  '@media print': {
+    ':root[data-theme="dark"]': theme.generateStyleSheets().map((sheet) => Object.values(sheet)[0]).find((css) => css.colorScheme === 'light'),
+  },
+}
