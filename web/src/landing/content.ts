@@ -64,15 +64,15 @@ export function services(): TopicWithIcon[] {
 }
 
 /** What the building follows on the phone, each with its icon. */
-export function features(): TopicWithIcon[] {
+export function features(): (TopicWithIcon & { featured?: true })[] {
   return [
-    { icon: 'MailOpen', title: t('Requests with a deadline'), text: t('Each request has a clock to be answered, and the share answered on time is in sight of everyone.') },
-    { icon: 'Wallet', title: t('Accounts with receipts'), text: t('Income and expenses of the month, with the receipt of each expense.') },
-    { icon: 'Checklist', title: t('Obligations of the building'), text: t('Permit, reports, insurance and maintenance, with the due date and the proof of the last time.') },
-    { icon: 'Bell', title: t('Notices and documents'), text: t('Notices reach the residents on WhatsApp, and the documents of the building stay in one place.') },
-    { icon: 'Calendar', title: t('Common areas and bookings'), text: t('Photos and rules of each area, and bookings with approval and a calendar.') },
-    { icon: 'Check', title: t('Commitments of the month'), text: t('The report shows which commitments were met, such as answering requests on time and keeping building obligations up to date.') },
-    { icon: 'ChatBubble', title: t('Assistant on WhatsApp'), text: t('Answers about the building from its own documents, and the team sees what was left without an answer.') },
+    { featured: true, icon: 'MailOpen', title: t('Requests with a deadline'), text: t('Each request has a clock to be answered, and the share answered on time is in sight of everyone.') },
+    { featured: true, icon: 'Wallet', title: t('Accounts with receipts'), text: t('Income and expenses of the month, with the receipt of each expense.') },
+    { featured: true, icon: 'Check', title: t('Commitments of the month'), text: t('The report shows which commitments were met, such as answering requests on time and keeping building obligations up to date.') },
+    { icon: 'Checklist', title: t('Obligations of the building'), text: t('Due dates and proof of the latest work for permits, reports, insurance and maintenance.') },
+    { icon: 'Bell', title: t('Notices and documents'), text: t('Notices on WhatsApp and all building documents in one place.') },
+    { icon: 'Calendar', title: t('Common areas and bookings'), text: t('Area photos and rules, with a calendar and booking approval.') },
+    { icon: 'ChatBubble', title: t('Assistant on WhatsApp'), text: t('Answers from building documents. The team sees unanswered questions.') },
   ]
 }
 
@@ -93,7 +93,12 @@ export function questions(): Topic[] {
 export type ChatMessage = { from: 'resident' | 'assistant'; text: string; time: string; file?: string }
 
 /** An example conversation of a resident with the assistant, with what it shows. */
-export type Chat = { title: string; messages: ChatMessage[] }
+export type Chat = {
+  title: string
+  initialMessages: [ChatMessage, ChatMessage]
+  draft?: ChatMessage
+  reply: ChatMessage
+}
 
 /**
  * Conversations a resident has with the assistant, written in the words the assistant really uses. Only what the
@@ -103,28 +108,20 @@ export function chats(): Chat[] {
   return [
     {
       title: t('Open a request'),
-      messages: [
+      initialMessages: [
         { from: 'resident', time: '09:12', text: t('The garage gate is making a loud noise when it opens.') },
         { from: 'assistant', time: '09:12', text: t('Request opened. Protocol: *1042*. The team answers by 16/12 at 13:12.') },
-        { from: 'assistant', time: '11:40', text: `${t('The team answered your request 1042 ("Garage gate"):')}\n\n${t('The technician comes tomorrow at 9 to adjust the motor.')}` },
       ],
+      reply: { from: 'assistant', time: '11:40', text: `${t('The team answered your request 1042 ("Garage gate"):')}\n\n${t('The technician comes tomorrow at 9 to adjust the motor.')}` },
     },
     {
       title: t('Question answered from the documents'),
-      messages: [
+      initialMessages: [
         { from: 'resident', time: '18:03', text: t('Can I have work done in the apartment on Saturday?') },
         { from: 'assistant', time: '18:03', text: t('According to the internal rules, work is allowed on Saturdays from 9 to 12. On weekdays, from 8 to 17.') },
-        { from: 'resident', time: '18:04', text: t('Send me the internal rules') },
-        { from: 'assistant', time: '18:04', text: t('Here is the document: Internal rules'), file: `${t('Internal rules')}.pdf` },
       ],
-    },
-    {
-      title: t('Book a common area'),
-      messages: [
-        { from: 'resident', time: '20:15', text: t('I want to book the party room on Saturday') },
-        { from: 'assistant', time: '20:15', text: t('I asked for the booking of *Party room* for *Saturday, 19/12*. The management team confirms it and I tell you here.') },
-        { from: 'assistant', time: '21:02', text: t('Booking confirmed: *Party room* on *Saturday, 19/12*.') },
-      ],
+      draft: { from: 'resident', time: '18:04', text: t('internal rules document') },
+      reply: { from: 'assistant', time: '18:04', text: t('Here is the document: Internal rules'), file: `${t('Internal rules')}.pdf` },
     },
   ]
 }
