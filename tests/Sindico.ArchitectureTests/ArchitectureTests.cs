@@ -18,6 +18,10 @@ public class ArchitectureTests
     ///     Adding a type here requires a justification.
     /// </remarks>
     private static readonly HashSet<Type> GlobalEntities = [typeof(Condo), typeof(User), typeof(LoginCode),
+        // A password belongs to the person in every condo.
+        typeof(PasswordCredential),
+        // A lock is per e-mail, known or not, before there is a condo.
+        typeof(PasswordLock),
         // A conversation starts before the person chooses a condo, and a repeated delivery is known only by the
         // identifier the channel gave it.
         typeof(Sindico.Conversation.Domain.ChatSession), typeof(Sindico.Conversation.Domain.InboundMessage)];

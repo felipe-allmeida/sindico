@@ -49,3 +49,23 @@ internal sealed class LoginCodeConfiguration : IEntityTypeConfiguration<LoginCod
         b.HasIndex(x => new { x.Email, x.CreatedAt });
     }
 }
+
+internal sealed class PasswordCredentialConfiguration : IEntityTypeConfiguration<PasswordCredential>
+{
+    public void Configure(EntityTypeBuilder<PasswordCredential> b)
+    {
+        b.ToTable("password_credentials");
+        b.Property(x => x.Hash).HasMaxLength(512);
+        b.HasIndex(x => x.UserId).IsUnique();
+    }
+}
+
+internal sealed class PasswordLockConfiguration : IEntityTypeConfiguration<PasswordLock>
+{
+    public void Configure(EntityTypeBuilder<PasswordLock> b)
+    {
+        b.ToTable("password_locks");
+        b.HasKey(x => x.Email);
+        b.Property(x => x.Email).HasMaxLength(254);
+    }
+}

@@ -24,6 +24,15 @@
   <data name="identity.name_too_long" xml:space="preserve">
     <value>O nome pode ter no máximo 200 caracteres.</value>
   </data>
+  <data name="identity.password_too_short" xml:space="preserve">
+    <value>A senha precisa de pelo menos 8 caracteres.</value>
+  </data>
+  <data name="identity.password_too_long" xml:space="preserve">
+    <value>A senha pode ter no máximo 128 caracteres.</value>
+  </data>
+  <data name="auth.invalid_password" xml:space="preserve">
+    <value>E-mail ou senha incorretos.</value>
+  </data>
   <data name="auth.invalid_code" xml:space="preserve">
     <value>Código inválido ou vencido. Peça um novo.</value>
   </data>

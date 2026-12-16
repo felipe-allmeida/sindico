@@ -17,5 +17,6 @@
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <InternalsVisibleTo Include="Sindico.UnitTests" />
   </ItemGroup>
 </Project>

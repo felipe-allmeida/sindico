@@ -7,6 +7,9 @@ public static class IdentityErrors
     public static readonly Error InvalidEmail = new("identity.invalid_email", "Enter a valid e-mail address.");
     public static readonly Error NameRequired = new("identity.name_required", "Enter the name.");
     public static readonly Error NameTooLong = new("identity.name_too_long", "The name takes at most 200 characters.");
+    public static readonly Error PasswordTooShort = new("identity.password_too_short", "The password takes at least 8 characters.");
+    public static readonly Error PasswordTooLong = new("identity.password_too_long", "The password takes at most 128 characters.");
+    public static readonly Error InvalidPassword = new("auth.invalid_password", "Wrong e-mail or password.", ErrorKind.Unauthorized);
     public static readonly Error InvalidCode = new("auth.invalid_code", "The code is invalid or expired. Request a new one.", ErrorKind.Unauthorized);
     public static readonly Error NoCondo = new("auth.no_condo", "This e-mail is not linked to any condo.", ErrorKind.Unauthorized);
     public static readonly Error CondoRequired = new("auth.condo_required", "This e-mail belongs to more than one condo. Choose one.", ErrorKind.Conflict);
