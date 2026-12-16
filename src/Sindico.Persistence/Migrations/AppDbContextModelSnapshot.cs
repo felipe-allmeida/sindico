@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261215210331_AddPolls";
+    public override string LastMigrationId => "20261216170448_AddModelCalls";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1175,6 +1175,66 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasName("pk_chat_inbound_messages");
 
                 b.ToTable("chat_inbound_messages");
+            });
+
+        modelBuilder.Entity("Sindico.Conversation.Domain.ModelCall", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("At")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("at");
+
+                b.Property<long>("CacheReadTokens")
+                    .HasColumnType("bigint")
+                    .HasColumnName("cache_read_tokens");
+
+                b.Property<long>("CacheWriteTokens")
+                    .HasColumnType("bigint")
+                    .HasColumnName("cache_write_tokens");
+
+                b.Property<Guid>("CondoId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("condo_id");
+
+                b.Property<decimal>("Cost")
+                    .HasPrecision(18, 6)
+                    .HasColumnType("decimal(18,6)")
+                    .HasColumnName("cost");
+
+                b.Property<long>("InputTokens")
+                    .HasColumnType("bigint")
+                    .HasColumnName("input_tokens");
+
+                b.Property<string>("Model")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("nvarchar(80)")
+                    .HasColumnName("model");
+
+                b.Property<long>("OutputTokens")
+                    .HasColumnType("bigint")
+                    .HasColumnName("output_tokens");
+
+                b.Property<string>("Task")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)")
+                    .HasColumnName("task");
+
+                b.HasKey("Id")
+                    .HasName("pk_model_calls");
+
+                b.HasIndex("CondoId")
+                    .HasDatabaseName("ix_model_calls_condo_id");
+
+                b.HasIndex("CondoId", "At")
+                    .HasDatabaseName("ix_model_calls_condo_id_at");
+
+                b.ToTable("model_calls");
             });
 
         modelBuilder.Entity("Sindico.Conversation.Domain.PendingNotice", b =>

@@ -79,6 +79,7 @@ public class ArchitectureTests
             Path.Combine("Endpoints", "Auth", "SessionStart.cs"),
             Path.Combine("Endpoints", "Admin", "ListCondos.cs"),
             Path.Combine("Sindico.Units", "Infrastructure", "UnitCensus.cs"),
+            Path.Combine("Sindico.Conversation", "Infrastructure", "ModelSpending.cs"),
             Path.Combine("Sindico.Identity", "Infrastructure", "PhoneDirectory.cs"),
         ];
 

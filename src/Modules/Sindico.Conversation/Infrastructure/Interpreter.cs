@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Anthropic;
 using Anthropic.Models.Messages;
+using Sindico.Conversation.Domain;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -157,6 +158,25 @@ public sealed class AnthropicOptions
     public bool IsConfigured => ApiKey.Trim().Length > 0;
 
     /// <summary>
+    ///     Gets the price of each model, in dollars per million tokens, by the name of the model.
+    /// </summary>
+    public Dictionary<string, Sindico.Conversation.Domain.ModelPrice> Prices { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    ///     Gets or sets how many reais one dollar costs, to turn the prices of the models into reais.
+    /// </summary>
+    public decimal DollarInReais { get; set; }
+
+    /// <summary>
+    ///     Returns what the tokens of one call to a model cost, in reais, or <see langword="null" /> when the model or
+    ///     the dollar has no price in the configuration.
+    /// </summary>
+    public decimal? CostOf(string model, Sindico.Conversation.Domain.ModelTokens tokens) =>
+        DollarInReais > 0 && Prices.TryGetValue(model, out var price)
+            ? Math.Round(price.Dollars(tokens) * DollarInReais, 6, MidpointRounding.AwayFromZero)
+            : null;
+
+    /// <summary>
     ///     Returns a client of the Claude API with these settings.
     /// </summary>
     /// <remarks>
@@ -165,6 +185,22 @@ public sealed class AnthropicOptions
     public AnthropicClient CreateClient() => Transport is null
         ? new AnthropicClient { ApiKey = ApiKey.Trim() }
         : new AnthropicClient { ApiKey = ApiKey.Trim(), HttpClient = new HttpClient(Transport, disposeHandler: false), MaxRetries = 0 };
+}
+
+/// <summary>
+///     Holds the one client of the Claude API the whole server shares, with the settings it was made from.
+/// </summary>
+/// <remarks>
+///     The callers of the model live in the scope of a request, because each one records what it spent for the condo
+///     of that scope. The client lives here, so that a scope does not open connections of its own.
+/// </remarks>
+public sealed class ClaudeConnection(IOptions<AnthropicOptions> options)
+{
+    private readonly Lazy<AnthropicClient> _client = new(() => options.Value.CreateClient());
+
+    public AnthropicOptions Options => options.Value;
+
+    public AnthropicClient Client => _client.Value;
 }
 
 /// <summary>
@@ -192,15 +228,14 @@ public static class ClaudeUsage
 ///     Any failure, refusal or answer outside the shape returns nothing, and the conversation goes on with the
 ///     numbered options. The text of the message is not written to the log.
 /// </remarks>
-public sealed class ClaudeInterpreter(IOptions<AnthropicOptions> options, ILogger<ClaudeInterpreter> logger) : IMessageInterpreter
+public sealed class ClaudeInterpreter(ClaudeConnection claude, IModelMeter meter, ILogger<ClaudeInterpreter> logger) : IMessageInterpreter
 {
     public const int SubjectMaxLength = 120;
     public const int QuestionMaxLength = 300;
     public const int ShiftMaxLength = 30;
 
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(20);
-    private readonly AnthropicOptions _options = options.Value;
-    private AnthropicClient? _client;
+    private readonly AnthropicOptions _options = claude.Options;
 
     public bool IsConfigured => _options.IsConfigured;
 
@@ -282,8 +317,7 @@ public sealed class ClaudeInterpreter(IOptions<AnthropicOptions> options, ILogge
         {
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
             limit.CancelAfter(Timeout);
-            _client ??= _options.CreateClient();
-            var response = await _client.Messages.Create(new MessageCreateParams
+            var response = await claude.Client.Messages.Create(new MessageCreateParams
             {
                 Model = _options.Model.Trim(),
                 MaxTokens = 2000,
@@ -292,6 +326,7 @@ public sealed class ClaudeInterpreter(IOptions<AnthropicOptions> options, ILogge
                 Messages = [new UserMessageParam { Content = Describe(input) }],
             }, cancellationToken: limit.Token);
             ClaudeUsage.Log(logger, "interpreter", _options.Model.Trim(), response.Usage.InputTokens, response.Usage.OutputTokens, response.Usage.CacheReadInputTokens, response.Usage.CacheCreationInputTokens);
+            await meter.RecordAsync(ModelTask.Interpret, _options.Model.Trim(), response.Usage);
 
             var text = string.Concat(response.Content.Select(b => b.Value).OfType<TextBlock>().Select(b => b.Text));
             var read = Parse(text, input.Categories, input.Areas, input.Documents);
