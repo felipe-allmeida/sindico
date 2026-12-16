@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Sindico.Identity.Contracts;
 using Sindico.Identity.Domain;
 
 namespace Sindico.IntegrationTests;
@@ -50,6 +51,19 @@ public class AppleSignInTests(ApiFixture api)
         Assert.Equal((HttpStatusCode.Unauthorized, "auth.no_condo"), (second.StatusCode, await Code(second)));
     }
 
+
+    [Fact]
+    public async Task An_administrator_e_mail_never_gets_the_administrator_session_without_a_condo()
+    {
+        await api.RegisterCondoAsync("Edifício Apple Sem Admin", ApiFixture.AdminEmail);
+
+        var response = await SignIn(FakeApple.Token(ApiFixture.AdminEmail));
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        var admin = response.StatusCode == HttpStatusCode.OK && body.GetProperty("role").GetString() == AdminOptions.RoleName;
+        Assert.False(admin);
+        Assert.Contains(response.StatusCode, new[] { HttpStatusCode.OK, HttpStatusCode.Conflict, HttpStatusCode.Unauthorized });
+    }
     [Fact]
     public async Task The_administrator_gets_only_the_session_of_a_condo_through_apple()
     {
