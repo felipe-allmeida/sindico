@@ -47,8 +47,8 @@ public class AccessLinkTests(ApiFixture api)
     private Task<HttpResponseMessage> Read(string? token) =>
         api.Anonymous().PostAsJsonAsync("/auth/access-link/read", new { token });
 
-    private Task<HttpResponseMessage> Use(string? token, string? password, Guid? condoId = null) =>
-        api.Anonymous().PostAsJsonAsync("/auth/access-link", new { token, password, condoId });
+    private Task<HttpResponseMessage> Use(string? token, string? password) =>
+        api.Anonymous().PostAsJsonAsync("/auth/access-link", new { token, password });
 
     private Task<HttpResponseMessage> SignIn(string email, string password) =>
         api.Anonymous().PostAsJsonAsync("/auth/password", new { email, password });
@@ -218,40 +218,62 @@ public class AccessLinkTests(ApiFixture api)
     [InlineData(null)]
     public async Task A_token_that_was_never_issued_is_invalid(string? token) => await AssertInvalidAsync(token);
 
+    private async Task<AccessLink> LinkOf(string token)
+    {
+        await using var scope = api.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return await db.Set<AccessLink>().AsNoTracking().SingleAsync(l => l.TokenHash == AccessLink.HashOf(token));
+    }
+
     [Fact]
-    public async Task A_person_of_two_condos_uses_the_link_and_chooses()
+    public async Task A_person_who_joined_another_condo_after_the_link_cannot_use_it()
+    {
+        var (_, _, resident, team) = await CondoWithResidentAsync();
+        var token = await TokenAsync(team, resident);
+        var (other, _) = await api.RegisterCondoAsync("Edifício Segundo", Mail("sindico"));
+        await api.AddMemberAsync(other, resident, Role.Manager);
+
+        await AssertInvalidAsync(token);
+        var refused = await Use(token, Password);
+
+        Assert.False((await Body(refused)).TryGetProperty("condos", out _));
+        Assert.Null((await LinkOf(token)).UsedAt);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SignIn(resident, Password)).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_person_removed_from_the_condo_of_the_link_cannot_use_it()
     {
         var (condoId, _, resident, team) = await CondoWithResidentAsync();
         var token = await TokenAsync(team, resident);
         var (other, _) = await api.RegisterCondoAsync("Edifício Segundo", Mail("sindico"));
-        await api.AddMemberAsync(other, resident, Role.Counselor);
+        await api.AddMemberAsync(other, resident, Role.Resident);
+        await using (var scope = api.Services.CreateAsyncScope())
+        {
+            scope.ServiceProvider.GetRequiredService<TenantContext>().Set(condoId);
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var userId = await UserIdOf(resident);
+            db.Remove(await db.Set<Membership>().SingleAsync(m => m.UserId == userId));
+            await db.SaveChangesAsync();
+        }
 
-        var asked = await Use(token, Password);
-        var question = await Body(asked);
-        var stillThere = await Read(token);
-        var chosen = await Use(token, Password, other);
-        var again = await Use(token, Password, condoId);
+        await AssertInvalidAsync(token);
 
-        Assert.Equal((HttpStatusCode.Conflict, "auth.condo_required"), (asked.StatusCode, question.GetProperty("error_code").GetString()));
-        Assert.Equal(2, question.GetProperty("condos").GetArrayLength());
-        Assert.Equal(HttpStatusCode.OK, stillThere.StatusCode);
-        Assert.Equal(HttpStatusCode.OK, chosen.StatusCode);
-        Assert.Equal(other, (await Body(chosen)).GetProperty("condoId").GetGuid());
-        Assert.Equal((HttpStatusCode.Unauthorized, "auth.invalid_link"), await Error(again));
+        Assert.Null((await LinkOf(token)).UsedAt);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SignIn(resident, Password)).StatusCode);
     }
 
     [Fact]
-    public async Task A_condo_the_person_does_not_belong_to_gets_the_same_answer_and_keeps_the_link()
+    public async Task A_condo_sent_with_the_link_is_ignored()
     {
-        var (_, _, resident, team) = await CondoWithResidentAsync();
+        var (condoId, _, resident, team) = await CondoWithResidentAsync();
         var token = await TokenAsync(team, resident);
         var (other, _) = await api.RegisterCondoAsync("Edifício Alheio", Mail("sindico"));
 
-        var refused = await Use(token, Password, other);
+        var used = await api.Anonymous().PostAsJsonAsync("/auth/access-link", new { token, password = Password, condoId = other });
 
-        Assert.Equal((HttpStatusCode.Unauthorized, "auth.invalid_link"), await Error(refused));
-        Assert.Equal(HttpStatusCode.OK, (await Read(token)).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await SignIn(resident, Password)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, used.StatusCode);
+        Assert.Equal(condoId, (await Body(used)).GetProperty("condoId").GetGuid());
     }
 
     [Fact]

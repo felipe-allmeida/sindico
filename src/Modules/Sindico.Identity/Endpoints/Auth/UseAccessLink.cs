@@ -12,7 +12,7 @@ using Microsoft.Extensions.Options;
 
 namespace Sindico.Identity.Endpoints.Auth;
 
-public sealed record UseAccessLinkRequest(string? Token, string? Password, Guid? CondoId);
+public sealed record UseAccessLinkRequest(string? Token, string? Password);
 
 public sealed class UseAccessLink : IEndpoint
 {
@@ -20,30 +20,28 @@ public sealed class UseAccessLink : IEndpoint
         app.MapPost("/auth/access-link", Handle).AllowAnonymous().WithTags("Auth");
 
     /// <summary>
-    ///     Sets the password of the person of an access link and starts their session.
+    ///     Sets the password of the person of an access link and starts their session in the condo of the link.
     /// </summary>
     /// <remarks>
-    ///     A token never issued, an older link replaced by a new one, a used link, an expired link and a link of a person
-    ///     who no longer belongs to the condo asked for, or to any, all get the same answer. The password replaces the one the person had, kept exactly as typed, and the wrong tries counted
-    ///     against their e-mail start again. Nothing is saved and the link is not spent until a session is issued: a
-    ///     password that breaks the rules and a person who still has to choose a condo keep the link. The session is
-    ///     never the administrator's.
+    ///     A token never issued, an older link replaced by a new one, a used link, an expired link and the link of a
+    ///     person who no longer belongs only to the condo of the link all get the same answer, so the link never opens
+    ///     another condo and never tells which condos the person has. There is no choice of condo. The password
+    ///     replaces the one the person had, kept exactly as typed, and the wrong tries counted against their e-mail
+    ///     start again. Nothing is saved and the link is not spent until a session is issued: a password that breaks
+    ///     the rules keeps the link. The session is never the administrator's.
     /// </remarks>
     private static async Task<IResult> Handle(
         UseAccessLinkRequest request, AppDbContext db, ITokenIssuer tokens, IOptions<AdminOptions> admins, TimeProvider clock,
         HttpContext http, CancellationToken ct)
     {
-        if (string.IsNullOrEmpty(request.Token)) return IdentityErrors.InvalidLink.ToProblem(http);
         var now = clock.GetUtcNow();
-        var hash = AccessLink.HashOf(request.Token);
-        var link = await db.Set<AccessLink>().FirstOrDefaultAsync(l => l.TokenHash == hash, ct);
-        if (link is null || !link.IsUsable(now)) return IdentityErrors.InvalidLink.ToProblem(http);
+        var found = await ReadAccessLink.FindAsync(request.Token, db, now, ct);
+        if (found is null) return IdentityErrors.InvalidLink.ToProblem(http);
+        var (link, user) = found.Value;
 
         if (PasswordRules.Check(request.Password) is { } broken) return broken.ToProblem(http);
 
-        var user = await db.Set<User>().FirstAsync(u => u.Id == link.UserId, ct);
-        var (response, mustChoose) = await SessionStart.ForAsync(user, user.Email, request.CondoId, db, tokens, admins.Value, http, ct, allowAdmin: false);
-        if (mustChoose) return response;
+        var (response, _) = await SessionStart.ForAsync(user, user.Email, link.CondoId, db, tokens, admins.Value, http, ct, allowAdmin: false);
         if (response is not Ok<SessionResponse>) return IdentityErrors.InvalidLink.ToProblem(http);
 
         var credential = await db.Set<PasswordCredential>().FirstOrDefaultAsync(c => c.UserId == user.Id, ct);
