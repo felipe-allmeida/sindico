@@ -69,3 +69,14 @@ internal sealed class PasswordLockConfiguration : IEntityTypeConfiguration<Passw
         b.Property(x => x.Email).HasMaxLength(254);
     }
 }
+
+internal sealed class AccessLinkConfiguration : IEntityTypeConfiguration<AccessLink>
+{
+    public void Configure(EntityTypeBuilder<AccessLink> b)
+    {
+        b.ToTable("access_links");
+        b.Property(x => x.TokenHash).HasMaxLength(64);
+        b.HasIndex(x => x.TokenHash).IsUnique();
+        b.HasIndex(x => x.UserId);
+    }
+}

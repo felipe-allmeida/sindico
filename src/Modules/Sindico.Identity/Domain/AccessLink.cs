@@ -1,0 +1,78 @@
+using System.Buffers.Text;
+using System.Security.Cryptography;
+using System.Text;
+using Sindico.Common.Audit;
+
+namespace Sindico.Identity.Domain;
+
+/// <summary>
+///     Represents a link the team of a condo hands to a person, where the person creates or replaces their password.
+/// </summary>
+/// <remarks>
+///     A link is valid for <see cref="Lifetime" /> and can be used once; a new link for the same person revokes the
+///     older ones. The token is 32 random bytes in base64url and only its SHA-256 is stored. The link is not filtered
+///     by condo, because it is opened before there is a session; <see cref="CondoId" /> records where it was issued.
+/// </remarks>
+public sealed class AccessLink : ISharedChangeTracked
+{
+    public static readonly TimeSpan Lifetime = TimeSpan.FromDays(7);
+
+    private AccessLink() { }
+
+    private AccessLink(Guid userId, Guid condoId, string tokenHash, DateTimeOffset now)
+    {
+        Id = Guid.CreateVersion7();
+        UserId = userId;
+        CondoId = condoId;
+        TokenHash = tokenHash;
+        CreatedAt = now;
+        ExpiresAt = now + Lifetime;
+    }
+
+    public Guid Id { get; private set; }
+    public Guid UserId { get; private set; }
+    public Guid CondoId { get; private set; }
+    [Sensitive] public string TokenHash { get; private set; } = "";
+    public DateTimeOffset CreatedAt { get; private set; }
+    public DateTimeOffset ExpiresAt { get; private set; }
+    public DateTimeOffset? UsedAt { get; private set; }
+    public DateTimeOffset? RevokedAt { get; private set; }
+
+    /// <summary>
+    ///     Creates a link for a person, with a new random token.
+    /// </summary>
+    /// <param name="userId">The person the link is for.</param>
+    /// <param name="condoId">The condo whose team issues the link.</param>
+    /// <param name="now">The time of issue.</param>
+    /// <returns>The link, and the token that goes in the address handed to the person.</returns>
+    public static (AccessLink Link, string Token) Issue(Guid userId, Guid condoId, DateTimeOffset now)
+    {
+        var token = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
+        return (new AccessLink(userId, condoId, HashOf(token), now), token);
+    }
+
+    /// <summary>
+    ///     Returns the SHA-256 of a token, in hexadecimal, as stored in <see cref="TokenHash" />.
+    /// </summary>
+    /// <param name="token">The token as received.</param>
+    public static string HashOf(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+
+    /// <summary>
+    ///     Tells whether the link can still be used at a given time.
+    /// </summary>
+    /// <param name="now">The time to check.</param>
+    /// <returns><see langword="false" /> once the link was used, revoked or reached <see cref="ExpiresAt" />.</returns>
+    public bool IsUsable(DateTimeOffset now) => UsedAt is null && RevokedAt is null && now < ExpiresAt;
+
+    /// <summary>
+    ///     Spends the link.
+    /// </summary>
+    /// <param name="now">The time of use.</param>
+    public void Use(DateTimeOffset now) => UsedAt = now;
+
+    /// <summary>
+    ///     Cancels the link, because a newer one was issued.
+    /// </summary>
+    /// <param name="now">The time of the cancellation.</param>
+    public void Revoke(DateTimeOffset now) => RevokedAt = now;
+}

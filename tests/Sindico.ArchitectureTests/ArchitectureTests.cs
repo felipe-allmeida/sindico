@@ -22,6 +22,8 @@ public class ArchitectureTests
         typeof(PasswordCredential),
         // A lock is per e-mail, known or not, before there is a condo.
         typeof(PasswordLock),
+        // An access link is opened before there is a session, so it is found by its token alone.
+        typeof(AccessLink),
         // A conversation starts before the person chooses a condo, and a repeated delivery is known only by the
         // identifier the channel gave it.
         typeof(Sindico.Conversation.Domain.ChatSession), typeof(Sindico.Conversation.Domain.InboundMessage)];
@@ -84,6 +86,8 @@ public class ArchitectureTests
             Path.Combine("Endpoints", "Admin", "ListCondos.cs"),
             Path.Combine("Sindico.Units", "Infrastructure", "UnitCensus.cs"),
             Path.Combine("Sindico.Identity", "Infrastructure", "PhoneDirectory.cs"),
+            // Says only whether a person of this condo also belongs to another, to refuse their access link.
+            Path.Combine("Sindico.Identity", "Infrastructure", "MembershipSpread.cs"),
         ];
 
         var offenders = Directory.EnumerateFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories)

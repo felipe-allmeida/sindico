@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216151737_AddPasswords";
+    public override string LastMigrationId => "20261216154607_AddAccessLinks";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1651,6 +1651,56 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_finance_files_condo_id");
 
                 b.ToTable("finance_files");
+            });
+
+        modelBuilder.Entity("Sindico.Identity.Domain.AccessLink", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("CondoId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("condo_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("expires_at");
+
+                b.Property<DateTimeOffset?>("RevokedAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("revoked_at");
+
+                b.Property<string>("TokenHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("nvarchar(64)")
+                    .HasColumnName("token_hash");
+
+                b.Property<DateTimeOffset?>("UsedAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("used_at");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("user_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_access_links");
+
+                b.HasIndex("TokenHash")
+                    .IsUnique()
+                    .HasDatabaseName("ix_access_links_token_hash");
+
+                b.HasIndex("UserId")
+                    .HasDatabaseName("ix_access_links_user_id");
+
+                b.ToTable("access_links");
             });
 
         modelBuilder.Entity("Sindico.Identity.Domain.Condo", b =>

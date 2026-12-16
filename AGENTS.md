@@ -6,7 +6,7 @@ Estado: as cinco etapas do primeiro corte estão prontas (base, chamados, contas
 ## Regras que não se quebram
 
 1. **Toda tabela pertence a um condomínio.** Entidade nova implementa `ITenantOwned`. Exceções ficam na lista `GlobalEntities` do teste de arquitetura, com justificativa.
-2. **O filtro do condomínio não se desliga.** `IgnoreQueryFilters()` só existe onde ainda não há prédio escolhido: no início da sessão (`SessionStart`, usado pelo código por e-mail, pelo Google e na troca de condomínio, e que só lê os vínculos da própria pessoa), no início de uma conversa (`PhoneDirectory`, que acha a pessoa pelo celular) e nas contagens do administrador.
+2. **O filtro do condomínio não se desliga.** `IgnoreQueryFilters()` só existe onde ainda não há prédio escolhido: no início da sessão (`SessionStart`, usado pelo código por e-mail, pelo Google e na troca de condomínio, e que só lê os vínculos da própria pessoa), no início de uma conversa (`PhoneDirectory`, que acha a pessoa pelo celular) e nas contagens do administrador. A única exceção com prédio escolhido é `MembershipSpread`, que diz só se uma pessoa deste prédio também é de outro, para recusar o link de acesso dela.
 3. **O morador não vê dados pessoais dos vizinhos.** Nome e e-mail só saem por `/members`, que pede `members:read`. O corte é no servidor, pela permissão.
 4. **O sistema nunca movimenta dinheiro.** Ele mostra extrato, despesa e comprovante; pagamento e boleto ficam no banco e na administradora.
 5. **Prazo e medição não se editam à mão.** O que prova um compromisso (hora da resposta, data da publicação) é gravado pelo sistema, com o relógio do servidor.

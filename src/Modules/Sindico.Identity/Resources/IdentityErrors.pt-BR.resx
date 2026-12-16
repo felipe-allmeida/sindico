@@ -75,4 +75,16 @@
   <data name="members.phone_taken" xml:space="preserve">
     <value>Outra pessoa deste condomínio já tem este celular.</value>
   </data>
+  <data name="auth.invalid_link" xml:space="preserve">
+    <value>Este link não vale mais. Peça um novo à equipe do seu prédio.</value>
+  </data>
+  <data name="members.not_found" xml:space="preserve">
+    <value>Pessoa não encontrada.</value>
+  </data>
+  <data name="members.link_not_allowed" xml:space="preserve">
+    <value>Só quem pode dar o papel desta pessoa gera o link de acesso dela.</value>
+  </data>
+  <data name="members.link_other_condo" xml:space="preserve">
+    <value>Esta pessoa também é de outro condomínio. Ela pode entrar pelo Google ou pedir o link à equipe de lá.</value>
+  </data>
 </root>
