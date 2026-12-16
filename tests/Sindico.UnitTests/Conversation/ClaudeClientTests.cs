@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Sindico.Common.Import;
 using Sindico.Common.Knowledge;
+using Sindico.Conversation.Domain;
 using Sindico.Conversation.Infrastructure;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -17,6 +18,8 @@ public class ClaudeClientTests
     private static readonly string[] Categories = ["Maintenance", "Billing", "Other"];
     private static readonly KnowledgeText[] Library = [new("Regimento \"Interno\"", "Art. 12. Mudanças das 8h às 18h.")];
 
+    private readonly RecordingMeter _meter = new();
+
     private static IOptions<AnthropicOptions> Using(ClaudeStub stub) =>
         Options.Create(new AnthropicOptions { ApiKey = " test-key ", Model = "haiku-test", ReadingModel = "sonnet-read", AnswerModel = "sonnet-answer", Transport = stub });
 
@@ -24,7 +27,7 @@ public class ClaudeClientTests
     public async Task The_answerer_returns_what_the_model_found_in_the_documents()
     {
         var stub = ClaudeStub.Answering("""{"found":true,"answer":" Das *8h às 18h* (Regimento Interno, art. 12). "}""");
-        var answerer = new ClaudeAnswerer(Using(stub), NullLogger<ClaudeAnswerer>.Instance);
+        var answerer = new ClaudeAnswerer(new ClaudeConnection(Using(stub)), _meter, NullLogger<ClaudeAnswerer>.Instance);
 
         var answer = await answerer.AnswerAsync(" posso fazer mudança à noite? ", Library, default);
 
@@ -39,7 +42,7 @@ public class ClaudeClientTests
     public async Task The_answerer_keeps_one_client_for_every_question()
     {
         var stub = ClaudeStub.Answering("""{"found":false,"answer":""}""");
-        var answerer = new ClaudeAnswerer(Using(stub), NullLogger<ClaudeAnswerer>.Instance);
+        var answerer = new ClaudeAnswerer(new ClaudeConnection(Using(stub)), _meter, NullLogger<ClaudeAnswerer>.Instance);
 
         Assert.Null(await answerer.AnswerAsync("tem piscina?", Library, default));
         Assert.Null(await answerer.AnswerAsync("tem academia?", Library, default));
@@ -50,8 +53,8 @@ public class ClaudeClientTests
     public async Task The_answerer_asks_nothing_without_a_key_a_document_or_a_question()
     {
         var stub = ClaudeStub.Answering("""{"found":true,"answer":"sim"}""");
-        var off = new ClaudeAnswerer(Options.Create(new AnthropicOptions { Transport = stub }), NullLogger<ClaudeAnswerer>.Instance);
-        var on = new ClaudeAnswerer(Using(stub), NullLogger<ClaudeAnswerer>.Instance);
+        var off = new ClaudeAnswerer(new ClaudeConnection(Options.Create(new AnthropicOptions { Transport = stub })), _meter, NullLogger<ClaudeAnswerer>.Instance);
+        var on = new ClaudeAnswerer(new ClaudeConnection(Using(stub)), _meter, NullLogger<ClaudeAnswerer>.Instance);
 
         Assert.Null(await off.AnswerAsync("tem piscina?", Library, default));
         Assert.Null(await on.AnswerAsync("tem piscina?", [], default));
@@ -62,7 +65,7 @@ public class ClaudeClientTests
     [Fact]
     public async Task A_failure_of_the_API_is_no_answer_and_no_exception()
     {
-        var answerer = new ClaudeAnswerer(Using(ClaudeStub.Failing()), NullLogger<ClaudeAnswerer>.Instance);
+        var answerer = new ClaudeAnswerer(new ClaudeConnection(Using(ClaudeStub.Failing())), _meter, NullLogger<ClaudeAnswerer>.Instance);
 
         Assert.Null(await answerer.AnswerAsync("tem piscina?", Library, default));
     }
@@ -70,7 +73,7 @@ public class ClaudeClientTests
     [Fact]
     public async Task A_question_the_person_gave_up_on_is_cancelled_not_swallowed()
     {
-        var answerer = new ClaudeAnswerer(Using(ClaudeStub.Answering("{}")), NullLogger<ClaudeAnswerer>.Instance);
+        var answerer = new ClaudeAnswerer(new ClaudeConnection(Using(ClaudeStub.Answering("{}"))), _meter, NullLogger<ClaudeAnswerer>.Instance);
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => answerer.AnswerAsync("tem piscina?", Library, new CancellationToken(true)));
     }
@@ -112,7 +115,7 @@ public class ClaudeClientTests
     public async Task The_transcriber_sends_the_file_as_what_it_is(string contentType, string block, string mediaType)
     {
         var stub = ClaudeStub.Answering("Art. 1. O condomínio...");
-        var transcriber = new ClaudeTranscriber(Using(stub), NullLogger<ClaudeTranscriber>.Instance);
+        var transcriber = new ClaudeTranscriber(new ClaudeConnection(Using(stub)), _meter, NullLogger<ClaudeTranscriber>.Instance);
 
         Assert.True(transcriber.IsConfigured);
         Assert.Equal("Art. 1. O condomínio...", await transcriber.TranscribeAsync([1, 2, 3], contentType, default));
@@ -125,7 +128,7 @@ public class ClaudeClientTests
     [Fact]
     public async Task A_page_with_nothing_written_is_an_empty_text_and_not_a_failure()
     {
-        var transcriber = new ClaudeTranscriber(Using(ClaudeStub.Answering("")), NullLogger<ClaudeTranscriber>.Instance);
+        var transcriber = new ClaudeTranscriber(new ClaudeConnection(Using(ClaudeStub.Answering(""))), _meter, NullLogger<ClaudeTranscriber>.Instance);
 
         Assert.Equal("", await transcriber.TranscribeAsync([1], "image/jpeg", default));
     }
@@ -133,9 +136,9 @@ public class ClaudeClientTests
     [Fact]
     public async Task A_transcription_cut_short_or_failed_is_nothing()
     {
-        var cut = new ClaudeTranscriber(Using(ClaudeStub.Answering("Art. 1.", "max_tokens")), NullLogger<ClaudeTranscriber>.Instance);
-        var failed = new ClaudeTranscriber(Using(ClaudeStub.Failing()), NullLogger<ClaudeTranscriber>.Instance);
-        var off = new ClaudeTranscriber(Options.Create(new AnthropicOptions()), NullLogger<ClaudeTranscriber>.Instance);
+        var cut = new ClaudeTranscriber(new ClaudeConnection(Using(ClaudeStub.Answering("Art. 1.", "max_tokens"))), _meter, NullLogger<ClaudeTranscriber>.Instance);
+        var failed = new ClaudeTranscriber(new ClaudeConnection(Using(ClaudeStub.Failing())), _meter, NullLogger<ClaudeTranscriber>.Instance);
+        var off = new ClaudeTranscriber(new ClaudeConnection(Options.Create(new AnthropicOptions())), _meter, NullLogger<ClaudeTranscriber>.Instance);
 
         Assert.Null(await cut.TranscribeAsync([1], "application/pdf", default));
         Assert.Null(await failed.TranscribeAsync([1], "application/pdf", default));
@@ -148,7 +151,7 @@ public class ClaudeClientTests
     public async Task The_roster_reader_reads_the_lines_of_a_text_and_of_a_PDF()
     {
         var stub = ClaudeStub.Answering("""{"lines":[{"part":"","block":"A","unit":"101","name":"Ana Almeida","role":"Owner","email":"","phone":"","doubt":""}]}""");
-        var reader = new ClaudeRosterReader(Using(stub), NullLogger<ClaudeRosterReader>.Instance);
+        var reader = new ClaudeRosterReader(new ClaudeConnection(Using(stub)), _meter, NullLogger<ClaudeRosterReader>.Instance);
 
         var expected = new RosterLine("", "A", "101", "Ana Almeida", "Owner", "", "", "");
         Assert.Equal([expected], await reader.ReadTextAsync("Bloco A, 101, Ana Almeida, proprietária", default));
@@ -160,8 +163,8 @@ public class ClaudeClientTests
     [Fact]
     public async Task A_roster_cut_short_or_failed_is_nothing()
     {
-        var cut = new ClaudeRosterReader(Using(ClaudeStub.Answering("""{"lines":[]}""", "max_tokens")), NullLogger<ClaudeRosterReader>.Instance);
-        var failed = new ClaudeRosterReader(Using(ClaudeStub.Failing()), NullLogger<ClaudeRosterReader>.Instance);
+        var cut = new ClaudeRosterReader(new ClaudeConnection(Using(ClaudeStub.Answering("""{"lines":[]}""", "max_tokens"))), _meter, NullLogger<ClaudeRosterReader>.Instance);
+        var failed = new ClaudeRosterReader(new ClaudeConnection(Using(ClaudeStub.Failing())), _meter, NullLogger<ClaudeRosterReader>.Instance);
 
         Assert.Null(await cut.ReadTextAsync("101 Ana", default));
         Assert.Null(await failed.ReadTextAsync("101 Ana", default));
@@ -172,7 +175,7 @@ public class ClaudeClientTests
     public async Task The_interpreter_reads_a_message_with_the_fast_model()
     {
         var stub = ClaudeStub.Answering("""{"intent":"open_request","category":"Maintenance","subject":"Vazamento na garagem","question":"","emergency":false}""");
-        var interpreter = new ClaudeInterpreter(Using(stub), NullLogger<ClaudeInterpreter>.Instance);
+        var interpreter = new ClaudeInterpreter(new ClaudeConnection(Using(stub)), _meter, NullLogger<ClaudeInterpreter>.Instance);
 
         var read = await interpreter.InterpretAsync(new InterpreterInput("tem um vazamento na garagem", "", Awaiting.Nothing, false, null, Categories), default);
 
@@ -184,14 +187,84 @@ public class ClaudeClientTests
     public async Task A_reading_out_of_shape_or_failed_is_nothing()
     {
         var input = new InterpreterInput("oi", "", Awaiting.Nothing, false, null, Categories);
-        var odd = new ClaudeInterpreter(Using(ClaudeStub.Answering("I cannot help with that.")), NullLogger<ClaudeInterpreter>.Instance);
-        var failed = new ClaudeInterpreter(Using(ClaudeStub.Failing()), NullLogger<ClaudeInterpreter>.Instance);
-        var off = new ClaudeInterpreter(Options.Create(new AnthropicOptions()), NullLogger<ClaudeInterpreter>.Instance);
+        var odd = new ClaudeInterpreter(new ClaudeConnection(Using(ClaudeStub.Answering("I cannot help with that."))), _meter, NullLogger<ClaudeInterpreter>.Instance);
+        var failed = new ClaudeInterpreter(new ClaudeConnection(Using(ClaudeStub.Failing())), _meter, NullLogger<ClaudeInterpreter>.Instance);
+        var off = new ClaudeInterpreter(new ClaudeConnection(Options.Create(new AnthropicOptions())), _meter, NullLogger<ClaudeInterpreter>.Instance);
 
         Assert.Null(await odd.InterpretAsync(input, default));
         Assert.Null(await failed.InterpretAsync(input, default));
         Assert.Null(await off.InterpretAsync(input, default));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => odd.InterpretAsync(input, new CancellationToken(true)));
+    }
+
+    [Fact]
+    public async Task The_answerer_caches_the_library_for_an_hour_after_instructions_that_never_change()
+    {
+        var stub = ClaudeStub.Answering("""{"found":false,"answer":""}""");
+        var answerer = new ClaudeAnswerer(new ClaudeConnection(Using(stub)), _meter, NullLogger<ClaudeAnswerer>.Instance);
+
+        await answerer.AnswerAsync("posso fazer mudança à noite?", Library, default);
+        await answerer.AnswerAsync("tem piscina?", Library, default);
+
+        var first = JsonDocument.Parse(stub.Requests[0]).RootElement.GetProperty("system");
+        var second = JsonDocument.Parse(stub.Requests[1]).RootElement.GetProperty("system");
+        Assert.Equal(first.GetRawText(), second.GetRawText());
+        Assert.Equal(2, first.GetArrayLength());
+        Assert.Equal(ClaudeAnswerer.Instructions, first[0].GetProperty("text").GetString());
+        Assert.False(first[0].TryGetProperty("cache_control", out _));
+        Assert.Equal(ClaudeAnswerer.Library(Library), first[1].GetProperty("text").GetString());
+        var cache = first[1].GetProperty("cache_control");
+        Assert.Equal("ephemeral", cache.GetProperty("type").GetString());
+        Assert.Equal("1h", cache.GetProperty("ttl").GetString());
+        Assert.DoesNotContain("mudança", first.GetRawText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_interpreter_keeps_the_five_minute_cache_of_its_instructions()
+    {
+        var stub = ClaudeStub.Answering("""{"intent":"greeting","category":"Other","subject":"","question":"","emergency":false}""");
+        var interpreter = new ClaudeInterpreter(new ClaudeConnection(Using(stub)), _meter, NullLogger<ClaudeInterpreter>.Instance);
+
+        await interpreter.InterpretAsync(new InterpreterInput("oi", "", Awaiting.Nothing, false, null, Categories), default);
+
+        var cache = JsonDocument.Parse(Assert.Single(stub.Requests)).RootElement.GetProperty("system")[0].GetProperty("cache_control");
+        Assert.Equal("ephemeral", cache.GetProperty("type").GetString());
+        Assert.False(cache.TryGetProperty("ttl", out _));
+    }
+
+    [Fact]
+    public async Task Every_call_answered_is_recorded_with_what_it_was_for_its_model_and_its_tokens()
+    {
+        var answerer = new ClaudeAnswerer(new ClaudeConnection(Using(ClaudeStub.Answering("""{"found":true,"answer":"sim"}"""))), _meter, NullLogger<ClaudeAnswerer>.Instance);
+        var transcriber = new ClaudeTranscriber(new ClaudeConnection(Using(ClaudeStub.Answering("Art. 1."))), _meter, NullLogger<ClaudeTranscriber>.Instance);
+        var roster = new ClaudeRosterReader(new ClaudeConnection(Using(ClaudeStub.Answering("""{"lines":[]}"""))), _meter, NullLogger<ClaudeRosterReader>.Instance);
+        var interpreter = new ClaudeInterpreter(new ClaudeConnection(Using(ClaudeStub.Answering("{}"))), _meter, NullLogger<ClaudeInterpreter>.Instance);
+
+        await answerer.AnswerAsync("tem piscina?", Library, default);
+        await transcriber.TranscribeAsync([1], "image/png", default);
+        await roster.ReadTextAsync("101 Ana", default);
+        await interpreter.InterpretAsync(new InterpreterInput("oi", "", Awaiting.Nothing, false, null, Categories), default);
+
+        var tokens = new ModelTokens(12, 7, 3, 0, 0);
+        Assert.Equal(
+        [
+            (ModelTask.Answer, "sonnet-answer", tokens),
+            (ModelTask.Transcribe, "sonnet-read", tokens),
+            (ModelTask.ReadRoster, "sonnet-read", tokens),
+            (ModelTask.Interpret, "haiku-test", tokens),
+        ], _meter.Calls);
+    }
+
+    [Fact]
+    public async Task A_call_cut_short_is_still_recorded_because_it_was_paid_and_a_failed_one_is_not()
+    {
+        var cut = new ClaudeTranscriber(new ClaudeConnection(Using(ClaudeStub.Answering("Art. 1.", "max_tokens"))), _meter, NullLogger<ClaudeTranscriber>.Instance);
+        var failed = new ClaudeAnswerer(new ClaudeConnection(Using(ClaudeStub.Failing())), _meter, NullLogger<ClaudeAnswerer>.Instance);
+
+        Assert.Null(await cut.TranscribeAsync([1], "application/pdf", default));
+        Assert.Null(await failed.AnswerAsync("tem piscina?", Library, default));
+
+        Assert.Equal(ModelTask.Transcribe, Assert.Single(_meter.Calls).Task);
     }
 
     [Fact]
@@ -231,5 +304,19 @@ internal sealed class ClaudeStub(HttpStatusCode status, string body) : HttpMessa
         cancellationToken.ThrowIfCancellationRequested();
         Requests.Add(request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken));
         return new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+    }
+}
+
+/// <summary>
+///     Keeps what each call to the model would have recorded, in place of the database.
+/// </summary>
+internal sealed class RecordingMeter : IModelMeter
+{
+    public List<(ModelTask Task, string Model, ModelTokens Tokens)> Calls { get; } = [];
+
+    public Task RecordAsync(ModelTask task, string model, Anthropic.Models.Messages.Usage usage)
+    {
+        Calls.Add((task, model, ModelMeter.TokensOf(usage)));
+        return Task.CompletedTask;
     }
 }

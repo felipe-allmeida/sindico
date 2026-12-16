@@ -95,6 +95,10 @@ export interface AdminCondo {
   managers: string[]
   people: number
   units: number
+  /** What the model cost the building this month, in reais. */
+  aiSpentThisMonth: number
+  /** What the conversation cost per question answered this month, in reais; null when none was answered. */
+  aiCostPerAnswer: number | null
 }
 
 export interface Dashboard {

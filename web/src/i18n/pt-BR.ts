@@ -50,6 +50,8 @@ export const ptBR: Record<string, string> = {
   'Home': 'Início',
   'Units': 'Unidades',
   'People': 'Pessoas',
+  'AI this month': 'IA no mês',
+  'Per question answered': 'Por dúvida respondida',
   'Enter the phone with the area code, such as (51) 99999-0000.': 'Informe o celular com DDD, como (51) 99999-0000.',
   'No phone': 'Sem celular',
   'Save': 'Salvar',
@@ -432,6 +434,8 @@ export const ptBR: Record<string, string> = {
   '{{name}} was registered.': 'Cadastro de {{name}} feito.',
   'Name': 'Nome',
   'Role': 'Papel',
+  'Bond': 'Vínculo',
+  'and': 'e',
   'Unit (optional)': 'Unidade (opcional)',
   'Each person signs in with a code sent to this e-mail. Residents do not see this list.':
     'Cada pessoa entra com um código enviado para este e-mail. Moradores não veem esta lista.',

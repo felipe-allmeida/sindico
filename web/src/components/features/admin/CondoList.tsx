@@ -6,6 +6,7 @@ import type { AdminCondo } from '../../../api/types'
 import { Button } from '../../design-system/button/Button'
 import { Card } from '../../design-system/card/Card'
 import { fullDate } from '../../../lib/dates'
+import { formatCents } from '../../../lib/money'
 
 /** A number counted in a building, large under its name. */
 const countSx = { fontWeight: 700, lineHeight: 1.25 } as const
@@ -37,7 +38,7 @@ export function CondoList({ condos, open, entering }: CondoListProps): ReactElem
               {' · '}{t('since {{date}}', { date: fullDate(condo.createdAt.slice(0, 10)) })}
             </Typography>
           </Box>
-          <Box component="dl" sx={{ m: 0, display: 'flex', gap: 3, typography: 'body2' }}>
+          <Box component="dl" sx={{ m: 0, display: 'flex', flexWrap: 'wrap', columnGap: 3, rowGap: 1, typography: 'body2' }}>
             <div>
               <Box component="dt" sx={{ color: 'text.secondary' }}>{t('Units')}</Box>
               <Typography component="dd" variant="heading" sx={countSx}>{condo.units}</Typography>
@@ -45,6 +46,14 @@ export function CondoList({ condos, open, entering }: CondoListProps): ReactElem
             <div>
               <Box component="dt" sx={{ color: 'text.secondary' }}>{t('People')}</Box>
               <Typography component="dd" variant="heading" sx={countSx}>{condo.people}</Typography>
+            </div>
+            <div>
+              <Box component="dt" sx={{ color: 'text.secondary' }}>{t('AI this month')}</Box>
+              <Typography component="dd" variant="heading" sx={countSx}>{formatCents(condo.aiSpentThisMonth * 100)}</Typography>
+            </div>
+            <div>
+              <Box component="dt" sx={{ color: 'text.secondary' }}>{t('Per question answered')}</Box>
+              <Typography component="dd" variant="heading" sx={countSx}>{condo.aiCostPerAnswer === null ? '—' : formatCents(condo.aiCostPerAnswer * 100)}</Typography>
             </div>
           </Box>
           <Button variant="outlined" color="inherit" disabled={entering} onClick={() => open(condo)} aria-label={t('Enter {{name}}', { name: condo.name })}>
