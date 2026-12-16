@@ -68,7 +68,7 @@ describe('bookings', () => {
         { ...booking, id: 'r5', shift: 'Tarde', mine: true, status: 'Cancelled' },
         { ...booking, id: 'r6', areaId: 'a4', areaName: 'Churrasqueira', shift: '', shiftHours: '', date: laterNext, mine: true },
       ],
-      'GET /building/areas/a3/taken': [{ date: later, shift: 'Noite' }, { date: later, shift: 'Tarde', waiting: true }, { date: farther, shift: 'Noite' }],
+      'GET /building/areas/a3/taken': [{ date: later, shift: 'Noite' }, { date: later, shift: 'Tarde', waiting: true }, { date: laterNext, shift: 'Noite' }, { date: farther, shift: 'Noite' }],
       'GET /building/areas/a4/taken': [{ date: laterNext, shift: '' }],
     })
     const user = userEvent.setup()
@@ -76,8 +76,10 @@ describe('bookings', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Mês seguinte' }))
     const areas = screen.getByRole('group', { name: 'Áreas' })
-    // Their own evening and the afternoon another unit waits for; their cancelled afternoon frees nothing they hold.
-    await waitFor(() => expect(within(areas).getAllByRole('button').map((chip) => chip.textContent)).toEqual(['Todas3', 'Salão2', 'Churrasqueira1']))
+    // Their own evening, the afternoon another unit waits for and the evening another unit holds; their cancelled afternoon frees nothing they hold.
+    await waitFor(() => expect(within(areas).getAllByRole('button').map((chip) => chip.textContent)).toEqual(['Todas4', 'Salão3', 'Churrasqueira1']))
+    await user.click(screen.getByRole('button', { name: `${fullDate(laterNext)}: 1 aguardando, 1 ocupado por outra unidade` }))
+    expect(within(screen.getByRole('region', { name: 'Dia escolhido' })).getByText('Ocupado')).toBeInTheDocument()
 
     await user.click(within(areas).getByRole('button', { name: /^Churrasqueira/ }))
     expect(screen.getByRole('button', { name: new RegExp(`^${fullDate(later)}: `) })).not.toHaveAccessibleName(/outra unidade/)
