@@ -54,7 +54,7 @@
 
 ## Medições
 
-Em 16/12/2026, com as telas de enquete e o voto pelo WhatsApp: 1.099 testes de unidade e por propriedade, 10 de arquitetura, 159 de integração e 593 do site, todos passando. Com a máquina carregada, alguns testes do site só passaram rodados à parte ou com mais tempo de espera, como na medição abaixo.
+Em 16/12/2026, com as telas de enquete e o voto pelo WhatsApp: 1.103 testes de unidade e por propriedade, 10 de arquitetura, 161 de integração e 603 do site, todos passando.
 
 Em 16/12/2026, com o chamado urgente: 1.084 testes de unidade e por propriedade, 10 de arquitetura, 158 de integração e 583 do site. Com a máquina carregada, um teste pesado do site por vez estourou os 10 s na suíte inteira e passou sozinho.
 
