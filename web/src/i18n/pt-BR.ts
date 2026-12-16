@@ -50,6 +50,8 @@ export const ptBR: Record<string, string> = {
   'Home': 'Início',
   'Units': 'Unidades',
   'People': 'Pessoas',
+  'AI this month': 'IA no mês',
+  'Per question answered': 'Por dúvida respondida',
   'Enter the phone with the area code, such as (51) 99999-0000.': 'Informe o celular com DDD, como (51) 99999-0000.',
   'No phone': 'Sem celular',
   'Save': 'Salvar',

@@ -158,7 +158,7 @@ public sealed class DocumentReadingWorker(DocumentReadingQueue queue, IServiceSc
 public sealed class BuildingKnowledge(AppDbContext db) : IBuildingKnowledge
 {
     public async Task<IReadOnlyList<KnowledgeText>> InfoAsync(CancellationToken ct) =>
-        await db.Set<BuildingInfo>().AsNoTracking().Where(i => i.RemovedAt == null).OrderBy(i => i.Title)
+        await db.Set<BuildingInfo>().AsNoTracking().Where(i => i.RemovedAt == null).OrderBy(i => i.Title).ThenBy(i => i.Id)
             .Select(i => new KnowledgeText(i.Title, i.Text)).ToListAsync(ct);
 
     /// <summary>
@@ -172,7 +172,7 @@ public sealed class BuildingKnowledge(AppDbContext db) : IBuildingKnowledge
 
     public async Task<IReadOnlyList<AreaLine>> AreasAsync(CancellationToken ct)
     {
-        var areas = await db.Set<CommonArea>().AsNoTracking().Where(a => a.RemovedAt == null).OrderBy(a => a.Name).ToListAsync(ct);
+        var areas = await db.Set<CommonArea>().AsNoTracking().Where(a => a.RemovedAt == null).OrderBy(a => a.Name).ThenBy(a => a.Id).ToListAsync(ct);
         var photos = (await db.Set<AreaPhoto>().AsNoTracking().OrderBy(p => p.AddedAt).ThenBy(p => p.Id).ToListAsync(ct)).ToLookup(p => p.AreaId);
         return [.. areas.Select(a => new AreaLine(a.Id, a.Name, a.Hours, a.Capacity, a.NeedsBooking, a.Rules,
             [.. photos[a.Id].Select(p => new Sindico.Common.Conversation.ChatFile(Sindico.Common.Files.FileRules.StorageKey(p.CondoId, p.Id), p.FileName, p.ContentType))],
@@ -190,7 +190,7 @@ public sealed class BuildingKnowledge(AppDbContext db) : IBuildingKnowledge
             from d in db.Set<Document>().AsNoTracking()
             join t in db.Set<DocumentText>().AsNoTracking() on d.Id equals t.DocumentId
             where d.RemovedAt == null && d.UseInAnswers && d.Reading == DocumentReading.Ready
-            orderby d.UploadedAt
+            orderby d.UploadedAt, d.Id
             select new { d.Title, t.Text }).ToListAsync(ct);
 
         List<KnowledgeText> texts = [];

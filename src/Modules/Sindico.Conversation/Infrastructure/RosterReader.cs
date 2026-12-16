@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Anthropic;
 using Anthropic.Models.Messages;
+using Sindico.Conversation.Domain;
 using Sindico.Common.Import;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -14,13 +15,12 @@ namespace Sindico.Conversation.Infrastructure;
 ///     It runs when the team imports a file, a few times per building, so it uses the model set for reading
 ///     documents. The content of the file is personal data and is never written to the log.
 /// </remarks>
-public sealed class ClaudeRosterReader(IOptions<AnthropicOptions> options, ILogger<ClaudeRosterReader> logger) : IRosterReader
+public sealed class ClaudeRosterReader(ClaudeConnection claude, IModelMeter meter, ILogger<ClaudeRosterReader> logger) : IRosterReader
 {
     public const int ValueMaxLength = 300;
 
     private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(3);
-    private readonly AnthropicOptions _options = options.Value;
-    private AnthropicClient? _client;
+    private readonly AnthropicOptions _options = claude.Options;
 
     public bool IsConfigured => _options.IsConfigured;
 
@@ -96,8 +96,7 @@ public sealed class ClaudeRosterReader(IOptions<AnthropicOptions> options, ILogg
         {
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
             limit.CancelAfter(Timeout);
-            _client ??= _options.CreateClient();
-            var response = await _client.Messages.Create(new MessageCreateParams
+            var response = await claude.Client.Messages.Create(new MessageCreateParams
             {
                 Model = _options.ReadingModel.Trim(),
                 MaxTokens = 16000,
@@ -106,6 +105,7 @@ public sealed class ClaudeRosterReader(IOptions<AnthropicOptions> options, ILogg
                 Messages = [new UserMessageParam { Content = new List<ContentBlockParam> { file } }],
             }, cancellationToken: limit.Token);
             ClaudeUsage.Log(logger, "roster reader", _options.ReadingModel.Trim(), response.Usage.InputTokens, response.Usage.OutputTokens, response.Usage.CacheReadInputTokens, response.Usage.CacheCreationInputTokens);
+            await meter.RecordAsync(ModelTask.ReadRoster, _options.ReadingModel.Trim(), response.Usage);
 
             if (response.StopReason != StopReason.EndTurn)
             {
