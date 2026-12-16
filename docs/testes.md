@@ -54,6 +54,8 @@
 
 ## Medições
 
+Em 16/12/2026, com o chamado urgente: 1.065 testes de unidade e por propriedade, 10 de arquitetura, 155 de integração e 582 do site, todos passando.
+
 Em 16/12/2026, com o gasto da IA por prédio e o cache de uma hora da biblioteca: 1.080 testes de unidade e por propriedade, 10 de arquitetura, 156 de integração e 578 do site. Aqui, com a máquina carregada, o teste da tela de referência (`DesignPage`) passou sozinho e falhou na suíte inteira do site, também com o código da main.
 
 Em 15/12/2026, com a API das enquetes: 1.049 testes de unidade e por propriedade, 10 de arquitetura e 149 de integração, todos passando.
