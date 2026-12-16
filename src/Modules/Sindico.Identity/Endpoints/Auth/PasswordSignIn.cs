@@ -47,7 +47,8 @@ public sealed class PasswordSignIn : IEndpoint
 
         var user = await db.Set<User>().FirstOrDefaultAsync(u => u.Email == address, ct);
         var credential = user is null ? null : await db.Set<PasswordCredential>().FirstOrDefaultAsync(c => c.UserId == user.Id, ct);
-        if (user is null || credential is null || !Passwords.Verify(credential.Hash, request.Password))
+        var right = credential is null ? Passwords.VerifyNothing(request.Password) : Passwords.Verify(credential.Hash, request.Password);
+        if (user is null || !right)
         {
             guard.Fail(now);
             await db.SaveChangesAsync(ct);

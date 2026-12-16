@@ -91,4 +91,12 @@ public class PasswordTests
         Assert.Equal("h2", credential.Hash);
         Assert.Equal(Now.AddDays(1), credential.SetAt);
     }
+
+    [Fact]
+    public void Checking_against_nothing_never_succeeds()
+    {
+        Assert.False(Passwords.VerifyNothing("correct horse"));
+        Assert.False(Passwords.VerifyNothing(""));
+        Assert.False(Passwords.VerifyNothing(Passwords.Hash("correct horse")));
+    }
 }
