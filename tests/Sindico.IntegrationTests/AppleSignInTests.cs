@@ -18,12 +18,11 @@ public class AppleSignInTests(ApiFixture api)
         (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error_code").GetString();
 
     [Fact]
-    public async Task The_server_tells_the_sign_in_screen_the_apple_client_id_and_no_facebook_app_yet()
+    public async Task The_server_tells_the_sign_in_screen_the_apple_client_id()
     {
         var options = await api.Anonymous().GetFromJsonAsync<JsonElement>("/auth/options");
 
         Assert.Equal(FakeApple.ClientId, options.GetProperty("appleClientId").GetString());
-        Assert.Equal(JsonValueKind.Null, options.GetProperty("facebookAppId").ValueKind);
     }
 
     [Fact]

@@ -81,6 +81,15 @@
   <data name="auth.apple_unavailable" xml:space="preserve">
     <value>A entrada com Apple não está disponível.</value>
   </data>
+  <data name="auth.invalid_facebook_token" xml:space="preserve">
+    <value>O Facebook não confirmou esta entrada. Tente de novo.</value>
+  </data>
+  <data name="auth.facebook_no_email" xml:space="preserve">
+    <value>Esta conta do Facebook não tem e-mail. Use outra forma de entrar.</value>
+  </data>
+  <data name="auth.facebook_unavailable" xml:space="preserve">
+    <value>A entrada com Facebook não está disponível.</value>
+  </data>
   <data name="auth.email_code_unavailable" xml:space="preserve">
     <value>A entrada por código no e-mail não está disponível. Use a sua conta Google.</value>
   </data>

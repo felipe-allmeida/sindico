@@ -31,8 +31,9 @@ public sealed class GetSignInOptions : IEndpoint
     /// </remarks>
     private static IResult Handle(
         IGoogleTokenValidator google, IOptions<GoogleOptions> googleOptions, IAppleTokenValidator apple, IOptions<AppleOptions> appleOptions,
-        IEmailSender email) =>
+        IFacebookTokenValidator facebook, IOptions<FacebookOptions> facebookOptions, IEmailSender email) =>
         Results.Ok(new SignInOptionsResponse(
             google.IsConfigured ? googleOptions.Value.ClientId.Trim() : null, email.IsConfigured,
-            apple.IsConfigured ? appleOptions.Value.ClientId.Trim() : null, null));
+            apple.IsConfigured ? appleOptions.Value.ClientId.Trim() : null,
+            facebook.IsConfigured ? facebookOptions.Value.AppId.Trim() : null));
 }

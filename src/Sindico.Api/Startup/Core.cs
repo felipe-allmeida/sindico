@@ -102,6 +102,8 @@ public static class Core
         services.AddSingleton<IGoogleTokenValidator, Sindico.Identity.Infrastructure.GoogleTokenValidator>();
         services.Configure<AppleOptions>(config.GetSection("Apple"));
         services.AddSingleton<IAppleTokenValidator, Sindico.Identity.Infrastructure.AppleTokenValidator>();
+        services.Configure<FacebookOptions>(config.GetSection("Facebook"));
+        services.AddHttpClient<IFacebookTokenValidator, Sindico.Identity.Infrastructure.FacebookTokenValidator>();
 
         if (env.IsDevelopment())
             services.AddSingleton<IEmailSender, LogEmailSender>();

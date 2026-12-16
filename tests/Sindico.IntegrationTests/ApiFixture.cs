@@ -79,6 +79,7 @@ public sealed class ApiFixture : IAsyncLifetime
             host.UseSetting("Admin:Emails:0", AdminEmail);
             host.UseSetting("Google:ClientId", FakeGoogle.ClientId);
             host.UseSetting("Apple:ClientId", FakeApple.ClientId);
+            host.UseSetting("Facebook:AppId", FakeFacebook.AppId);
             host.UseSetting("Meta:AppSecret", CapturingChatSender.AppSecret);
             host.UseSetting("Meta:VerifyToken", CapturingChatSender.VerifyToken);
             host.UseSetting("Meta:PhoneNumberId", CapturingChatSender.PhoneNumberId);
@@ -90,6 +91,8 @@ public sealed class ApiFixture : IAsyncLifetime
                 services.AddSingleton<IGoogleTokenValidator>(new FakeGoogle());
                 services.RemoveAll<IAppleTokenValidator>();
                 services.AddSingleton<IAppleTokenValidator>(new FakeApple());
+                services.RemoveAll<IFacebookTokenValidator>();
+                services.AddSingleton<IFacebookTokenValidator>(new FakeFacebook());
                 services.RemoveAll<Sindico.Conversation.Infrastructure.IChatSender>();
                 services.AddSingleton<Sindico.Conversation.Infrastructure.IChatSender>(Chat);
                 services.RemoveAll<Sindico.Conversation.Infrastructure.IMessageInterpreter>();
@@ -315,6 +318,29 @@ public sealed class FakeApple : IAppleTokenValidator
         {
             ["apple", var email] => new AppleIdentity(email, true),
             ["unverified", var email] => new AppleIdentity(email, false),
+            _ => null,
+        });
+}
+
+/// <summary>
+///     Stands in for Facebook: a token is the word <c>facebook</c>, a colon and the e-mail; the other tokens are
+///     <see cref="OtherApp" /> (issued to another app) and <see cref="NoEmail" /> (an account without e-mail).
+/// </summary>
+public sealed class FakeFacebook : IFacebookTokenValidator
+{
+    public const string AppId = "1234567890";
+    public const string OtherApp = "other-app";
+    public const string NoEmail = "no-email";
+
+    public static string Token(string email) => "facebook:" + email;
+
+    public bool IsConfigured => true;
+
+    public Task<FacebookIdentity?> ValidateAsync(string accessToken, CancellationToken ct) =>
+        Task.FromResult(accessToken.Split(':', 2) switch
+        {
+            ["facebook", var email] => new FacebookIdentity(email),
+            [NoEmail] => new FacebookIdentity(null),
             _ => null,
         });
 }
