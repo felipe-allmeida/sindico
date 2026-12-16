@@ -166,6 +166,41 @@ public sealed class ApiFixture : IAsyncLifetime
 
     public IServiceProvider Services => _factory.Services;
 
+    /// <summary>
+    ///     The folder of the file store of the test server.
+    /// </summary>
+    public string FilesRoot => _files;
+
+    /// <summary>
+    ///     The runner of the background jobs of the test server, which a test may stop and start again as a deploy would.
+    /// </summary>
+    public Sindico.Persistence.Jobs.JobRunner Runner =>
+        Services.GetServices<Microsoft.Extensions.Hosting.IHostedService>().OfType<Sindico.Persistence.Jobs.JobRunner>().Single();
+
+    /// <summary>
+    ///     Waits until every background job of a condo is done or given up.
+    /// </summary>
+    public async Task JobsDoneAsync(Guid condoId)
+    {
+        for (var i = 0; i < 200; i++)
+        {
+            await using var scope = Services.CreateAsyncScope();
+            scope.ServiceProvider.GetRequiredService<TenantContext>().Set(condoId);
+            var pending = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Set<Sindico.Persistence.Jobs.QueuedJob>()
+                .AnyAsync(j => j.DoneAt == null && j.GaveUpAt == null);
+            if (!pending) return;
+            await Task.Delay(50);
+        }
+
+        throw new TimeoutException("The background jobs were not done.");
+    }
+
+    /// <summary>
+    ///     The daily check of the file store of the test server.
+    /// </summary>
+    public Sindico.Persistence.Jobs.FileSweep Sweep =>
+        Services.GetServices<Microsoft.Extensions.Hosting.IHostedService>().OfType<Sindico.Persistence.Jobs.FileSweep>().Single();
+
     public async Task<(Guid CondoId, Guid ManagerId)> RegisterCondoAsync(string condo, string managerEmail)
     {
         var response = await Anonymous().PostAsJsonAsync("/condos", new { condoName = condo, managerName = "Dono", managerEmail });

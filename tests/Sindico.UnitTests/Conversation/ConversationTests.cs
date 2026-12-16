@@ -381,12 +381,16 @@ public class MetaTests
     {
         public Task SaveAsync(string key, Stream content, CancellationToken ct) => Task.CompletedTask;
         public Stream? OpenRead(string key) => null;
+        public Task DeleteAsync(string key, CancellationToken ct) => Task.CompletedTask;
+        public IAsyncEnumerable<Sindico.Common.Files.StoredKey> ListAsync(CancellationToken ct) => AsyncEnumerable.Empty<Sindico.Common.Files.StoredKey>();
     }
 
     private sealed class OneFile : Sindico.Common.Files.IFileStore
     {
         public Task SaveAsync(string key, Stream content, CancellationToken ct) => Task.CompletedTask;
         public Stream? OpenRead(string key) => new MemoryStream([1, 2, 3]);
+        public Task DeleteAsync(string key, CancellationToken ct) => Task.CompletedTask;
+        public IAsyncEnumerable<Sindico.Common.Files.StoredKey> ListAsync(CancellationToken ct) => AsyncEnumerable.Empty<Sindico.Common.Files.StoredKey>();
     }
 
     private sealed class Refusing : HttpMessageHandler

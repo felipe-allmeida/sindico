@@ -9,6 +9,7 @@ var mode = RunMode.From(args);
 
 builder.Services.AddSindicoCore(builder.Configuration, builder.Environment);
 builder.Services.AddSindicoAuth(builder.Configuration, builder.Environment);
+builder.Services.AddSindicoJobs(builder.Configuration, mode);
 
 // Where APPLICATIONINSIGHTS_CONNECTION_STRING is set (Azure), requests, calls to other services, failures and
 // logs go to Application Insights. Without it nothing is collected and nothing leaves the machine.

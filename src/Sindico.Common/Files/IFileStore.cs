@@ -17,6 +17,33 @@ public interface IFileStore
     /// <param name="key">The key the file was saved with.</param>
     /// <returns>The content, or <see langword="null" /> when there is no file with this key.</returns>
     Stream? OpenRead(string key);
+
+    /// <summary>
+    ///     Deletes a stored file. A key with no file is not an error.
+    /// </summary>
+    Task DeleteAsync(string key, CancellationToken ct);
+
+    /// <summary>
+    ///     Lists every stored file, with the moment it was saved.
+    /// </summary>
+    IAsyncEnumerable<StoredKey> ListAsync(CancellationToken ct);
+}
+
+/// <summary>
+///     Represents a file in the file store.
+/// </summary>
+/// <param name="Key">The key the file was saved with.</param>
+/// <param name="SavedAt">When the store received it.</param>
+public sealed record StoredKey(string Key, DateTimeOffset SavedAt)
+{
+    /// <summary>
+    ///     Reads the condo and the file of a key made by <see cref="FileRules.StorageKey" />.
+    /// </summary>
+    /// <returns>The two identifiers, or <see langword="null" /> when the key has another shape.</returns>
+    public (Guid CondoId, Guid FileId)? Parts() =>
+        Key.Split('/') is [var condo, var file] && Guid.TryParseExact(condo, "N", out var c) && Guid.TryParseExact(file, "N", out var f)
+            ? (c, f)
+            : null;
 }
 
 /// <summary>
@@ -27,6 +54,25 @@ public interface IFileStore
 /// </remarks>
 public sealed class DiskFileStore(string root) : IFileStore
 {
+    public Task DeleteAsync(string key, CancellationToken ct)
+    {
+        File.Delete(PathOf(key));
+        return Task.CompletedTask;
+    }
+
+    public IAsyncEnumerable<StoredKey> ListAsync(CancellationToken ct) => Keys(ct).ToAsyncEnumerable();
+
+    private IEnumerable<StoredKey> Keys(CancellationToken ct)
+    {
+        if (!Directory.Exists(root)) yield break;
+        foreach (var path in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
+        {
+            ct.ThrowIfCancellationRequested();
+            var key = Path.GetRelativePath(root, path).Replace(Path.DirectorySeparatorChar, '/');
+            if (IsValidKey(key)) yield return new StoredKey(key, new DateTimeOffset(File.GetLastWriteTimeUtc(path), TimeSpan.Zero));
+        }
+    }
+
     public async Task SaveAsync(string key, Stream content, CancellationToken ct)
     {
         var path = PathOf(key);

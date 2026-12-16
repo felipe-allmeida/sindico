@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Sindico.Building.Domain;
 using Sindico.Common.Endpoints;
+using Sindico.Common.Jobs;
 using Sindico.Common.Security;
 using Sindico.Persistence;
 using Microsoft.AspNetCore.Builder;
@@ -29,7 +30,7 @@ public sealed class UploadDocument : IEndpoint
     /// </remarks>
     private static async Task<IResult> Handle(
         [FromForm] string? title, [FromForm] string? category, [FromForm] bool? useInAnswers, IFormFile? file,
-        AppDbContext db, IFileStore store, ITenantContext tenant, Sindico.Common.Knowledge.IDocumentReadingQueue reading, TimeProvider clock, ClaimsPrincipal session, HttpContext http, CancellationToken ct)
+        AppDbContext db, IFileStore store, ITenantContext tenant, IJobQueue jobs, TimeProvider clock, ClaimsPrincipal session, HttpContext http, CancellationToken ct)
     {
         if (file is null) return BuildingErrors.FileRequired.ToProblem(http);
 
@@ -43,8 +44,8 @@ public sealed class UploadDocument : IEndpoint
         content.Position = 0;
         await store.SaveAsync(FileRules.StorageKey(tenant.CondoId!.Value, document.Id), content, ct);
         db.Add(document);
+        if (document.Reading == DocumentReading.Waiting) jobs.Enqueue(new Sindico.Common.Knowledge.DocumentToRead(document.Id));
         await db.SaveChangesAsync(ct);
-        if (document.Reading == DocumentReading.Waiting) reading.Enqueue(tenant.CondoId!.Value, document.Id);
         return Results.Created($"/building/documents/{document.Id}", DocumentResponse.From(document));
     }
 }

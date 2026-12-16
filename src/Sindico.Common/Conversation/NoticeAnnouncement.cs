@@ -1,15 +1,16 @@
 namespace Sindico.Common.Conversation;
 
 /// <summary>
-///     Sends a published notice to the people of the condo outside the site.
+///     Represents a published notice waiting to be sent to the people of its condo outside the site.
 /// </summary>
 /// <remarks>
-///     Declared here and implemented by the conversation module. The sending happens after the call returns, so
+///     Queued by the building module in the same save as the notice and sent by the conversation module, so
 ///     publishing a notice never waits for the channel.
 /// </remarks>
-public interface INoticeAnnouncer
+/// <param name="NoticeId">The notice.</param>
+public sealed record NoticeAnnouncement(Guid NoticeId) : Sindico.Common.Jobs.IJob
 {
-    void Announce(Guid condoId, Guid noticeId);
+    public static string Kind => "notice-announcement";
 }
 
 /// <summary>

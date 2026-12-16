@@ -1,34 +1,14 @@
-using System.Globalization;
-using System.Threading.Channels;
 using Sindico.Common.Audit;
 using Sindico.Common.Conversation;
+using Sindico.Common.Jobs;
 using Sindico.Common.Security;
-using Sindico.Common.Tenancy;
 using Sindico.Conversation.Domain;
 using Sindico.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 
 namespace Sindico.Conversation.Infrastructure;
-
-/// <summary>
-///     Holds the notices waiting to be sent to the people of their condo.
-/// </summary>
-/// <remarks>
-///     The line lives in memory. A notice published right before the server stops may not be sent; it stays on the
-///     site and in the notices of the conversation either way.
-/// </remarks>
-public sealed class AnnouncementQueue : INoticeAnnouncer
-{
-    private readonly Channel<(Guid CondoId, Guid NoticeId)> _line = Channel.CreateUnbounded<(Guid, Guid)>();
-
-    public ChannelReader<(Guid CondoId, Guid NoticeId)> Reader => _line.Reader;
-
-    public void Announce(Guid condoId, Guid noticeId) => _line.Writer.TryWrite((condoId, noticeId));
-}
 
 /// <summary>
 ///     Sends one notice to every person of its condo who has a registered phone and may read notices.
@@ -39,44 +19,65 @@ public sealed class AnnouncementQueue : INoticeAnnouncer
 ///         template, when there is one, and the notice itself when they next write.
 ///     </para>
 ///     <para>
-///         One instance handles one notice, in its own scope, because it sets the condo of that scope.
+///         Each phone is recorded (<see cref="NoticeDelivery" />) before anything leaves for it, so a sending taken
+///         again after a stop goes on from where it was and never sends twice to the same phone. A phone whose sending
+///         was cut by the stop gets nothing more and counts as failed. A notice whose counts are already written was
+///         sent to the end and is not sent again.
 ///     </para>
 /// </remarks>
 public sealed class NoticeBroadcast(
-    AppDbContext db, IPhoneDirectory phones, INoticeBoard board, IChatSender sender, TenantContext tenant, AuditContext audit,
-    TimeProvider clock, IStringLocalizerFactory localization)
+    AppDbContext db, IPhoneDirectory phones, INoticeBoard board, IChatSender sender, AuditContext audit, TimeProvider clock,
+    IStringLocalizerFactory localization, ILogger<NoticeBroadcast> logger) : IJobHandler<NoticeAnnouncement>
 {
-    public async Task SendAsync(Guid condoId, Guid noticeId, CancellationToken ct)
+    public async Task HandleAsync(NoticeAnnouncement job, CancellationToken ct)
     {
-        tenant.Set(condoId);
         audit.Source = "conversation";
-        var notice = (await board.ByIdsAsync([noticeId], ct)).FirstOrDefault();
+        var notice = (await board.ByIdsAsync([job.NoticeId], ct)).FirstOrDefault();
         if (notice is null) return;
+        // The counts are written in the last save of the sending, before the job is marked done: a job taken again
+        // after that save has nobody left to reach.
+        if (await db.Set<Announcement>().AnyAsync(a => a.NoticeId == notice.Id, ct)) return;
 
         var contacts = await phones.InCondoAsync(ct);
         var readers = contacts.People.Where(p => p.Permissions.Contains(Permissions.BuildingRead)).ToList();
         var keys = readers.Select(p => p.PhoneKey).ToList();
         var sessions = await db.Set<ChatSession>().AsNoTracking().Where(s => keys.Contains(s.PhoneKey)).ToDictionaryAsync(s => s.PhoneKey, ct);
         var messages = ConversationEngine.Announced(localization.Create(typeof(Replies)), contacts.CondoName, notice).ToList();
+        var reached = await db.Set<NoticeDelivery>().Where(d => d.NoticeId == notice.Id).ToDictionaryAsync(d => d.PhoneKey, ct);
 
-        var (sent, waiting, failed) = (0, 0, 0);
-        foreach (var person in readers.DistinctBy(p => p.PhoneKey))
+        foreach (var person in readers.DistinctBy(p => p.PhoneKey).Where(p => !reached.ContainsKey(p.PhoneKey)))
         {
             var now = clock.GetUtcNow();
-            if (sender.IsConfigured && sessions.GetValueOrDefault(person.PhoneKey) is { } session && session.CanBeWrittenTo(now)
-                && await DeliverAsync(session.Address!, messages, ct))
+            var session = sessions.GetValueOrDefault(person.PhoneKey);
+            var rightAway = sender.IsConfigured && session is not null && session.CanBeWrittenTo(now);
+            var delivery = new NoticeDelivery(notice.Id, person.PhoneKey, now);
+            db.Add(delivery);
+            // Who will not get it now waits for it in the same save that records the phone.
+            if (!rightAway) db.Add(new PendingNotice(person.PhoneKey, notice.Id, now));
+            await db.SaveChangesAsync(ct);
+            reached[person.PhoneKey] = delivery;
+
+            if (rightAway && await DeliverAsync(session!.Address!, messages, ct))
             {
-                sent++;
-                continue;
+                delivery.Finish(NoticeOutcome.Sent);
+            }
+            else
+            {
+                if (rightAway) db.Add(new PendingNotice(person.PhoneKey, notice.Id, clock.GetUtcNow()));
+                // The notice waits for the person. The template only tells them there is one.
+                delivery.Finish(!sender.HasNoticeTemplate || await TryAsync(() => sender.SendNoticeTemplateAsync(person.Phone, contacts.CondoName, notice.Title, ct), logger, ct)
+                    ? NoticeOutcome.Waiting
+                    : NoticeOutcome.Failed);
             }
 
-            // The notice waits for the person. The template only tells them there is one.
-            db.Add(new PendingNotice(person.PhoneKey, notice.Id, now));
-            if (!sender.HasNoticeTemplate || await sender.SendNoticeTemplateAsync(person.Phone, contacts.CondoName, notice.Title, ct)) waiting++;
-            else failed++;
+            await db.SaveChangesAsync(ct);
         }
 
-        db.Add(new Announcement(notice.Id, sent, waiting, failed, contacts.WithoutPhone, clock.GetUtcNow()));
+        var outcomes = reached.Values.Select(d => d.Outcome).ToList();
+        db.Add(new Announcement(notice.Id, outcomes.Count(o => o == NoticeOutcome.Sent), outcomes.Count(o => o == NoticeOutcome.Waiting),
+            outcomes.Count(o => o is NoticeOutcome.Failed or NoticeOutcome.Sending), contacts.WithoutPhone, clock.GetUtcNow()));
+        // Once the counts are written, who received what is not kept.
+        db.RemoveRange(reached.Values);
         await db.SaveChangesAsync(ct);
     }
 
@@ -84,41 +85,33 @@ public sealed class NoticeBroadcast(
     {
         foreach (var message in messages)
         {
-            var accepted = message.File is null
-                ? await sender.SendAsync(to, message.Text, ct)
-                : await sender.SendFileAsync(to, message.File, message.Text, ct);
+            var accepted = await TryAsync(() => message.File is null
+                ? sender.SendAsync(to, message.Text, ct)
+                : sender.SendFileAsync(to, message.File, message.Text, ct), logger, ct);
             // A refused text means the person got nothing. A refused file after the text is only logged.
             if (!accepted && message.File is null) return false;
         }
 
         return true;
     }
-}
 
-/// <summary>
-///     Takes the notices from the line and sends each one, in the background.
-/// </summary>
-public sealed class AnnouncementWorker(AnnouncementQueue queue, IServiceScopeFactory scopes, ILogger<AnnouncementWorker> logger) : BackgroundService
-{
     /// <summary>
-    ///     The culture of what is sent, the same every request of the site is answered in.
+    ///     Returns whether the channel accepted a message, counting a failure to reach it as a refusal.
     /// </summary>
-    public static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("pt-BR");
-
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    /// <remarks>
+    ///     The recipient is already recorded, so trying the whole job again would skip them anyway. Only the stop of
+    ///     the server goes through.
+    /// </remarks>
+    internal static async Task<bool> TryAsync(Func<Task<bool>> send, ILogger logger, CancellationToken ct)
     {
-        (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (Culture, Culture);
-        await foreach (var (condoId, noticeId) in queue.Reader.ReadAllAsync(stoppingToken))
+        try
         {
-            try
-            {
-                await using var scope = scopes.CreateAsyncScope();
-                await scope.ServiceProvider.GetRequiredService<NoticeBroadcast>().SendAsync(condoId, noticeId, stoppingToken);
-            }
-            catch (Exception e) when (e is not OperationCanceledException)
-            {
-                logger.LogError(e, "A notice could not be sent on WhatsApp.");
-            }
+            return await send();
+        }
+        catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            logger.LogError("A WhatsApp message could not reach the channel: {Error}.", e.GetType().Name);
+            return false;
         }
     }
 }

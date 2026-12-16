@@ -55,6 +55,8 @@
 
 ## Medições
 
+Em 16/12/2026, com a fila durável e a limpeza dos rascunhos vencidos: 1.161 testes de unidade e por propriedade, 16 de arquitetura e 173 de integração, todos passando; cobertura da API de 98% das linhas e 91,6% dos ramos.
+
 Em 16/12/2026, com o freio de tentativas no login: 1.105 testes de unidade e por propriedade, 10 de arquitetura, 165 de integração e 597 do site, todos passando.
 
 Em 16/12/2026, com o chamado urgente: 1.084 testes de unidade e por propriedade, 10 de arquitetura, 158 de integração e 583 do site. Com a máquina carregada, um teste pesado do site por vez estourou os 10 s na suíte inteira e passou sozinho.
