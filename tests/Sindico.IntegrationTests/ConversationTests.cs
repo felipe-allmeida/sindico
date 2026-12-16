@@ -513,13 +513,18 @@ public class ConversationTests(ApiFixture api)
 
         var withoutUnit = Assert.Single(await Say(phone.WhatsApp, "4"));
         (await manager.PutAsJsonAsync($"/units/{unit}/residents/{rita}", new { kind = "Tenant" })).EnsureSuccessStatusCode();
+        var first = Assert.Single(await Say(phone.WhatsApp, "4"));
+        // 0 while the options are shown goes back to the menu without voting.
+        var menu = Assert.Single(await Say(phone.WhatsApp, "0"));
         var ballot = Assert.Single(await Say(phone.WhatsApp, "4"));
         // The link to the unit goes away before the answer: the vote is checked again and refused.
         (await manager.DeleteAsync($"/units/{unit}/residents/{rita}")).EnsureSuccessStatusCode();
         var refused = Assert.Single(await Say(phone.WhatsApp, "1"));
 
         Assert.StartsWith("Não há enquete aberta para você votar.", withoutUnit);
+        Assert.Equal(first, ballot);
         Assert.StartsWith("*Trocar a portaria?*", ballot);
+        Assert.EndsWith("3. Avisos\n4. Enquetes", menu);
         Assert.Equal("Não consegui registrar o voto: Esta enquete é respondida por quem tem unidade no prédio.\nResponda 0 para ver as opções de novo.", refused);
     }
 }
