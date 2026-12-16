@@ -51,6 +51,7 @@ public sealed record CondoIds
     public Guid Survey { get; init; }
     public Guid Visit { get; init; }
     public Guid VisitPhoto { get; init; }
+    public Guid Logo { get; init; }
     public Guid ChatMessage { get; init; }
 
     /// <summary>
@@ -186,6 +187,8 @@ public sealed record Condo(CondoIds Ids, HttpClient Manager, HttpClient Resident
 
         var visitId = await IdOf(await manager.PostAsJsonAsync("/service/visits", new { date = today, notes = $"Visita {tag}" }));
         var visitPhotoId = await IdOf(await manager.PostAsync($"/service/visits/{visitId}/photos", Form("file", $"visita-{tag}.png", Picture(tag))));
+        await Ok(await manager.PutAsJsonAsync("/service/brand", new { name = $"Gestão {tag}" }));
+        var logoId = (await Ok(await manager.PostAsync("/service/brand/logo", Form("file", $"marca-{tag}.png", Picture(tag))))).GetProperty("logo").GetProperty("id").GetGuid();
 
         var (attachmentId, messageId) = await SeedAsync(api, condoId, ticketId, residentId, tag);
 
@@ -196,7 +199,7 @@ public sealed record Condo(CondoIds Ids, HttpClient Manager, HttpClient Resident
             FindingKey = findingKey, FindingMonth = findingMonth, Area = areaId, AreaPhoto = photoId, Reservation = reservationId, Draw = drawId,
             Document = documentId, Info = infoId, Notice = notice.GetProperty("id").GetGuid(),
             NoticeAttachment = notice.GetProperty("attachments")[0].GetProperty("id").GetGuid(), Obligation = obligationId, Poll = pollId,
-            PollOption = optionId, Commitment = commitmentId, Survey = surveyId, Visit = visitId, VisitPhoto = visitPhotoId, ChatMessage = messageId,
+            PollOption = optionId, Commitment = commitmentId, Survey = surveyId, Visit = visitId, VisitPhoto = visitPhotoId, Logo = logoId, ChatMessage = messageId,
         }, manager, resident, tag);
     }
 
