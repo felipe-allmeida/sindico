@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Ticket } from '../../../api/types'
 import { TicketRow } from './TicketRow'
 
@@ -20,6 +20,11 @@ function row(props: Partial<Parameters<typeof TicketRow>[0]> = {}) {
 }
 
 describe('TicketRow', () => {
+  // The age of a request is told in words, and three hours before a time past midnight is yesterday: the clock stays at
+  // midday in the building's time zone, whatever the hour the tests run at.
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-10T15:00:00Z')) })
+  afterEach(() => { vi.useRealTimers() })
+
   it('shows the request in two lines that open it: subject and age, then unit and category', () => {
     const link = row({ team: true })
 

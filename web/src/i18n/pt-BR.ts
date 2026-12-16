@@ -434,6 +434,8 @@ export const ptBR: Record<string, string> = {
   '{{name}} was registered.': 'Cadastro de {{name}} feito.',
   'Name': 'Nome',
   'Role': 'Papel',
+  'Bond': 'Vínculo',
+  'and': 'e',
   'Unit (optional)': 'Unidade (opcional)',
   'Each person signs in with a code sent to this e-mail. Residents do not see this list.':
     'Cada pessoa entra com um código enviado para este e-mail. Moradores não veem esta lista.',
