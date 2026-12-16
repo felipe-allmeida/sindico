@@ -50,6 +50,13 @@ describe('API client', () => {
     await expect(api('/patients/x')).rejects.toMatchObject({ status: 404, code: null, message: 'Não encontrado.' })
   })
 
+  it('too many attempts without a code still says so in Portuguese', async () => {
+    respond(429)
+    await expect(api('/auth/request-code', { method: 'POST', body: {} })).rejects.toMatchObject({
+      status: 429, code: null, message: 'Muitas tentativas. Espere alguns minutos e tente de novo.',
+    })
+  })
+
   it('204 has no body', async () => {
     respond(204)
     expect(await api('/patients/1/note', { method: 'PUT', body: { text: 'x' } })).toBeUndefined()

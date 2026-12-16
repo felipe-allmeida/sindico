@@ -1,6 +1,6 @@
 namespace Sindico.Common.Results;
 
-public enum ErrorKind { Validation, NotFound, Unauthorized, Forbidden, Conflict }
+public enum ErrorKind { Validation, NotFound, Unauthorized, Forbidden, Conflict, TooManyRequests }
 
 /// <summary>
 ///     Represents a business error with a stable code.
