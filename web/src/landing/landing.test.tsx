@@ -36,16 +36,18 @@ describe('landing page', () => {
 
   it('uses the WhatsApp icon and contact link on all proposal buttons', () => {
     const page = renderLanding(fonts, '5551000000000')
+    const contactUrl = `https://wa.me/5551000000000?text=${encodeURIComponent('Olá! Quero saber mais sobre o serviço de sindicatura.')}`
 
     const proposalLinks = (page.match(/<a\b[^>]*>[\s\S]*?<\/a>/g) ?? []).filter((link) => link.endsWith('Pedir proposta</a>'))
-    expect(proposalLinks).toHaveLength(3)
+    expect(proposalLinks).toHaveLength(2)
     for (const link of proposalLinks) {
-      expect(link).toContain('href="https://wa.me/5551000000000?text=')
-      expect(link).toContain('<svg')
+      expect(link).toContain(`href="${contactUrl}"`)
+      expect(link).toMatch(/<svg\b[^>]*data-testid="WhatsAppIcon"/)
     }
-    expect(page).toContain(`href="https://wa.me/5551000000000?text=${encodeURIComponent('Olá! Quero saber mais sobre o serviço de sindicatura.')}"`)
     const hiring = page.match(/<section\b[^>]* id="how-to-hire"[^>]*>[\s\S]*?<\/section>/)?.[0]
-    expect(hiring).toMatch(/<a\b[^>]*href="https:\/\/wa\.me\/5551000000000\?text=[^"]+"[^>]*>[\s\S]*Pedir proposta<\/a>/)
+    const footer = page.match(/<footer\b[^>]*>[\s\S]*?<\/footer>/)?.[0]
+    expect(hiring).toContain(proposalLinks[0])
+    expect(footer).toContain(proposalLinks[1])
     expect(page).toMatch(/<a\b(?=[^>]*aria-label="Conversar pelo WhatsApp")[^>]*href="https:\/\/wa\.me\//)
     expect(page).toContain('background-color:var(--mui-palette-whatsapp-main)')
     expect(page).toMatch(/--mui-palette-whatsapp-contrastText:\s*#ffffff/i)
@@ -88,21 +90,32 @@ describe('landing page', () => {
     expect(serviceSection).toContain('Avisos aos moradores')
     expect(serviceSection).toContain('O que continua com a administradora')
     const residentSection = page.match(/<section\b[^>]* id="on-your-phone"[^>]*>[\s\S]*?(?=<section\b[^>]* id="how-to-hire")/)?.[0]
-    expect(residentSection?.match(/<h3\b/g)).toHaveLength(7)
-    expect(residentSection).toMatch(/<h3[^>]*>Compromissos do mês<\/h3>/)
-    expect(residentSection).toContain('Ilustração do painel com dados fictícios.')
-    const preview = residentSection?.match(/<figure\b[^>]*>[\s\S]*?<\/figure>/)?.[0]
-    expect(preview).toContain('Manutenção do elevador')
-    expect(preview).toContain('Relatório de novembro')
+    const [preview, benefits] = residentSection?.split('</figure>') ?? []
+    const benefitLists = benefits?.match(/<ul\b[\s\S]*?<\/ul>/g) ?? []
+    expect(benefitLists.map((list) => list.match(/<li\b/g)?.length)).toEqual([3, 4])
+    const featuredHeadings = Array.from(benefitLists[0]?.matchAll(/<h3[^>]*>([^<]+)<\/h3>/g) ?? [], (match) => match[1])
+    expect(featuredHeadings).toEqual(['Chamados com prazo', 'Contas com comprovante', 'Compromissos do mês'])
+    expect(preview).toContain('Ilustração do painel com dados fictícios.')
+    const exampleCards = preview?.match(/<figure\b[\s\S]*/)?.[0].match(/<section\b[\s\S]*?<\/section>/g) ?? []
+    expect(exampleCards).toHaveLength(3)
+    expect(exampleCards.map((card) => card.match(/<li\b/g)?.length)).toEqual([2, 2, 2])
+    expect(exampleCards[0]).toMatch(/Portão da garagem[\s\S]*?Respondido no prazo[\s\S]*?Protocolo 1042[\s\S]*?Luz queimada no corredor[\s\S]*?Em andamento/)
+    expect(exampleCards[1]).toMatch(/Manutenção do elevador[\s\S]*?Com comprovante[\s\S]*?Limpeza das caixas d&#x27;água[\s\S]*?Com comprovante/)
+    expect(exampleCards[2]).toMatch(/Relatório de novembro[\s\S]*?Disponível[\s\S]*?Relatório de outubro[\s\S]*?Disponível/)
   })
 
-  it('shows conversations on WhatsApp in the words of the assistant, with bold as WhatsApp shows it', () => {
+  it('renders the two WhatsApp conversations in their initial state', () => {
     const page = renderLanding(fonts, '')
+    const whatsapp = page.match(/<section\b[^>]* id="whatsapp"[^>]*>[\s\S]*?<\/section>/)?.[0]
 
-    expect(page).toContain('Como é a conversa no WhatsApp')
-    expect(page).toContain('Chamado aberto. Protocolo: <b>1042</b>.')
-    expect(page).toContain('Regimento interno.pdf')
-    expect(page).not.toContain('*' + 'Salão')
+    expect(whatsapp).toContain('Como é a conversa no WhatsApp')
+    expect(whatsapp?.match(/<figure\b/g)).toHaveLength(2)
+    expect(whatsapp).toContain('Chamado aberto. Protocolo: <b>1042</b>.')
+    expect(whatsapp).toContain('Posso fazer obra no apartamento no sábado?')
+    expect(whatsapp).not.toContain('documento do regimento')
+    expect(whatsapp).not.toMatch(/<(?:input|button|form)\b/)
+    expect(whatsapp).not.toContain('A equipe respondeu o seu chamado')
+    expect(whatsapp).not.toContain('Regimento interno.pdf')
   })
 
   it('does not render contact links without a number', () => {
