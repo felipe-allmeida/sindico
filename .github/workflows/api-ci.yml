@@ -13,6 +13,12 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# The integration tests start SQL Server and Azurite from mcr.microsoft.com. Testcontainers would also pull its
+# reaper, Ryuk, from Docker Hub, which refuses anonymous pulls from the shared runners when they are busy. The
+# runner is thrown away after the job, so nothing is left behind without it.
+env:
+  TESTCONTAINERS_RYUK_DISABLED: "true"
+
 jobs:
   test:
     runs-on: ubuntu-latest
