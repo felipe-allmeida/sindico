@@ -1,7 +1,15 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { SiteTheme } from '../../../theme/SiteTheme'
 import { ProviderButton } from './ProviderButton'
+
+/** Draws the Apple button in the theme of the site, with the scheme kept on the device. */
+function appleIn(scheme: 'light' | 'dark') {
+  localStorage.setItem('theme', scheme)
+  render(<SiteTheme><ProviderButton provider="apple" onClick={() => {}} /></SiteTheme>)
+  return getComputedStyle(screen.getByRole('button', { name: 'Entrar com Apple' }))
+}
 
 describe('ProviderButton', () => {
   it.each([
@@ -26,5 +34,19 @@ describe('ProviderButton', () => {
     expect(button).toBeDisabled()
     fireEvent.click(button)
     expect(onClick).not.toHaveBeenCalled()
+  })
+
+  it('is black with white text in the light scheme, as Apple asks on a light background', () => {
+    const style = appleIn('light')
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light')
+    expect(style.backgroundColor).toBe('rgb(0, 0, 0)')
+    expect(style.color).toBe('rgb(255, 255, 255)')
+  })
+
+  it('is white with black text in the dark scheme, as Apple asks on a dark background', () => {
+    const style = appleIn('dark')
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
+    expect(style.backgroundColor).toBe('rgb(255, 255, 255)')
+    expect(style.color).toBe('rgb(0, 0, 0)')
   })
 })

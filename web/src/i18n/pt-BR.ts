@@ -150,6 +150,8 @@ export const ptBR: Record<string, string> = {
   'Tip': 'Dica',
   'in {{where}}': 'em {{where}}',
   'Next tip': 'Próxima dica',
+  'Pause tips': 'Pausar dicas',
+  'Resume tips': 'Continuar dicas',
 
   // Home
   'Hello, {{name}}': 'Olá, {{name}}',
@@ -1225,7 +1227,7 @@ export const ptBR: Record<string, string> = {
   'Signs in with an account of Apple or Facebook: a pill the width of the form, with the mark and the colours of the provider. Google draws its own button.': 'Entra com uma conta da Apple ou do Facebook: uma pílula da largura do formulário, com a marca e as cores do provedor. O Google desenha o próprio botão.',
   'The Input of a password: hidden as it is typed, with a button at the end that shows it. What is typed is never trimmed.': 'O Input de uma senha: escondida enquanto se digita, com um botão no fim que a mostra. O que se digita nunca é aparado.',
   'Password': 'Senha',
-  'Tips about the panel over the dark drawing beside the sign-in, one at a time: they turn by themselves and the button goes to the next one. On a phone the tip shows alone, and it stays still when the device asks for less motion.': 'Dicas sobre o painel sobre o desenho escuro ao lado da entrada, uma por vez: elas giram sozinhas e o botão passa para a próxima. No celular a dica aparece sozinha, e ela fica parada quando o aparelho pede menos movimento.',
+  'Tips about the panel over the dark drawing beside the sign-in, one at a time: they turn by themselves, hold while pointed at or under the keyboard, and the buttons go to the next one or pause them. On a phone one tip shows for the visit, and none turns when the device asks for less motion.': 'Dicas sobre o painel sobre o desenho escuro ao lado da entrada, uma por vez: elas giram sozinhas, param com o mouse ou o teclado em cima, e os botões passam para a próxima ou as pausam. No celular aparece uma dica por visita, e nenhuma gira quando o aparelho pede menos movimento.',
   'A tip says in one line what a screen of the panel does for the building.': 'Uma dica diz em uma linha o que uma tela do painel faz pelo prédio.',
   'Each screen is put together from the pieces on this page.': 'Cada tela é montada com as peças desta página.',
   'Two columns on a wide screen, the narrow one on the side named, and one column on a phone.': 'Duas colunas em tela larga, a estreita do lado indicado, e uma coluna no celular.',

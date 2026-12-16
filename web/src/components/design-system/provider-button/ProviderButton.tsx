@@ -1,9 +1,16 @@
 import MuiButton from '@mui/material/Button'
+import type { Theme } from '@mui/material/styles'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 
-/** The brand colours of the providers, which their rules for a sign-in button ask for and which the theme does not have. */
-const apple = { main: '#000000', hover: '#262626', contrastText: '#FFFFFF' }
+/**
+ * The brand colours of the providers, which their rules for a sign-in button ask for and which the theme does not have.
+ * Apple asks for a black button on a light background and a white one on a dark background.
+ */
+const apple = {
+  light: { main: '#000000', hover: '#262626', contrastText: '#FFFFFF' },
+  dark: { main: '#FFFFFF', hover: '#E6E6E6', contrastText: '#000000' },
+}
 const facebook = { main: '#1877F2', contrastText: '#FFFFFF' }
 
 function AppleLogo(): ReactElement {
@@ -31,7 +38,8 @@ export type ProviderButtonProps = {
 
 /**
  * The button that signs in with an account of Apple or Facebook: a pill the width of the form, with the mark of the
- * provider. Apple's is black with white text, as Apple asks; Facebook's is the neutral button with its blue mark.
+ * provider. Apple's is black with white text, and white with black text in the dark scheme, as Apple asks; Facebook's is
+ * the neutral button with its blue mark.
  * @remarks Google draws its own button, so it is not one of these.
  */
 export function ProviderButton({ provider, onClick, disabled }: ProviderButtonProps): ReactElement {
@@ -41,18 +49,21 @@ export function ProviderButton({ provider, onClick, disabled }: ProviderButtonPr
       label: t('Sign in with Apple'),
       logo: <AppleLogo />,
       variant: 'contained' as const,
-      sx: { bgcolor: apple.main, color: apple.contrastText, '&:hover': { bgcolor: apple.hover } },
+      sx: (theme: Theme) => ({
+        bgcolor: apple.light.main, color: apple.light.contrastText, '&:hover': { bgcolor: apple.light.hover },
+        ...theme.applyStyles('dark', { bgcolor: apple.dark.main, color: apple.dark.contrastText, '&:hover': { bgcolor: apple.dark.hover } }),
+      }),
     },
     facebook: {
       label: t('Sign in with Facebook'),
       logo: <FacebookLogo />,
       variant: 'outlined' as const,
-      sx: { color: 'text.primary' },
+      sx: () => ({ color: 'text.primary' }),
     },
   }[provider]
   return (
     <MuiButton type="button" variant={look.variant} color="inherit" fullWidth disabled={disabled} onClick={onClick} startIcon={look.logo}
-      sx={{ minHeight: 44, ...look.sx }}>
+      sx={(theme) => ({ minHeight: 44, ...look.sx(theme) })}>
       {look.label}
     </MuiButton>
   )

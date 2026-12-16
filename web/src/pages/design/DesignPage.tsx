@@ -384,7 +384,7 @@ export function DesignPage() {
         <ErrorNote>{t('Something went wrong. Try again.')}</ErrorNote>
         <Loading />
       </Piece>
-              <Piece names="Tips" use={t('Tips about the panel over the dark drawing beside the sign-in, one at a time: they turn by themselves and the button goes to the next one. On a phone the tip shows alone, and it stays still when the device asks for less motion.')}>
+              <Piece names="Tips" use={t('Tips about the panel over the dark drawing beside the sign-in, one at a time: they turn by themselves, hold while pointed at or under the keyboard, and the buttons go to the next one or pause them. On a phone one tip shows for the visit, and none turns when the device asks for less motion.')}>
         <Box sx={{ borderRadius: 1.5, bgcolor: 'rail.main', color: 'rail.contrastText', p: 2.5 }}>
           <Tips tips={[
             { where: t('Notices'), text: t('A tip says in one line what a screen of the panel does for the building.') },

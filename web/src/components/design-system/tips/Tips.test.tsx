@@ -10,7 +10,8 @@ const tips: Tip[] = [
 ]
 
 /** The tip on screen, by its text, which is the part read aloud when it changes. */
-const shown = () => screen.getByText(/./, { selector: '[aria-live="polite"] *' }).textContent
+const shown = () => screen.getByText(/./, { selector: '[aria-live] *' }).textContent
+const region = () => screen.getByText(/./, { selector: '[aria-live] *' }).parentElement!
 
 function reducedMotion() {
   const real = window.matchMedia
@@ -81,17 +82,84 @@ describe('Tips', () => {
     act(() => { vi.advanceTimersByTime(20_000) })
     expect(shown()).toBe(tips[0]!.text)
     expect(screen.queryByTestId('tip-progress')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Pausar dicas' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Próxima dica' }))
     expect(shown()).toBe(tips[1]!.text)
   })
 
-  it('on a phone (compact) keeps the tip and leaves out the bar and the button', () => {
+  it('stops on Pause tips for as long as it takes, and on Resume tips waits the whole interval again', () => {
+    vi.useFakeTimers()
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    render(<Tips tips={tips} />)
+
+    act(() => { vi.advanceTimersByTime(5000) })
+    fireEvent.click(screen.getByRole('button', { name: 'Pausar dicas' }))
+    act(() => { vi.advanceTimersByTime(20_000) })
+    expect(shown()).toBe(tips[0]!.text)
+    expect(screen.getByTestId('tip-progress')).toBeEmptyDOMElement()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar dicas' }))
+    expect(screen.getByRole('button', { name: 'Pausar dicas' })).toBeInTheDocument()
+    expect(screen.getByTestId('tip-progress')).not.toBeEmptyDOMElement()
+    act(() => { vi.advanceTimersByTime(8999) })
+    expect(shown()).toBe(tips[0]!.text)
+    act(() => { vi.advanceTimersByTime(1) })
+    expect(shown()).toBe(tips[1]!.text)
+  })
+
+  it('holds while the pointer is over the tips, and starts the wait over when it leaves', () => {
+    vi.useFakeTimers()
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    render(<Tips tips={tips} />)
+    const block = region().parentElement!
+
+    act(() => { vi.advanceTimersByTime(5000) })
+    fireEvent.mouseEnter(block)
+    act(() => { vi.advanceTimersByTime(20_000) })
+    expect(shown()).toBe(tips[0]!.text)
+    fireEvent.mouseLeave(block)
+    act(() => { vi.advanceTimersByTime(8999) })
+    expect(shown()).toBe(tips[0]!.text)
+    act(() => { vi.advanceTimersByTime(1) })
+    expect(shown()).toBe(tips[1]!.text)
+  })
+
+  it('holds while the keyboard is on one of its buttons, and goes on when the focus leaves', () => {
+    vi.useFakeTimers()
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    render(<><Tips tips={tips} /><button type="button">fora</button></>)
+
+    act(() => { screen.getByRole('button', { name: 'Pausar dicas' }).focus() })
+    act(() => { screen.getByRole('button', { name: 'Próxima dica' }).focus() })
+    act(() => { vi.advanceTimersByTime(20_000) })
+    expect(shown()).toBe(tips[0]!.text)
+    act(() => { screen.getByRole('button', { name: 'fora' }).focus() })
+    act(() => { vi.advanceTimersByTime(9000) })
+    expect(shown()).toBe(tips[1]!.text)
+  })
+
+  it('does not read aloud the tips that change by themselves, only the one the person asked for', () => {
+    vi.useFakeTimers()
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    render(<Tips tips={tips} />)
+
+    expect(region()).toHaveAttribute('aria-live', 'off')
+    act(() => { vi.advanceTimersByTime(9000) })
+    expect(region()).toHaveAttribute('aria-live', 'off')
+    fireEvent.click(screen.getByRole('button', { name: 'Próxima dica' }))
+    expect(region()).toHaveAttribute('aria-live', 'polite')
+  })
+
+  it('on a phone (compact) shows one tip for the visit, without the bar and the buttons', () => {
+    vi.useFakeTimers()
     vi.spyOn(Math, 'random').mockReturnValue(0)
     render(<Tips tips={tips} compact />)
 
     expect(shown()).toBe(tips[0]!.text)
     expect(screen.queryByTestId('tip-progress')).not.toBeInTheDocument()
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    act(() => { vi.advanceTimersByTime(20_000) })
+    expect(shown()).toBe(tips[0]!.text)
   })
 
   it('with one tip has nothing to go to: no button, no bar, and it stays', () => {
