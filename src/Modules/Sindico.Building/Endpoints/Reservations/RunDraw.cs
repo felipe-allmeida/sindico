@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using Sindico.Building.Domain;
 using Sindico.Common.Conversation;
 using Sindico.Common.Endpoints;
+using Sindico.Common.Jobs;
 using Sindico.Common.Security;
 using Sindico.Common.Time;
 using Sindico.Persistence;
@@ -24,7 +25,7 @@ public sealed class RunDraw : IEndpoint
     /// <remarks>
     ///     The draw is run once. With nobody waiting it closes with no winner and the day is booked like any other.
     /// </remarks>
-    private static async Task<IResult> Handle(Guid id, AppDbContext db, TimeProvider clock, ClaimsPrincipal session, IBookingUpdates updates, HttpContext http, CancellationToken ct)
+    private static async Task<IResult> Handle(Guid id, AppDbContext db, TimeProvider clock, ClaimsPrincipal session, IJobQueue jobs, HttpContext http, CancellationToken ct)
     {
         var draw = await db.Set<DrawDate>().FirstOrDefaultAsync(d => d.Id == id, ct);
         if (draw is null) return BuildingErrors.DrawNotFound.ToProblem(http);
@@ -32,14 +33,14 @@ public sealed class RunDraw : IEndpoint
         var run = draw.Run(waiting, RandomNumberGenerator.GetInt32, clock.GetUtcNow());
         if (!run.IsSuccess) return run.Error!.ToProblem(http);
 
-        await db.SaveChangesAsync(ct);
         var areaName = await db.AreaNameAsync(draw.AreaId, ct);
         foreach (var result in run.Value!)
         {
-            updates.Tell(result.Winner.Update(areaName, BookingOutcome.Confirmed));
-            foreach (var other in result.Others) updates.Tell(other.Update(areaName, BookingOutcome.NotDrawn));
+            jobs.Enqueue(result.Winner.Update(areaName, BookingOutcome.Confirmed));
+            foreach (var other in result.Others) jobs.Enqueue(other.Update(areaName, BookingOutcome.NotDrawn));
         }
 
+        await db.SaveChangesAsync(ct);
         return Results.Ok(run.Value!.Select(r => ReservationResponse.From(r.Winner, areaName, session.UserId())));
     }
 }

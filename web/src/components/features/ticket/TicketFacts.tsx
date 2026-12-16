@@ -23,15 +23,22 @@ export type TicketFactsProps = {
 
 /**
  * What a request is and where it stands, in a box of short facts: the status with the answer deadline under it, the
- * unit, the category, who opened it and how long ago.
+ * unit, the category, who opened it and how long ago. An urgent request says so beside the status, with the time the
+ * team was alerted once it was.
  */
 export function TicketFacts({ ticket, openedBy, unit = '' }: TicketFactsProps): ReactElement {
   const { t } = useTranslation()
   const facts: [string, ReactNode][] = [
     [t('Status'), (
       <Box component="span" sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 0.5 }}>
-        <StatusTag tone={statusTone[ticket.status]}>{ticketStatusLabel(ticket.status)}</StatusTag>
+        <Box component="span" sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+          <StatusTag tone={statusTone[ticket.status]}>{ticketStatusLabel(ticket.status)}</StatusTag>
+          {ticket.urgent && <StatusTag tone="bad">{t('Urgent')}</StatusTag>}
+        </Box>
         <Box component="span" sx={{ typography: 'caption', fontWeight: 600, color: responseColor[ticket.responseState] }}>{responseLabel(ticket)}</Box>
+        {ticket.urgent && ticket.alertedAt && (
+          <Box component="span" sx={{ typography: 'caption', color: 'text.secondary' }}>{t('Team alerted by e-mail {{when}}', { when: whenLabel(ticket.alertedAt) })}</Box>
+        )}
       </Box>
     )],
     ...(unit ? [[t('Unit'), unit] as [string, ReactNode]] : []),

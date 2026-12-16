@@ -5,7 +5,7 @@ import Typography from '@mui/material/Typography'
 import { useState, type ReactElement, type ReactNode } from 'react'
 import { Link as RouterLink } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { useResolveTicket, useTicket } from '../../../api/queries'
+import { useMarkUrgent, useResolveTicket, useTicket } from '../../../api/queries'
 import { errorMessage } from '../../../api/client'
 import { Permission } from '../../../api/types'
 import { useCurrentUser } from '../../../app/session/me'
@@ -39,6 +39,7 @@ export function TicketDetail({ id, back, standalone = false }: TicketDetailProps
   const me = useCurrentUser()
   const details = useTicket(id)
   const resolve = useResolveTicket(id)
+  const mark = useMarkUrgent(id)
   const [closing, setClosing] = useState(false)
   const ticket = details.data?.ticket
   const mine = ticket?.openedByUserId === me.userId
@@ -75,7 +76,12 @@ export function TicketDetail({ id, back, standalone = false }: TicketDetailProps
       <Typography variant="caption" sx={{ color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>{t('Protocol {{number}}', { number: request.number })}</Typography>
       {!resolved && (
         <Box sx={{ ml: 'auto', my: -0.5 }}>
-          <MoreMenu label={t('More actions')} items={[{ label: t('Close the request'), onClick: () => setClosing(true) }]} />
+          <MoreMenu label={t('More actions')} items={[
+            ...(me.can(Permission.TicketsHandle)
+              ? [{ label: request.urgent ? t('Remove the urgency') : t('Mark as urgent'), onClick: () => mark.mutate(!request.urgent) }]
+              : []),
+            { label: t('Close the request'), onClick: () => setClosing(true) },
+          ]} />
         </Box>
       )}
     </>
@@ -99,6 +105,7 @@ export function TicketDetail({ id, back, standalone = false }: TicketDetailProps
           </Stack>
         )}
       {resolve.isError && <ErrorNote>{errorMessage(resolve.error)}</ErrorNote>}
+      {mark.isError && <ErrorNote>{errorMessage(mark.error)}</ErrorNote>}
 
       <TicketFacts ticket={request} unit={answering ? opener.homes.join(', ') : ''}
         openedBy={mine ? t('You') : answering ? opener.name : t('Person of the building')} />

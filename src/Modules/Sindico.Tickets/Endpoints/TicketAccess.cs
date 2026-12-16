@@ -21,9 +21,10 @@ public static class TicketAccess
 
 public sealed record TicketResponse(
     Guid Id, long Number, string Subject, string Category, string Status, Guid OpenedByUserId, DateTimeOffset OpenedAt,
-    DateTimeOffset ResponseDueAt, DateTimeOffset? FirstResponseAt, DateTimeOffset? ResolvedAt, string ResponseState)
+    DateTimeOffset ResponseDueAt, DateTimeOffset? FirstResponseAt, DateTimeOffset? ResolvedAt, string ResponseState, bool Urgent,
+    DateTimeOffset? AlertedAt)
 {
     public static TicketResponse From(Ticket t, DateTimeOffset now) => new(
         t.Id, t.Number, t.Subject, t.Category.ToString(), t.Status.ToString(), t.OpenedByUserId, t.OpenedAt,
-        t.ResponseDueAt, t.FirstResponseAt, t.ResolvedAt, t.ResponseStateAt(now).ToString());
+        t.ResponseDueAt, t.FirstResponseAt, t.ResolvedAt, t.ResponseStateAt(now).ToString(), t.Urgent, t.AlertedAt);
 }

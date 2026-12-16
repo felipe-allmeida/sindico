@@ -203,6 +203,10 @@ public class DocumentReaderTests
         public Task SaveAsync(string key, Stream content, CancellationToken ct) => Task.CompletedTask;
 
         public Stream? OpenRead(string key) => _files.TryGetValue(key, out var content) ? new MemoryStream(content) : null;
+
+        public Task DeleteAsync(string key, CancellationToken ct) => Task.CompletedTask;
+
+        public IAsyncEnumerable<StoredKey> ListAsync(CancellationToken ct) => AsyncEnumerable.Empty<StoredKey>();
     }
 
     private sealed class Transcriber : IDocumentTranscriber

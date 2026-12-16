@@ -215,6 +215,12 @@ export function useResolveTicket(id: string) {
   return useMutation({ mutationFn: () => api<Ticket>(`/tickets/${id}/resolve`, { method: 'PUT' }), onSuccess })
 }
 
+/** Marks or unmarks a request as urgent, by the team. */
+export function useMarkUrgent(id: string) {
+  const onSuccess = useRefreshTickets()
+  return useMutation({ mutationFn: (urgent: boolean) => api<Ticket>(`/tickets/${id}/urgent`, { method: 'PUT', body: { urgent } }), onSuccess })
+}
+
 export function useStatement(month: string, enabled = true) {
   return useQuery({
     queryKey: [...keys.finance, 'statement', month],

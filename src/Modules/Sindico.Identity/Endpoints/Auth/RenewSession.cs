@@ -1,4 +1,5 @@
 using Sindico.Common.Endpoints;
+using Sindico.Common.Security;
 using Sindico.Common.Tenancy;
 using Sindico.Identity.Contracts;
 using Sindico.Identity.Domain;
@@ -19,8 +20,13 @@ public sealed record RenewSessionRequest(Guid? CondoId, string? Token);
 
 public sealed class RenewSession : IEndpoint
 {
+    /// <summary>
+    ///     How many renewals one client address may try, whatever the devices.
+    /// </summary>
+    public static readonly AttemptLimit PerAddress = new("renew:address", 30, TimeSpan.FromMinutes(15));
+
     public void Map(IEndpointRouteBuilder app) =>
-        app.MapPost("/auth/renew", Handle).AllowAnonymous().WithTags("Auth");
+        app.MapPost("/auth/renew", Handle).AllowAnonymous().WithTags("Auth").LimitAttemptsByAddress(PerAddress);
 
     /// <summary>
     ///     Gives a remembered device a new session in the condo where it was remembered, without a code.
@@ -30,7 +36,8 @@ public sealed class RenewSession : IEndpoint
     ///     token only finds its device in the condo where it was given. The session has the usual lifetime and the role
     ///     the person has now; the device keeps its end, so renewing never makes it last longer. A device that was
     ///     ended, ran out of time, belongs to someone who left the condo or changed e-mail renews nothing, and every
-    ///     refusal answers the same.
+    ///     refusal answers the same. Beyond <see cref="PerAddress" /> the attempt is refused with 429 before the token
+    ///     is looked at.
     /// </remarks>
     private static async Task<IResult> Handle(
         RenewSessionRequest request, AppDbContext db, TenantContext tenant, ITokenIssuer tokens, TimeProvider clock,

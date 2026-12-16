@@ -136,4 +136,64 @@ public class StoredFileTests
             Directory.Delete(root, recursive: true);
         }
     }
+
+    [Fact]
+    public async Task The_disk_store_lists_its_files_with_when_they_were_saved_and_deletes_them()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "sindico-tests-" + Guid.NewGuid().ToString("N"));
+        var store = new DiskFileStore(root);
+        var (condo, file) = (Guid.NewGuid(), Guid.NewGuid());
+        var key = StoredFile.StorageKey(condo, file);
+        var empty = await store.ListAsync(CancellationToken.None).ToListAsync();
+        try
+        {
+            await store.SaveAsync(key, new MemoryStream(Pdf), CancellationToken.None);
+            await store.SaveAsync("other/x", new MemoryStream(Png), CancellationToken.None);
+            var saved = new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero);
+            File.SetLastWriteTimeUtc(Path.Combine(root, $"{condo:N}", $"{file:N}"), saved.UtcDateTime);
+
+            var listed = await store.ListAsync(CancellationToken.None).ToListAsync();
+            await store.DeleteAsync(key, CancellationToken.None);
+            await store.DeleteAsync(key, CancellationToken.None);
+
+            Assert.Empty(empty);
+            Assert.Equal([key, "other/x"], listed.Select(f => f.Key).Order(StringComparer.Ordinal));
+            var mine = listed.Single(f => f.Key == key);
+            Assert.Equal(saved, mine.SavedAt);
+            Assert.Equal((condo, file), mine.Parts());
+            Assert.Null(listed.Single(f => f.Key == "other/x").Parts());
+            Assert.Null(store.OpenRead(key));
+            Assert.Equal(["other/x"], (await store.ListAsync(CancellationToken.None).ToListAsync()).Select(f => f.Key));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task The_disk_store_stops_listing_when_asked_to()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"sindico-files-{Guid.NewGuid():N}");
+        var store = new DiskFileStore(root);
+        using var stop = new CancellationTokenSource();
+        try
+        {
+            await store.SaveAsync(StoredFile.StorageKey(Guid.NewGuid(), Guid.NewGuid()), new MemoryStream(Pdf), CancellationToken.None);
+            await stop.CancelAsync();
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await store.ListAsync(stop.Token).ToListAsync());
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("a/b/c")]
+    [InlineData("a")]
+    [InlineData("not-a-guid/also-not")]
+    public void A_key_not_made_of_a_condo_and_a_file_has_no_parts(string key) =>
+        Assert.Null(new StoredKey(key, DateTimeOffset.MinValue).Parts());
 }

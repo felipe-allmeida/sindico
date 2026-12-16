@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Sindico.Building.Domain;
 using Sindico.Common.Conversation;
 using Sindico.Common.Endpoints;
+using Sindico.Common.Jobs;
 using Sindico.Common.Files;
 using Sindico.Common.Security;
 using Sindico.Common.Tenancy;
@@ -27,13 +28,13 @@ public sealed class PublishNotice : IEndpoint
     ///         token to check. Only PDF, JPEG, PNG and WebP are accepted, recognized by the first bytes of the file.
     ///     </para>
     ///     <para>
-    ///         After the notice is saved it is handed to the announcer, which sends it outside the site without
+    ///         The sending outside the site is queued in the same save as the notice and happens after it, without
     ///         holding this call.
     ///     </para>
     /// </remarks>
     private static async Task<IResult> Handle(
         [FromForm] string? title, [FromForm] string? body, IFormFileCollection files, AppDbContext db, IFileStore store,
-        ITenantContext tenant, INoticeAnnouncer announcer, TimeProvider clock, ClaimsPrincipal session, HttpContext http,
+        ITenantContext tenant, IJobQueue jobs, TimeProvider clock, ClaimsPrincipal session, HttpContext http,
         CancellationToken ct)
     {
         var published = Notice.Publish(title, body, session.UserId(), clock.GetUtcNow());
@@ -62,8 +63,8 @@ public sealed class PublishNotice : IEndpoint
 
         db.Add(notice);
         db.AddRange(attachments);
+        jobs.Enqueue(new NoticeAnnouncement(notice.Id));
         await db.SaveChangesAsync(ct);
-        announcer.Announce(condoId, notice.Id);
         return Results.Created($"/building/notices/{notice.Id}", NoticeResponse.From(notice, attachments));
     }
 }

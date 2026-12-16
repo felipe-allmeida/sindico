@@ -54,6 +54,37 @@ public class TicketsTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task The_team_marks_a_request_as_urgent_which_goes_first_in_the_list_and_unmarks_it_without_any_email()
+    {
+        var (manager, resident, _, _) = await NewCondoAsync();
+        var (otherManager, _, _, _) = await NewCondoAsync();
+        var older = await OpenAsync(resident, "Lâmpada queimada");
+        var id = await OpenAsync(resident, "Portão da garagem aberto");
+        var mails = api.Emails.Sent.Count;
+
+        var refused = await resident.PutAsJsonAsync($"/tickets/{id}/urgent", new { urgent = true });
+        var elsewhere = await otherManager.PutAsJsonAsync($"/tickets/{id}/urgent", new { urgent = true });
+        var marked = await manager.PutAsJsonAsync($"/tickets/{id}/urgent", new { urgent = true });
+        var list = (await manager.GetFromJsonAsync<JsonElement>("/tickets")).EnumerateArray().ToList();
+        var mine = (await resident.GetFromJsonAsync<JsonElement>($"/tickets/{id}")).GetProperty("ticket");
+        var unmarked = await manager.PutAsJsonAsync($"/tickets/{id}/urgent", new { urgent = false });
+        var after = (await manager.GetFromJsonAsync<JsonElement>("/tickets")).EnumerateArray().ToList();
+
+        Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, elsewhere.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, marked.StatusCode);
+        Assert.True((await marked.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("urgent").GetBoolean());
+        Assert.Equal([id, older], list.Select(t => t.GetProperty("id").GetGuid()));
+        Assert.True(mine.GetProperty("urgent").GetBoolean());
+        Assert.Equal(HttpStatusCode.OK, unmarked.StatusCode);
+        Assert.Equal([older, id], after.Select(t => t.GetProperty("id").GetGuid()));
+        Assert.All(after, t => Assert.False(t.GetProperty("urgent").GetBoolean()));
+        // Marking by the team alerts nobody and stamps no alert: the team is who marked it.
+        Assert.All(after, t => Assert.Equal(JsonValueKind.Null, t.GetProperty("alertedAt").ValueKind));
+        Assert.Equal(mails, api.Emails.Sent.Count);
+    }
+
+    [Fact]
     public async Task A_person_sees_only_their_own_requests_and_another_condo_sees_none()
     {
         var (manager, resident, neighbor, _) = await NewCondoAsync();

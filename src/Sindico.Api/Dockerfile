@@ -17,7 +17,11 @@ COPY --from=build /out ./
 # Uploaded files live outside the image. The folder belongs to the unprivileged user, and so does a volume mounted on it.
 RUN mkdir -p /data/files && chown -R $APP_UID /data
 # The base image already listens on port 8080.
+# The API is always reached through a proxy (the front end of Azure App Service, or nginx), so the address of the
+# client is the last one the proxy appends to X-Forwarded-For. Without it every sign-in would count against the
+# address of the proxy.
 ENV ASPNETCORE_ENVIRONMENT=Production \
+    ASPNETCORE_FORWARDEDHEADERS_ENABLED=true \
     Files__Root=/data/files
 # The commit the image was built from, which /up answers. At the end, so a new commit does not redo the steps above.
 ARG VERSION=

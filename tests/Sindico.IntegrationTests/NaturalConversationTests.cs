@@ -16,6 +16,7 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
     private static int _next = Random.Shared.Next(100_000_000, 190_000_000);
     private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 9, 8, 7, 6];
     private static readonly byte[] Pdf = Encoding.ASCII.GetBytes("%PDF-1.7\nfake document for tests\n%%EOF");
+    private readonly Dictionary<string, Guid> _condoOf = [];
 
     public void Dispose()
     {
@@ -37,11 +38,12 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
     private async Task<(HttpClient Manager, string Phone)> CondoWithResident(string condo)
     {
         var managerEmail = Mail("sindico");
-        await api.RegisterCondoAsync(condo, managerEmail);
+        var (condoId, _) = await api.RegisterCondoAsync(condo, managerEmail);
         var manager = await api.LoginAsync(managerEmail);
         var rest = Interlocked.Increment(ref _next).ToString("D9")[1..];
         (await manager.PostAsJsonAsync("/members", new { name = "Rita Moradora", email = Mail("morador"), role = "Resident", phone = $"(51) 9{rest[..4]}-{rest[4..]}" }))
             .EnsureSuccessStatusCode();
+        _condoOf[$"5551{rest}"] = condoId;
         return (manager, $"5551{rest}");
     }
 
@@ -500,7 +502,7 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         // A refused message waits for the person and opens their next conversation.
         api.Chat.Refusing[phone] = true;
         (await manager.PutAsync($"/tickets/{id}/resolve", null)).EnsureSuccessStatusCode();
-        await Task.Delay(300);
+        await api.JobsDoneAsync(_condoOf[phone]);
         api.Chat.Refusing.TryRemove(phone, out _);
         Model(_ => Understood(Intent.Greeting));
         var next = Assert.Single(await Say(phone, "oi"));
@@ -557,7 +559,7 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         var atOnceBody = await atOnce.Content.ReadFromJsonAsync<JsonElement>();
         var ownCancel = await resident.PutAsync($"/building/reservations/{atOnceBody.GetProperty("id").GetGuid()}/cancel", null);
         var ownRefuse = await manager.PutAsync($"/building/reservations/{otherId}/refuse", null);
-        await Task.Delay(300);
+        await api.JobsDoneAsync(_condoOf[phone]);
 
         Assert.Equal(HttpStatusCode.Created, asked.StatusCode);
         Assert.Equal(("Salão", "Noite", "19:00-23:00", "Aniversário.", "Pending", true), (booking.GetProperty("areaName").GetString(), booking.GetProperty("shift").GetString(), booking.GetProperty("shiftHours").GetString(), booking.GetProperty("note").GetString(), booking.GetProperty("status").GetString(), booking.GetProperty("mine").GetBoolean()));
@@ -704,6 +706,55 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
 
         Assert.StartsWith("Se há perigo agora, ligue 193 (Bombeiros) ou 190 (Polícia).\n\nAbri um chamado (Manutenção): \"Fumaça no quadro de luz do 3º andar\".", danger);
         Assert.Equal("Por aqui eu cuido das coisas do Edifício Alerta: chamados e avisos. Posso ajudar com algum deles?", other);
+    }
+
+    [Fact]
+    public async Task An_emergency_opens_an_urgent_request_and_emails_the_team_of_that_building_and_only_it()
+    {
+        var (managerEmail, staffEmail, counselorEmail) = (Mail("sindico"), Mail("equipe"), Mail("conselho"));
+        var (condoId, _) = await api.RegisterCondoAsync("Edifício Urgente", managerEmail);
+        await api.AddMemberAsync(condoId, staffEmail, Sindico.Identity.Domain.Role.Staff);
+        await api.AddMemberAsync(condoId, counselorEmail, Sindico.Identity.Domain.Role.Counselor);
+        var manager = await api.LoginAsync(managerEmail);
+        var rest = Interlocked.Increment(ref _next).ToString("D9")[1..];
+        var residentEmail = Mail("morador");
+        (await manager.PostAsJsonAsync("/members", new { name = "Rita Moradora", email = residentEmail, role = "Resident", phone = $"(51) 9{rest[..4]}-{rest[4..]}" }))
+            .EnsureSuccessStatusCode();
+        var phone = $"5551{rest}";
+        var (otherManagerEmail, otherStaffEmail) = (Mail("sindico-outro"), Mail("equipe-outra"));
+        var (otherCondo, _) = await api.RegisterCondoAsync("Edifício Vizinho", otherManagerEmail);
+        await api.AddMemberAsync(otherCondo, otherStaffEmail, Sindico.Identity.Domain.Role.Staff);
+        Model(input => input.Text.Contains("gás")
+            ? Understood(Intent.OpenRequest, "Maintenance", "Cheiro de gás no hall", emergency: true)
+            : Understood(Intent.OpenRequest, "Maintenance", "Lâmpada queimada"));
+        string[] everyone = [managerEmail, staffEmail, counselorEmail, residentEmail, otherManagerEmail, otherStaffEmail];
+        List<(string To, string Subject, string Body)> Alerts() =>
+            [.. api.Emails.Sent.Where(m => everyone.Contains(m.To) && m.Subject.StartsWith("Chamado urgente", StringComparison.Ordinal))];
+
+        await Say(phone, "a lâmpada do corredor queimou");
+        var afterCommon = Alerts();
+        var before = api.Clock.GetUtcNow();
+        await Say(phone, "tá com um cheiro forte de gás no hall");
+        var after = api.Clock.GetUtcNow();
+
+        var tickets = (await manager.GetFromJsonAsync<JsonElement>("/tickets")).EnumerateArray().ToList();
+        Assert.Equal(2, tickets.Count);
+        var urgent = tickets[0];
+        Assert.Equal(("Cheiro de gás no hall", true), (urgent.GetProperty("subject").GetString(), urgent.GetProperty("urgent").GetBoolean()));
+        Assert.False(tickets[1].GetProperty("urgent").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, tickets[1].GetProperty("alertedAt").ValueKind);
+        // The alert is stamped by the clock of the server, right after the request is opened.
+        var (openedAt, alertedAt) = (urgent.GetProperty("openedAt").GetDateTimeOffset(), urgent.GetProperty("alertedAt").GetDateTimeOffset());
+        Assert.InRange(openedAt, before, after);
+        Assert.InRange(alertedAt, openedAt, after);
+
+        Assert.Empty(afterCommon);
+        // The manager and the staff of the building, once each; never the board, the residents or another building.
+        var alerts = Alerts();
+        Assert.Equal(new[] { managerEmail, staffEmail }.Order(StringComparer.Ordinal), alerts.Select(a => a.To).Order(StringComparer.Ordinal));
+        var number = urgent.GetProperty("number").GetInt64();
+        Assert.All(alerts, a => Assert.Equal($"Chamado urgente {number} no Edifício Urgente", a.Subject));
+        Assert.All(alerts, a => Assert.Contains("tá com um cheiro forte de gás no hall", a.Body));
     }
 
     [Fact]

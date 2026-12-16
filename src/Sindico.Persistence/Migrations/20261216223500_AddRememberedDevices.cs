@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Sindico.Persistence.Migrations;
 
 /// <inheritdoc />
-public partial class _20261216201608_AddRememberedDevices : Migration
+public partial class _20261216223500_AddRememberedDevices : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)

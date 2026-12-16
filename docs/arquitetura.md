@@ -13,7 +13,7 @@ flowchart LR
     subgraph sindico["Sindico"]
         web["Site<br/>React, Vite, Material UI"]
         api["API<br/>.NET 11, um arquivo por caso de uso"]
-        worker["Worker<br/>mesmo programa, --worker<br/>(sem tarefas ainda)"]
+        worker["Worker<br/>mesmo programa, --worker<br/>filas de tarefas e limpeza de arquivos"]
         db[("PostgreSQL 17<br/>dados de todos os condomínios")]
     end
     email["Serviço de e-mail<br/>(a escolher)"]
@@ -27,6 +27,18 @@ flowchart LR
 ```
 
 API e Worker são o mesmo programa (`src/Sindico.Api`) em modos diferentes: `--worker` sobe o Worker e `--migrate` só atualiza o banco e sai. Em desenvolvimento o Vite repassa `/api` para a API na porta 5081 e o Postgres sobe pelo `docker-compose.yml`.
+
+## Tarefas em segundo plano
+
+- O que uma ação manda fazer depois (enviar um aviso pelo WhatsApp, contar a quem pediu o que a equipe fez num chamado ou numa reserva, ler o texto de um documento) vira uma linha de `queued_jobs`, gravada na mesma transação da ação: `IJobQueue.Enqueue` (em `Sindico.Common.Jobs`) só junta a tarefa ao que a ação vai salvar. Se a ação falha, a tarefa some com ela; se o servidor para logo depois, a tarefa continua na tabela.
+- Cada tipo de tarefa tem quem a faça (`IJobHandler<T>`, registrado com `AddJob` em `Startup/Core.cs`). O `JobRunner` (em `Sindico.Persistence/Jobs`) tem uma fila por tipo: olha a tabela ao subir, o que retoma o que ficou pendente, quando uma tarefa é salva no mesmo processo e a cada 5 segundos (`Jobs:PollInterval`).
+- Antes de fazer uma tarefa, o executor a reserva por 15 minutos (`Jobs:Lease`); de dois executores que leiam a mesma tarefa, só o primeiro fica com ela. A tarefa que falha espera 30 segundos, depois o dobro a cada falha, até 1 hora, e é abandonada depois de 8 tentativas, com o tipo do último erro em `last_error`. O servidor que para no meio devolve a tarefa para ser feita logo que um executor subir, sem a espera de uma falha; a tentativa conta mesmo assim, para que uma tarefa que derruba o servidor seja abandonada no fim.
+- Nada sai duas vezes para a mesma pessoa. Quem envia grava a pessoa antes de enviar: o aviso em `chat_notice_deliveries` (apagadas quando o envio termina, ficando só as contagens), o retorno de chamado e de reserva em `queued_job_deliveries` (por `ISendOnce`). Uma tarefa retomada pula quem já foi gravado; se o servidor parou entre a gravação e o envio, essa pessoa fica sem a mensagem na hora, mas o aviso continua no site e na conversa. A leitura de documento não lê de novo o documento já lido.
+- O Worker (`--worker`) sempre faz as tarefas. A API também faz, a menos que `Jobs:RunInApi` seja `false`, o que se usa onde um Worker roda ao lado dela (o `deploy/docker-compose.prod.yml`); onde só a API roda (um contêiner no Azure App Service) ela continua fazendo. Os dois podem rodar juntos.
+- Achar as tarefas que venceram é a única leitura do executor sem condomínio, e lê só o id e o condomínio de cada tarefa; cada uma é reservada e feita num escopo com o condomínio dela.
+- A reserva não é renovada. Uma tarefa que passa de 15 minutos (um documento longo escaneado, um aviso para muitos celulares) pode ser pega por um segundo executor; o aviso e os retornos continuam sem sair duas vezes (o aviso cujas contagens já foram gravadas não é enviado de novo), mas o documento pode ser lido duas vezes.
+- A leitura de documento que falha (o transcritor fora do ar, por exemplo) não volta sozinha: o documento fica `Failed` na hora, como antes, e a equipe pede de novo por `PUT /building/documents/{id}/answers`. A espera crescente vale para a falha da tarefa em si, como o banco fora do ar.
+- Uma tarefa nova usa a mesma fila: um registro `IJob` com um `Kind` próprio, um `IJobHandler` e `ISendOnce` para cada destinatário.
 
 ## Módulos
 
@@ -56,7 +68,7 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 - Toda entidade de condomínio implementa `ITenantOwned`.
 - Na leitura, um filtro automático devolve só as linhas do condomínio da sessão. Sem condomínio, nenhuma linha.
 - Na gravação, a guarda carimba o condomínio em linha nova e recusa gravar linha de outro.
-- O filtro só é desligado no login, para descobrir a quais condomínios o e-mail pertence.
+- O filtro só é desligado no login, para descobrir a quais condomínios o e-mail pertence, e para achar as tarefas em segundo plano que venceram, lendo só o condomínio de cada uma.
 
 ## Login e papéis
 
@@ -109,7 +121,10 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 | `chat_sessions` | Em que passo está a conversa de um número no WhatsApp. Não pertence a um condomínio, porque existe antes de a pessoa escolher um |
 | `chat_inbound_messages` | O identificador de cada mensagem recebida do WhatsApp, para não responder duas vezes à mesma entrega |
 | `chat_messages` | Histórico da conversa de uma pessoa com a assistente: o que ela escreveu e o que foi respondido, com o arquivo enviado, se houver. Não guarda o telefone e não é apagado com o tempo |
-| `chat_draft_files` | Arquivo que a pessoa mandou antes de o chamado existir, à espera por até 30 minutos |
+| `chat_draft_files` | Arquivo que a pessoa mandou antes de o chamado existir, à espera por até 30 minutos. Um dia depois de vencer, a limpeza diária apaga a linha e o arquivo |
+| `chat_notice_deliveries` | Cada celular a que um aviso está sendo enviado, gravado antes do envio para não mandar duas vezes. Apagado quando o envio termina |
+| `queued_jobs` | Tarefa em segundo plano de um condomínio: o tipo, a tarefa em JSON, as tentativas, até quando está reservada, quando foi feita ou abandonada e o tipo do último erro |
+| `queued_job_deliveries` | Quem uma tarefa já alcançou, para uma tarefa retomada não alcançar duas vezes |
 | `chat_announcements` | Como foi o envio de um aviso pelo WhatsApp, só em contagens |
 | `chat_pending_notices` | Aviso que uma pessoa ainda não recebeu, entregue quando ela escrever |
 | `chat_pending_updates` | Retorno de chamado ou de reserva que uma pessoa ainda não recebeu, entregue quando ela escrever |
@@ -241,13 +256,14 @@ O administrador é quem opera o serviço, acima de todos os prédios. Não é um
 - O login é o mesmo, por código no e-mail. A sessão do administrador não pertence a nenhum prédio e não tem nenhuma permissão de prédio: só abre `/admin/condos`.
 - Ele lista os prédios (síndico, pessoas, unidades), cria um prédio com o síndico dele e entra em um prédio.
 - Entrar em um prédio troca a sessão por uma de síndico daquele prédio. O administrador não vira membro: a lista de pessoas do prédio fica como estava. Cada entrada grava uma linha no registro de acessos do prédio (`condo` / `admin_entry`), que o síndico lê em `/audit/access-log`. Ainda não há tela para esse registro.
-- O filtro por condomínio só é desligado em três lugares, conferidos por teste de arquitetura: no login, na lista de prédios do administrador e na contagem de unidades por prédio.
+- O filtro por condomínio só é desligado nestes lugares, conferidos por teste de arquitetura: no login, na lista de prédios do administrador, na contagem de unidades por prédio, na busca pelo celular no início de uma conversa e na busca das tarefas em segundo plano que venceram.
 - No site, a tela fica em `/admin`. Dentro de um prédio aparece uma faixa com "Voltar aos prédios".
 - Em desenvolvimento o administrador é `admin@exemplo.test`.
 
 ## Guarda de arquivos
 
 - `IFileStore` (em `Sindico.Common`) guarda os bytes; as tabelas `finance_files`, `documents` e `visit_photos` guardam o que cada arquivo é. A chave é `<condomínio>/<arquivo>`. As regras comuns (tipos aceitos, tamanho, nome limpo, chave) ficam em `FileRules`, em `Sindico.Common`.
+- Uma vez por dia (`Jobs:SweepInterval`) e ao subir, o `FileSweep` percorre a guarda, condomínio por condomínio. Arquivo vencido (`IExpiringFiles`: hoje, o rascunho da conversa abandonado há mais de um dia) é apagado da guarda e depois da tabela. Arquivo com mais de um dia que nenhum módulo reconhece (`IFileOwner`, um por módulo que guarda arquivos) vai para o registro do servidor, com o condomínio e a chave, e não é apagado: um módulo esquecido na conferência perderia os arquivos.
 - Hoje a guarda é uma pasta do disco (`DiskFileStore`), configurada em `Files:Root`. Em desenvolvimento, sem configuração, usa `src/Sindico.Api/var/files`, fora do git. Fora de desenvolvimento a API não sobe sem `Files:Root`. Para produção, a pasta precisa de cópia de segurança, ou troca-se a implementação por um serviço de armazenamento.
 - Só PDF, JPEG, PNG e WebP, até 10 MB. O tipo é reconhecido pelos primeiros bytes do arquivo, não pelo que o navegador declara, e o download manda `X-Content-Type-Options: nosniff`.
 - O download exige login e a permissão de leitura do módulo (`finance:read`, `building:read` ou `service:read`), e a linha do arquivo passa pelo filtro do condomínio: um prédio não lê arquivo de outro, nem vincula arquivo de outro a um lançamento.
@@ -320,29 +336,29 @@ flowchart LR
 - **Documento pela conversa.** Quem pede um documento (a convenção, o regimento, uma ata) recebe o arquivo na conversa. São os mesmos documentos que a pessoa baixa no site, marcados ou não para respostas. O modelo escolhe entre os títulos cadastrados; sem título claro, a assistente lista os que tem.
 - **Resposta sem oferta de chamado.** A resposta a uma pergunta não termina mais oferecendo chamado. Se a pessoa disser que não entendeu, que está errado ou que não era isso, a assistente abre o chamado com a pergunta e manda o protocolo.
 - **Foto e documento no chamado.** Imagem e documento recebidos pelo WhatsApp são baixados da Meta, conferidos pelas mesmas regras de qualquer arquivo (PDF, JPEG, PNG ou WebP, até 10 MB) e guardados como `TicketAttachment` (até 10 por chamado). Arquivo que chega antes do pedido espera como rascunho (`chat_draft_files`) por até 30 minutos; arquivo que chega logo depois de um chamado aberto na conversa entra nele. Só a equipe e quem abriu o chamado leem os arquivos. Áudio e vídeo recebem um pedido para escrever.
-- **Perigo imediato.** Quando o modelo marca a mensagem como emergência, a resposta começa com os telefones 193 e 190. O chamado é aberto normalmente; ainda não existe chamado urgente nem aviso imediato para a equipe.
+- **Perigo imediato.** Quando o modelo marca a mensagem como emergência, a resposta começa com os telefones 193 e 190 e o chamado abre como urgente (`Ticket.Urgent`). Logo depois de salvo, sai um e-mail (`UrgentAlert`, no módulo de chamados) para cada pessoa que atende chamados naquele prédio, a equipe e o síndico, achadas por `ITeamDirectory` (declarada em `Sindico.Common`, feita no módulo de identidade, que lê só o prédio da conversa). A hora do primeiro aviso que saiu fica em `Ticket.AlertedAt`, pelo relógio do servidor. Falha de e-mail não desfaz o chamado: fica no registro, sem o endereço. A equipe marca e desmarca a urgência no site (`PUT /tickets/{id}/urgent`), o que não manda e-mail nem muda o prazo ou a hora do aviso. Ainda não há aviso por SMS: o serviço não foi escolhido.
 - **O que fica guardado.** O passo da conversa por número (`chat_sessions`), o identificador de cada mensagem recebida (`chat_inbound_messages`) e o histórico da conversa de cada pessoa já reconhecida em um prédio (`chat_messages`): o que ela escreveu e o que foi respondido. O histórico é o registro do atendimento: a equipe lê em Conversas e ele não é apagado com o tempo. O telefone não fica no histórico, e o texto das mensagens não é escrito no registro do servidor. Mensagem de número desconhecido não é guardada. O rascunho de um pedido que a pessoa ainda não terminou de descrever fica por até 30 minutos em `chat_sessions.draft`. Uma conversa parada por 30 minutos volta ao começo.
-- **Retorno pelo WhatsApp.** Quando a equipe responde ou conclui um chamado, ou confirma, recusa ou cancela uma reserva, quem pediu é avisado. Quem escreveu no último dia recebe na hora; os demais recebem na próxima mensagem que mandarem (`chat_pending_updates`). A fila vive em memória, com o mesmo limite da fila de avisos.
+- **Retorno pelo WhatsApp.** Quando a equipe responde ou conclui um chamado, ou confirma, recusa ou cancela uma reserva, quem pediu é avisado. Quem escreveu no último dia recebe na hora; os demais recebem na próxima mensagem que mandarem (`chat_pending_updates`). O retorno entra na fila de tarefas na mesma transação da resposta, da conclusão ou da decisão (ver "Tarefas em segundo plano").
 - **Webhook da Meta** (`/webhooks/meta`). O `GET` responde à verificação da Meta com o token de verificação. O `POST` só é aceito com a assinatura `X-Hub-Signature-256` feita com a chave secreta do app; sem a chave configurada, tudo é recusado. Cada mensagem roda no próprio escopo, com o prédio da pessoa. Foto, áudio e outros tipos chegam como texto vazio; o toque num botão de modelo chega como o texto do botão.
 - **Envio.** `MetaSender` chama a Graph API com o token de acesso. Sem configuração, não envia e avisa no registro.
 - **Simulador.** Na tela do administrador (`POST /admin/chat`), conversa como um celular cadastrado, sem a Meta. O que ele faz é de verdade.
 - **Aviso com arquivos.** Um aviso leva até 5 arquivos (PDF, JPEG, PNG ou WebP), guardados como `NoticeAttachment` e lidos por quem lê avisos, enquanto o aviso não for retirado.
-- **Aviso enviado pelo WhatsApp.** Ao publicar, o aviso entra numa fila em memória (`AnnouncementQueue`) e um serviço em segundo plano manda para cada pessoa do prédio com celular cadastrado e permissão de ler avisos. Quem escreveu nas últimas 23 horas recebe na hora o texto e os arquivos. Quem não escreveu fica com o aviso em espera (`chat_pending_notices`) e recebe o modelo aprovado pela Meta, se `Meta:NoticeTemplate` estiver preenchido; o aviso em si chega quando a pessoa escrever de novo. Aviso retirado antes disso não é entregue. O resultado fica só em contagens (`chat_announcements`): recebeu, em espera, falhou e sem celular; a tela de avisos mostra isso para a equipe.
-- **Limite conhecido da fila.** Ela vive em memória: um aviso publicado segundos antes de o servidor parar pode não ser enviado. Ele continua no site e na opção de avisos da conversa.
+- **Aviso enviado pelo WhatsApp.** Ao publicar, o aviso entra na fila de tarefas na mesma transação (`NoticeAnnouncement`) e o executor manda para cada pessoa do prédio com celular cadastrado e permissão de ler avisos. Quem escreveu nas últimas 23 horas recebe na hora o texto e os arquivos. Quem não escreveu fica com o aviso em espera (`chat_pending_notices`) e recebe o modelo aprovado pela Meta, se `Meta:NoticeTemplate` estiver preenchido; o aviso em si chega quando a pessoa escrever de novo. Aviso retirado antes disso não é entregue. O resultado fica só em contagens (`chat_announcements`): recebeu, em espera, falhou e sem celular; a tela de avisos mostra isso para a equipe.
+- **Limite conhecido da fila.** A fila é uma tabela e sobrevive a um deploy: o que foi publicado ou respondido com o servidor parando sai quando ele volta. O limite que sobra é o do envio interrompido: se o servidor parar entre gravar uma pessoa e mandar para ela, essa pessoa não recebe na hora (nunca recebe duas vezes) e o aviso conta como falha; ele continua no site e na opção de avisos da conversa. Com o Worker parado e a API sem `Jobs:RunInApi`, nada sai até um dos dois voltar.
 - **Recusa da Meta** vai para o registro com o código de erro (por exemplo 131005), sem o texto nem o número.
-- **Ainda falta:** pedir reserva pela conversa; envio de arquivo no chamado pelo site; áudio; consulta de contas; pesquisa. Arquivo de rascunho abandonado fica na guarda de arquivos sem dono.
+- **Ainda falta:** pedir reserva pela conversa; envio de arquivo no chamado pelo site; áudio; consulta de contas; pesquisa.
 
 ### Notificações
 
 - Aviso novo, resposta e mudança de situação de chamado, pesquisa aberta e lembrete de obrigação que afeta o prédio.
 - Mensagem que o sistema inicia só sai com modelo aprovado pela Meta e é cobrada por mensagem. Resposta dentro de 24 horas depois que o morador escreveu sai sem modelo; desde outubro de 2026 também é cobrada depois das 1.000 primeiras do mês.
-- O Worker, que hoje não tem tarefa, passa a enviar a fila de notificações.
+- O Worker já cuida da fila de tarefas (avisos, retornos e leitura de documentos) e da limpeza de arquivos; as notificações novas entram nessa fila.
 
 ### Login do site
 
 - A sessão dura 8 horas e vive só na aba (`sessionStorage`). Entra-se com código de 6 números por e-mail ou com o Google.
 - Na entrada, a pessoa pode marcar "lembrar este aparelho por 30 dias". O servidor grava o aparelho lembrado (`RememberedDevice`, que pertence ao prédio da sessão) com validade de 30 dias contada pelo `TimeProvider`, e entrega uma vez um token de renovação, do qual guarda só o hash. O site guarda o token no `localStorage`; ao abrir o painel sem sessão, troca o token por uma sessão nova de 8 horas em `POST /auth/renew`, sem código.
-- O token de renovação só serve para isso e só no prédio em que foi emitido: o pedido diz o prédio, o servidor o fixa antes de ler qualquer coisa e o filtro do condomínio continua ligado, então um token de outro prédio não acha aparelho. Renovar não estende os 30 dias e dá o papel que a pessoa tem agora. Não renova se o aparelho foi encerrado, se venceu, se a pessoa saiu do prédio ou se o e-mail dela mudou. A sessão do administrador não lembra aparelho.
+- O token de renovação só serve para isso e só no prédio em que foi emitido: o pedido diz o prédio, o servidor o fixa antes de ler qualquer coisa e o filtro do condomínio continua ligado, então um token de outro prédio não acha aparelho. Como as outras entradas, `POST /auth/renew` tem freio de tentativas por endereço (30 em 15 minutos); a recusa por excesso responde 429 antes de ler o token, e o site guarda o aparelho para a próxima vez. Renovar não estende os 30 dias e dá o papel que a pessoa tem agora. Não renova se o aparelho foi encerrado, se venceu, se a pessoa saiu do prédio ou se o e-mail dela mudou. A sessão do administrador não lembra aparelho.
 - Em "Minha conta" a pessoa vê os aparelhos lembrados no prédio e encerra qualquer um; sair da conta encerra o aparelho em que ela está. `RememberedDevices.EndAllOfAsync` (em `Sindico.Identity/Infrastructure`) é o ponto único que encerra todos os aparelhos de uma pessoa no prédio, chamado ao remover a pessoa e ao trocar o e-mail.
 - Limite conhecido: o token fica no `localStorage`, ao alcance de um script que rode no site. É o mesmo risco do token da sessão, que já vive no navegador; quem não quer isso não marca a opção, e o aparelho se encerra pela conta.
 - Vai para: chave de acesso (digital, rosto ou PIN do aparelho). O código por e-mail fica como reserva para aparelho novo.

@@ -130,6 +130,18 @@ describe('opening the panel again', () => {
     expect(session.device()).toBeNull()
   })
 
+  it('too many attempts from here go to the sign-in but keep the device for the next time', async () => {
+    localStorage.setItem('sindico.device', JSON.stringify(kept))
+    fakeApi({
+      'POST /auth/renew': () => ({ status: 429, body: { title: 'Muitas tentativas. Espere alguns minutos e tente de novo.', error_code: 'auth.too_many_attempts' } }),
+      'GET /auth/options': { googleClientId: null, emailCode: true },
+    })
+    renderAt('/units')
+
+    expect(await screen.findByLabelText('E-mail')).toBeInTheDocument()
+    expect(session.device()).toEqual(kept)
+  })
+
   it('without a connection it goes to the sign-in but keeps the device for the next time', async () => {
     localStorage.setItem('sindico.device', JSON.stringify(kept))
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline') }))

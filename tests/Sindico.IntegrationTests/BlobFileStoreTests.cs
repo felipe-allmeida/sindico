@@ -57,6 +57,23 @@ public sealed class BlobFileStoreTests : IAsyncLifetime
         Assert.Equal(3, read!.Length);
     }
 
+    [Fact]
+    public async Task Files_are_listed_with_when_they_were_saved_and_deleted_once_or_twice()
+    {
+        await _store.SaveAsync("condo-2/kept", new MemoryStream([1]), CancellationToken.None);
+        await _store.SaveAsync("condo-2/gone", new MemoryStream([2]), CancellationToken.None);
+
+        var listed = await _store.ListAsync(CancellationToken.None).ToListAsync();
+        await _store.DeleteAsync("condo-2/gone", CancellationToken.None);
+        await _store.DeleteAsync("condo-2/gone", CancellationToken.None);
+        var after = await _store.ListAsync(CancellationToken.None).ToListAsync();
+
+        Assert.Contains(listed, f => f.Key == "condo-2/gone" && f.SavedAt > DateTimeOffset.MinValue);
+        Assert.Contains("condo-2/kept", after.Select(f => f.Key));
+        Assert.DoesNotContain("condo-2/gone", after.Select(f => f.Key));
+        Assert.Null(_store.OpenRead("condo-2/gone"));
+    }
+
     [Theory]
     [InlineData("../outside")]
     [InlineData("/leading")]

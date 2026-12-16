@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Urgent request {0} in {1}" xml:space="preserve">
+    <value>Chamado urgente {0} no {1}</value>
+  </data>
+  <data name="An urgent request was opened in {3}.&#xA;&#xA;Protocol {0}: {1}&#xA;&#xA;{2}&#xA;&#xA;If there is danger to people, the emergency numbers are 193 (fire department) and 190 (police)." xml:space="preserve">
+    <value>Um chamado urgente foi aberto no {3}.
+
+Protocolo {0}: {1}
+
+{2}
+
+Se houver risco para as pessoas, os telefones de emergência são 193 (bombeiros) e 190 (polícia).</value>
+  </data>
+</root>
