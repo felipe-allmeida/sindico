@@ -160,7 +160,10 @@ export const newPollSchema = z.object({
     text: z.string().trim()
       .min(1, { error: () => t('Write the option or remove it.') })
       .max(pollLimits.option, { error: () => t('Up to {{max}} letters.', { max: pollLimits.option }) }),
-  })).refine((options) => new Set(options.map((o) => o.text.trim().toLocaleLowerCase())).size === options.length, {
+  })).refine((options) => {
+    const written = options.map((o) => o.text.trim().toLocaleLowerCase()).filter((text) => text !== '');
+    return new Set(written).size === written.length;
+  }, {
     error: () => t('Two options are the same.'),
   }),
   counting: z.enum(['Unit', 'Person']),

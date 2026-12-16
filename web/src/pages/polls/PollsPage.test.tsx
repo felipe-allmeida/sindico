@@ -153,6 +153,7 @@ describe('polls of the team', () => {
     await user.click(screen.getByRole('button', { name: 'Abrir enquete' }))
     expect(await screen.findByText('Escreva a pergunta.')).toBeInTheDocument()
     expect(screen.getAllByText('Escreva a opção ou remova.')).toHaveLength(2)
+    expect(screen.queryByText('Duas opções estão iguais.')).not.toBeInTheDocument()
     expect(calls.some((c) => c.method === 'POST')).toBe(false)
 
     await user.type(screen.getByLabelText('Pergunta'), 'Reformar o jardim este ano?')
