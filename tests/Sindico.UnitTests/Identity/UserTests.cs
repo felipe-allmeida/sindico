@@ -39,4 +39,26 @@ public class UserTests
         Assert.Null(user.Rename(" " + longest + " "));
         Assert.Equal(longest, user.Name);
     }
+
+    [Fact]
+    public void A_new_e_mail_is_kept_normalized()
+    {
+        var user = Ana();
+
+        Assert.Null(user.ChangeEmail("  Ana.Paula@Exemplo.TEST "));
+        Assert.Equal("ana.paula@exemplo.test", user.Email);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("ana")]
+    [InlineData("ana@exemplo")]
+    public void A_text_that_is_not_an_e_mail_is_refused_and_the_old_one_stays(string? email)
+    {
+        var user = Ana();
+
+        Assert.Equal(IdentityErrors.InvalidEmail, user.ChangeEmail(email));
+        Assert.Equal("ana@exemplo.test", user.Email);
+    }
 }

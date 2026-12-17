@@ -192,6 +192,9 @@ public static class Probes
         Own("GET /members", _ => Get("/members")),
         Own("POST /members", _ => Json(HttpMethod.Post, "/members", new { name = "Nova", email = $"nova-{Guid.NewGuid():N}@exemplo.test", role = "Resident" })),
         Foreign("POST /auth/switch-condo", (a, _) => Json(HttpMethod.Post, "/auth/switch-condo", new { condoId = a.Condo })),
+        Foreign("PUT /members/{userId:guid}/role", (a, _) => Json(HttpMethod.Put, $"/members/{a.Resident}/role", new { role = "Counselor" })),
+        Foreign("PUT /members/{userId:guid}/email", (a, _) => Json(HttpMethod.Put, $"/members/{a.Resident}/email", new { email = $"outra-{Guid.NewGuid():N}@exemplo.test" })),
+        Foreign("DELETE /members/{userId:guid}", (a, _) => Send(HttpMethod.Delete, $"/members/{a.Resident}")),
 
         // Service: contract
         Own("GET /service/contract", _ => Get("/service/contract")),
@@ -242,6 +245,8 @@ public static class Probes
         Foreign("PUT /units/{unitId:guid}/residents/{userId:guid}", (a, _) => Json(HttpMethod.Put, $"/units/{a.Unit}/residents/{a.Resident}", new { kind = "Owner" })),
         Foreign("PUT /units/{unitId:guid}/residents/{userId:guid}", (a, b) => Json(HttpMethod.Put, $"/units/{b.Unit}/residents/{a.Resident}", new { kind = "Owner" })),
         Foreign("DELETE /units/{unitId:guid}/residents/{userId:guid}", (a, _) => Send(HttpMethod.Delete, $"/units/{a.Unit}/residents/{a.Resident}")),
+        Foreign("PUT /units/{unitId:guid}", (a, _) => Json(HttpMethod.Put, $"/units/{a.Unit}", new { block = "Z", number = "999" })),
+        Foreign("DELETE /units/{unitId:guid}", (a, _) => Send(HttpMethod.Delete, $"/units/{a.Unit}")),
     ];
 
     private static object Area => new { name = "Deck", hours = "", rules = "", needsBooking = false };

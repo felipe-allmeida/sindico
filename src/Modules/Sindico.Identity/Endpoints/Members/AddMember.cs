@@ -5,6 +5,7 @@ using Sindico.Common.Security;
 using Sindico.Common.Tenancy;
 using Sindico.Identity.Contracts;
 using Sindico.Identity.Domain;
+using Sindico.Identity.Infrastructure;
 using Sindico.Persistence;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -60,9 +61,8 @@ public sealed class AddMember : IEndpoint
         }
         else if (membership.Role != role)
         {
-            if (user.Id.ToString() == session.FindFirstValue("sub")) return IdentityErrors.OwnRole.ToProblem(http);
-            if (!RolePermissions.CanGrant(actorRole, membership.Role)) return IdentityErrors.RoleNotAllowed.ToProblem(http);
-            membership.ChangeRole(role);
+            var managers = await db.Set<Membership>().CountAsync(m => m.Role == Role.Manager, ct);
+            if (MemberDesk.ApplyRole(Actor.Of(session), membership, role, managers) is { } refused) return refused.ToProblem(http);
         }
 
         if (request.Phone is not null)
