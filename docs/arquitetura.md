@@ -99,8 +99,9 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 | `procurements` | Contratação: título, situação, orçamento escolhido e justificativa |
 | `quotes` | A proposta de preço de um fornecedor para uma contratação (na tela, "orçamento"). Não é a previsão orçamentária do condomínio, que o sistema não tem |
 | `finance_files` | Nome, tipo e tamanho de cada arquivo enviado; os bytes ficam na guarda de arquivos |
-| `obligations` | Obrigação do prédio: título, categoria, vencimento, repetição em meses e, se encerrada, quando e por quê |
+| `obligations` | Obrigação do prédio: título, categoria, vencimento (vazio enquanto está a informar), repetição em meses, antecedência do aviso em dias, item do catálogo de onde veio e, se encerrada, quando e por quê |
 | `obligation_completions` | Cada vez em que uma obrigação foi feita: o dia, o vencimento que ela cumpriu, observação e documento de comprovação |
+| `building_profiles` | O que o prédio tem (elevador, gás encanado, gerador, piscina, funcionários próprios), que decide quais itens do catálogo de obrigações valem para ele; um por condomínio |
 | `notices` | Aviso: título, texto, quem publicou, quando e, se retirado, quando |
 | `notice_attachments` | Arquivo publicado junto com um aviso |
 | `documents` | Documento do prédio: título, categoria, nome, tipo e tamanho do arquivo e, se removido, quando |
