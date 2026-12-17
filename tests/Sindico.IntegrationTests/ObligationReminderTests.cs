@@ -49,12 +49,15 @@ public class ObligationReminderTests(ApiFixture api)
         [.. api.Emails.Sent.Where(m => m.Subject.StartsWith(title, StringComparison.Ordinal))];
 
     /// <summary>
-    ///     Moves the clock and waits for the reminders that became due.
+    ///     Moves the clock and waits for the runner of the test server to send the reminders that became due.
     /// </summary>
+    /// <remarks>
+    ///     The runner is left to do them, not called from the test, because it is the runner that writes them in
+    ///     Portuguese.
+    /// </remarks>
     private async Task AdvanceAsync(Guid condoId, TimeSpan by)
     {
         api.Clock.Advance(by);
-        await api.Runner.RunDueAsync(ObligationReminder.Kind, CancellationToken.None);
         await DueRemindersDoneAsync(condoId);
     }
 
@@ -67,6 +70,8 @@ public class ObligationReminderTests(ApiFixture api)
         {
             await using var scope = api.Services.CreateAsyncScope();
             scope.ServiceProvider.GetRequiredService<TenantContext>().Set(condoId);
+            // Wakes the runner as a save would, since it may be waiting on the fake clock.
+            api.Services.GetRequiredService<JobSignal>().Notify();
             var now = api.Clock.GetUtcNow();
             if (!await scope.ServiceProvider.GetRequiredService<AppDbContext>().Set<QueuedJob>()
                     .AnyAsync(j => j.Kind == ObligationReminder.Kind && j.DoneAt == null && j.GaveUpAt == null && j.NextAttemptAt <= now))
