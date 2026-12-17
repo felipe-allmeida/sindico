@@ -15,9 +15,9 @@ Sistema de gestão de condomínio. O site é para o síndico, a equipe, o consel
 | 5. Compromissos | Visita semanal com fotos, pesquisa de satisfação e painel dos compromissos, tudo visível a todos | Pronta |
 | 6. Áreas e reservas | Áreas comuns com fotos e regras, informações do prédio (assuntos padrão e próprios) e reserva de área com aprovação e agenda | Pronta |
 
-Além das etapas, cada prédio tem um contrato montado pelo síndico (compromissos que o sistema mede, ligados ou não e com seus números, mais compromissos escritos que ele marca mês a mês) e um relatório do mês, para imprimir, com cada compromisso e se foi cumprido. No piloto, contas, contratações, visitas e pesquisa estão desligados no site (`web/src/app/features.ts`); o motivo e como religar estão em [docs/arquitetura.md](docs/arquitetura.md). Dá para entrar com a conta Google do e-mail cadastrado, além do código por e-mail. Quem tem o celular cadastrado fala com o prédio pelo WhatsApp: abre chamado, vê os próprios chamados, lê os avisos e pergunta sobre o prédio com as próprias palavras, lidas por um modelo de IA (sem a chave do modelo, por um menu numerado); a equipe lê o histórico em Conversas, e quem pediu recebe ali o retorno de chamado e de reserva; o administrador testa a conversa num simulador, sem depender da Meta. O prédio pode ter partes (residencial, comercial, estacionamento) com contas separadas, e existe a visão de administrador do serviço, acima de todos os prédios.
+Além das etapas, cada prédio tem um contrato montado pelo síndico (compromissos que o sistema mede, ligados ou não e com seus números, mais compromissos escritos que ele marca mês a mês) e um relatório do mês, para imprimir, com cada compromisso e se foi cumprido. No piloto, contratações, visitas e pesquisa estão desligadas no site (`web/src/app/features.ts`); o motivo e como religar estão em [docs/arquitetura.md](docs/arquitetura.md). Dá para entrar com a conta Google do e-mail cadastrado, além do código por e-mail (em produção só a conta Google, porque ainda não há serviço de e-mail). O extrato da administradora entra por arquivo, com o resumo do mês, os apontamentos do que foge do normal e o painel de saldo, fundos e inadimplência; unidades e pessoas entram por planilha ou PDF; e a equipe abre enquetes, votadas no site e pelo WhatsApp. Quem tem o celular cadastrado fala com o prédio pelo WhatsApp: abre chamado, vê os próprios chamados, lê os avisos e pergunta sobre o prédio com as próprias palavras, lidas por um modelo de IA (sem a chave do modelo, por um menu numerado); a equipe lê o histórico em Conversas, e quem pediu recebe ali o retorno de chamado e de reserva; o administrador testa a conversa num simulador, sem depender da Meta. O prédio pode ter partes (residencial, comercial, estacionamento) com contas separadas, e existe a visão de administrador do serviço, acima de todos os prédios.
 
-O sistema registra o que foi pago e recebido; ele não emite boleto nem movimenta dinheiro. As cinco etapas do primeiro corte estão prontas. O que cada uma mede ainda pode mudar depois da conversa com o primeiro prédio.
+O sistema registra o que foi pago e recebido; ele não emite boleto nem movimenta dinheiro. As seis etapas do primeiro corte estão prontas. O que cada uma mede ainda pode mudar depois da conversa com o primeiro prédio.
 
 ## Documentação
 
@@ -27,7 +27,9 @@ O sistema registra o que foi pago e recebido; ele não emite boleto nem moviment
 | [docs/roadmap.md](docs/roadmap.md) | O que falta para vender como software, em marcos e na ordem combinada |
 | [docs/custos.md](docs/custos.md) | Estimativa de custo mensal de Azure, WhatsApp e modelo de IA |
 | [docs/concorrentes.md](docs/concorrentes.md) | O que o painel da administradora oferece e o que isso muda para nós |
-| [docs/deploy-hetzner.md](docs/deploy-hetzner.md) | Como subir o painel no servidor da Hetzner: imagens, Portainer, Nginx Proxy Manager, Google |
+| [docs/deploy-azure.md](docs/deploy-azure.md) | Como o painel roda em produção no Azure: scripts, domínio, segredos, cópia de segurança e problemas comuns |
+| [docs/frontend_architecture.md](docs/frontend_architecture.md) | Organização das pastas do site e regras de cada camada |
+| [docs/exemplos-extrato/LEIA-ME.md](docs/exemplos-extrato/LEIA-ME.md) | Os formatos de extrato da administradora que a importação lê |
 | [docs/testes.md](docs/testes.md) | Como os testes estão organizados e como rodar |
 | [AGENTS.md](AGENTS.md) | Regras do projeto e vocabulário |
 
@@ -94,8 +96,8 @@ Depois entre no site com esse e-mail. Em desenvolvimento nenhum e-mail é enviad
 | `src/Modules` | `Sindico.Identity` (condomínios, pessoas, login), `Sindico.Units` (unidades e vínculos), `Sindico.Tickets` (chamados e prazo de resposta), `Sindico.Finance` (contas, comprovantes e contratações), `Sindico.Building` (obrigações, avisos, documentos, áreas comuns, informações do prédio e reservas), `Sindico.Service` (visitas e pesquisa de satisfação), `Sindico.Conversation` (conversa pelo WhatsApp), `Sindico.Audit` (registros) |
 | `web` | Site em React |
 | `tests` | Testes de unidade, por propriedade, de arquitetura e de integração |
-| `deploy` | Arquivo da pilha de produção para o Portainer e a lista das variáveis |
-| `docs` | Arquitetura, custos, testes e como subir no servidor, em português |
+| `deploy` | Scripts que criam e atualizam a produção no Azure (`deploy/azure`) |
+| `docs` | Arquitetura, roadmap, custos, testes e produção no Azure, em português |
 
 As regras do projeto estão em `AGENTS.md`.
 

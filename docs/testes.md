@@ -5,7 +5,7 @@
 | Unidade | `tests/Sindico.UnitTests` | Uma regra com exemplos escolhidos | Todo envio |
 | Por propriedade (FsCheck) | `tests/Sindico.UnitTests/Properties` | Uma regra para qualquer entrada gerada ao acaso | Todo envio |
 | Arquitetura | `tests/Sindico.ArchitectureTests` | Condomínio em toda tabela, módulos isolados, relógio só pelo `TimeProvider`, texto do código em inglês, campo `[Sensitive]` fora de log e de mensagem de erro, resumo XML que descreve em vez de mandar | Todo envio |
-| Integração | `tests/Sindico.IntegrationTests` | API real com Postgres em contêiner; a varredura de isolamento (`TenantIsolation/`) chama toda rota da API com a sessão de um prédio e os ids de outro | Todo envio (precisa de Docker) |
+| Integração | `tests/Sindico.IntegrationTests` | API real com SQL Server e Azurite em contêiner; a varredura de isolamento (`TenantIsolation/`) chama toda rota da API com a sessão de um prédio e os ids de outro | Todo envio (precisa de Docker) |
 | Site (Vitest) | `web/src/**/*.test.ts(x)`, ao lado do arquivo que cobrem; o que percorre o site inteiro fica em `web/src/test/` | Telas com API falsa, regras de formatação; propriedades com fast-check; texto do código em inglês; telas montadas com os componentes compartilhados (`design.test.ts`) | Todo envio que mexe em `web/` |
 | Pacotes com falha de segurança | `scripts/api-dependency-audit.sh`, `pnpm audit --audit-level high` | Nenhum pacote NuGet com falha conhecida; nenhum pacote do site com falha alta ou crítica | Todo envio |
 | Mutação na API (Stryker.NET) | `stryker-config.json` | Se os testes percebem trocas no código de regra | Envio: só o que o envio mudou (mudança fora do código da API ou só de tradução, `.resx`, não conta). Segunda-feira: completo |
@@ -53,25 +53,9 @@
 - No site: para qualquer instante, o texto do prazo sempre diz a hora.
 - No site: para qualquer texto digitado, a lista de unidades sai sem vazios e sem repetidos; um intervalo dentro do limite gera todos os números do início ao fim.
 
-## Medições
+## Cobertura
 
-Em 17/12/2026, com a correção do cadastro (unidades e pessoas), junto das telas de enquete: 1.237 testes de unidade e por propriedade, 16 de arquitetura, 184 de integração e 620 do site, todos passando; cobertura da API de 97,9% das linhas e 91,8% dos ramos.
-
-Em 16/12/2026, com as telas de enquete e o voto pelo WhatsApp, junto da fila durável e do freio de tentativas no login: 1.180 testes de unidade e por propriedade, 16 de arquitetura, 176 de integração e 612 do site, todos passando; cobertura da API de 98% das linhas e 91,6% dos ramos.
-
-Em 16/12/2026, com a fila durável e a limpeza dos rascunhos vencidos: 1.161 testes de unidade e por propriedade, 16 de arquitetura e 173 de integração, todos passando; cobertura da API de 98% das linhas e 91,6% dos ramos.
-
-Em 16/12/2026, com o freio de tentativas no login: 1.105 testes de unidade e por propriedade, 10 de arquitetura, 165 de integração e 597 do site, todos passando.
-
-Em 16/12/2026, com o chamado urgente: 1.084 testes de unidade e por propriedade, 10 de arquitetura, 158 de integração e 583 do site. Com a máquina carregada, um teste pesado do site por vez estourou os 10 s na suíte inteira e passou sozinho.
-
-Em 16/12/2026, com o gasto da IA por prédio e o cache de uma hora da biblioteca: 1.080 testes de unidade e por propriedade, 10 de arquitetura, 156 de integração e 578 do site. Aqui, com a máquina carregada, o teste da tela de referência (`DesignPage`) passou sozinho e falhou na suíte inteira do site, também com o código da main.
-
-Em 15/12/2026, com a API das enquetes: 1.049 testes de unidade e por propriedade, 10 de arquitetura e 149 de integração, todos passando.
-
-Em 09/12/2026, com a reserva, o cancelamento e o envio de documento pela conversa do WhatsApp: 744 testes de unidade e por propriedade, 10 de arquitetura, 112 de integração e 282 do site, todos passando. O modelo da Anthropic é trocado por um roteiro nos testes; a leitura de verdade só é exercitada com a chave configurada.
-
-A mutação completa da API rodou no CI em 08/12/2026 e deu nota 90,63 (698 trocas testadas), acima da meta de 85. A cobertura da API é conferida a cada envio por `scripts/api-coverage.sh`, com mínimo de 95% de linhas e 90% de ramos; o número exato sai no resumo do CI e não está copiado aqui. Se um mínimo não fechar, escreve-se o teste que falta em vez de baixar o mínimo.
+A cobertura da API é conferida a cada envio por `scripts/api-coverage.sh`, com mínimo de 95% de linhas e 90% de ramos; a do site, por `pnpm coverage`. O número de cada envio sai no resumo do CI e não é copiado para este arquivo. Se um mínimo não fechar, escreve-se o teste que falta em vez de baixar o mínimo.
 
 ## Mutação
 
