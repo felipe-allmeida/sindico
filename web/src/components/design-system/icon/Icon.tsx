@@ -22,6 +22,7 @@ import NotificationsOutlined from '@mui/icons-material/NotificationsOutlined'
 import PeopleOutlined from '@mui/icons-material/PeopleOutlined'
 import PersonOutlineOutlined from '@mui/icons-material/PersonOutlineOutlined'
 import PlaceOutlined from '@mui/icons-material/PlaceOutlined'
+import PollOutlined from '@mui/icons-material/PollOutlined'
 import RefreshOutlined from '@mui/icons-material/RefreshOutlined'
 import RequestQuoteOutlined from '@mui/icons-material/RequestQuoteOutlined'
 import SearchOutlined from '@mui/icons-material/SearchOutlined'
@@ -60,6 +61,7 @@ const icons = {
   People: PeopleOutlined,
   Person: PersonOutlineOutlined,
   Pin: PlaceOutlined,
+  Poll: PollOutlined,
   Quotes: RequestQuoteOutlined,
   Refresh: RefreshOutlined,
   Search: SearchOutlined,

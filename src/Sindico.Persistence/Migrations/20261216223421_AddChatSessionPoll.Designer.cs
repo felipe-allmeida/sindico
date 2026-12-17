@@ -12,8 +12,8 @@ using Sindico.Persistence;
 namespace Sindico.Persistence.Migrations;
 
 [DbContext(typeof(AppDbContext))]
-[Migration("20261216223500_AddRememberedDevices")]
-partial class _20261216223500_AddRememberedDevices
+[Migration("20261216223421_AddChatSessionPoll")]
+partial class _20261216223421_AddChatSessionPoll
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -1089,6 +1089,10 @@ partial class _20261216223500_AddRememberedDevices
                     .HasColumnType("nvarchar(15)")
                     .HasColumnName("phone_key");
 
+                b.Property<Guid?>("PollId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("poll_id");
+
                 b.Property<string>("Step")
                     .IsRequired()
                     .HasMaxLength(30)
@@ -1879,71 +1883,6 @@ partial class _20261216223500_AddRememberedDevices
                     .HasDatabaseName("ix_memberships_condo_id_user_id");
 
                 b.ToTable("memberships");
-            });
-
-        modelBuilder.Entity("Sindico.Identity.Domain.RememberedDevice", b =>
-            {
-                b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("uniqueidentifier")
-                    .HasColumnName("id");
-
-                b.Property<Guid>("CondoId")
-                    .HasColumnType("uniqueidentifier")
-                    .HasColumnName("condo_id");
-
-                b.Property<DateTimeOffset>("CreatedAt")
-                    .HasColumnType("datetimeoffset")
-                    .HasColumnName("created_at");
-
-                b.Property<string>("Email")
-                    .IsRequired()
-                    .HasMaxLength(254)
-                    .HasColumnType("nvarchar(254)")
-                    .HasColumnName("email");
-
-                b.Property<DateTimeOffset?>("EndedAt")
-                    .HasColumnType("datetimeoffset")
-                    .HasColumnName("ended_at");
-
-                b.Property<DateTimeOffset>("ExpiresAt")
-                    .HasColumnType("datetimeoffset")
-                    .HasColumnName("expires_at");
-
-                b.Property<DateTimeOffset>("LastUsedAt")
-                    .HasColumnType("datetimeoffset")
-                    .HasColumnName("last_used_at");
-
-                b.Property<string>("Name")
-                    .IsRequired()
-                    .HasMaxLength(100)
-                    .HasColumnType("nvarchar(100)")
-                    .HasColumnName("name");
-
-                b.Property<string>("TokenHash")
-                    .IsRequired()
-                    .HasMaxLength(64)
-                    .HasColumnType("nvarchar(64)")
-                    .HasColumnName("token_hash");
-
-                b.Property<Guid>("UserId")
-                    .HasColumnType("uniqueidentifier")
-                    .HasColumnName("user_id");
-
-                b.HasKey("Id")
-                    .HasName("pk_remembered_devices");
-
-                b.HasIndex("CondoId")
-                    .HasDatabaseName("ix_remembered_devices_condo_id");
-
-                b.HasIndex("TokenHash")
-                    .IsUnique()
-                    .HasDatabaseName("ix_remembered_devices_token_hash");
-
-                b.HasIndex("CondoId", "UserId")
-                    .HasDatabaseName("ix_remembered_devices_condo_id_user_id");
-
-                b.ToTable("remembered_devices");
             });
 
         modelBuilder.Entity("Sindico.Identity.Domain.User", b =>

@@ -55,7 +55,7 @@
 
 ## Medições
 
-Em 16/12/2026, com o aparelho lembrado por 30 dias: 1.171 testes de unidade e por propriedade, 16 de arquitetura, 187 de integração e 627 do site, todos passando; cobertura da API de 98% das linhas e 91,7% dos ramos. Com a máquina carregada, o teste da tela de referência (`DesignPage`) falhou uma vez na suíte inteira do site e passou sozinho, e a primeira rodada de integração perdeu o Docker antes de começar e passou na segunda.
+Em 16/12/2026, com as telas de enquete e o voto pelo WhatsApp, junto da fila durável e do freio de tentativas no login: 1.180 testes de unidade e por propriedade, 16 de arquitetura, 176 de integração e 612 do site, todos passando; cobertura da API de 98% das linhas e 91,6% dos ramos.
 
 Em 16/12/2026, com a fila durável e a limpeza dos rascunhos vencidos: 1.161 testes de unidade e por propriedade, 16 de arquitetura e 173 de integração, todos passando; cobertura da API de 98% das linhas e 91,6% dos ramos.
 
