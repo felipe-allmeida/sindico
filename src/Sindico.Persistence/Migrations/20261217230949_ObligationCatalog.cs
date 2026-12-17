@@ -46,6 +46,41 @@ public partial class _20261217230949_ObligationCatalog : Migration
         WHERE m.n = 1;
         """;
 
+    /// <summary>
+    ///     Queues the e-mail reminders of the open obligations that already have a due date, the way
+    ///     <c>ObligationReminders.Schedule</c> queues those of a new one.
+    /// </summary>
+    /// <param name="now">The SQL expression of the current instant, as a <c>datetimeoffset</c>.</param>
+    /// <remarks>
+    ///     The payload is the JSON of <c>ObligationReminder</c> as <c>System.Text.Json</c> writes it, and the moments
+    ///     follow <c>ReminderSchedule</c>: 8 in the morning in Brasília, which is 11 UTC, and now when that already
+    ///     passed. A due date already past gets nothing, and the notice ahead is left out when the due date is today.
+    /// </remarks>
+    public static string ScheduleReminders(string now) => $$"""
+        DECLARE @now datetimeoffset = {{now}};
+        DECLARE @today date = CAST(SWITCHOFFSET(@now, '-03:00') AS date);
+        WITH open_dated AS (
+            SELECT id, condo_id, due_date, lead_days FROM obligations
+            WHERE closed_at IS NULL AND due_date IS NOT NULL AND due_date >= @today
+        ),
+        reminders AS (
+            SELECT id, condo_id, due_date, lead_days, 2 AS stage,
+                   TODATETIMEOFFSET(DATEADD(hour, 11, CAST(due_date AS datetime2)), 0) AS at
+            FROM open_dated
+            UNION ALL
+            SELECT id, condo_id, due_date, lead_days, 1 AS stage,
+                   TODATETIMEOFFSET(DATEADD(hour, 11, CAST(DATEADD(day, -lead_days, due_date) AS datetime2)), 0) AS at
+            FROM open_dated
+            WHERE lead_days > 0 AND due_date > @today
+        )
+        INSERT INTO queued_jobs (id, condo_id, kind, payload, created_at, next_attempt_at, attempts)
+        SELECT NEWID(), condo_id, 'obligation-reminder',
+               CONCAT('{"ObligationId":"', LOWER(CONVERT(nvarchar(36), id)), '","DueDate":"', CONVERT(char(10), due_date, 23),
+                      '","LeadDays":', lead_days, ',"Stage":', stage, '}'),
+               @now, CASE WHEN at > @now THEN at ELSE @now END, 0
+        FROM reminders;
+        """;
+
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
     {
@@ -111,6 +146,8 @@ public partial class _20261217230949_ObligationCatalog : Migration
             table: "building_profiles",
             column: "condo_id",
             unique: true);
+
+        migrationBuilder.Sql(ScheduleReminders("TODATETIMEOFFSET(SYSUTCDATETIME(), 0)"));
     }
 
     /// <inheritdoc />

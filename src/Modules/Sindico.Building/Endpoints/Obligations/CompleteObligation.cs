@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using Sindico.Building.Domain;
+using Sindico.Building.Infrastructure;
 using Sindico.Common.Endpoints;
+using Sindico.Common.Jobs;
 using Sindico.Common.Security;
 using Sindico.Persistence;
 using Microsoft.AspNetCore.Builder;
@@ -26,7 +28,7 @@ public sealed class CompleteObligation : IEndpoint
     ///     A repeating obligation gets its next due date; one that happens once is closed.
     /// </remarks>
     private static async Task<IResult> Handle(
-        Guid id, CompleteObligationRequest request, AppDbContext db, TimeProvider clock, ClaimsPrincipal session,
+        Guid id, CompleteObligationRequest request, AppDbContext db, IJobQueue jobs, TimeProvider clock, ClaimsPrincipal session,
         HttpContext http, IStringLocalizer<CatalogItem> catalog, CancellationToken ct)
     {
         var obligation = await db.Set<Obligation>().FirstOrDefaultAsync(o => o.Id == id, ct);
@@ -40,6 +42,7 @@ public sealed class CompleteObligation : IEndpoint
         if (!done.IsSuccess) return done.Error!.ToProblem(http);
 
         db.Add(done.Value!);
+        ObligationReminders.Schedule(jobs, obligation, clock.GetUtcNow());
         await db.SaveChangesAsync(ct);
         var completions = await db.Set<ObligationCompletion>().AsNoTracking().Where(c => c.ObligationId == id).ToListAsync(ct);
         return Results.Ok(ObligationResponse.From(obligation, completions, today, catalog));

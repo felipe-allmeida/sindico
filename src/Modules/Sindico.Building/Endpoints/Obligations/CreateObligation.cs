@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using Sindico.Building.Domain;
+using Sindico.Building.Infrastructure;
 using Sindico.Common.Endpoints;
+using Sindico.Common.Jobs;
 using Sindico.Common.Security;
 using Sindico.Persistence;
 using Microsoft.AspNetCore.Builder;
@@ -25,7 +27,7 @@ public sealed class CreateObligation : IEndpoint
     ///     Adds an obligation to the calendar of the building.
     /// </summary>
     private static async Task<IResult> Handle(
-        CreateObligationRequest request, AppDbContext db, TimeProvider clock, ClaimsPrincipal session, HttpContext http,
+        CreateObligationRequest request, AppDbContext db, IJobQueue jobs, TimeProvider clock, ClaimsPrincipal session, HttpContext http,
         IStringLocalizer<CatalogItem> catalog, CancellationToken ct)
     {
         var created = Obligation.Create(
@@ -34,6 +36,7 @@ public sealed class CreateObligation : IEndpoint
         if (!created.IsSuccess) return created.Error!.ToProblem(http);
 
         db.Add(created.Value!);
+        ObligationReminders.Schedule(jobs, created.Value!, clock.GetUtcNow());
         await db.SaveChangesAsync(ct);
         return Results.Created(
             $"/building/obligations/{created.Value!.Id}", ObligationResponse.From(created.Value!, [], CondoCalendar.Today(clock), catalog));

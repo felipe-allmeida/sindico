@@ -89,6 +89,7 @@ public static class Core
         services.AddScoped<Sindico.Common.Knowledge.IDocumentTranscriber, Sindico.Conversation.Infrastructure.ClaudeTranscriber>();
         services.AddScoped<Sindico.Conversation.Infrastructure.IQuestionAnswerer, Sindico.Conversation.Infrastructure.ClaudeAnswerer>();
         services.AddJob<Sindico.Common.Knowledge.DocumentToRead, Sindico.Building.Infrastructure.DocumentReader>();
+        services.AddJob<Sindico.Building.Infrastructure.ObligationReminder, Sindico.Building.Infrastructure.ObligationReminderSender>();
         services.Configure<Sindico.Conversation.Infrastructure.MetaOptions>(config.GetSection("Meta"));
         services.AddHttpClient<Sindico.Conversation.Infrastructure.IChatSender, Sindico.Conversation.Infrastructure.MetaSender>();
         services.AddSingleton<Sindico.Conversation.Infrastructure.MetaMediaCache>();
