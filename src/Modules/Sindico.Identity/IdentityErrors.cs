@@ -28,5 +28,7 @@ public static class IdentityErrors
     public static readonly Error EmailShared = new("members.email_shared", "This person is also in another condo.", ErrorKind.Conflict);
     public static readonly Error EmailTaken = new("members.email_taken", "Another person already uses this e-mail.", ErrorKind.Conflict);
     public static readonly Error CondoNotFound = new("admin.condo_not_found", "Condo not found.", ErrorKind.NotFound);
+    public static readonly Error DeviceNotRemembered = new("auth.device_not_remembered", "This device is no longer remembered. Sign in again.", ErrorKind.Unauthorized);
+    public static readonly Error DeviceNotFound = new("me.device_not_found", "Device not found.", ErrorKind.NotFound);
     public static readonly Error RegistrationClosed = new("onboarding.closed", "Not found.", ErrorKind.NotFound);
 }

@@ -123,6 +123,26 @@ public class AttemptLimitTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Renewals_from_one_address_stop_at_the_limit_and_the_device_still_renews_from_another()
+    {
+        var email = Mail("dona");
+        var (condoId, _) = await api.RegisterCondoAsync("Edifício Renovação", email);
+        var signIn = api.Anonymous();
+        (await signIn.PostAsJsonAsync("/auth/request-code", new { email })).EnsureSuccessStatusCode();
+        var signedIn = await signIn.PostAsJsonAsync("/auth/verify-code",
+            new { email, code = api.Emails.LastCodeFor(email), remember = true, deviceName = "Firefox · Windows" });
+        var token = (await signedIn.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("device").GetProperty("token").GetString();
+        var client = api.Anonymous(ClientAddressFromHeader.NewAddress());
+
+        for (var i = 0; i < RenewSession.PerAddress.Attempts; i++)
+            Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync("/auth/renew", new { condoId, token = "falso" })).StatusCode);
+
+        await AssertTooManyAttempts(await client.PostAsJsonAsync("/auth/renew", new { condoId, token }));
+        var elsewhere = await api.Anonymous().PostAsJsonAsync("/auth/renew", new { condoId, token });
+        Assert.Equal(HttpStatusCode.OK, elsewhere.StatusCode);
+    }
+
+    [Fact]
     public async Task Calls_to_the_meta_webhook_from_one_address_stop_at_the_limit()
     {
         var client = api.Anonymous(ClientAddressFromHeader.NewAddress());

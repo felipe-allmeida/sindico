@@ -2,12 +2,26 @@ import { useLocation, useNavigate } from 'react-router'
 import { api, ApiError } from '../../../api/client'
 import type { PersonCondo, Session } from '../../../api/types'
 import { session } from '../../../app/session/session'
+import { deviceName } from '../../../lib/device'
 
 /** A step of the sign-in, under the name of the panel. */
 export const stepSx = { mt: 2.5, display: 'flex', flexDirection: 'column', gap: 2 } as const
 
-/** What proves who the person is, and where it is sent. The same proof goes again with the building chosen. */
-export type Proof = { path: '/auth/google'; body: { idToken: string } } | { path: '/auth/verify-code'; body: { email: string; code: string } }
+/** Whether to remember this device, and how it is named in the list of remembered devices. */
+export type Remember = { remember?: true; deviceName?: string }
+
+/**
+ * What proves who the person is, and where it is sent, with the choice of remembering the device. The same proof goes again
+ * with the building chosen.
+ */
+export type Proof =
+  | { path: '/auth/google'; body: { idToken: string } & Remember }
+  | { path: '/auth/verify-code'; body: { email: string; code: string } & Remember }
+
+/** The fields that ask the server to remember this device, or none. */
+export function rememberThisDevice(remember: boolean): Remember {
+  return remember ? { remember: true, deviceName: deviceName(navigator.userAgent) } : {}
+}
 
 /** A proven person of more than one building, who still has to say which one to open. */
 export type CondoChoice = { proof: Proof; condos: PersonCondo[] }

@@ -42,6 +42,7 @@ public static class Core
         services.AddScoped<Sindico.Identity.Infrastructure.MemberDesk>();
         services.AddScoped<Sindico.Identity.Infrastructure.SharedAccounts>();
         services.AddScoped<Sindico.Common.Security.IMembershipObserver, Sindico.Units.Infrastructure.UnitDepartures>();
+        services.AddScoped<Sindico.Common.Security.IMembershipObserver, Sindico.Identity.Infrastructure.RememberedDeviceDepartures>();
         services.AddScoped<Sindico.Common.Security.IUnitHistory, Sindico.Tickets.Infrastructure.TicketUnitHistory>();
         services.AddScoped<Sindico.Common.Security.IUnitHistory, Sindico.Building.Infrastructure.BuildingUnitHistory>();
         services.AddScoped<Sindico.Common.Security.IUnitHistory, Sindico.Finance.Infrastructure.PaymentUnitHistory>();

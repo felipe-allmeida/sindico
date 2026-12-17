@@ -4,12 +4,14 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useState, type ReactElement, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { useMe, useUpdateMe } from '../../api/queries'
+import { useDevices, useEndDevice, useMe, useUpdateMe } from '../../api/queries'
 import { errorMessage } from '../../api/client'
 import { useCurrentUser } from '../../app/session/me'
+import { session } from '../../app/session/session'
 import { Button } from '../../components/design-system/button/Button'
 import { Card } from '../../components/design-system/card/Card'
 import { Column } from '../../components/design-system/column/Column'
+import { Confirm } from '../../components/design-system/confirm/Confirm'
 import { ErrorNote } from '../../components/design-system/error-note/ErrorNote'
 import { Field } from '../../components/design-system/field/Field'
 import { Input } from '../../components/design-system/input/Input'
@@ -20,6 +22,7 @@ import { StatusTag } from '../../components/design-system/status-tag/StatusTag'
 import { ThemePicker } from '../../components/design-system/theme-picker/ThemePicker'
 import { useGoToCondo } from '../../layout/useGoToCondo'
 import { useSignOut } from '../../layout/useSignOut'
+import { fullDate, todayISO } from '../../lib/dates'
 import { roleLabel } from '../../lib/labels'
 import { phoneLabel } from '../../lib/phone'
 import { accountSchema, type AccountForm } from '../../lib/schemas'
@@ -95,6 +98,47 @@ function Profile(): ReactElement {
   )
 }
 
+/** The day of an instant in Brasília, such as 08/12/2026. */
+const dayOf = (instant: string) => fullDate(todayISO(new Date(instant)))
+
+/** The devices on which the person stays signed in to this building, each with the way to end it. */
+function Devices(): ReactElement {
+  const { t } = useTranslation()
+  const devices = useDevices()
+  const end = useEndDevice()
+  const here = session.device()?.id
+
+  function endDevice(id: string) {
+    end.mutate(id, { onSuccess: () => { if (id === here) session.forget() } })
+  }
+
+  return (
+    <Card title={t('Remembered devices')}>
+      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1 }}>
+        {t('They open the panel without a code for 30 days after the sign-in.')}
+      </Typography>
+      {devices.isPending ? (
+        <Typography role="status" variant="body2" sx={{ color: 'text.secondary' }}>{t('Loading…')}</Typography>
+      ) : devices.isError ? (
+        <ErrorNote>{errorMessage(devices.error)}</ErrorNote>
+      ) : devices.data.length === 0 ? (
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('No device is remembered. Choose it when you sign in.')}</Typography>
+      ) : devices.data.map((device) => {
+        const name = device.name || t('Unnamed device')
+        return (
+          <Line key={device.id}
+            title={<>{name}{device.id === here && <Box component="span" sx={{ ml: 1 }}><StatusTag tone="good">{t('This device')}</StatusTag></Box>}</>}
+            note={t('Since {{since}} · until {{until}}', { since: dayOf(device.createdAt), until: dayOf(device.expiresAt) })}
+            end={<Confirm as="link" label={t('End')} name={t('End {{name}}', { name })} yes={t('Yes, end it')}
+              question={device.id === here ? t('This device will ask for a code.') : undefined}
+              pending={end.isPending} onConfirm={() => endDevice(device.id)} />} />
+        )
+      })}
+      {end.isError && <ErrorNote>{errorMessage(end.error)}</ErrorNote>}
+    </Card>
+  )
+}
+
 /**
  * The account of the person signed in: their data, the look of the site on this device, how they sign in and the buildings
  * they belong to, with the way out at the foot.
@@ -125,6 +169,7 @@ export function AccountPage(): ReactElement {
               note={person.phone ? t('It knows you by the phone {{phone}}.', { phone: phoneLabel(person.phone) }) : t('Without a phone it does not know who is talking.')}
               end={person.phone ? <StatusTag tone="good">{t('On')}</StatusTag> : <StatusTag tone="off">{t('No phone')}</StatusTag>} />
           </Card>
+          <Devices />
           <Card title={t('My buildings')}>
             {condos.map(({ id, name, role }) => (
               <Line key={id} title={name} note={roleLabel(role)} end={id === person.condoId

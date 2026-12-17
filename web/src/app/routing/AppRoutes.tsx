@@ -1,11 +1,12 @@
 import Box from '@mui/material/Box'
-import { Suspense, useSyncExternalStore, type ReactElement, type ReactNode } from 'react'
+import { Suspense, useEffect, useState, useSyncExternalStore, type ReactElement, type ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { Loading } from '../../components/design-system/loading/Loading'
 import { Layout } from '../../layout/Layout'
 import { PublicLayout } from '../../layout/PublicLayout'
 import { isOn, routes } from './routes'
 import { screen } from './screen'
+import { renew } from '../session/renew'
 import { session } from '../session/session'
 
 const AdminPage = screen(() => import('../../pages/admin/AdminPage'), 'AdminPage')
@@ -26,10 +27,27 @@ function RequireKind({ admin, children }: { admin: boolean; children: ReactNode 
   return children
 }
 
+/** A remembered device trades its token for a new session while the panel waits; refused, it goes to the sign-in. */
+function Renew({ from }: { from: string }) {
+  const [refused, setRefused] = useState(false)
+  useEffect(() => {
+    let active = true
+    void renew().then((renewed) => {
+      if (active && !renewed) setRefused(true)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
+  if (refused) return <Navigate to="/login" replace state={{ from }} />
+  return <Box sx={{ p: 4 }}><Loading /></Box>
+}
+
 function RequireSession({ children }: { children: ReactNode }) {
   const token = useSession()
   const location = useLocation()
-  if (!token) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
+  const from = location.pathname + location.search
+  if (!token) return session.device() ? <Renew from={from} /> : <Navigate to="/login" replace state={{ from }} />
   return children
 }
 

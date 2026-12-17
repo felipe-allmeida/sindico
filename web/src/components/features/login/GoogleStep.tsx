@@ -6,19 +6,21 @@ import { useTranslation } from 'react-i18next'
 import { errorMessage } from '../../../api/client'
 import { ErrorNote } from '../../design-system/error-note/ErrorNote'
 import { loadGoogle } from '../../../lib/google'
-import { signInWith, stepSx, useEnter, type CondoChoice } from './login'
+import { rememberThisDevice, signInWith, stepSx, useEnter, type CondoChoice } from './login'
 
 type GoogleStepProps = {
+  /** Whether the person chose to remember this device. */
+  remember: boolean
   clientId: string
   onChoose: (choice: CondoChoice) => void
 }
 
 /** The official button of Google. Google returns an ID token, which the server checks before opening the session. */
-export function GoogleStep({ clientId, onChoose }: GoogleStepProps): ReactElement {
+export function GoogleStep({ clientId, remember, onChoose }: GoogleStepProps): ReactElement {
   const { t } = useTranslation()
   const enter = useEnter()
-  const done = useRef({ enter, onChoose })
-  done.current = { enter, onChoose }
+  const done = useRef({ enter, onChoose, remember })
+  done.current = { enter, onChoose, remember }
   const holder = useRef<HTMLDivElement>(null)
   const [failure, setFailure] = useState<string | null>(null)
 
@@ -32,7 +34,7 @@ export function GoogleStep({ clientId, onChoose }: GoogleStepProps): ReactElemen
           callback: async ({ credential }) => {
             setFailure(null)
             try {
-              const result = await signInWith({ path: '/auth/google', body: { idToken: credential ?? '' } })
+              const result = await signInWith({ path: '/auth/google', body: { idToken: credential ?? '', ...rememberThisDevice(done.current.remember) } })
               if ('condos' in result) done.current.onChoose(result)
               else done.current.enter(result)
             } catch (e) {

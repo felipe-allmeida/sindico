@@ -12,18 +12,20 @@ import { ErrorNote } from '../../design-system/error-note/ErrorNote'
 import { Field } from '../../design-system/field/Field'
 import { Input } from '../../design-system/input/Input'
 import { codeSchema, type CodeForm } from '../../../lib/schemas'
-import { signInWith, stepSx, useEnter, type CondoChoice } from './login'
+import { rememberThisDevice, signInWith, stepSx, useEnter, type CondoChoice } from './login'
 
 /** A small action under the form, underlined like a link. */
 const smallLink = { typography: 'body2', textUnderlineOffset: 4 } as const
 
 type CodeStepProps = {
+  /** Whether the person chose to remember this device. */
+  remember: boolean
   email: string
   onBack: () => void
   onChoose: (choice: CondoChoice) => void
 }
 
-export function CodeStep({ email, onBack, onChoose }: CodeStepProps): ReactElement {
+export function CodeStep({ email, remember, onBack, onChoose }: CodeStepProps): ReactElement {
   const { t } = useTranslation()
   const enter = useEnter()
   const [failure, setFailure] = useState<string | null>(null)
@@ -34,7 +36,7 @@ export function CodeStep({ email, onBack, onChoose }: CodeStepProps): ReactEleme
   const submit = form.handleSubmit(async ({ code }) => {
     setFailure(null)
     try {
-      const result = await signInWith({ path: '/auth/verify-code', body: { email, code } })
+      const result = await signInWith({ path: '/auth/verify-code', body: { email, code, ...rememberThisDevice(remember) } })
       if ('condos' in result) onChoose(result)
       else enter(result)
     } catch (e) {

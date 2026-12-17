@@ -11,7 +11,9 @@ using Microsoft.Extensions.Options;
 
 namespace Sindico.Identity.Endpoints.Auth;
 
-public sealed record GoogleSignInRequest(string? IdToken, Guid? CondoId);
+/// <param name="Remember">Whether to remember the device of the sign-in for <see cref="RememberedDevice.Lifetime" />.</param>
+/// <param name="DeviceName">How the site describes the device to remember.</param>
+public sealed record GoogleSignInRequest(string? IdToken, Guid? CondoId, bool Remember = false, string? DeviceName = null);
 
 public sealed class GoogleSignIn : IEndpoint
 {
@@ -54,6 +56,7 @@ public sealed class GoogleSignIn : IEndpoint
             await db.SaveChangesAsync(ct);
         }
 
-        return (await SessionStart.ForAsync(user, address, request.CondoId, db, tokens, admins.Value, http, ct)).Response;
+        var remember = request.Remember ? new DeviceToRemember(request.DeviceName, clock.GetUtcNow()) : null;
+        return (await SessionStart.ForAsync(user, address, request.CondoId, db, tokens, admins.Value, http, ct, remember)).Response;
     }
 }

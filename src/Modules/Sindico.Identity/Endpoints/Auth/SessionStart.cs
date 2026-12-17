@@ -11,7 +11,24 @@ namespace Sindico.Identity.Endpoints.Auth;
 ///     Represents the session given to a person who proved who they are.
 /// </summary>
 /// <param name="CondoId">The condo of the session, or <see langword="null" /> for an administrator.</param>
-public sealed record SessionResponse(string Token, DateTimeOffset ExpiresAt, Guid? CondoId, string Role);
+/// <param name="Device">
+///     The device remembered on this sign-in, with its renewal token, or <see langword="null" /> when none was.
+/// </param>
+public sealed record SessionResponse(string Token, DateTimeOffset ExpiresAt, Guid? CondoId, string Role, DeviceToken? Device = null);
+
+/// <summary>
+///     Represents a remembered device as the device itself keeps it.
+/// </summary>
+/// <param name="Id">The identifier of the device, as the list of devices shows it.</param>
+/// <param name="Token">The renewal token, given only this once.</param>
+public sealed record DeviceToken(Guid Id, string Token);
+
+/// <summary>
+///     Represents the wish of the person to stay signed in on the device of the sign-in.
+/// </summary>
+/// <param name="Name">How the site describes the device, such as the browser and the system.</param>
+/// <param name="Now">The moment of the sign-in, by the server clock.</param>
+public sealed record DeviceToRemember(string? Name, DateTimeOffset Now);
 
 /// <summary>
 ///     Represents a condo a person belongs to, with their role in it.
@@ -32,12 +49,15 @@ internal static class SessionStart
     ///     person is found out.
     ///     A person of several condos who did not ask for one gets no session yet: the answer lists the condos to
     ///     choose from.
+    ///     A device is remembered only with a session in a condo, never with the one of an administrator, and it is
+    ///     saved here.
     /// </remarks>
     /// <param name="address">The normalized e-mail of the person.</param>
+    /// <param name="remember">The device to remember, or <see langword="null" /> to remember none.</param>
     /// <returns>The response, and whether the person still has to choose a condo with the same proof.</returns>
     public static async Task<(IResult Response, bool MustChoose)> ForAsync(
         User user, string address, Guid? condoId, AppDbContext db, ITokenIssuer tokens, AdminOptions admins, HttpContext http,
-        CancellationToken ct)
+        CancellationToken ct, DeviceToRemember? remember = null)
     {
         if (condoId is null && admins.Includes(address))
         {
@@ -53,7 +73,16 @@ internal static class SessionStart
         if (condo is null) return (IdentityErrors.NoCondo.ToProblem(http), false);
 
         var (token, expiresAt) = tokens.Issue(user.Id, condo.Id, Enum.Parse<Role>(condo.Role));
-        return (Results.Ok(new SessionResponse(token, expiresAt, condo.Id, condo.Role)), false);
+        DeviceToken? kept = null;
+        if (remember is not null)
+        {
+            var (device, renewal) = RememberedDevice.Remember(condo.Id, user.Id, address, remember.Name, remember.Now);
+            db.Add(device);
+            await db.SaveChangesAsync(ct);
+            kept = new DeviceToken(device.Id, renewal);
+        }
+
+        return (Results.Ok(new SessionResponse(token, expiresAt, condo.Id, condo.Role, kept)), false);
     }
 
     /// <summary>

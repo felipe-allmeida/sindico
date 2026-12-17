@@ -85,6 +85,18 @@ export interface Session {
   /** Absent in the session of an administrator, which belongs to no building. */
   condoId: string | null
   role: string
+  /** The device remembered on this sign-in, with the token that renews the session; given only once. */
+  device?: { id: string; token: string } | null
+}
+
+/** A device on which the person stays signed in to the building, as the list of the account shows it. */
+export interface RememberedDevice {
+  id: string
+  /** The browser and system, such as "Chrome · Android"; empty when the browser said nothing known. */
+  name: string
+  createdAt: string
+  lastUsedAt: string
+  expiresAt: string
 }
 
 /** One building in the list of the administrator. */
