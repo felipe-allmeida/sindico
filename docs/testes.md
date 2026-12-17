@@ -55,6 +55,8 @@
 
 ## Medições
 
+Em 17/12/2026, com o aparelho lembrado por 30 dias, junto das telas de enquete: 1.190 testes de unidade e por propriedade, 16 de arquitetura, 190 de integração e 643 do site, todos passando; cobertura da API de 98% das linhas e 91,7% dos ramos. A primeira rodada de integração falhou inteira porque o Docker Desktop tinha parado; passou depois de ele subir de novo.
+
 Em 16/12/2026, com as telas de enquete e o voto pelo WhatsApp, junto da fila durável e do freio de tentativas no login: 1.180 testes de unidade e por propriedade, 16 de arquitetura, 176 de integração e 612 do site, todos passando; cobertura da API de 98% das linhas e 91,6% dos ramos.
 
 Em 16/12/2026, com a fila durável e a limpeza dos rascunhos vencidos: 1.161 testes de unidade e por propriedade, 16 de arquitetura e 173 de integração, todos passando; cobertura da API de 98% das linhas e 91,6% dos ramos.
