@@ -16,6 +16,8 @@ public static class BuildingErrors
     public static readonly Error ObligationNotFound = new("building.obligation_not_found", "Obligation not found.", ErrorKind.NotFound);
     public static readonly Error InvalidRecurrence = new("building.invalid_recurrence", "Choose one of the repetitions offered.");
     public static readonly Error ObligationClosed = new("building.obligation_closed", "This obligation is already closed.", ErrorKind.Conflict);
+    public static readonly Error InvalidLeadDays = new("building.invalid_lead_days", "The notice is a number of days from 0 to 180.");
+    public static readonly Error ObligationNotPending = new("building.obligation_not_pending", "This obligation already has a due date.", ErrorKind.Conflict);
 
     public static readonly Error NoticeNotFound = new("building.notice_not_found", "Notice not found.", ErrorKind.NotFound);
     public static readonly Error BodyRequired = new("building.body_required", "Write the notice.");

@@ -21,10 +21,25 @@ public class BuildingProperties
     public bool The_state_is_decided_by_the_days_to_the_due_date(ushort due, ushort today)
     {
         var o = New(due, 0);
-        var days = o.DueDate.DayNumber - Day(today).DayNumber;
+        var days = o.DueDate!.Value.DayNumber - Day(today).DayNumber;
 
-        var expected = days < 0 ? ObligationState.Overdue : days <= Obligation.DueSoonDays ? ObligationState.DueSoon : ObligationState.Ok;
+        var expected = days < 0 ? ObligationState.Overdue : days <= o.LeadDays ? ObligationState.DueSoon : ObligationState.Ok;
         return o.StateAt(Day(today)) == expected;
+    }
+
+    /// <summary>
+    ///     Verifies that an obligation becomes due soon exactly its own number of lead days before the due date.
+    /// </summary>
+    [Property]
+    public bool Due_soon_starts_exactly_lead_days_before(ushort due, byte lead)
+    {
+        var leadDays = lead % (Obligation.MaxLeadDays + 1);
+        var dueDate = Day(due).AddDays(200);
+        var o = Obligation.Create("x", "Other", dueDate, 12, null, Staff, Now, leadDays).Value!;
+
+        return o.StateAt(dueDate.AddDays(-leadDays - 1)) == ObligationState.Ok
+               && o.StateAt(dueDate.AddDays(-leadDays)) == ObligationState.DueSoon
+               && o.StateAt(dueDate.AddDays(1)) == ObligationState.Overdue;
     }
 
     /// <summary>

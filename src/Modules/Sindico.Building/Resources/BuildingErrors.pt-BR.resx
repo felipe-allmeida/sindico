@@ -45,6 +45,12 @@
   <data name="building.obligation_closed" xml:space="preserve">
     <value>Esta obrigação já está encerrada.</value>
   </data>
+  <data name="building.invalid_lead_days" xml:space="preserve">
+    <value>A antecedência é um número de dias de 0 a 180.</value>
+  </data>
+  <data name="building.obligation_not_pending" xml:space="preserve">
+    <value>Esta obrigação já tem vencimento.</value>
+  </data>
   <data name="building.notice_not_found" xml:space="preserve">
     <value>Aviso não encontrado.</value>
   </data>

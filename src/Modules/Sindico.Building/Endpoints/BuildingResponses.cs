@@ -9,13 +9,13 @@ public static class BuildingSession
         Guid.TryParse(session.FindFirstValue("sub"), out var id) ? id : Guid.Empty;
 }
 
-public sealed record CompletionResponse(Guid Id, DateOnly DoneOn, DateOnly DueDate, bool OnTime, string Note, Guid? DocumentId)
+public sealed record CompletionResponse(Guid Id, DateOnly DoneOn, DateOnly? DueDate, bool? OnTime, string Note, Guid? DocumentId)
 {
     public static CompletionResponse From(ObligationCompletion c) => new(c.Id, c.DoneOn, c.DueDate, c.OnTime, c.Note, c.DocumentId);
 }
 
 public sealed record ObligationResponse(
-    Guid Id, string Title, string Category, DateOnly DueDate, int RecurrenceMonths, string Notes, string State,
+    Guid Id, string Title, string Category, DateOnly? DueDate, int RecurrenceMonths, string Notes, string State,
     DateOnly? LastDoneOn, string? CancelReason, IReadOnlyList<CompletionResponse> Completions)
 {
     public static ObligationResponse From(Obligation o, IEnumerable<ObligationCompletion> completions, DateOnly today) => new(

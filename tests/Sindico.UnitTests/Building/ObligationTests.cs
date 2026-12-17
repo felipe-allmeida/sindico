@@ -57,7 +57,97 @@ public class ObligationTests
     public void The_state_follows_the_days_to_the_due_date(int daysAhead, ObligationState expected)
     {
         Assert.Equal(expected, New(Today.AddDays(daysAhead)).StateAt(Today));
-        Assert.Equal(30, Obligation.DueSoonDays);
+        Assert.Equal(30, Obligation.DefaultLeadDays);
+    }
+
+    [Theory]
+    [InlineData(61, ObligationState.Ok)]
+    [InlineData(60, ObligationState.DueSoon)]
+    [InlineData(0, ObligationState.DueSoon)]
+    [InlineData(-1, ObligationState.Overdue)]
+    public void The_state_follows_the_lead_days(int daysAhead, ObligationState expected)
+    {
+        var o = Obligation.Create("APPCI", "License", Today.AddDays(daysAhead), 60, null, Staff, Now, leadDays: 60).Value!;
+
+        Assert.Equal(60, o.LeadDays);
+        Assert.Equal(expected, o.StateAt(Today));
+    }
+
+    [Fact]
+    public void Lead_days_outside_0_to_180_are_refused()
+    {
+        static Sindico.Common.Results.Error? Of(int lead) => Obligation.Create("x", "Other", Today, 12, null, Staff, Now, lead).Error;
+
+        Assert.Equal(BuildingErrors.InvalidLeadDays, Of(-1));
+        Assert.Equal(BuildingErrors.InvalidLeadDays, Of(181));
+        Assert.Null(Of(0));
+        Assert.Null(Of(180));
+        Assert.Equal(30, New(Today).LeadDays);
+        Assert.Equal(180, Obligation.MaxLeadDays);
+    }
+
+    [Fact]
+    public void A_pending_obligation_has_no_due_date_and_is_pending()
+    {
+        var o = Obligation.Pending("Alvará dos bombeiros", ObligationCategory.License, 60, 60, "fire-permit", Staff, Now);
+
+        Assert.Equal(("Alvará dos bombeiros", ObligationCategory.License, 60, 60, "fire-permit", ""),
+            (o.Title, o.Category, o.RecurrenceMonths, o.LeadDays, o.CatalogKey, o.Notes));
+        Assert.Equal((Staff, Now, (DateOnly?)null), (o.CreatedByUserId, o.CreatedAt, o.DueDate));
+        Assert.Equal(ObligationState.Pending, o.StateAt(Today));
+        Assert.Null(New(Today).CatalogKey);
+    }
+
+    [Fact]
+    public void Completing_a_pending_obligation_dates_the_next_one()
+    {
+        var o = Obligation.Pending("Seguro", ObligationCategory.Insurance, 12, 30, "building-insurance", Staff, Now);
+        var doneOn = Today.AddDays(-400);
+
+        var done = o.Complete(doneOn, null, null, Staff, Today, Now).Value!;
+
+        Assert.Equal((DateOnly?)doneOn.AddMonths(12), o.DueDate);
+        Assert.Equal(ObligationState.Overdue, o.StateAt(Today));
+        Assert.Null(done.DueDate);
+        Assert.Null(done.OnTime);
+    }
+
+    [Fact]
+    public void Completing_a_pending_one_time_obligation_closes_it()
+    {
+        var o = Obligation.Pending("CNPJ", ObligationCategory.Other, 0, 30, "setup-cnpj", Staff, Now);
+
+        Assert.True(o.Complete(Today, null, null, Staff, Today, Now).IsSuccess);
+
+        Assert.Equal((true, (DateOnly?)null, ObligationState.Closed), (o.IsClosed, o.DueDate, o.StateAt(Today)));
+    }
+
+    [Fact]
+    public void The_due_date_is_set_only_while_pending()
+    {
+        var o = Obligation.Pending("Seguro", ObligationCategory.Insurance, 12, 30, "building-insurance", Staff, Now);
+
+        Assert.Equal(BuildingErrors.InvalidDate, o.SetDueDate(null));
+        Assert.Equal(BuildingErrors.InvalidDate, o.SetDueDate(Obligation.EarliestDate.AddDays(-1)));
+        Assert.Equal(BuildingErrors.InvalidDate, o.SetDueDate(Obligation.LatestDate.AddDays(1)));
+        Assert.Null(o.DueDate);
+        Assert.Null(o.SetDueDate(Today.AddDays(10)));
+        Assert.Equal((DateOnly?)Today.AddDays(10), o.DueDate);
+        Assert.Equal(BuildingErrors.ObligationNotPending, o.SetDueDate(Today.AddDays(20)));
+        Assert.Equal((DateOnly?)Today.AddDays(10), o.DueDate);
+
+        var closed = Obligation.Pending("x", ObligationCategory.Other, 12, 30, "ago", Staff, Now);
+        closed.Cancel("x", Now);
+        Assert.Equal(BuildingErrors.ObligationClosed, closed.SetDueDate(Today));
+    }
+
+    [Fact]
+    public void A_completion_on_time_is_measured_only_against_a_due_date()
+    {
+        Assert.True(New(Today).Complete(Today, null, null, Staff, Today, Now).Value!.OnTime);
+        Assert.False(New(Today.AddDays(-1)).Complete(Today, null, null, Staff, Today, Now).Value!.OnTime);
+        Assert.Null(Obligation.Pending("x", ObligationCategory.Other, 12, 30, "ago", Staff, Now)
+            .Complete(Today, null, null, Staff, Today, Now).Value!.OnTime);
     }
 
     [Fact]
@@ -69,10 +159,10 @@ public class ObligationTests
 
         var done = o.Complete(doneOn, " Laudo sem ressalvas. ", document, Staff, Today, Now).Value!;
 
-        Assert.Equal((o.Id, doneOn, Today.AddDays(-10), "Laudo sem ressalvas.", (Guid?)document, Staff, Now),
+        Assert.Equal((o.Id, doneOn, (DateOnly?)Today.AddDays(-10), "Laudo sem ressalvas.", (Guid?)document, Staff, Now),
             (done.ObligationId, done.DoneOn, done.DueDate, done.Note, done.DocumentId, done.RecordedByUserId, done.RecordedAt));
         Assert.False(done.OnTime);
-        Assert.Equal((doneOn.AddMonths(12), (DateOnly?)doneOn, false), (o.DueDate, o.LastDoneOn, o.IsClosed));
+        Assert.Equal(((DateOnly?)doneOn.AddMonths(12), (DateOnly?)doneOn, false), (o.DueDate, o.LastDoneOn, o.IsClosed));
         Assert.Equal(ObligationState.Ok, o.StateAt(Today));
     }
 
@@ -91,7 +181,7 @@ public class ObligationTests
 
         Assert.True(o.Complete(Today, null, null, Staff, Today, Now).IsSuccess);
 
-        Assert.Equal((true, (DateTimeOffset?)Now, Today.AddDays(3), ObligationState.Closed), (o.IsClosed, o.ClosedAt, o.DueDate, o.StateAt(Today)));
+        Assert.Equal((true, (DateTimeOffset?)Now, (DateOnly?)Today.AddDays(3), ObligationState.Closed), (o.IsClosed, o.ClosedAt, o.DueDate, o.StateAt(Today)));
         Assert.Null(o.CancelReason);
         Assert.Equal(BuildingErrors.ObligationClosed, o.Complete(Today, null, null, Staff, Today, Now).Error);
         Assert.Equal(BuildingErrors.ObligationClosed, o.Cancel("x", Now));
@@ -106,7 +196,7 @@ public class ObligationTests
         Assert.Equal(BuildingErrors.InvalidDate, o.Complete(new DateOnly(1999, 1, 1), null, null, Staff, Today, Now).Error);
         Assert.Equal(BuildingErrors.DateInFuture, o.Complete(Today.AddDays(1), null, null, Staff, Today, Now).Error);
         Assert.Equal(BuildingErrors.NotesTooLong, o.Complete(Today, new string('x', 501), null, Staff, Today, Now).Error);
-        Assert.Equal((Today, (DateOnly?)null), (o.DueDate, o.LastDoneOn));
+        Assert.Equal(((DateOnly?)Today, (DateOnly?)null), (o.DueDate, o.LastDoneOn));
         Assert.True(o.Complete(Today, new string('x', 500), null, Staff, Today, Now).IsSuccess);
     }
 
@@ -133,8 +223,18 @@ public class ObligationTests
 
         var summary = ObligationSummary.Of([New(Today.AddDays(-1)), New(Today.AddDays(-90)), New(Today.AddDays(10)), New(Today.AddDays(200)), closed], Today);
 
-        Assert.Equal(new ObligationSummary(4, 2, 1), summary);
-        Assert.Equal(new ObligationSummary(0, 0, 0), ObligationSummary.Of([], Today));
+        Assert.Equal(new ObligationSummary(4, 2, 1, 0), summary);
+        Assert.Equal(new ObligationSummary(0, 0, 0, 0), ObligationSummary.Of([], Today));
+    }
+
+    [Fact]
+    public void The_summary_counts_pending_apart()
+    {
+        var pending = Obligation.Pending("x", ObligationCategory.Other, 12, 30, "ago", Staff, Now);
+
+        var summary = ObligationSummary.Of([pending, New(Today.AddDays(-1)), New(Today.AddDays(10))], Today);
+
+        Assert.Equal(new ObligationSummary(3, 1, 1, 1), summary);
     }
 }
 
