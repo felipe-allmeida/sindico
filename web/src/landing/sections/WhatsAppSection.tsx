@@ -104,7 +104,7 @@ export function WhatsAppExamples(): ReactElement {
 
   return (
     <ThemeProvider theme={theme} colorSchemeNode={null} storageManager={null} disableStyleSheetGeneration>
-      <Box sx={{ display: 'grid', gap: 6, gridTemplateColumns: { md: 'repeat(2, minmax(0, 1fr))' } }}>
+      <Box data-theme="light" sx={{ display: 'grid', gap: 6, gridTemplateColumns: { md: 'repeat(2, minmax(0, 1fr))' } }}>
         {examples.map((chat) => (
           <ChatWindow key={chat.title} chat={chat}
             phase={chat.draft ? documentPhase : requestPhase}

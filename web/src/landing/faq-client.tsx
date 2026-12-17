@@ -14,3 +14,19 @@ const whatsApp = document.getElementById('landing-whatsapp-examples')
 if (whatsApp) {
   hydrateRoot(whatsApp, <CacheProvider value={cache}><WhatsAppExamples /></CacheProvider>)
 }
+
+const residentOverview = document.getElementById('on-your-phone')
+const residentPreview = residentOverview?.querySelector('figure')
+if (residentOverview && residentPreview) {
+  const play = (): void => residentOverview.setAttribute('data-resident-overview-playing', '')
+  if (typeof IntersectionObserver === 'undefined') {
+    play()
+  } else {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return
+      play()
+      observer.disconnect()
+    })
+    observer.observe(residentPreview)
+  }
+}
