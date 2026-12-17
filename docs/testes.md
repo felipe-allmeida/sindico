@@ -54,8 +54,8 @@
 - No site: para qualquer texto digitado, a lista de unidades sai sem vazios e sem repetidos; um intervalo dentro do limite gera todos os números do início ao fim.
 
 ## Medições
-
 Em 16/12/2026, com a marca no relatório do mês e a impressão sempre em cores claras, depois da fila durável e do freio no login: 1.175 testes de unidade e por propriedade, 16 de arquitetura, 179 de integração e 608 do site. Com a máquina carregada, uma rodada inteira do site teve 10 testes passando de 10 s; os 8 arquivos passaram sozinhos e a rodada seguinte passou inteira.
+Em 16/12/2026, com as telas de enquete e o voto pelo WhatsApp, junto da fila durável e do freio de tentativas no login: 1.180 testes de unidade e por propriedade, 16 de arquitetura, 176 de integração e 612 do site, todos passando; cobertura da API de 98% das linhas e 91,6% dos ramos.
 
 Em 16/12/2026, com a fila durável e a limpeza dos rascunhos vencidos: 1.161 testes de unidade e por propriedade, 16 de arquitetura e 173 de integração, todos passando; cobertura da API de 98% das linhas e 91,6% dos ramos.
 

@@ -5,7 +5,7 @@
 **Limites.**
 - O motor (`Infrastructure/ConversationEngine.cs`) não conhece o canal: recebe um número e um texto e devolve as respostas. O webhook da Meta e o simulador do administrador chamam a mesma coisa (`IConversation`).
 - Número que não está no cadastro de nenhum prédio recebe uma resposta fixa. Nada do prédio sai antes de a pessoa ser reconhecida.
-- Este módulo não lê tabelas de outros módulos. Pede por interfaces de `Sindico.Common`: `IPhoneDirectory` (quem é o número), `IRequestDesk` (chamados), `INoticeBoard` (avisos), `IBookingDesk` (reservas), `IBuildingKnowledge` (áreas, informações e documentos). Cada ação confere a permissão do papel da pessoa.
+- Este módulo não lê tabelas de outros módulos. Pede por interfaces de `Sindico.Common`: `IPhoneDirectory` (quem é o número), `IRequestDesk` (chamados), `INoticeBoard` (avisos), `IBookingDesk` (reservas), `IBallotBox` (enquetes), `IBuildingKnowledge` (áreas, informações e documentos). Cada ação confere a permissão do papel da pessoa.
 - Cada mensagem roda no próprio escopo, porque o motor define o prédio daquele escopo.
 - O `POST /webhooks/meta` é anônimo e só aceita corpo assinado com a chave secreta do app. Sem a chave configurada, recusa tudo. Depois da assinatura válida responde sempre 200, para a Meta não reenviar a chamada inteira.
 - Não se escreve no registro o texto das mensagens nem o número. `ChatSession` guarda o passo, o prédio escolhido, a categoria e, como única exceção de texto, o rascunho de um pedido ainda não aberto (`Draft`), apagado ao abrir o chamado, ao voltar ao menu e depois de 30 minutos parado. `InboundMessage` guarda só o identificador da mensagem.
@@ -25,6 +25,7 @@
 - `ChatSession` e `InboundMessage` não pertencem a um prédio (estão em `GlobalEntities` do teste de arquitetura): a conversa existe antes da escolha do prédio.
 - Os textos enviados ficam em `Replies.cs`, em inglês, com a tradução em `Resources/Replies.pt-BR.resx`. Um teste falha se faltar ou sobrar tradução.
 
+- Enquete: "4" no menu numerado, ou o pedido em texto livre (`Intent.Polls`), lista as enquetes abertas em que a pessoa pode votar; com uma só, mostra direto as opções. A escolha é pelo número ou pelo texto exato da opção, nunca pelo modelo. `ChatSession.PollId` guarda a enquete mostrada até o voto; qualquer outra mensagem volta a ser lida como nova (com o modelo) ou mostra as opções de novo (sem ele). O voto é conferido de novo ao gravar: enquete encerrada ou pessoa sem unidade recebe o motivo.
 - Aviso publicado é enviado em segundo plano (`Infrastructure/NoticeAnnouncer.cs`). Texto livre só para quem escreveu nas últimas 23 horas; os outros ficam com o aviso em espera (`PendingNotice`, sem texto) e recebem só o modelo aprovado. Do envio ficam contagens, não quem recebeu.
 - `ChatSession.Address` guarda o número como o canal informou, porque é essa forma que o canal aceita para responder.
 

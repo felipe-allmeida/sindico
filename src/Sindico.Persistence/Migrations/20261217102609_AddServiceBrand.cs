@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Sindico.Persistence.Migrations;
 
 /// <inheritdoc />
-public partial class _20261216223408_AddServiceBrand : Migration
+public partial class _20261217102609_AddServiceBrand : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
