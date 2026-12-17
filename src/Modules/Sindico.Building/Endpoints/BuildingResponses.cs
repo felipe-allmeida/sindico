@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Sindico.Building.Domain;
+using Microsoft.Extensions.Localization;
 
 namespace Sindico.Building.Endpoints;
 
@@ -14,13 +15,36 @@ public sealed record CompletionResponse(Guid Id, DateOnly DoneOn, DateOnly? DueD
     public static CompletionResponse From(ObligationCompletion c) => new(c.Id, c.DoneOn, c.DueDate, c.OnTime, c.Note, c.DocumentId);
 }
 
+/// <summary>
+///     Represents an obligation as the site shows it.
+/// </summary>
+/// <param name="CatalogKey">The key of the item of the catalog it came from, if any.</param>
+/// <param name="Source">Where the demand comes from, read from the catalog: <c>Law</c>, <c>Standard</c> or <c>Practice</c>.</param>
+/// <param name="Basis">The law or standard behind it, read from the catalog and translated.</param>
 public sealed record ObligationResponse(
-    Guid Id, string Title, string Category, DateOnly? DueDate, int RecurrenceMonths, string Notes, string State,
-    DateOnly? LastDoneOn, string? CancelReason, IReadOnlyList<CompletionResponse> Completions)
+    Guid Id, string Title, string Category, DateOnly? DueDate, int RecurrenceMonths, int LeadDays, string Notes, string State,
+    DateOnly? LastDoneOn, string? CancelReason, string? CatalogKey, string? Source, string? Basis,
+    IReadOnlyList<CompletionResponse> Completions)
 {
-    public static ObligationResponse From(Obligation o, IEnumerable<ObligationCompletion> completions, DateOnly today) => new(
-        o.Id, o.Title, o.Category.ToString(), o.DueDate, o.RecurrenceMonths, o.Notes, o.StateAt(today).ToString(),
-        o.LastDoneOn, o.CancelReason, [.. completions.OrderByDescending(c => c.DoneOn).ThenByDescending(c => c.RecordedAt).Select(CompletionResponse.From)]);
+    public static ObligationResponse From(
+        Obligation o, IEnumerable<ObligationCompletion> completions, DateOnly today, IStringLocalizer<CatalogItem> catalog)
+    {
+        var item = ObligationCatalog.Find(o.CatalogKey);
+        return new(
+            o.Id, o.Title, o.Category.ToString(), o.DueDate, o.RecurrenceMonths, o.LeadDays, o.Notes, o.StateAt(today).ToString(),
+            o.LastDoneOn, o.CancelReason, o.CatalogKey, item?.Source.ToString(), item is null ? null : catalog[item.Basis].Value,
+            [.. completions.OrderByDescending(c => c.DoneOn).ThenByDescending(c => c.RecordedAt).Select(CompletionResponse.From)]);
+    }
+}
+
+/// <summary>
+///     Represents what the building has, as the team answers it.
+/// </summary>
+public sealed record BuildingProfileResponse(bool HasElevator, bool HasPipedGas, bool HasGenerator, bool HasPool, bool HasOwnStaff)
+{
+    public static readonly BuildingProfileResponse Empty = new(false, false, false, false, false);
+
+    public static BuildingProfileResponse From(BuildingProfile p) => new(p.HasElevator, p.HasPipedGas, p.HasGenerator, p.HasPool, p.HasOwnStaff);
 }
 
 public sealed record NoticeAttachmentResponse(Guid Id, string FileName, string ContentType, long Size);

@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Sindico.Building.Domain;
 using Sindico.Common.Endpoints;
 using Sindico.Common.Security;
@@ -7,11 +6,13 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using Sindico.Common.Time;
 
 namespace Sindico.Building.Endpoints.Obligations;
 
-public sealed record ObligationsResponse(int Open, int Overdue, int DueSoon, IReadOnlyList<ObligationResponse> Items);
+/// <param name="Pending">The number of open obligations with no due date yet.</param>
+public sealed record ObligationsResponse(int Open, int Overdue, int DueSoon, int Pending, IReadOnlyList<ObligationResponse> Items);
 
 public sealed class ListObligations : IEndpoint
 {
@@ -21,19 +22,21 @@ public sealed class ListObligations : IEndpoint
     public const int MaxItems = 300;
 
     /// <summary>
-    ///     Returns the obligations of the building with how many are overdue or due soon.
+    ///     Returns the obligations of the building with how many are overdue, due soon or still to be dated.
     /// </summary>
     /// <remarks>
-    ///     Open obligations come first, by due date; closed ones follow, most recently closed first.
+    ///     Open obligations with no due date come first, by title, then the other open ones by due date; closed ones
+    ///     follow, most recently closed first.
     /// </remarks>
-    private static async Task<IResult> Handle(AppDbContext db, TimeProvider clock, CancellationToken ct)
+    private static async Task<IResult> Handle(AppDbContext db, TimeProvider clock, IStringLocalizer<CatalogItem> catalog, CancellationToken ct)
     {
         var today = CondoCalendar.Today(clock);
         var loaded = await db.Set<Obligation>().AsNoTracking()
             .OrderBy(o => o.ClosedAt != null).ThenBy(o => o.DueDate).Take(MaxItems).ToListAsync(ct);
         List<Obligation> obligations =
         [
-            .. loaded.Where(o => !o.IsClosed),
+            .. loaded.Where(o => !o.IsClosed && o.DueDate is null).OrderBy(o => o.Title, StringComparer.CurrentCulture),
+            .. loaded.Where(o => !o.IsClosed && o.DueDate is not null).OrderBy(o => o.DueDate),
             .. loaded.Where(o => o.IsClosed).OrderByDescending(o => o.ClosedAt),
         ];
         var ids = obligations.Select(o => o.Id).ToList();
@@ -42,7 +45,7 @@ public sealed class ListObligations : IEndpoint
         var summary = ObligationSummary.Of(obligations, today);
 
         return Results.Ok(new ObligationsResponse(
-            summary.Open, summary.Overdue, summary.DueSoon,
-            [.. obligations.Select(o => ObligationResponse.From(o, completions[o.Id], today))]));
+            summary.Open, summary.Overdue, summary.DueSoon, summary.Pending,
+            [.. obligations.Select(o => ObligationResponse.From(o, completions[o.Id], today, catalog))]));
     }
 }

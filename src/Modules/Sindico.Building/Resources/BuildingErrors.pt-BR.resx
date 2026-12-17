@@ -51,6 +51,15 @@
   <data name="building.obligation_not_pending" xml:space="preserve">
     <value>Esta obrigação já tem vencimento.</value>
   </data>
+  <data name="building.unknown_catalog_item" xml:space="preserve">
+    <value>Escolha itens da lista oferecida.</value>
+  </data>
+  <data name="building.nothing_chosen" xml:space="preserve">
+    <value>Escolha ao menos um item.</value>
+  </data>
+  <data name="building.agenda_changed" xml:space="preserve">
+    <value>A agenda mudou ao mesmo tempo. Tente de novo.</value>
+  </data>
   <data name="building.notice_not_found" xml:space="preserve">
     <value>Aviso não encontrado.</value>
   </data>

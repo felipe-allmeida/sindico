@@ -10,7 +10,7 @@ public class ObligationCatalogTests
 {
     private static readonly IStringLocalizer Text = new ResourceManagerStringLocalizerFactory(
             Options.Create(new LocalizationOptions { ResourcesPath = "Resources" }), NullLoggerFactory.Instance)
-        .Create(typeof(ObligationCatalog));
+        .Create(typeof(CatalogItem));
 
     private static CatalogItem Item(string key) => ObligationCatalog.Find(key)!;
 

@@ -65,4 +65,184 @@ public class ObligationCatalogTests(ApiFixture api)
         Assert.Null(KeyOf("Vistoria do telhado", Today.AddDays(20)));
         Assert.Null(KeyOf("Dedetização", Today.AddDays(5)));
     }
+
+    private static async Task<JsonElement> JsonOf(HttpResponseMessage response, HttpStatusCode expected = HttpStatusCode.OK)
+    {
+        Assert.Equal(expected, response.StatusCode);
+        return await response.Content.ReadFromJsonAsync<JsonElement>();
+    }
+
+    private static async Task<JsonElement> CatalogItemAsync(HttpClient client, string key) =>
+        (await JsonOf(await client.GetAsync("/building/obligations/catalog"))).EnumerateArray()
+        .Single(i => i.GetProperty("key").GetString() == key);
+
+    private static Task<HttpResponseMessage> AddAsync(HttpClient client, params string[] keys) =>
+        client.PostAsJsonAsync("/building/obligations/catalog", new { keys });
+
+    private static async Task<JsonElement[]> OpenWithKeyAsync(HttpClient client, string key) =>
+        [.. (await JsonOf(await client.GetAsync("/building/obligations"))).GetProperty("items").EnumerateArray()
+            .Where(o => o.GetProperty("catalogKey").GetString() == key && o.GetProperty("state").GetString() != "Closed")];
+
+    [Fact]
+    public async Task The_catalog_follows_the_profile()
+    {
+        var (_, manager, _) = await NewCondoAsync();
+
+        var before = await CatalogItemAsync(manager, "elevator-ria");
+        Assert.False(before.GetProperty("applies").GetBoolean());
+        Assert.False(before.GetProperty("chosenByDefault").GetBoolean());
+        Assert.Equal(["Elevator"], before.GetProperty("requires").EnumerateArray().Select(r => r.GetString()));
+        var profile = await JsonOf(await manager.GetAsync("/building/profile"));
+        Assert.False(profile.GetProperty("hasElevator").GetBoolean());
+
+        var saved = await JsonOf(await manager.PutAsJsonAsync("/building/profile",
+            new { hasElevator = true, hasPipedGas = false, hasGenerator = false, hasPool = false, hasOwnStaff = true }));
+        Assert.True(saved.GetProperty("hasElevator").GetBoolean());
+        Assert.True((await JsonOf(await manager.GetAsync("/building/profile"))).GetProperty("hasOwnStaff").GetBoolean());
+
+        var after = await CatalogItemAsync(manager, "elevator-ria");
+        Assert.True(after.GetProperty("applies").GetBoolean());
+        Assert.True(after.GetProperty("chosenByDefault").GetBoolean());
+        Assert.Equal("Standard", after.GetProperty("source").GetString());
+        Assert.StartsWith("Elevador:", after.GetProperty("title").GetString());
+        var cnpj = await CatalogItemAsync(manager, "setup-cnpj");
+        Assert.True(cnpj.GetProperty("applies").GetBoolean());
+        Assert.False(cnpj.GetProperty("chosenByDefault").GetBoolean());
+        Assert.Equal("Setup", cnpj.GetProperty("stage").GetString());
+    }
+
+    [Fact]
+    public async Task Adding_from_the_catalog_creates_pending_obligations_once()
+    {
+        var (_, manager, _) = await NewCondoAsync();
+
+        var created = await JsonOf(await AddAsync(manager, "ago", "fire-permit"));
+
+        Assert.Equal(2, created.GetArrayLength());
+        var ago = created.EnumerateArray().Single(o => o.GetProperty("catalogKey").GetString() == "ago");
+        var permit = created.EnumerateArray().Single(o => o.GetProperty("catalogKey").GetString() == "fire-permit");
+        Assert.Equal("Pending", ago.GetProperty("state").GetString());
+        Assert.Equal(JsonValueKind.Null, ago.GetProperty("dueDate").ValueKind);
+        Assert.Equal(30, ago.GetProperty("leadDays").GetInt32());
+        Assert.Equal(60, permit.GetProperty("leadDays").GetInt32());
+        Assert.Equal(60, permit.GetProperty("recurrenceMonths").GetInt32());
+        Assert.Equal("License", permit.GetProperty("category").GetString());
+        Assert.Equal("Law", permit.GetProperty("source").GetString());
+        Assert.StartsWith("LC 14.376/2013", permit.GetProperty("basis").GetString());
+        Assert.StartsWith("Assembleia geral ordinária", ago.GetProperty("title").GetString());
+
+        Assert.Equal(0, (await JsonOf(await AddAsync(manager, "ago", "fire-permit"))).GetArrayLength());
+        var list = await JsonOf(await manager.GetAsync("/building/obligations"));
+        Assert.Equal(2, list.GetProperty("pending").GetInt32());
+        Assert.Equal(2, list.GetProperty("open").GetInt32());
+        Assert.Equal("Pending", list.GetProperty("items")[0].GetProperty("state").GetString());
+        Assert.True((await CatalogItemAsync(manager, "ago")).GetProperty("inAgenda").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Pending_obligations_are_listed_first_by_title()
+    {
+        var (_, manager, _) = await NewCondoAsync();
+        await CreateAsync(manager, "Vistoria do telhado", Today.AddDays(3));
+        await JsonOf(await AddAsync(manager, "water-tank", "ago"));
+
+        var titles = (await JsonOf(await manager.GetAsync("/building/obligations"))).GetProperty("items").EnumerateArray()
+            .Select(o => o.GetProperty("title").GetString()).ToList();
+
+        Assert.Equal(3, titles.Count);
+        Assert.StartsWith("Assembleia", titles[0]);
+        Assert.StartsWith("Caixa d'água", titles[1]);
+        Assert.Equal("Vistoria do telhado", titles[2]);
+    }
+
+    [Fact]
+    public async Task Two_adds_at_once_create_each_key_once()
+    {
+        var (_, manager, _) = await NewCondoAsync();
+
+        var responses = await Task.WhenAll(AddAsync(manager, "ago"), AddAsync(manager, "ago"), AddAsync(manager, "ago"));
+
+        Assert.All(responses, r => Assert.Contains(r.StatusCode, new[] { HttpStatusCode.OK, HttpStatusCode.Conflict }));
+        Assert.Single(await OpenWithKeyAsync(manager, "ago"));
+    }
+
+    [Fact]
+    public async Task A_cancelled_catalog_obligation_can_come_back()
+    {
+        var (_, manager, _) = await NewCondoAsync();
+        var pool = (await JsonOf(await AddAsync(manager, "pool")))[0].GetProperty("id").GetGuid();
+        await JsonOf(await manager.PutAsJsonAsync($"/building/obligations/{pool}/cancel", new { reason = "A piscina foi desativada." }));
+
+        var item = await CatalogItemAsync(manager, "pool");
+        Assert.False(item.GetProperty("inAgenda").GetBoolean());
+        Assert.Equal("A piscina foi desativada.", item.GetProperty("cancelReason").GetString());
+
+        var again = await JsonOf(await AddAsync(manager, "pool"));
+        Assert.Equal(1, again.GetArrayLength());
+        Assert.NotEqual(pool, again[0].GetProperty("id").GetGuid());
+        var back = await CatalogItemAsync(manager, "pool");
+        Assert.True(back.GetProperty("inAgenda").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, back.GetProperty("cancelReason").ValueKind);
+    }
+
+    [Fact]
+    public async Task An_unknown_key_refuses_the_whole_request()
+    {
+        var (_, manager, _) = await NewCondoAsync();
+
+        var unknown = await AddAsync(manager, "ago", "nope");
+        var empty = await AddAsync(manager);
+
+        Assert.Equal(HttpStatusCode.BadRequest, unknown.StatusCode);
+        Assert.Equal("building.unknown_catalog_item", (await unknown.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error_code").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, empty.StatusCode);
+        Assert.Equal("building.nothing_chosen", (await empty.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error_code").GetString());
+        Assert.Empty(await OpenWithKeyAsync(manager, "ago"));
+    }
+
+    [Fact]
+    public async Task The_due_date_of_a_pending_obligation_is_set_once()
+    {
+        var (_, manager, _) = await NewCondoAsync();
+        var id = (await JsonOf(await AddAsync(manager, "ago")))[0].GetProperty("id").GetGuid();
+
+        var dated = await JsonOf(await manager.PutAsJsonAsync($"/building/obligations/{id}/due-date", new { dueDate = Iso(Today.AddDays(10)) }));
+        var again = await manager.PutAsJsonAsync($"/building/obligations/{id}/due-date", new { dueDate = Iso(Today.AddDays(90)) });
+
+        Assert.Equal("DueSoon", dated.GetProperty("state").GetString());
+        Assert.Equal(Iso(Today.AddDays(10)), dated.GetProperty("dueDate").GetString());
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+        Assert.Equal("building.obligation_not_pending", (await again.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error_code").GetString());
+    }
+
+    [Fact]
+    public async Task An_obligation_takes_its_own_lead_days()
+    {
+        var (_, manager, _) = await NewCondoAsync();
+
+        var created = await JsonOf(await manager.PostAsJsonAsync("/building/obligations",
+            new { title = "Laudo", category = "Inspection", dueDate = Iso(Today.AddDays(45)), recurrenceMonths = 12, notes = "", leadDays = 60 }),
+            HttpStatusCode.Created);
+        var plain = await JsonOf(await manager.PostAsJsonAsync("/building/obligations",
+            new { title = "Outro", category = "Inspection", dueDate = Iso(Today.AddDays(45)), recurrenceMonths = 12, notes = "" }),
+            HttpStatusCode.Created);
+        var tooLong = await manager.PostAsJsonAsync("/building/obligations",
+            new { title = "Laudo", category = "Inspection", dueDate = Iso(Today.AddDays(45)), recurrenceMonths = 12, notes = "", leadDays = 181 });
+
+        Assert.Equal(("DueSoon", 60), (created.GetProperty("state").GetString(), created.GetProperty("leadDays").GetInt32()));
+        Assert.Equal(("Ok", 30), (plain.GetProperty("state").GetString(), plain.GetProperty("leadDays").GetInt32()));
+        Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_resident_cannot_read_the_catalog_nor_change_the_profile()
+    {
+        var (_, _, resident) = await NewCondoAsync();
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await resident.GetAsync("/building/obligations/catalog")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await AddAsync(resident, "ago")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await resident.PutAsJsonAsync("/building/profile",
+            new { hasElevator = true, hasPipedGas = false, hasGenerator = false, hasPool = false, hasOwnStaff = false })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await resident.GetAsync("/building/profile")).StatusCode);
+    }
 }
