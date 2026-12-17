@@ -1,7 +1,7 @@
 # Sindico (nome provisório)
 
 Sistema de gestão de condomínio para o síndico, o conselho e os moradores. É a ferramenta de um serviço de sindicatura: cada tela existe para cumprir e medir um compromisso do contrato (resposta no prazo, contas abertas, presença registrada).
-Estado: as cinco etapas do primeiro corte estão prontas (base, chamados, contas, prédio, compromissos).
+Estado: as seis etapas do primeiro corte estão prontas (base, chamados, contas, prédio, compromissos, áreas e reservas). O que falta está em `docs/roadmap.md`.
 
 ## Regras que não se quebram
 

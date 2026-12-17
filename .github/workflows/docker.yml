@@ -3,7 +3,7 @@ name: docker
 # Builds the production images and publishes them to GHCR:
 #   ghcr.io/felipe-allmeida/sindico/api  (the .NET application: API, worker and migrations)
 #   ghcr.io/felipe-allmeida/sindico/web  (the site, served by nginx)
-# The server pulls them through Portainer: see docs/deploy-hetzner.md.
+# The Azure App Services pull them (the deploy-azure workflow): see docs/deploy-azure.md.
 
 on:
   push:

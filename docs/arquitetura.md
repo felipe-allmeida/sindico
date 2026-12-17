@@ -1,6 +1,6 @@
 # Arquitetura
 
-Estado em 07/12/2026: as cinco etapas do primeiro corte estão prontas (base, chamados, contas, prédio, compromissos), mais as partes do prédio e a visão de administrador.
+Estado em 17/12/2026: as seis etapas do primeiro corte estão prontas (base, chamados, contas, prédio, compromissos, áreas e reservas), mais as partes do prédio, a visão de administrador, a conversa pelo WhatsApp, as enquetes e a importação do extrato e do cadastro. Roda em produção no Azure ([deploy-azure.md](deploy-azure.md)).
 
 Este documento tem duas metades. A primeira descreve o que existe no código hoje. A segunda, a partir de "Para onde vai", descreve o que foi decidido e ainda não foi construído.
 
@@ -14,7 +14,7 @@ flowchart LR
         web["Site<br/>React, Vite, Material UI"]
         api["API<br/>.NET 11, um arquivo por caso de uso"]
         worker["Worker<br/>mesmo programa, --worker<br/>filas de tarefas e limpeza de arquivos"]
-        db[("PostgreSQL 17<br/>dados de todos os condomínios")]
+        db[("SQL Server<br/>dados de todos os condomínios")]
     end
     email["Serviço de e-mail<br/>(a escolher)"]
 
@@ -26,7 +26,7 @@ flowchart LR
     api -. "código de login" .-> email
 ```
 
-API e Worker são o mesmo programa (`src/Sindico.Api`) em modos diferentes: `--worker` sobe o Worker e `--migrate` só atualiza o banco e sai. Em desenvolvimento o Vite repassa `/api` para a API na porta 5081 e o Postgres sobe pelo `docker-compose.yml`.
+API e Worker são o mesmo programa (`src/Sindico.Api`) em modos diferentes: `--worker` sobe o Worker e `--migrate` só atualiza o banco e sai. Em desenvolvimento o Vite repassa `/api` para a API na porta 5081 e o SQL Server sobe pelo `docker-compose.yml`.
 
 ## Tarefas em segundo plano
 
@@ -34,7 +34,7 @@ API e Worker são o mesmo programa (`src/Sindico.Api`) em modos diferentes: `--w
 - Cada tipo de tarefa tem quem a faça (`IJobHandler<T>`, registrado com `AddJob` em `Startup/Core.cs`). O `JobRunner` (em `Sindico.Persistence/Jobs`) tem uma fila por tipo: olha a tabela ao subir, o que retoma o que ficou pendente, quando uma tarefa é salva no mesmo processo e a cada 5 segundos (`Jobs:PollInterval`).
 - Antes de fazer uma tarefa, o executor a reserva por 15 minutos (`Jobs:Lease`); de dois executores que leiam a mesma tarefa, só o primeiro fica com ela. A tarefa que falha espera 30 segundos, depois o dobro a cada falha, até 1 hora, e é abandonada depois de 8 tentativas, com o tipo do último erro em `last_error`. O servidor que para no meio devolve a tarefa para ser feita logo que um executor subir, sem a espera de uma falha; a tentativa conta mesmo assim, para que uma tarefa que derruba o servidor seja abandonada no fim.
 - Nada sai duas vezes para a mesma pessoa. Quem envia grava a pessoa antes de enviar: o aviso em `chat_notice_deliveries` (apagadas quando o envio termina, ficando só as contagens), o retorno de chamado e de reserva em `queued_job_deliveries` (por `ISendOnce`). Uma tarefa retomada pula quem já foi gravado; se o servidor parou entre a gravação e o envio, essa pessoa fica sem a mensagem na hora, mas o aviso continua no site e na conversa. A leitura de documento não lê de novo o documento já lido.
-- O Worker (`--worker`) sempre faz as tarefas. A API também faz, a menos que `Jobs:RunInApi` seja `false`, o que se usa onde um Worker roda ao lado dela (o `deploy/docker-compose.prod.yml`); onde só a API roda (um contêiner no Azure App Service) ela continua fazendo. Os dois podem rodar juntos.
+- O Worker (`--worker`) sempre faz as tarefas. A API também faz, a menos que `Jobs:RunInApi` seja `false`, o que se usa onde um Worker roda ao lado dela; onde só a API roda, como hoje no Azure App Service, ela continua fazendo. Os dois podem rodar juntos.
 - Achar as tarefas que venceram é a única leitura do executor sem condomínio, e lê só o id e o condomínio de cada tarefa; cada uma é reservada e feita num escopo com o condomínio dela.
 - A reserva não é renovada. Uma tarefa que passa de 15 minutos (um documento longo escaneado, um aviso para muitos celulares) pode ser pega por um segundo executor; o aviso e os retornos continuam sem sair duas vezes (o aviso cujas contagens já foram gravadas não é enviado de novo), mas o documento pode ser lido duas vezes.
 - A leitura de documento que falha (o transcritor fora do ar, por exemplo) não volta sozinha: o documento fica `Failed` na hora, como antes, e a equipe pede de novo por `PUT /building/documents/{id}/answers`. A espera crescente vale para a falha da tarefa em si, como o banco fora do ar.
@@ -68,7 +68,7 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 - Toda entidade de condomínio implementa `ITenantOwned`.
 - Na leitura, um filtro automático devolve só as linhas do condomínio da sessão. Sem condomínio, nenhuma linha.
 - Na gravação, a guarda carimba o condomínio em linha nova e recusa gravar linha de outro.
-- O filtro só é desligado no login, para descobrir a quais condomínios o e-mail pertence, e para achar as tarefas em segundo plano que venceram, lendo só o condomínio de cada uma.
+- O filtro só é desligado nos lugares da regra 2 do [AGENTS.md](../AGENTS.md), conferidos por teste de arquitetura: no início da sessão, no início de uma conversa, nas contagens do administrador, na busca das tarefas que venceram e na pergunta "esta pessoa está em outro condomínio?".
 
 ## Login e papéis
 
@@ -159,7 +159,7 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 - Documento removido some da lista e o arquivo deixa de ser baixado; a linha continua no banco.
 - O comprovante de uma obrigação é um documento do prédio (categoria alvarás e laudos), então também aparece na tela de documentos.
 - Todo papel lê obrigações, avisos e documentos (`building:read`). Só equipe e síndico alteram (`building:write`).
-- Não há envio de e-mail nem de mensagem: o aviso e o vencimento aparecem no site, na tela inicial.
+- O vencimento não é avisado por e-mail nem por mensagem: aparece no site, na tela inicial. O aviso publicado aparece no site e sai também pelo WhatsApp (ver "Aviso enviado pelo WhatsApp").
 
 ## Áreas comuns, informações do prédio e reservas
 
@@ -226,7 +226,7 @@ O contrato é uma lista por prédio, com dois tipos de compromisso.
 
 ## Partes desligadas no piloto
 
-Contas, contratações, visitas e pesquisa de satisfação estão desligadas no site, por uma chave única em `web/src/app/features.ts`. Documentos ficam ligados, porque a assistente do WhatsApp responde com a convenção e o regimento guardados ali.
+Contratações, visitas e pesquisa de satisfação estão desligadas no site, por uma chave única em `web/src/app/features.ts`. Contas foram religadas a pedido do síndico do piloto, para a importação do extrato. Documentos ficam ligados, porque a assistente do WhatsApp responde com a convenção e o regimento guardados ali.
 
 - Uma parte desligada perde a entrada no menu, as telas (o endereço volta para o início), os cartões nas outras telas e os compromissos medidos com ela: comprovante em toda despesa depende de contas, número de orçamentos depende de contratações e visita semanal depende de visitas.
 - O contrato gravado não muda. O editor esconde esses compromissos e, ao salvar, mantém o que o contrato tinha.
@@ -256,8 +256,8 @@ O administrador é quem opera o serviço, acima de todos os prédios. Não é um
 - Quem é administrador está na configuração do servidor (`Admin:Emails`), nunca no banco. Ninguém vira administrador pelo sistema. Tirar o e-mail da lista corta o acesso na hora, porque a lista é lida a cada pedido.
 - O login é o mesmo, por código no e-mail. A sessão do administrador não pertence a nenhum prédio e não tem nenhuma permissão de prédio: só abre `/admin/condos`.
 - Ele lista os prédios (síndico, pessoas, unidades), cria um prédio com o síndico dele e entra em um prédio.
-- Entrar em um prédio troca a sessão por uma de síndico daquele prédio. O administrador não vira membro: a lista de pessoas do prédio fica como estava. Cada entrada grava uma linha no registro de acessos do prédio (`condo` / `admin_entry`), que o síndico lê em `/audit/access-log`. Ainda não há tela para esse registro.
-- O filtro por condomínio só é desligado nestes lugares, conferidos por teste de arquitetura: no login, na lista de prédios do administrador, na contagem de unidades por prédio, na busca pelo celular no início de uma conversa e na busca das tarefas em segundo plano que venceram.
+- Entrar em um prédio troca a sessão por uma de síndico daquele prédio. O administrador não vira membro: a lista de pessoas do prédio fica como estava. Cada entrada grava uma linha no registro de acessos do prédio (`condo` / `admin_entry`), que o síndico lê em `/audit/access-log` e na tela de auditoria (`/audit`).
+- O filtro por condomínio só é desligado nestes lugares, conferidos por teste de arquitetura: no início da sessão (`SessionStart`), na lista de prédios do administrador (`ListCondos`), na contagem de unidades por prédio (`UnitCensus`), no gasto da IA por prédio (`ModelSpending`), na busca pelo celular no início de uma conversa (`PhoneDirectory`), na pergunta se a pessoa está em outro condomínio (`SharedAccounts`) e na busca das tarefas em segundo plano que venceram (`JobRunner`).
 - No site, a tela fica em `/admin`. Dentro de um prédio aparece uma faixa com "Voltar aos prédios".
 - Em desenvolvimento o administrador é `admin@exemplo.test`.
 
@@ -265,7 +265,7 @@ O administrador é quem opera o serviço, acima de todos os prédios. Não é um
 
 - `IFileStore` (em `Sindico.Common`) guarda os bytes; as tabelas `finance_files`, `documents` e `visit_photos` guardam o que cada arquivo é. A chave é `<condomínio>/<arquivo>`. As regras comuns (tipos aceitos, tamanho, nome limpo, chave) ficam em `FileRules`, em `Sindico.Common`.
 - Uma vez por dia (`Jobs:SweepInterval`) e ao subir, o `FileSweep` percorre a guarda, condomínio por condomínio. Arquivo vencido (`IExpiringFiles`: hoje, o rascunho da conversa abandonado há mais de um dia) é apagado da guarda e depois da tabela. Arquivo com mais de um dia que nenhum módulo reconhece (`IFileOwner`, um por módulo que guarda arquivos) vai para o registro do servidor, com o condomínio e a chave, e não é apagado: um módulo esquecido na conferência perderia os arquivos.
-- Hoje a guarda é uma pasta do disco (`DiskFileStore`), configurada em `Files:Root`. Em desenvolvimento, sem configuração, usa `src/Sindico.Api/var/files`, fora do git. Fora de desenvolvimento a API não sobe sem `Files:Root`. Para produção, a pasta precisa de cópia de segurança, ou troca-se a implementação por um serviço de armazenamento.
+- Com `Files:BlobContainer` (o endereço de um contêiner do Azure Blob Storage) a guarda é o Blob (`BlobFileStore`), como em produção, onde as versões e os apagados ficam guardados. Sem ele, é uma pasta do disco (`DiskFileStore`), configurada em `Files:Root`; em desenvolvimento, sem configuração, usa `src/Sindico.Api/var/files`, fora do git. Fora de desenvolvimento a API não sobe sem um dos dois.
 - Só PDF, JPEG, PNG e WebP, até 10 MB. O tipo é reconhecido pelos primeiros bytes do arquivo, não pelo que o navegador declara, e o download manda `X-Content-Type-Options: nosniff`.
 - O download exige login e a permissão de leitura do módulo (`finance:read`, `building:read` ou `service:read`), e a linha do arquivo passa pelo filtro do condomínio: um prédio não lê arquivo de outro, nem vincula arquivo de outro a um lançamento.
 
@@ -291,16 +291,16 @@ flowchart LR
     morador["Morador e proprietário<br/>WhatsApp"]
     gestao["Síndico, equipe, conselho<br/>e administrador<br/>navegador"]
     meta["Meta<br/>API do WhatsApp"]
-    subgraph azure["Azure, região Brazil South"]
-        web["Site<br/>Static Web Apps"]
+    subgraph azure["Azure, região West US 3 (Brazil South quando houver cota)"]
+        web["Site<br/>App Service"]
         api["API<br/>App Service"]
         conversa["Motor de conversa<br/>módulo novo da API"]
         worker["Worker<br/>notificações a enviar"]
-        db[("PostgreSQL<br/>Flexible Server")]
+        db[("Azure SQL")]
         arquivos[("Arquivos<br/>Blob Storage")]
     end
-    ia["Modelo de IA<br/>Claude Haiku 5.5"]
-    email["E-mail<br/>Communication Services"]
+    ia["Modelo de IA<br/>Claude Haiku 5.5 e Sonnet 5.5"]
+    email["E-mail<br/>(a escolher)"]
 
     morador <--> meta
     meta -- "mensagem recebida" --> conversa
@@ -321,7 +321,7 @@ flowchart LR
 - É um módulo novo, independente do canal: recebe uma mensagem de um número, descobre a pessoa, entende o pedido, chama os mesmos casos de uso que o site chama e devolve a resposta.
 - A pessoa é reconhecida pelo celular, que passa a fazer parte do cadastro. Número desconhecido não vê nada do prédio.
 - As regras de quem vê o quê não mudam: o morador lê a conta geral e a da própria parte, e só os próprios chamados.
-- Texto livre é entendido por um modelo de IA, com menu de opções como reserva quando ele não entender. Esta escolha ainda espera confirmação.
+- Texto livre é entendido por um modelo de IA, com menu de opções como reserva quando ele não entender.
 - O modelo só chama ferramentas com as permissões da pessoa que escreveu. Ele não decide permissão.
 - Um simulador de conversa no site do administrador permite testar tudo sem conta na Meta.
 
@@ -347,7 +347,7 @@ flowchart LR
 - **Aviso enviado pelo WhatsApp.** Ao publicar, o aviso entra na fila de tarefas na mesma transação (`NoticeAnnouncement`) e o executor manda para cada pessoa do prédio com celular cadastrado e permissão de ler avisos. Quem escreveu nas últimas 23 horas recebe na hora o texto e os arquivos. Quem não escreveu fica com o aviso em espera (`chat_pending_notices`) e recebe o modelo aprovado pela Meta, se `Meta:NoticeTemplate` estiver preenchido; o aviso em si chega quando a pessoa escrever de novo. Aviso retirado antes disso não é entregue. O resultado fica só em contagens (`chat_announcements`): recebeu, em espera, falhou e sem celular; a tela de avisos mostra isso para a equipe.
 - **Limite conhecido da fila.** A fila é uma tabela e sobrevive a um deploy: o que foi publicado ou respondido com o servidor parando sai quando ele volta. O limite que sobra é o do envio interrompido: se o servidor parar entre gravar uma pessoa e mandar para ela, essa pessoa não recebe na hora (nunca recebe duas vezes) e o aviso conta como falha; ele continua no site e na opção de avisos da conversa. Com o Worker parado e a API sem `Jobs:RunInApi`, nada sai até um dos dois voltar.
 - **Recusa da Meta** vai para o registro com o código de erro (por exemplo 131005), sem o texto nem o número.
-- **Ainda falta:** pedir reserva pela conversa; envio de arquivo no chamado pelo site; áudio; consulta de contas; pesquisa.
+- **Ainda falta:** envio de arquivo no chamado pelo site; áudio; consulta de contas; pesquisa.
 
 ### Notificações
 
@@ -364,28 +364,29 @@ flowchart LR
 
 ### Hospedagem
 
-- Primeiro: o servidor da Hetzner que já hospeda o pd-crm, com Portainer e Nginx Proxy Manager, imagens publicadas no GHCR pelo GitHub Actions e entrada pelo Google. O passo a passo está em [deploy-hetzner.md](deploy-hetzner.md). Os arquivos ficam em volume do servidor.
-- Depois do piloto: Azure, região Brazil South, para os dados dos moradores ficarem no Brasil.
-- API e Worker em App Service, banco em PostgreSQL Flexible Server, arquivos em Blob Storage (troca a implementação de `IFileStore`), site em Static Web Apps, e-mail por Communication Services.
+- Hoje: Azure, região West US 3, desde 10/12/2026. Site e API em App Service, no mesmo plano; a API também faz as tarefas em segundo plano; banco em Azure SQL; arquivos em Blob Storage. Imagens publicadas no GHCR pelo GitHub Actions. O passo a passo está em [deploy-azure.md](deploy-azure.md).
+- Depois: Brazil South, para os dados dos moradores ficarem no Brasil, quando a assinatura tiver cota de App Service lá.
+- Ainda sem serviço de e-mail: em produção a entrada é só pelo Google.
 - A estimativa de custo está em [custos.md](custos.md).
 
 ### Ordem de construção
 
-1. Login sem código.
-2. Corrigir cadastro (editar e apagar unidade, remover pessoa, trocar e-mail) e importar planilha de unidades e pessoas.
-3. Celular no cadastro, motor de conversa e simulador. Feito na primeira versão, por menu.
-4. Varredura automática de isolamento entre prédios e freio de tentativas no login.
-5. Subir no Azure: servidor, banco, cópia de segurança, e-mail, repositório no GitHub.
+1. Login sem código. Entrar com Google feito; lembrar o aparelho e chave de acesso faltam.
+2. Corrigir cadastro (editar e apagar unidade, remover pessoa, trocar e-mail) e importar planilha de unidades e pessoas. Feito.
+3. Celular no cadastro, motor de conversa e simulador. Feito, com texto livre lido pela IA.
+4. Varredura automática de isolamento entre prédios e freio de tentativas no login. Feito.
+5. Subir no Azure: servidor, banco, cópia de segurança, repositório no GitHub. Feito, em West US 3 e sem e-mail.
 6. Ligar o WhatsApp de verdade e, depois, hóspedes de temporada e visitantes pela conversa.
+
+O que vem depois e em que ordem está em [roadmap.md](roadmap.md).
 
 ## Fora por enquanto
 
-Boletos e cobrança, controle de portaria, importação do balancete da administradora (secundária) e o servidor MCP do síndico (fase 2).
+Boletos e cobrança, controle de portaria e o servidor MCP do síndico (fase 2).
 
 ## Decisões em aberto
 
 - Se o morador terá o site além do WhatsApp.
-- Texto livre com IA ou menu de opções na conversa.
 - Como é a portaria do primeiro prédio, que define a lista de hóspedes e visitantes.
 - Quem além da equipe lê todas as contas de um prédio com partes (o conselheiro hoje vê como morador).
 - Se a meta de visita é mesmo semanal e se a pesquisa deve ter mais perguntas (depende da conversa com o primeiro prédio).
