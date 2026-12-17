@@ -7,16 +7,15 @@ import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Ring } from '../../components/design-system/ring/Ring'
 import { StatusTag, type Tone } from '../../components/design-system/status-tag/StatusTag'
-import { serviceSummary } from '../content'
 import { landingContainer } from '../LandingLayout'
 
 type HeroSectionProps = { contactUrl: string | null; title: ReactElement }
 
 export function HeroSection({ title }: HeroSectionProps): ReactElement {
+  const { t } = useTranslation()
   return (
     <Box component="section" sx={{
-      bgcolor: 'rail.main', color: 'rail.contrastText',
-      backgroundImage: 'linear-gradient(115deg, var(--mui-palette-rail-main) 15%, color-mix(in srgb, var(--mui-palette-rail-main), var(--mui-palette-rail-soft) 35%))',
+      bgcolor: 'rail.main', color: 'rail.contrastText', overflow: 'clip',
       display: 'flex', alignItems: 'center', minHeight: { md: 'clamp(520px, 72svh, 720px)' },
       py: { xs: 7, md: 10, lg: 12 },
     }}>
@@ -27,7 +26,7 @@ export function HeroSection({ title }: HeroSectionProps): ReactElement {
         <Stack spacing={6} sx={{ alignItems: { sm: 'flex-start' } }}>
           {title}
           <Typography variant="title" component="p" sx={{ maxWidth: '46ch', fontWeight: 400, color: 'rail.muted' }}>
-            {serviceSummary()}
+            {t('The board and residents track requests, expenses and deadlines on their phones. An AI assistant answers questions on WhatsApp.')}
           </Typography>
         </Stack>
         <Preview />
@@ -53,7 +52,24 @@ function Preview(): ReactElement {
     { name: t('Cleaning of the water tanks'), state: t('Overdue'), tone: 'bad' },
   ]
   return (
-    <Stack component="figure" spacing={1}>
+    <Stack component="figure" spacing={1} sx={{
+      position: 'relative', isolation: 'isolate',
+      '&::before, &::after': { content: '""', position: 'absolute', zIndex: -1, pointerEvents: 'none' },
+      '&::before': {
+        inset: { xs: '-28% -26%', md: '-32% -44%' },
+        backgroundImage: 'radial-gradient(ellipse, var(--mui-palette-rail-soft) 20%, transparent 72%)',
+      },
+      '&::after': {
+        inset: { xs: '-20% -22%', md: '-24% -38%' },
+        backgroundImage: [
+          'linear-gradient(to right, var(--mui-palette-rail-contrastText) 1px, transparent 1px)',
+          'linear-gradient(to bottom, var(--mui-palette-rail-contrastText) 1px, transparent 1px)',
+        ].join(', '),
+        backgroundSize: '48px 64px',
+        maskImage: 'radial-gradient(ellipse, black 28%, transparent 72%)',
+        opacity: 0.16,
+      },
+    }}>
       <Paper variant="outlined" sx={{ p: { xs: 2.5, lg: 4 }, borderRadius: 2, color: 'text.primary' }}>
         <Stack spacing={2}>
           <Typography variant="title" component="p" sx={{ fontWeight: 700 }}>{t('Commitments of the month')}</Typography>

@@ -1538,6 +1538,7 @@ export const ptBR: Record<string, string> = {
   'Hello! I would like to know more about the building management service.': 'Olá! Quero saber mais sobre o serviço de sindicatura.',
   'Professional management for condominiums in Porto Alegre and its region': 'Sindicatura profissional para condomínios em Porto Alegre e região',
   'Our professional managers take care of the expenses, maintenance and requests of condominiums in Porto Alegre and its region. The board and residents follow the work on their phones, and an AI assistant helps residents on WhatsApp.': 'Nossos síndicos profissionais cuidam das despesas, da manutenção e dos chamados de condomínios em Porto Alegre e região. Conselho e moradores acompanham a gestão pelo celular, e uma assistente com IA atende pelo WhatsApp.',
+  'The board and residents track requests, expenses and deadlines on their phones. An AI assistant answers questions on WhatsApp.': 'Conselho e moradores acompanham chamados, despesas e prazos pelo celular. Uma assistente com IA tira dúvidas pelo WhatsApp.',
   'Request a proposal': 'Pedir proposta',
   'Main navigation': 'Navegação principal',
   'Footer navigation': 'Navegação do rodapé',

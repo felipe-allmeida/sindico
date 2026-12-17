@@ -13,6 +13,7 @@ describe('landing page', () => {
     expect(page).toContain('<html lang="pt-BR" data-theme="dark">')
     expect(page).toContain('<title>Síndico profissional em Porto Alegre e região | Síndico</title>')
     expect(page).toMatch(/<h1[^>]*>Sindicatura profissional para condomínios em Porto Alegre e região<\/h1>/)
+    expect(page).toMatch(/<p[^>]*>Conselho e moradores acompanham chamados, despesas e prazos pelo celular\. Uma assistente com IA tira dúvidas pelo WhatsApp\.<\/p>/)
     expect(page).toContain('Nossos síndicos profissionais cuidam das despesas, da manutenção e dos chamados de condomínios em Porto Alegre e região.')
     // The structured data is a script tag too, but a browser does not run it.
     expect(page.match(/<script[^>]*>/g)).toEqual([
@@ -104,12 +105,28 @@ describe('landing page', () => {
     expect(exampleCards[2]).toMatch(/Relatório de novembro[\s\S]*?Disponível[\s\S]*?Relatório de outubro[\s\S]*?Disponível/)
   })
 
+  it('cycles each resident preview card in sync with its featured benefit', () => {
+    const page = renderLanding(fonts, '')
+    const rules = [...page.matchAll(/\[data-resident-overview-playing\]\s+\.[\w-]+\s*>\s*\.MuiCard-root(?::nth-of-type\((\d+)\))?\{[^}]*?;animation:([\w-]+) [^}]*? infinite backwards;/g)]
+    const preview = rules.filter((rule) => rule[1]).map((rule) => rule[2])
+    const benefits = rules.filter((rule) => !rule[1]).map((rule) => rule[2])
+
+    expect(new Set(preview).size).toBe(3)
+    expect(benefits).toEqual(preview)
+    for (const animation of preview) {
+      const frames = page.match(new RegExp(`@keyframes ${animation}\\{([^}]+\\}[^}]+\\})`))?.[1]
+      expect(frames).toMatch(/border-color:var\(--mui-palette-divider\);[^}]*box-shadow:none;/)
+      expect(frames).toMatch(/border-color:var\(--mui-palette-primary-main\);[^}]*box-shadow:[^;]*var\(--mui-palette-primary-main\)/)
+    }
+  })
+
   it('renders the two WhatsApp conversations in their initial state', () => {
     const page = renderLanding(fonts, '')
     const whatsapp = page.match(/<section\b[^>]* id="whatsapp"[^>]*>[\s\S]*?<\/section>/)?.[0]
 
     expect(whatsapp).toContain('Como é a conversa no WhatsApp')
-    expect(whatsapp?.match(/<figure\b/g)).toHaveLength(2)
+    const lightChats = whatsapp?.match(/<div\b[^>]* id="landing-whatsapp-examples"[^>]*><div\b[^>]* data-theme="light"[^>]*>([\s\S]*)<\/div><\/div>/)?.[1]
+    expect(lightChats?.match(/<figure\b/g)).toHaveLength(2)
     expect(whatsapp).toContain('Chamado aberto. Protocolo: <b>1042</b>.')
     expect(whatsapp).toContain('Posso fazer obra no apartamento no sábado?')
     expect(whatsapp).not.toContain('documento do regimento')
