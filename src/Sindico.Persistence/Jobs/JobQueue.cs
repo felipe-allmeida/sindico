@@ -16,9 +16,9 @@ public sealed class JobQueue(AppDbContext db, TimeProvider clock, JobSignal sign
 {
     private bool _watching;
 
-    public void Enqueue<TJob>(TJob job) where TJob : class, IJob
+    public void Enqueue<TJob>(TJob job, DateTimeOffset? notBefore = null) where TJob : class, IJob
     {
-        db.Add(new QueuedJob(TJob.Kind, JsonSerializer.Serialize(job), clock.GetUtcNow()));
+        db.Add(new QueuedJob(TJob.Kind, JsonSerializer.Serialize(job), clock.GetUtcNow(), notBefore));
         if (_watching) return;
         _watching = true;
         db.SavedChanges += (_, _) => signal.Notify();

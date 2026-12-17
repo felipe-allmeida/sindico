@@ -122,6 +122,7 @@ public sealed class ApiFixture : IAsyncLifetime
                 services.RemoveAll<Sindico.Conversation.Infrastructure.IChatMedia>();
                 services.AddSingleton<Sindico.Conversation.Infrastructure.IChatMedia>(Media);
                 services.AddSingleton<IStartupFilter, ClientAddressFromHeader>();
+                Sindico.Persistence.Jobs.JobRegistration.AddJob<LaterJob, LaterJobHandler>(services);
             });
         });
 

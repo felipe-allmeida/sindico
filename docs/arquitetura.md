@@ -38,6 +38,7 @@ API e Worker são o mesmo programa (`src/Sindico.Api`) em modos diferentes: `--w
 - Achar as tarefas que venceram é a única leitura do executor sem condomínio, e lê só o id e o condomínio de cada tarefa; cada uma é reservada e feita num escopo com o condomínio dela.
 - A reserva não é renovada. Uma tarefa que passa de 15 minutos (um documento longo escaneado, um aviso para muitos celulares) pode ser pega por um segundo executor; o aviso e os retornos continuam sem sair duas vezes (o aviso cujas contagens já foram gravadas não é enviado de novo), mas o documento pode ser lido duas vezes.
 - A leitura de documento que falha (o transcritor fora do ar, por exemplo) não volta sozinha: o documento fica `Failed` na hora, como antes, e a equipe pede de novo por `PUT /building/documents/{id}/answers`. A espera crescente vale para a falha da tarefa em si, como o banco fora do ar.
+- Uma tarefa pode ser agendada para uma hora: `Enqueue(job, notBefore)` grava `next_attempt_at` com essa hora, e o executor só a pega depois dela. Uma hora já passada vale como agora. É assim que saem os lembretes de prazo das obrigações, sem uma varredura diária que leia todos os prédios.
 - Uma tarefa nova usa a mesma fila: um registro `IJob` com um `Kind` próprio, um `IJobHandler` e `ISendOnce` para cada destinatário.
 
 ## Módulos

@@ -28,10 +28,13 @@ public interface IJob
 ///         The job runs after the save, in the Worker or in the API (see <c>Jobs:RunInApi</c>), and is tried again,
 ///         with a growing wait, until it succeeds or runs out of attempts.
 ///     </para>
+///     <para>
+///         A job may be scheduled: it is not tried before <c>notBefore</c>. A moment already past means now.
+///     </para>
 /// </remarks>
 public interface IJobQueue
 {
-    void Enqueue<TJob>(TJob job) where TJob : class, IJob;
+    void Enqueue<TJob>(TJob job, DateTimeOffset? notBefore = null) where TJob : class, IJob;
 }
 
 /// <summary>

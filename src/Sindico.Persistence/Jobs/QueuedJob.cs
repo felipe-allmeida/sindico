@@ -41,10 +41,13 @@ public sealed class QueuedJob : ITenantOwned
 
     private QueuedJob() { }
 
-    public QueuedJob(string kind, string payload, DateTimeOffset now)
+    /// <summary>
+    ///     Creates a job to be tried from now, or from <paramref name="notBefore" /> when it is later.
+    /// </summary>
+    public QueuedJob(string kind, string payload, DateTimeOffset now, DateTimeOffset? notBefore = null)
     {
         Id = Guid.CreateVersion7();
-        (Kind, Payload, CreatedAt, NextAttemptAt) = (kind, payload, now, now);
+        (Kind, Payload, CreatedAt, NextAttemptAt) = (kind, payload, now, notBefore > now ? notBefore.Value : now);
     }
 
     public Guid Id { get; private set; }

@@ -327,4 +327,46 @@ public class JobTests(ApiFixture api)
     ///     Returns the key the directory keeps for a phone: the digits without the ninth digit of a Brazilian mobile.
     /// </summary>
     private static string Key(string whatsApp) => Sindico.Identity.Domain.Phone.Key(whatsApp)!;
+
+    [Fact]
+    public async Task A_job_queued_for_later_waits_for_its_time()
+    {
+        var (condoId, _) = await api.RegisterCondoAsync("Edifício Agendado", Mail("sindico"));
+        var job = new LaterJob(Guid.NewGuid());
+        await using (var scope = api.Services.CreateAsyncScope())
+        {
+            scope.ServiceProvider.GetRequiredService<TenantContext>().Set(condoId);
+            scope.ServiceProvider.GetRequiredService<Sindico.Common.Jobs.IJobQueue>().Enqueue(job, api.Clock.GetUtcNow() + TimeSpan.FromMinutes(10));
+            await scope.ServiceProvider.GetRequiredService<AppDbContext>().SaveChangesAsync();
+        }
+
+        await api.Runner.RunDueAsync(LaterJob.Kind, CancellationToken.None);
+        Assert.Equal(0, LaterJobHandler.TimesDone(job.Id));
+
+        api.Clock.Advance(TimeSpan.FromMinutes(10));
+        await api.JobsDoneAsync(condoId);
+        await api.Runner.RunDueAsync(LaterJob.Kind, CancellationToken.None);
+        Assert.Equal(1, LaterJobHandler.TimesDone(job.Id));
+    }
+}
+
+/// <summary>
+///     A job of the tests only, which counts how many times each one was done.
+/// </summary>
+public sealed record LaterJob(Guid Id) : Sindico.Common.Jobs.IJob
+{
+    public static string Kind => "test-later";
+}
+
+public sealed class LaterJobHandler : Sindico.Common.Jobs.IJobHandler<LaterJob>
+{
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, int> Done = new();
+
+    public static int TimesDone(Guid id) => Done.GetValueOrDefault(id);
+
+    public Task HandleAsync(LaterJob job, CancellationToken ct)
+    {
+        Done.AddOrUpdate(job.Id, 1, (_, n) => n + 1);
+        return Task.CompletedTask;
+    }
 }
