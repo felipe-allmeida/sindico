@@ -13,6 +13,7 @@ const InfoPage = screen(() => import('../../pages/info/InfoPage'), 'InfoPage')
 const NoticesPage = screen(() => import('../../pages/notices/NoticesPage'), 'NoticesPage')
 const PollsPage = screen(() => import('../../pages/polls/PollsPage'), 'PollsPage')
 const ObligationsPage = screen(() => import('../../pages/obligations/ObligationsPage'), 'ObligationsPage')
+const ObligationCatalogPage = screen(() => import('../../pages/obligation-catalog/ObligationCatalogPage'), 'ObligationCatalogPage')
 const ReservationsPage = screen(() => import('../../pages/reservations/ReservationsPage'), 'ReservationsPage')
 const ConversationPage = screen(() => import('../../pages/conversation/ConversationPage'), 'ConversationPage')
 const ConversationsPage = screen(() => import('../../pages/conversations/ConversationsPage'), 'ConversationsPage')
@@ -97,6 +98,7 @@ export const routes: readonly AppRoute[] = [
   { path: '/procurements/:id', page: ProcurementPage, feature: 'procurements' },
   // The deadlines of the building are a tab of Commitments; the address stays for links already sent.
   { path: '/obligations', page: ObligationsPage },
+  { path: '/obligations/catalog', page: ObligationCatalogPage },
   { path: '/visits', page: VisitsPage, feature: 'visits', menu: { group: 'management', label: (t) => t('Visits'), icon: 'Pin', permission: Permission.ServiceRead } },
   { path: '/survey', page: SurveyPage, feature: 'survey', menu: { group: 'management', label: (t) => t('Survey'), icon: 'Star', permission: Permission.ServiceRead } },
   { path: '/documents', page: DocumentsPage, feature: 'documents', menu: { group: 'management', label: (t) => t('Documents'), icon: 'Folder', permission: Permission.BuildingRead } },

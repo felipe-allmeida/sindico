@@ -2,7 +2,8 @@ import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import type { Theme } from '@mui/material/styles'
-import { useState, type ReactElement } from 'react'
+import { useEffect, useState, type ReactElement } from 'react'
+import { useLocation } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useObligations } from '../../../api/queries'
 import { errorMessage } from '../../../api/client'
@@ -11,6 +12,7 @@ import { useCurrentUser } from '../../../app/session/me'
 import { Button } from '../../design-system/button/Button'
 import { Card } from '../../design-system/card/Card'
 import { Column } from '../../design-system/column/Column'
+import { Done, useDone } from '../../design-system/done/Done'
 import { EmptyState } from '../../design-system/empty-state/EmptyState'
 import { ErrorNote } from '../../design-system/error-note/ErrorNote'
 import { List } from '../../design-system/list/List'
@@ -42,6 +44,10 @@ export function Deadlines(): ReactElement {
   const writes = me.can(Permission.BuildingWrite)
   const wide = useMediaQuery((theme: Theme) => theme.breakpoints.up('md'), { noSsr: true })
   const [adding, setAdding] = useState(false)
+  /** How many deadlines the catalog has just added, said once on arrival. */
+  const added = (useLocation().state as { added?: number } | null)?.added
+  const [done, setDone] = useDone()
+  useEffect(() => { if (added !== undefined) setDone(t('{{count}} deadlines added to the agenda.', { count: added })) }, [added, setDone, t])
   const obligations = useObligations()
   const items = obligations.data?.items ?? []
   const pending = items.filter((o) => o.state === 'Pending')
@@ -57,6 +63,7 @@ export function Deadlines(): ReactElement {
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 2 }}>
           <Button variant="contained" onClick={() => setAdding(true)}>{t('Add deadline')}</Button>
           {data && usedCatalog && <Button variant="text" to="/obligations/catalog">{t('Catalog of obligations')}</Button>}
+          {done && <Done>{done}</Done>}
         </Box>
       )}
       {adding && <NewObligation onClose={() => setAdding(false)} />}
