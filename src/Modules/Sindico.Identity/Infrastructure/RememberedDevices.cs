@@ -19,9 +19,9 @@ public static class RememberedDevices
     /// <returns>How many devices were ended.</returns>
     /// <remarks>
     ///     It is the one place that ends the devices of someone else: removing the person from the condo and changing
-    ///     their e-mail call it. The changes are saved by the caller, together with the change that caused them. A
-    ///     device of another condo is not reached here; after a change of e-mail it still renews no session, because
-    ///     <see cref="RememberedDevice.TryRenew" /> compares the e-mail.
+    ///     their e-mail call it, through <see cref="RememberedDeviceDepartures" />. The changes are saved by the caller,
+    ///     together with the change that caused them. A device of another condo is not reached here; after a change of
+    ///     e-mail it still renews no session, because <see cref="RememberedDevice.TryRenew" /> compares the e-mail.
     /// </remarks>
     public static async Task<int> EndAllOfAsync(AppDbContext db, Guid userId, DateTimeOffset now, CancellationToken ct)
     {

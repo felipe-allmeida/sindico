@@ -31,7 +31,7 @@ There is no real e-mail in development: the API writes the message to its log in
    curl -s localhost:5081/condos -H 'Content-Type: application/json' \
      -d '{"condoName":"Edifício Verificação","managerName":"Paula Teste","managerEmail":"paula.<random>@exemplo.test"}'
    ```
-2. In the browser, open http://localhost:5173/login, type the address and ask for the code.
+2. In the browser, open http://localhost:5173/app/login, type the address and ask for the code.
 3. Read the code from the API log: `Claude_Browser:preview_logs` on the `api` server with search `E-mail not sent`. The line is
    in English; the e-mail body in it is in Portuguese (`Seu código é 123456…`). Take the newest line.
 4. Type the code. The site opens on Início.

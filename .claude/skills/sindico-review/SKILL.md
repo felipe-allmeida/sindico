@@ -29,7 +29,7 @@ below. Do **not** give it your opinion of the change. Ask it to return findings 
 ### Checklist
 
 1. **Condo on every table.** A new entity implements `ITenantOwned`, or is in `GlobalEntities` of the
-   architecture test with a reason. No `IgnoreQueryFilters()` outside `VerifyCode`. A query by id still goes
+   architecture test with a reason. No `IgnoreQueryFilters()` outside the files the architecture test allows (rule 2 of `AGENTS.md`). A query by id still goes
    through the filter: an id of another condo answers 404, never the row.
 2. **A resident does not see the neighbours.** Name, e-mail and phone leave only through `/members`, which asks
    `members:read`. Watch for them riding along in other responses (who opened a request, who answered a survey,

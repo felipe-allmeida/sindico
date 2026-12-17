@@ -2,7 +2,7 @@
 
 Hospedagem de produção: Azure, região West US 3 (Arizona, Estados Unidos). O plano era Brazil South, mas a assinatura usada tem cota zero de App Service lá e em outras 18 regiões; veja [Região e cota](#região-e-cota). Enquanto isso, os dados dos moradores ficam fora do Brasil.
 
-Estado em 10/12/2026: o painel está no ar no Azure, em `https://sindico.pampadevs.com` (site) e `https://api.sindico.pampadevs.com` (API), com os dados que estavam na Hetzner. O servidor da Hetzner ([deploy-hetzner.md](deploy-hetzner.md)) foi desligado no mesmo dia; os volumes com o banco e os arquivos antigos continuam lá. O que já foi conferido e o que falta está no fim, em "O que foi conferido".
+Estado em 10/12/2026: o painel está no ar no Azure, em `https://sindico.pampadevs.com` (site) e `https://api.sindico.pampadevs.com` (API), com os dados que estavam na Hetzner. O servidor da Hetzner, onde o painel rodou antes, foi desligado no mesmo dia; os volumes com o banco e os arquivos antigos continuam lá. O que falta conferir está no fim, em "Ainda não conferido".
 
 ## Como funciona
 
@@ -45,7 +45,7 @@ Preço de tabela em dólar, lido em 10/12/2026 na lista pública do Azure para W
 | Azure SQL Basic (5 DTU, até 2 GB, cópia de segurança incluída) | US$ 4,90 |
 | Arquivos em Blob (cerca de US$ 0,03 por GB), com versões e apagados guardados | Centavos até alguns GB |
 | Registros (5 GB gratuitos) e aviso de queda | Centavos |
-| **Total** | **Cerca de US$ 18** (uns R$ 100 com o dólar a R$ 5,70, PTAX de 04/12/2026) |
+| **Total** | **Cerca de US$ 17,50** (uns R$ 100 com o dólar a R$ 5,73, PTAX de 10/12/2026, o mesmo de [custos.md](custos.md)) |
 
 O Basic é o banco mais fraco do Azure SQL e para em 2 GB. Quando ficar lento ou perto do limite, o degrau seguinte é o Standard S0 (US$ 14,70, até 250 GB); a troca não perde dado e leva minutos:
 
@@ -129,7 +129,11 @@ No Google Cloud Console, em *APIs e serviços → Credenciais*, abra o Client ID
 
 ### 5. Primeiro acesso
 
-Abra o endereço e entre com a conta de `-AdminEmail`. Ela cai na tela dos prédios; crie o prédio e o síndico como em [deploy-hetzner.md](deploy-hetzner.md), passo 7.
+1. Abra o endereço do site, em `/app`, e entre com a conta de `-AdminEmail`. Ela cai na tela dos prédios.
+2. Crie o prédio e informe o nome e o e-mail do síndico. Esse e-mail precisa ser uma conta Google, porque esta hospedagem não envia o código por e-mail.
+3. O síndico entra com o Google e cadastra as pessoas do prédio.
+
+Quem não está cadastrado em nenhum prédio não entra, mesmo com conta Google válida.
 
 ### 6. Publicação pelo GitHub
 
@@ -259,11 +263,11 @@ A hora é em UTC (Brasília mais 3). O usuário da API vem junto na cópia. Depo
 
 ## O que esta hospedagem ainda não faz
 
-- **Não envia e-mail.** A entrada é só pela conta Google.
+- **Não envia e-mail.** Fora de desenvolvimento a API usa `MissingEmailSender`, que recusa todo envio. A entrada é só pela conta Google, e o e-mail do chamado urgente não sai: a falha fica no registro da API e o chamado continua aberto como urgente.
 - **A API é pública.** Ela precisa ser: o navegador e a Meta a chamam direto. Toda rota de dados exige sessão, e o recebimento da Meta confere a assinatura de cada mensagem. Dá para escondê-la atrás do site (um endereço só, com o nginx repassando `/api`) sem mudar o código.
 - **O servidor SQL aceita conexão de dentro do Azure inteiro**, não só do nosso app; o que protege é que ele só deixa entrar contas do nosso diretório (não há senha para adivinhar) e a conexão cifrada. Fechar numa rede privada é o próximo passo de segurança.
 - **Não tem cofre de segredos (Key Vault).** Os segredos ficam nas variáveis de ambiente do app da API. É mais simples; o custo é que quem abre o app no portal os lê, e não há registro de quem leu.
-- **Uma máquina só.** Se ela reinicia, o painel fica fora por um ou dois minutos, e um aviso publicado segundos antes pode não sair pelo WhatsApp (a fila vive em memória).
+- **Uma máquina só.** Se ela reinicia, o painel fica fora por um ou dois minutos. O que estava na fila de tarefas (um aviso publicado, um retorno de chamado) espera na tabela e sai quando a API volta; ver "Tarefas em segundo plano" em [arquitetura.md](arquitetura.md).
 - **Não tem cache nem CDN.** O cache das respostas mais pedidas está planejado para uma etapa seguinte, no próprio banco, num schema separado. CDN não entra: os arquivos são privados, e a API confere a sessão antes de entregar cada um.
 
 ## Problemas comuns
@@ -292,8 +296,11 @@ A hora é em UTC (Brasília mais 3). O usuário da API vem junto na cópia. Depo
 | Erro 133010 no registro | O número não foi registrado | "Na Meta", item 4 |
 | Aviso publicado e a tela mostra "falharam" | Modelo com outro nome, não aprovado, ou conta sem forma de pagamento | Confira `MetaNoticeTemplate` e o estado do modelo |
 | O fluxo `deploy-azure` falha no login | As variáveis do repositório não existem, ou o fluxo rodou fora da `main` | Passo 6; rode a partir da `main` |
-
-Os demais problemas de entrada e de conversa são os mesmos de [deploy-hetzner.md](deploy-hetzner.md).
+| A tela diz que a entrada está indisponível | `Google__ClientId` vazio no app da API | Rode `provision.ps1` com `-GoogleClientId` |
+| "O Google não confirmou esta entrada" | O Client ID do app da API não é o mesmo do botão, ou o relógio do servidor está errado | Confira `Google__ClientId` |
+| "Este e-mail não está ligado a nenhum condomínio" | A conta Google não está cadastrada em nenhum prédio | O síndico cadastra a pessoa com esse e-mail |
+| "Este número não está cadastrado em nenhum prédio" | O celular não está no cadastro da pessoa | Cadastre em *Pessoas* |
+| Texto livre cai sempre no menu | Chave da Anthropic vazia ou inválida, ou conta sem crédito; o registro da API diz "The interpreter could not read a message" | Confira o saldo no console da Anthropic e rode `set-secret.ps1 -Name AnthropicApiKey` |
 
 ## Região e cota
 
@@ -308,19 +315,9 @@ A validação de um modelo (`az deployment group validate`) acerta para o App Se
 
 Para voltar a Brazil South: abra um chamado no portal, em *Help + support → Service and subscription limits (quotas) → Function or Web App*, com o erro acima (a API de suporte não aceita chamado de assinatura com plano de suporte gratuito). Quando o plano B1 puder ser criado lá, troque `Location`, crie de novo e leve o banco (`az sql db copy`) e os arquivos (`az storage blob copy`). O nome do grupo e dos recursos não muda, então o grupo antigo precisa ser apagado antes.
 
-## O que foi conferido
+## Ainda não conferido
 
-Em 10/12/2026, com os recursos criados na assinatura `pampa-devs`:
-
-- Os scripts `provision.ps1`, `set-registry.ps1`, `set-secret.ps1` e `domain.ps1 -Bind` rodaram do começo ao fim contra o Azure.
-- O programa com SQL Server passa em todos os testes: 843 de unidade, 10 de arquitetura e 124 de integração (estes contra um SQL Server de verdade, em contêiner). Os fluxos `api-ci` e `docker` do GitHub passaram.
-- A API entrou no banco com a identidade do app, sem senha, e criou as 41 tabelas.
-- Site e API respondem com certificado nos endereços definitivos; a página chama a API no endereço dela; o CORS aceita o endereço do site.
-- A entrada com a conta Google funciona no endereço definitivo.
-- Os dados da Hetzner estão no banco, com contagem igual tabela por tabela, e os 2 arquivos estão no Blob com o mesmo nome que o banco aponta e o mesmo tamanho.
-- A Meta entrega as mensagens na API do Azure (uma mensagem recebida ficou registrada no banco).
-
-Ainda não conferido:
+A hospedagem subiu em 10/12/2026 com os scripts, a entrada pelo Google, os dados da Hetzner e o recebimento da Meta conferidos. Falta conferir:
 
 - A resposta da assistente pelo WhatsApp a partir do Azure, de ponta a ponta.
 - Um envio de arquivo pelo painel gravando no Blob (os arquivos que estão lá foram enviados pela linha de comando).

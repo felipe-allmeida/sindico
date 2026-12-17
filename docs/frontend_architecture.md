@@ -1,6 +1,6 @@
 # Arquitetura do frontend
 
-Esta é a estrutura de referência para criar e reorganizar páginas, componentes e rotas em `web/src/`. A árvore mostra a estrutura prevista ao fim da reorganização. As regras de negócio e de acesso ficam na [arquitetura do sistema](arquitetura.md) e nas [instruções do projeto](../AGENTS.md).
+Esta é a estrutura de referência para criar e reorganizar páginas, componentes e rotas em `web/src/`. A árvore mostra as pastas de cada camada com alguns exemplos; a lista completa das telas fica em `src/app/routing/routes.tsx`. As regras de negócio e de acesso ficam na [arquitetura do sistema](arquitetura.md) e nas [instruções do projeto](../AGENTS.md).
 
 ## Pacotes para componentes e ícones
 

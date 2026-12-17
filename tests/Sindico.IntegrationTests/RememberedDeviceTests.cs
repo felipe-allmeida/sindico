@@ -250,6 +250,37 @@ public class RememberedDeviceTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Taking_a_person_out_or_changing_their_e_mail_ends_their_devices_in_the_same_save()
+    {
+        var managerEmail = Mail("sindico");
+        var (leaving, moving, staying) = (Mail("saindo"), Mail("mudando"), Mail("ficando"));
+        var (condoId, _) = await api.RegisterCondoAsync("Edifício Cadastro", managerEmail);
+        foreach (var email in new[] { leaving, moving, staying }) await api.AddMemberAsync(condoId, email, Role.Resident);
+        var left = (await SignInRememberingAsync(leaving)).GetProperty("device").GetProperty("id").GetGuid();
+        var moved = (await SignInRememberingAsync(moving)).GetProperty("device").GetProperty("id").GetGuid();
+        var stayed = (await SignInRememberingAsync(staying)).GetProperty("device");
+        var manager = await api.LoginAsync(managerEmail);
+        Guid IdOf(string email)
+        {
+            using var scope = api.Services.CreateScope();
+            scope.ServiceProvider.GetRequiredService<TenantContext>().Set(condoId);
+            return scope.ServiceProvider.GetRequiredService<AppDbContext>().Set<User>()
+                .Where(u => u.Email == email).Select(u => u.Id).Single();
+        }
+
+        var removed = await manager.DeleteAsync($"/members/{IdOf(leaving)}");
+        var changed = await manager.PutAsJsonAsync($"/members/{IdOf(moving)}/email", new { email = Mail("nova") });
+
+        Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.NoContent), (removed.StatusCode, changed.StatusCode));
+        await using var scope = api.Services.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<TenantContext>().Set(condoId);
+        var ended = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Set<RememberedDevice>()
+            .Where(d => d.EndedAt != null).Select(d => d.Id).ToListAsync();
+        Assert.Equal(new[] { left, moved }.Order(), ended.Order());
+        Assert.Equal(HttpStatusCode.OK, (await RenewAsync(condoId, stayed.GetProperty("token").GetString())).StatusCode);
+    }
+
+    [Fact]
     public async Task The_renewed_session_has_the_role_the_person_has_now()
     {
         var resident = Mail("morador");
