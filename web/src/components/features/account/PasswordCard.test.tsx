@@ -14,7 +14,7 @@ const card = async () => (await screen.findByRole('heading', { name: 'Senha' }))
 const sent = (calls: ReturnType<typeof fakeApi>) => calls.filter((c) => c.method === 'PUT' && c.path === '/me/password').map((c) => c.body)
 
 describe('the password on My account', () => {
-  it('is created without a current one by who signs in with Google, and asked for from then on', async () => {
+  it('is created without a current one by who has none yet, and asked for from then on', async () => {
     let created = false
     const calls = account(false, {
       'GET /me': () => ({ body: { ...me('Resident'), hasPassword: created } }),
@@ -24,7 +24,7 @@ describe('the password on My account', () => {
     renderAt('/account')
 
     const password = await card()
-    expect(within(password).getByText('Hoje você entra pelo Google. Crie uma senha para entrar também com seu e-mail.')).toBeInTheDocument()
+    expect(within(password).getByText('Você ainda não tem senha. Crie uma para entrar com seu e-mail e senha.')).toBeInTheDocument()
     expect(within(password).queryByLabelText('Senha atual')).not.toBeInTheDocument()
     expect(within(password).getByLabelText('Nova senha')).toHaveAttribute('autocomplete', 'new-password')
     expect(within(password).getByLabelText('Repita a senha')).toHaveAttribute('autocomplete', 'new-password')
@@ -37,7 +37,7 @@ describe('the password on My account', () => {
     expect(sent(calls)).toEqual([{ password: ' segredo forte ' }])
     expect(await within(password).findByLabelText('Senha atual')).toHaveValue('')
     expect(within(password).getByLabelText('Nova senha')).toHaveValue('')
-    expect(within(password).queryByText(/Hoje você entra pelo Google/)).not.toBeInTheDocument()
+    expect(within(password).queryByText(/Você ainda não tem senha/)).not.toBeInTheDocument()
     expect(within(password).getByRole('status')).toHaveTextContent('Senha salva')
   })
 
@@ -47,7 +47,7 @@ describe('the password on My account', () => {
     renderAt('/account')
 
     const password = await card()
-    expect(within(password).queryByText(/Hoje você entra pelo Google/)).not.toBeInTheDocument()
+    expect(within(password).queryByText(/Você ainda não tem senha/)).not.toBeInTheDocument()
     expect(within(password).getByLabelText('Senha atual')).toHaveAttribute('autocomplete', 'current-password')
 
     await user.type(within(password).getByLabelText('Senha atual'), 'segredo-velho')

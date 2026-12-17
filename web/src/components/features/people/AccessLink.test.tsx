@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Role } from '../../../api/types'
 import { fakeApi, me, renderAt, signIn } from '../../../test/server'
 
-const expiresAt = '2026-12-23T17:55:00Z'
+// 01:30 UTC is still the day before in Brasília, where the date is shown.
+const expiresAt = '2026-12-24T01:30:00Z'
 const marina = { userId: 'u2', name: 'Marina Dias', email: 'marina@predio.test', role: 'Resident', phone: '5551999990000', inOtherCondos: false }
 const jorge = { userId: 'u3', name: 'Jorge Lima', email: 'jorge@predio.test', role: 'Counselor', phone: null, inOtherCondos: true }
 const carla = { userId: 'u4', name: 'Carla Mendes', email: 'carla@predio.test', role: 'Manager', phone: null, inOtherCondos: false }
@@ -92,11 +93,13 @@ describe('the access link of a person', () => {
     const user = userEvent.setup()
     renderAt('/people')
 
+    // The reason is written out and describes the button, so it reaches the keyboard and a screen reader, not only the pointer.
     const panel = await openLink(user, 'Jorge Lima')
     const generate = within(panel).getByRole('button', { name: 'Gerar link de acesso' })
+    const why = 'Esta pessoa também é de outro condomínio. Ela entra de outro jeito ou pede o link à equipe de lá.'
     expect(generate).toBeDisabled()
-    await user.hover(generate.parentElement!)
-    expect(await screen.findByRole('tooltip')).toHaveTextContent('Esta pessoa também é de outro condomínio. Ela pode entrar pelo Google ou pedir o link à equipe de lá.')
+    expect(within(panel).getByText(why)).toBeVisible()
+    expect(generate).toHaveAccessibleDescription(why)
     expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0)
   })
 
@@ -108,14 +111,28 @@ describe('the access link of a person', () => {
     const manager = await openLink(user, 'Carla Mendes')
     const generate = within(manager).getByRole('button', { name: 'Gerar link de acesso' })
     expect(generate).toBeDisabled()
-    await user.hover(generate.parentElement!)
-    expect(await screen.findByRole('tooltip')).toHaveTextContent('Só quem pode dar o papel desta pessoa gera o link de acesso dela.')
+    expect(within(manager).getByText('Só quem pode dar o papel desta pessoa gera o link de acesso dela.')).toBeVisible()
+    expect(generate).toHaveAccessibleDescription('Só quem pode dar o papel desta pessoa gera o link de acesso dela.')
     await user.click(within(manager).getByRole('button', { name: 'Fechar' }))
     expect(screen.queryByRole('region', { name: 'Link de acesso de Carla Mendes' })).not.toBeInTheDocument()
 
     const self = await openLink(user, 'Paula Souza')
     expect(within(self).getByRole('button', { name: 'Gerar link de acesso' })).toBeDisabled()
-    expect(within(self).getByTitle('Você cria a sua senha em Minha conta.')).toBeInTheDocument()
+    expect(within(self).getByRole('button', { name: 'Gerar link de acesso' })).toHaveAccessibleDescription('Você cria a sua senha em Minha conta.')
+  })
+
+  it('says how to copy the link by hand when the device does not let it be copied', async () => {
+    people('Manager', { 'POST /members/u2/access-link': { token: 'tok-123', expiresAt } })
+    const user = userEvent.setup()
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'))
+    renderAt('/people')
+
+    const panel = await openLink(user, 'Marina Dias')
+    await user.click(within(panel).getByRole('button', { name: 'Gerar link de acesso' }))
+    await user.click(await within(panel).findByRole('button', { name: 'Copiar' }))
+
+    expect(await within(panel).findByRole('alert')).toHaveTextContent('Não deu para copiar. Selecione o link e copie.')
+    expect(within(panel).queryByRole('status')).not.toBeInTheDocument()
   })
 
   it('the team generates it for a resident', async () => {

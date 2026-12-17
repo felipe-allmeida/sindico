@@ -37,7 +37,7 @@ export const ptBR: Record<string, string> = {
   'Without a phone it does not know who is talking.': 'Sem celular cadastrado, ela não sabe quem está falando.',
   'My buildings': 'Meus condomínios',
   'Sign out of the account': 'Sair da conta',
-  'You sign in with Google today. Create a password to sign in with your e-mail too.': 'Hoje você entra pelo Google. Crie uma senha para entrar também com seu e-mail.',
+  'You do not have a password yet. Create one to sign in with your e-mail and password.': 'Você ainda não tem senha. Crie uma para entrar com seu e-mail e senha.',
   'Current password': 'Senha atual',
   'Enter your current password.': 'Informe sua senha atual.',
   'Save password': 'Salvar senha',
@@ -468,8 +468,8 @@ export const ptBR: Record<string, string> = {
   'Name': 'Nome',
   'Role': 'Papel',
   'Unit (optional)': 'Unidade (opcional)',
-  'Each person signs in with Google using this e-mail, or with the password they create from the access link. Residents do not see this list.':
-    'Cada pessoa entra pelo Google com este e-mail ou com a senha que cria pelo link de acesso. Moradores não veem esta lista.',
+  'Each person signs in with this e-mail, or with the password they create from the access link. Residents do not see this list.':
+    'Cada pessoa entra com este e-mail ou com a senha que cria pelo link de acesso. Moradores não veem esta lista.',
   'Generate the access link and send it to the person: there they create their password.': 'Gere o link de acesso e envie para a pessoa: nele ela cria a senha.',
   'More actions for {{name}}': 'Mais ações de {{name}}',
   'Access link': 'Link de acesso',
@@ -483,8 +483,9 @@ export const ptBR: Record<string, string> = {
   'Valid until {{date}}.': 'Válido até {{date}}.',
   'You create your own password on My account.': 'Você cria a sua senha em Minha conta.',
   "Only who can give this person's role creates their access link.": 'Só quem pode dar o papel desta pessoa gera o link de acesso dela.',
-  'This person also belongs to another condo. They can sign in with Google or ask the team there for the link.':
-    'Esta pessoa também é de outro condomínio. Ela pode entrar pelo Google ou pedir o link à equipe de lá.',
+  'This person also belongs to another condo. They sign in another way or ask the team there for the link.':
+    'Esta pessoa também é de outro condomínio. Ela entra de outro jeito ou pede o link à equipe de lá.',
+  'Could not copy. Select the link and copy it.': 'Não deu para copiar. Selecione o link e copie.',
 
   // Requests
   'Requests': 'Chamados',

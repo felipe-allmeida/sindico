@@ -31,7 +31,7 @@ export function PasswordCard(): ReactElement {
     <Card title={t('Password')}>
       {!hasPassword && (
         <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
-          {t('You sign in with Google today. Create a password to sign in with your e-mail too.')}
+          {t('You do not have a password yet. Create one to sign in with your e-mail and password.')}
         </Typography>
       )}
       {/* Drawn again when the person gets a password, so the form asks for the current one from then on. */}

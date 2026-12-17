@@ -55,7 +55,7 @@ export function PeoplePage() {
         <Split aside={
           <Card title={t('How the person gets in')}>
             <List dividers>
-              <ListItem><Typography variant="body2">{t('Each person signs in with Google using this e-mail, or with the password they create from the access link. Residents do not see this list.')}</Typography></ListItem>
+              <ListItem><Typography variant="body2">{t('Each person signs in with this e-mail, or with the password they create from the access link. Residents do not see this list.')}</Typography></ListItem>
               <ListItem><Typography variant="body2">{t('The phone is what recognizes the person on WhatsApp. A number that is not registered here sees nothing of the building.')}</Typography></ListItem>
             </List>
           </Card>
