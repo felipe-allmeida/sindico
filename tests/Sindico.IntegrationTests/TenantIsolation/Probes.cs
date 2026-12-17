@@ -58,6 +58,7 @@ public static class Probes
         ["POST /auth/request-code"] = "Anonymous: sends a code to an e-mail before there is any condo or session.",
         ["POST /auth/verify-code"] = "Anonymous: starts the session, choosing only among the person's own condos (CondoChoiceTests).",
         ["POST /auth/google"] = "Anonymous: starts the session, choosing only among the person's own condos (GoogleSignInTests).",
+        ["POST /auth/renew"] = "Anonymous: the condo in the body is fixed before anything is read, so a token finds its device only in the condo where it was given (RememberedDeviceTests).",
         ["POST /condos"] = "Anonymous: registers a new condo, which holds nothing yet.",
         ["GET /webhooks/meta"] = "Anonymous: Meta proves the address with the verify token; no condo is involved.",
         ["POST /webhooks/meta"] = "Anonymous and signed by Meta: the person is found by the phone (PhoneDirectory), never by an identifier in the request.",
@@ -186,6 +187,8 @@ public static class Probes
         // Identity
         Own("GET /me", _ => Get("/me")),
         Own("PUT /me", _ => Json(HttpMethod.Put, "/me", new { name = "Síndico Beta" })),
+        Own("GET /me/devices", _ => Get("/me/devices")),
+        Foreign("DELETE /me/devices/{id:guid}", (a, _) => Send(HttpMethod.Delete, $"/me/devices/{a.Device}")),
         Own("GET /members", _ => Get("/members")),
         Own("POST /members", _ => Json(HttpMethod.Post, "/members", new { name = "Nova", email = $"nova-{Guid.NewGuid():N}@exemplo.test", role = "Resident" })),
         Foreign("POST /auth/switch-condo", (a, _) => Json(HttpMethod.Post, "/auth/switch-condo", new { condoId = a.Condo })),

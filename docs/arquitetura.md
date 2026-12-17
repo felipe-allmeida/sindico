@@ -88,6 +88,7 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 | `users` | A pessoa (e-mail único, pode estar em mais de um condomínio) |
 | `memberships` | O vínculo de uma pessoa com um condomínio. Cada vínculo guarda o papel dela ali (`role`: morador, conselheiro, equipe ou síndico) |
 | `login_codes` | Códigos de login (só o hash) |
+| `remembered_devices` | Aparelho que a pessoa pediu para lembrar no prédio: o nome, o e-mail com que entrou, o hash do token de renovação, quando foi lembrado, usado pela última vez, vence e foi encerrado |
 | `units` | Unidade: parte do prédio (quando há mais de um condomínio no mesmo prédio), bloco e número, únicos no condomínio |
 | `occupancies` | Vínculo pessoa–unidade: proprietário, inquilino ou morador |
 | `tickets` | Chamado: assunto, categoria, situação, quem abriu, prazo de resposta e hora da primeira resposta |
@@ -357,8 +358,12 @@ flowchart LR
 
 ### Login do site
 
-- Hoje: código de 6 números por e-mail a cada sessão, e a sessão dura 8 horas e morre com a aba.
-- Vai para: lembrar o aparelho por 30 dias e chave de acesso (digital, rosto ou PIN do aparelho). O código por e-mail fica como reserva para aparelho novo.
+- A sessão dura 8 horas e vive só na aba (`sessionStorage`). Entra-se com código de 6 números por e-mail ou com o Google.
+- Na entrada, a pessoa pode marcar "lembrar este aparelho por 30 dias". O servidor grava o aparelho lembrado (`RememberedDevice`, que pertence ao prédio da sessão) com validade de 30 dias contada pelo `TimeProvider`, e entrega uma vez um token de renovação, do qual guarda só o hash. O site guarda o token no `localStorage`; ao abrir o painel sem sessão, troca o token por uma sessão nova de 8 horas em `POST /auth/renew`, sem código.
+- O token de renovação só serve para isso e só no prédio em que foi emitido: o pedido diz o prédio, o servidor o fixa antes de ler qualquer coisa e o filtro do condomínio continua ligado, então um token de outro prédio não acha aparelho. Como as outras entradas, `POST /auth/renew` tem freio de tentativas por endereço (30 em 15 minutos); a recusa por excesso responde 429 antes de ler o token, e o site guarda o aparelho para a próxima vez. Renovar não estende os 30 dias e dá o papel que a pessoa tem agora. Não renova se o aparelho foi encerrado, se venceu, se a pessoa saiu do prédio ou se o e-mail dela mudou. A sessão do administrador não lembra aparelho.
+- Em "Minha conta" a pessoa vê os aparelhos lembrados no prédio e encerra qualquer um; sair da conta encerra o aparelho em que ela está. `RememberedDevices.EndAllOfAsync` (em `Sindico.Identity/Infrastructure`) é o ponto único que encerra todos os aparelhos de uma pessoa no prédio. `RememberedDeviceDepartures` o chama quando a pessoa sai do prédio ou troca de e-mail, na mesma gravação da mudança (`MemberDesk`).
+- Limite conhecido: o token fica no `localStorage`, ao alcance de um script que rode no site. É o mesmo risco do token da sessão, que já vive no navegador; quem não quer isso não marca a opção, e o aparelho se encerra pela conta.
+- Vai para: chave de acesso (digital, rosto ou PIN do aparelho). O código por e-mail fica como reserva para aparelho novo.
 - Entrar com Google já existe e é a entrada da primeira hospedagem, que ainda não envia e-mail. Microsoft é possível e depende de criar a credencial.
 - A regra de quem entra não muda: só e-mail cadastrado em um prédio ou na lista de administradores.
 
@@ -371,7 +376,7 @@ flowchart LR
 
 ### Ordem de construção
 
-1. Login sem código. Entrar com Google feito; lembrar o aparelho e chave de acesso faltam.
+1. Login sem código. Entrar com Google e lembrar o aparelho por 30 dias feitos; falta a chave de acesso.
 2. Corrigir cadastro (editar e apagar unidade, remover pessoa, trocar e-mail) e importar planilha de unidades e pessoas. Feito.
 3. Celular no cadastro, motor de conversa e simulador. Feito, com texto livre lido pela IA.
 4. Varredura automática de isolamento entre prédios e freio de tentativas no login. Feito.

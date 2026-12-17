@@ -49,3 +49,16 @@ internal sealed class LoginCodeConfiguration : IEntityTypeConfiguration<LoginCod
         b.HasIndex(x => new { x.Email, x.CreatedAt });
     }
 }
+
+internal sealed class RememberedDeviceConfiguration : IEntityTypeConfiguration<RememberedDevice>
+{
+    public void Configure(EntityTypeBuilder<RememberedDevice> b)
+    {
+        b.ToTable("remembered_devices");
+        b.Property(x => x.Email).HasMaxLength(254);
+        b.Property(x => x.Name).HasMaxLength(RememberedDevice.NameMaxLength);
+        b.Property(x => x.TokenHash).HasMaxLength(64);
+        b.HasIndex(x => x.TokenHash).IsUnique();
+        b.HasIndex(x => new { x.CondoId, x.UserId });
+    }
+}

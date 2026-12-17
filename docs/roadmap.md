@@ -46,7 +46,7 @@ Hoje o dono do projeto cria o prédio e dá o acesso ao síndico. Isso continua 
 - [x] Uma pessoa ligada a várias unidades, com o papel de operador de temporada (`ResidentKind.Operator`): no piloto, um operador cuida de 7 apartamentos e pode passar de 30 dos 132. *(conversa com o síndico)*
 - [x] Criar o prédio e dar o acesso de síndico em um passo só, pela tela do administrador.
 - [x] Varredura automática de isolamento entre prédios: um teste que tenta ler dados de outro prédio em cada rota (`tests/Sindico.IntegrationTests/TenantIsolation`).
-- [x] Freio de tentativas no login: limite por e-mail e por endereço no pedido de código, e por endereço na digitação do código, na entrada pelo Google e no webhook da Meta.
+- [x] Freio de tentativas no login: limite por e-mail e por endereço no pedido de código, e por endereço na digitação do código, na entrada pelo Google, na renovação do aparelho lembrado e no webhook da Meta.
 - [ ] Cópia de segurança do banco e dos arquivos, com uma restauração testada. As cópias do Azure SQL e dos arquivos estão ligadas; falta rodar a restauração (`deploy/azure/restore-test.ps1`).
 
 **Pronto quando:** um prédio de 60 unidades sai da planilha do síndico e fica pronto para uso em menos de 30 minutos, e a varredura de isolamento roda a cada mudança no código.

@@ -12,8 +12,8 @@ using Sindico.Persistence;
 namespace Sindico.Persistence.Migrations;
 
 [DbContext(typeof(AppDbContext))]
-[Migration("20261217102609_AddServiceBrand")]
-partial class _20261217102609_AddServiceBrand
+[Migration("20261217102605_AddRememberedDevices")]
+partial class _20261217102605_AddRememberedDevices
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -1885,6 +1885,71 @@ partial class _20261217102609_AddServiceBrand
                 b.ToTable("memberships");
             });
 
+        modelBuilder.Entity("Sindico.Identity.Domain.RememberedDevice", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("CondoId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("condo_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("Email")
+                    .IsRequired()
+                    .HasMaxLength(254)
+                    .HasColumnType("nvarchar(254)")
+                    .HasColumnName("email");
+
+                b.Property<DateTimeOffset?>("EndedAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("ended_at");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("expires_at");
+
+                b.Property<DateTimeOffset>("LastUsedAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("last_used_at");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
+                    .HasColumnName("name");
+
+                b.Property<string>("TokenHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("nvarchar(64)")
+                    .HasColumnName("token_hash");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("user_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_remembered_devices");
+
+                b.HasIndex("CondoId")
+                    .HasDatabaseName("ix_remembered_devices_condo_id");
+
+                b.HasIndex("TokenHash")
+                    .IsUnique()
+                    .HasDatabaseName("ix_remembered_devices_token_hash");
+
+                b.HasIndex("CondoId", "UserId")
+                    .HasDatabaseName("ix_remembered_devices_condo_id_user_id");
+
+                b.ToTable("remembered_devices");
+            });
+
         modelBuilder.Entity("Sindico.Identity.Domain.User", b =>
             {
                 b.Property<Guid>("Id")
@@ -2101,58 +2166,6 @@ partial class _20261217102609_AddServiceBrand
                     .HasDatabaseName("ix_service_commitments_condo_id");
 
                 b.ToTable("service_commitments");
-            });
-
-        modelBuilder.Entity("Sindico.Service.Domain.ServiceBrand", b =>
-            {
-                b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("uniqueidentifier")
-                    .HasColumnName("id");
-
-                b.Property<Guid>("CondoId")
-                    .HasColumnType("uniqueidentifier")
-                    .HasColumnName("condo_id");
-
-                b.Property<string>("LogoContentType")
-                    .HasMaxLength(40)
-                    .HasColumnType("nvarchar(40)")
-                    .HasColumnName("logo_content_type");
-
-                b.Property<string>("LogoFileName")
-                    .HasMaxLength(120)
-                    .HasColumnType("nvarchar(120)")
-                    .HasColumnName("logo_file_name");
-
-                b.Property<Guid?>("LogoId")
-                    .HasColumnType("uniqueidentifier")
-                    .HasColumnName("logo_id");
-
-                b.Property<long?>("LogoSize")
-                    .HasColumnType("bigint")
-                    .HasColumnName("logo_size");
-
-                b.Property<string>("Name")
-                    .HasMaxLength(120)
-                    .HasColumnType("nvarchar(120)")
-                    .HasColumnName("name");
-
-                b.Property<DateTimeOffset>("UpdatedAt")
-                    .HasColumnType("datetimeoffset")
-                    .HasColumnName("updated_at");
-
-                b.Property<Guid>("UpdatedByUserId")
-                    .HasColumnType("uniqueidentifier")
-                    .HasColumnName("updated_by_user_id");
-
-                b.HasKey("Id")
-                    .HasName("pk_service_brands");
-
-                b.HasIndex("CondoId")
-                    .IsUnique()
-                    .HasDatabaseName("ix_service_brands_condo_id");
-
-                b.ToTable("service_brands");
             });
 
         modelBuilder.Entity("Sindico.Service.Domain.ServiceContract", b =>

@@ -53,6 +53,7 @@ public sealed record CondoIds
     public Guid VisitPhoto { get; init; }
     public Guid Logo { get; init; }
     public Guid ChatMessage { get; init; }
+    public Guid Device { get; init; }
 
     /// <summary>
     ///     Returns the same shape with identifiers that belong to no condo, to compare the answer to them with the
@@ -191,6 +192,7 @@ public sealed record Condo(CondoIds Ids, HttpClient Manager, HttpClient Resident
         var logoId = (await Ok(await manager.PostAsync("/service/brand/logo", Form("file", $"marca-{tag}.png", Picture(tag))))).GetProperty("logo").GetProperty("id").GetGuid();
 
         var (attachmentId, messageId) = await SeedAsync(api, condoId, ticketId, residentId, tag);
+        var deviceId = await RememberDeviceAsync(api, condoId, managerId, managerEmail, tag);
 
         return new Condo(new CondoIds
         {
@@ -200,7 +202,22 @@ public sealed record Condo(CondoIds Ids, HttpClient Manager, HttpClient Resident
             Document = documentId, Info = infoId, Notice = notice.GetProperty("id").GetGuid(),
             NoticeAttachment = notice.GetProperty("attachments")[0].GetProperty("id").GetGuid(), Obligation = obligationId, Poll = pollId,
             PollOption = optionId, Commitment = commitmentId, Survey = surveyId, Visit = visitId, VisitPhoto = visitPhotoId, Logo = logoId, ChatMessage = messageId,
+            Device = deviceId,
         }, manager, resident, tag);
+    }
+
+    /// <summary>
+    ///     Adds a device the manager chose to remember, as signing in with that choice does.
+    /// </summary>
+    private static async Task<Guid> RememberDeviceAsync(ApiFixture api, Guid condoId, Guid managerId, string managerEmail, string tag)
+    {
+        await using var scope = api.Services.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<TenantContext>().Set(condoId);
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var (device, _) = Sindico.Identity.Domain.RememberedDevice.Remember(condoId, managerId, managerEmail, $"Chrome {tag}", api.Clock.GetUtcNow());
+        db.Add(device);
+        await db.SaveChangesAsync();
+        return device.Id;
     }
 
     /// <summary>
