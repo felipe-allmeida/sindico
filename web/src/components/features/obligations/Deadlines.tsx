@@ -20,14 +20,15 @@ import { ClosedObligationsCard } from './ClosedObligationsCard'
 import { DeadlinesTable } from './DeadlinesTable'
 import { NewObligation } from './NewObligation'
 import { ObligationRow } from './ObligationRow'
-import { StandardList } from './StandardList'
+import { PendingObligations } from './PendingObligations'
 
-type TallyProps = { label: string; value: string; tone?: 'bad' | 'wait' }
+/** Four counts go two by two on a phone. */
+type TallyProps = { label: string; value: string; tone?: 'bad' | 'wait'; four: boolean }
 
 /** One count of the deadlines in a box; a count that asks for something has a line in the colour of its state on the left. */
-function Tally({ label, value, tone }: TallyProps): ReactElement {
+function Tally({ label, value, tone, four }: TallyProps): ReactElement {
   return (
-    <Column xs={4} sx={{ minWidth: 0, borderRadius: 2, border: 1, borderColor: 'divider', borderLeft: tone ? 3 : 1, borderLeftColor: tone === 'bad' ? 'error.main' : tone === 'wait' ? 'warning.main' : 'divider', bgcolor: 'background.paper', p: { xs: 1.5, sm: 2 } }}>
+    <Column xs={four ? 6 : 4} sm={four ? 3 : 4} sx={{ minWidth: 0, borderRadius: 2, border: 1, borderColor: 'divider', borderLeft: tone ? 3 : 1, borderLeftColor: tone === 'bad' ? 'error.main' : tone === 'wait' ? 'warning.main' : 'divider', bgcolor: 'background.paper', p: { xs: 1.5, sm: 2 } }}>
       <Typography component="dt" variant="body2" sx={{ fontWeight: 600, color: 'text.secondary' }}>{label}</Typography>
       <Typography component="dd" variant="heading" sx={{ m: 0, mt: 0.5, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{value}</Typography>
     </Column>
@@ -40,37 +41,48 @@ export function Deadlines(): ReactElement {
   const me = useCurrentUser()
   const writes = me.can(Permission.BuildingWrite)
   const wide = useMediaQuery((theme: Theme) => theme.breakpoints.up('md'), { noSsr: true })
-  const [adding, setAdding] = useState<'none' | 'standard' | 'other'>('none')
+  const [adding, setAdding] = useState(false)
   const obligations = useObligations()
   const items = obligations.data?.items ?? []
-  const open = items.filter((o) => o.state !== 'Closed').sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+  const pending = items.filter((o) => o.state === 'Pending')
+  const open = items.filter((o) => o.state !== 'Closed' && o.state !== 'Pending').sort((a, b) => (a.dueDate ?? '').localeCompare(b.dueDate ?? ''))
   const closed = items.filter((o) => o.state === 'Closed')
+  const usedCatalog = items.some((o) => o.catalogKey !== null)
   const data = obligations.data
+  const four = !!data && data.pending > 0
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 2 }}>
-      {writes && adding === 'none' && (
-        <Box><Button variant="contained" onClick={() => setAdding('standard')}>{t('Add deadline')}</Button></Box>
+      {writes && !adding && (
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 2 }}>
+          <Button variant="contained" onClick={() => setAdding(true)}>{t('Add deadline')}</Button>
+          {data && usedCatalog && <Button variant="text" to="/obligations/catalog">{t('Catalog of obligations')}</Button>}
+        </Box>
       )}
-      {adding === 'standard' && <StandardList registered={items} onOther={() => setAdding('other')} onClose={() => setAdding('none')} />}
-      {adding === 'other' && <NewObligation onClose={() => setAdding('none')} />}
+      {adding && <NewObligation onClose={() => setAdding(false)} />}
 
       {obligations.isPending && <Skeleton rows={5} label={t('Loading the deadlines…')} />}
       {obligations.isError && <ErrorNote>{errorMessage(obligations.error)}</ErrorNote>}
 
+      {writes && data && !usedCatalog && (
+        <Card title={t('Build the agenda from the catalog')} highlight action={{ label: t('Open the catalog'), to: '/obligations/catalog' }}>
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+            {t('The permits, reports and maintenance the law and the standards ask of a building, with how often each one repeats. Pick what applies and say when each was last done.')}
+          </Typography>
+        </Card>
+      )}
+
       {data && data.open > 0 && (
         <Row component="dl" spacing={1.5}>
-          <Tally label={t('Past due')} value={String(data.overdue)} tone={data.overdue > 0 ? 'bad' : undefined} />
-          <Tally label={t('Due in 30 days')} value={String(data.dueSoon)} tone={data.dueSoon > 0 ? 'wait' : undefined} />
-          <Tally label={t('Up to date')} value={t('{{done}} of {{total}}', { done: data.open - data.overdue - data.dueSoon, total: data.open })} />
+          {data.pending > 0 && <Tally four={four} label={t('To be dated')} value={String(data.pending)} tone="wait" />}
+          <Tally four={four} label={t('Past due')} value={String(data.overdue)} tone={data.overdue > 0 ? 'bad' : undefined} />
+          <Tally four={four} label={t('Due soon')} value={String(data.dueSoon)} tone={data.dueSoon > 0 ? 'wait' : undefined} />
+          <Tally four={four} label={t('Up to date')} value={t('{{done}} of {{total}}', { done: data.open - data.overdue - data.dueSoon - data.pending, total: data.open })} />
         </Row>
       )}
 
-      {data && open.length === 0 && adding === 'none' && (
-        <EmptyState action={writes && <Button variant="outlined" color="inherit" onClick={() => setAdding('standard')}>{t('Use the standard list')}</Button>}>
-          {t('No obligations registered yet.')}
-        </EmptyState>
-      )}
+      {pending.length > 0 && <PendingObligations obligations={pending} writes={writes} />}
+      {data && open.length === 0 && pending.length === 0 && !adding && <EmptyState>{t('No obligations registered yet.')}</EmptyState>}
       {open.length > 0 && (wide
         ? <DeadlinesTable obligations={open} writes={writes} />
         : <Card><List dividers aria-label={t('Building deadlines')}>{open.map((o) => <ObligationRow key={o.id} obligation={o} writes={writes} />)}</List></Card>)}

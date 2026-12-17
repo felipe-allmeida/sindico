@@ -28,14 +28,14 @@ export function NewObligation({ onClose }: NewObligationProps): ReactElement {
   const create = useCreateObligation()
   const form = useForm<NewObligationForm>({
     resolver: zodResolver(newObligationSchema),
-    defaultValues: { title: '', category: 'Inspection', dueDate: '', recurrenceMonths: '12', notes: '' },
+    defaultValues: { title: '', category: 'Inspection', dueDate: '', recurrenceMonths: '12', leadDays: '30', notes: '' },
   })
   const errors = form.formState.errors
 
   const submit = form.handleSubmit(async (values) => {
     const ok = await create.mutateAsync({
       title: values.title, category: values.category as ObligationCategory, dueDate: values.dueDate,
-      recurrenceMonths: Number(values.recurrenceMonths), notes: values.notes,
+      recurrenceMonths: Number(values.recurrenceMonths), notes: values.notes, leadDays: Number(values.leadDays),
     }).then(() => true, () => false)
     if (ok) onClose()
   })
@@ -64,6 +64,14 @@ export function NewObligation({ onClose }: NewObligationProps): ReactElement {
               <Select id="obligation-recurrence" label={t('Repeats')} name={field.name} value={String(field.value)} onChange={field.onChange} onBlur={field.onBlur} inputRef={field.ref}
                 options={recurrences.map((m) => ({ value: String(m), label: recurrenceLabel(m) }))} />
             )} />
+          </Column>
+        </Row>
+        <Row spacing={2}>
+          <Column sm={4}>
+            <Field label={t('Notify how many days before')} htmlFor="obligation-lead" error={errors.leadDays?.message}
+              hint={t('The deadline turns due soon and the team gets an e-mail on that day.')}>
+              <Input id="obligation-lead" type="number" min={0} max={180} inputMode="numeric" aria-invalid={!!errors.leadDays} {...form.register('leadDays')} />
+            </Field>
           </Column>
         </Row>
         <Field label={t('Notes (optional)')} htmlFor="obligation-notes" error={errors.notes?.message}>

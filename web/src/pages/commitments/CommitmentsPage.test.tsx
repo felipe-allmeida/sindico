@@ -40,7 +40,7 @@ beforeEach(() => {
 describe('commitments', () => {
   const summary: TicketSummary = { month, targetHours: 4, opened: 12, onTime: 9, late: 0, running: 2, overdue: 1, onTimePercent: 90 }
   const statement: Statement = { month, incomeCents: 0, expenseCents: 0, resultCents: 0, expenses: 4, withReceipt: 3, receiptPercent: 75, accounts: [], entries: [] }
-  const obligations: Obligations = { open: 5, overdue: 2, dueSoon: 1, items: [] }
+  const obligations: Obligations = { open: 5, overdue: 2, dueSoon: 1, pending: 0, items: [] }
 
   it('shows each commitment of the contract with how far it went in the month and its state', async () => {
     signIn()
@@ -76,7 +76,7 @@ describe('commitments', () => {
       'GET /tickets/summary': { ...summary, onTime: 0, overdue: 0, onTimePercent: null },
       'GET /finance/statement': { ...statement, expenses: 0, withReceipt: 0, receiptPercent: null },
       'GET /service/visits': visits([], { kept: 0, missed: 0, keptPercent: null }), 'GET /finance/procurements': [],
-      'GET /building/obligations': { open: 0, overdue: 0, dueSoon: 0, items: [] }, 'GET /service/surveys': [survey()], 'GET /service/contract': contractTerms(),
+      'GET /building/obligations': { open: 0, overdue: 0, dueSoon: 0, pending: 0, items: [] }, 'GET /service/surveys': [survey()], 'GET /service/contract': contractTerms(),
     })
     renderAt('/commitments?tab=contract')
 
@@ -109,7 +109,7 @@ describe('commitments', () => {
 })
 
 describe('tabs of commitments', () => {
-  const nothing: Obligations = { open: 0, overdue: 0, dueSoon: 0, items: [] }
+  const nothing: Obligations = { open: 0, overdue: 0, dueSoon: 0, pending: 0, items: [] }
   const real = window.matchMedia
   afterEach(() => { window.matchMedia = real })
 
@@ -120,7 +120,7 @@ describe('tabs of commitments', () => {
     fakeApi({
       'GET /me': me('Resident'), 'GET /service/contract': terms, 'GET /service/surveys': [], 'GET /finance/procurements': [],
       'GET /tickets/summary': { month, targetHours: 4, opened: 3, onTime: 2, late: 1, running: 0, overdue: 0, onTimePercent: 66 },
-      'GET /building/obligations': { open: 4, overdue: 0, dueSoon: 1, items: [] },
+      'GET /building/obligations': { open: 4, overdue: 0, dueSoon: 1, pending: 0, items: [] },
     })
     const first = renderAt('/commitments')
     await screen.findByRole('tab', { name: 'Contrato (2 pedem atenção)' })
@@ -131,7 +131,7 @@ describe('tabs of commitments', () => {
     fakeApi({
       'GET /me': me('Resident'), 'GET /service/contract': terms, 'GET /service/surveys': [], 'GET /finance/procurements': [],
       'GET /tickets/summary': { month, targetHours: 4, opened: 3, onTime: 2, late: 0, running: 0, overdue: 1, onTimePercent: 66 },
-      'GET /building/obligations': { open: 4, overdue: 1, dueSoon: 0, items: [] },
+      'GET /building/obligations': { open: 4, overdue: 1, dueSoon: 0, pending: 0, items: [] },
     })
     renderAt('/commitments')
     await screen.findByRole('tab', { name: 'Contrato (2 pedem atenção)' })
@@ -182,14 +182,14 @@ describe('tabs of commitments', () => {
     window.matchMedia = (query: string) => ({ ...real(query), matches: query.includes('min-width') })
     signIn()
     fakeApi({
-      'GET /me': me('Resident'), 'GET /service/surveys': [], 'GET /building/obligations': { open: 3, overdue: 0, dueSoon: 1, items: [] },
+      'GET /me': me('Resident'), 'GET /service/surveys': [], 'GET /building/obligations': { open: 3, overdue: 0, dueSoon: 1, pending: 0, items: [] },
       'GET /service/contract': contractTerms({ responseEnabled: false, receiptsEnabled: false, visitsEnabled: false, quotesEnabled: false, custom: [{ id: 'c1', text: 'Plantão no sábado', kept: true }] }),
     })
     renderAt('/commitments?tab=contract')
 
     const table = await screen.findByRole('table', { name: /^Compromissos de / })
     expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Compromisso', 'No mês', 'Situação', 'Próximo passo'])
-    const deadlines = (await within(table).findByText('1 vence nos próximos 30 dias.')).closest('tr')!
+    const deadlines = (await within(table).findByText('1 vence em breve.')).closest('tr')!
     expect(within(deadlines).getByText('Atenção')).toBeInTheDocument()
     expect(within(deadlines).getByText('100%')).toBeInTheDocument()
     expect(within(within(table).getByText('Plantão no sábado').closest('tr')!).getByText('Cumprido')).toBeInTheDocument()
@@ -202,7 +202,7 @@ describe('contract', () => {
   const contract: Contract = contractTerms({ responseHours: 8, requiredQuotes: 2, updatedAt: '2026-12-01T12:00:00Z' })
   const routes = (role: 'Resident' | 'Staff' | 'Manager') => ({
     'GET /me': me(role), 'GET /tickets/summary': summary, 'GET /finance/statement': statement, 'GET /service/visits': visits([]), 'GET /finance/procurements': [],
-    'GET /building/obligations': { open: 0, overdue: 0, dueSoon: 0, items: [] }, 'GET /service/surveys': [], 'GET /service/contract': contract,
+    'GET /building/obligations': { open: 0, overdue: 0, dueSoon: 0, pending: 0, items: [] }, 'GET /service/surveys': [], 'GET /service/contract': contract,
   })
 
   it('everyone reads what was promised, with the numbers of the contract', async () => {
@@ -294,7 +294,7 @@ describe('contract as a list of the building', () => {
   const written = [{ id: 'c1', text: 'Reunião mensal com o conselho', kept: true }, { id: 'c2', text: 'Plantão no sábado', kept: null }]
   const routes = (role: 'Resident' | 'Staff' | 'Manager', contract: Contract) => ({
     'GET /me': me(role), 'GET /tickets/summary': summary, 'GET /finance/statement': statement, 'GET /service/visits': visits([]), 'GET /finance/procurements': [],
-    'GET /building/obligations': { open: 0, overdue: 0, dueSoon: 0, items: [] }, 'GET /service/surveys': [], 'GET /service/contract': contract,
+    'GET /building/obligations': { open: 0, overdue: 0, dueSoon: 0, pending: 0, items: [] }, 'GET /service/surveys': [], 'GET /service/contract': contract,
   })
 
   it('shows only what this building was promised and asks nothing about the rest', async () => {

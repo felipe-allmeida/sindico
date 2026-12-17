@@ -12,12 +12,12 @@ const shift = (days: number) => new Date(Date.parse(`${today}T12:00:00Z`) + days
 function obligation(overrides: Partial<Obligation> = {}): Obligation {
   return {
     id: 'o1', title: 'Laudo do elevador', category: 'Inspection', dueDate: shift(-10), recurrenceMonths: 12, notes: '', state: 'Overdue',
-    lastDoneOn: null, cancelReason: null, completions: [], ...overrides,
+    leadDays: 30, lastDoneOn: null, cancelReason: null, catalogKey: null, source: null, basis: null, completions: [], ...overrides,
   }
 }
 
 function obligations(items: Obligation[], counts: Partial<Obligations> = {}): Obligations {
-  return { open: items.filter((o) => o.state !== 'Closed').length, overdue: 1, dueSoon: 1, items, ...counts }
+  return { open: items.filter((o) => o.state !== 'Closed').length, overdue: 1, dueSoon: 1, pending: 0, items, ...counts }
 }
 
 function document(overrides: Partial<BuildingDocument> = {}): BuildingDocument {
@@ -49,7 +49,7 @@ describe('obligations', () => {
     renderAt('/obligations')
 
     expect(await tally('Vencidos')).toBe('1')
-    expect(await tally('Vencem em 30 dias')).toBe('1')
+    expect(await tally('Vencem em breve')).toBe('1')
     expect(await tally('Em dia')).toBe('1 de 3')
     expect(screen.getByRole('tab', { name: /^Prazos/ })).toHaveAttribute('aria-selected', 'true')
     const order = within(screen.getByRole('list', { name: 'Prazos do prédio' })).getAllByRole('listitem').map((li) => li.textContent)
@@ -80,11 +80,11 @@ describe('obligations', () => {
     fakeApi({ 'GET /me': me('Resident'), 'GET /building/obligations': obligations([obligation({ state: 'Ok' }), obligation({ id: 'o2', state: 'Ok' })], { overdue: 0, dueSoon: 0 }) })
     renderAt('/obligations')
     expect(await tally('Vencidos')).toBe('0')
-    expect(await tally('Vencem em 30 dias')).toBe('0')
+    expect(await tally('Vencem em breve')).toBe('0')
     expect(await tally('Em dia')).toBe('2 de 2')
   })
 
-  it('the team adds a deadline that is not in the standard list', async () => {
+  it('the team adds a deadline of its own, with the days of notice', async () => {
     signIn()
     const calls = fakeApi({
       'GET /me': me('Staff'), 'GET /building/obligations': obligations([], { overdue: 0, dueSoon: 0 }),
@@ -95,21 +95,141 @@ describe('obligations', () => {
 
     expect(await screen.findByText('Nenhuma obrigação cadastrada ainda.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Adicionar prazo' }))
-    expect(screen.getByRole('heading', { name: 'Lista padrão' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Criar outro prazo' }))
     await user.click(screen.getByRole('button', { name: 'Salvar obrigação' }))
     expect(await screen.findByText('Informe o título.')).toBeInTheDocument()
     expect(screen.getByText('Informe a data.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Avisar quantos dias antes')).toHaveValue(30)
 
     await user.type(screen.getByLabelText('O que precisa ser feito'), 'Alvará dos bombeiros')
     await choose(user, 'Categoria', 'Alvarás e licenças')
     await user.type(screen.getByLabelText('Vencimento'), '2027-03-15')
     await choose(user, 'Repetição', 'A cada 3 anos')
+    await user.clear(screen.getByLabelText('Avisar quantos dias antes'))
+    await user.type(screen.getByLabelText('Avisar quantos dias antes'), '181')
+    await user.click(screen.getByRole('button', { name: 'Salvar obrigação' }))
+    expect(await screen.findByText('A antecedência é um número de dias de 0 a 180.')).toBeInTheDocument()
+    expect(calls.some((c) => c.method === 'POST')).toBe(false)
+
+    await user.clear(screen.getByLabelText('Avisar quantos dias antes'))
+    await user.type(screen.getByLabelText('Avisar quantos dias antes'), '60')
     await user.click(screen.getByRole('button', { name: 'Salvar obrigação' }))
 
     await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body)
-      .toEqual({ title: 'Alvará dos bombeiros', category: 'License', dueDate: '2027-03-15', recurrenceMonths: 36, notes: '' }))
+      .toEqual({ title: 'Alvará dos bombeiros', category: 'License', dueDate: '2027-03-15', recurrenceMonths: 36, notes: '', leadDays: 60 }))
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Salvar obrigação' })).not.toBeInTheDocument())
+  })
+
+  it('a renewal with no due date says when it was done, neither on time nor late', async () => {
+    signIn()
+    fakeApi({
+      'GET /me': me('Resident'),
+      'GET /building/obligations': obligations([obligation({
+        state: 'Ok', dueDate: shift(300), lastDoneOn: shift(-65),
+        completions: [{ id: 'c1', doneOn: shift(-65), dueDate: null, onTime: null, note: '', documentId: null }],
+      })], { overdue: 0, dueSoon: 0 }),
+    })
+    renderAt('/obligations')
+
+    const row = (await screen.findByText('Laudo do elevador')).closest('li')!
+    expect(within(row).getByText(/^Feita pela última vez em [^,]+\.$/)).toBeInTheDocument()
+  })
+
+  const pendingOne = () => obligation({
+    id: 'p1', title: 'Assembleia geral ordinária', category: 'Assembly', dueDate: null, state: 'Pending', catalogKey: 'ago',
+    source: 'Law', basis: 'Código Civil, art. 1.350',
+  })
+
+  it('come first, with how to date them, and are counted apart', async () => {
+    signIn()
+    fakeApi({
+      'GET /me': me('Staff'),
+      'GET /building/obligations': obligations([pendingOne(), obligation()], { overdue: 1, dueSoon: 0, pending: 1 }),
+    })
+    renderAt('/commitments?tab=deadlines')
+
+    const pending = (await screen.findByRole('heading', { name: 'A informar (1)' })).closest('section')!
+    expect(within(pending).getByText('Assembleia geral ordinária')).toBeInTheDocument()
+    expect(within(pending).queryByText('Laudo do elevador')).not.toBeInTheDocument()
+    expect(within(pending).getByRole('button', { name: 'Informar a última vez' })).toBeInTheDocument()
+    expect(within(pending).getByRole('button', { name: 'Nunca foi feito' })).toBeInTheDocument()
+    expect(within(pending).getByText('Lei')).toBeInTheDocument()
+    const list = screen.getByRole('list', { name: 'Prazos do prédio' })
+    expect(pending.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(list).queryByText('Assembleia geral ordinária')).not.toBeInTheDocument()
+    expect(await tally('A informar')).toBe('1')
+    expect(await tally('Em dia')).toBe('0 de 2')
+  })
+
+  it('one never done gets the date it must be done by', async () => {
+    signIn()
+    const calls = fakeApi({
+      'GET /me': me('Manager'),
+      'GET /building/obligations': obligations([pendingOne()], { overdue: 0, dueSoon: 0, pending: 1 }),
+      'PUT /building/obligations/p1/due-date': () => ({ body: obligation({ id: 'p1', dueDate: shift(40), state: 'Ok' }) }),
+    })
+    const user = userEvent.setup()
+    renderAt('/obligations')
+
+    await user.click(await screen.findByRole('button', { name: 'Nunca foi feito' }))
+    await user.click(screen.getByRole('button', { name: 'Salvar data' }))
+    expect(await screen.findByText('Informe a data.')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Deve ser feito até'), '2027-04-30')
+    await user.click(screen.getByRole('button', { name: 'Salvar data' }))
+
+    await waitFor(() => expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ dueDate: '2027-04-30' }))
+    await waitFor(() => expect(screen.queryByLabelText('Deve ser feito até')).not.toBeInTheDocument())
+  })
+
+  it('one done before gets the day it was last done, as a renewal', async () => {
+    signIn()
+    const calls = fakeApi({
+      'GET /me': me('Manager'),
+      'GET /building/obligations': obligations([pendingOne()], { overdue: 0, dueSoon: 0, pending: 1 }),
+      'PUT /building/obligations/p1/completion': () => ({ body: obligation({ id: 'p1', state: 'Ok' }) }),
+    })
+    const user = userEvent.setup()
+    renderAt('/obligations')
+
+    await user.click(await screen.findByRole('button', { name: 'Informar a última vez' }))
+    await user.clear(screen.getByLabelText('Quando foi feito da última vez'))
+    await user.type(screen.getByLabelText('Quando foi feito da última vez'), '2026-04-28')
+    await user.click(screen.getByRole('button', { name: 'Salvar' }))
+
+    await waitFor(() => expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ doneOn: '2026-04-28', note: '', documentId: null }))
+  })
+
+  it('a building with nothing from the catalog is offered to build its agenda from it', async () => {
+    signIn()
+    fakeApi({ 'GET /me': me('Staff'), 'GET /building/obligations': obligations([obligation()]) })
+    renderAt('/obligations')
+
+    const offer = (await screen.findByRole('heading', { name: 'Montar a agenda pelo catálogo' })).closest('section')!
+    expect(within(offer).getByRole('link', { name: 'Abrir o catálogo' })).toHaveAttribute('href', '/obligations/catalog')
+  })
+
+  it('a building that used the catalog keeps only a link to it, and a catalog deadline shows its basis', async () => {
+    signIn()
+    fakeApi({
+      'GET /me': me('Staff'),
+      'GET /building/obligations': obligations([obligation({ catalogKey: 'elevator-ria', source: 'Standard', basis: 'ABNT NBR 16083' })]),
+    })
+    renderAt('/obligations')
+
+    expect(await screen.findByRole('link', { name: 'Catálogo de obrigações' })).toHaveAttribute('href', '/obligations/catalog')
+    expect(screen.queryByRole('heading', { name: 'Montar a agenda pelo catálogo' })).not.toBeInTheDocument()
+    const row = screen.getByText('Laudo do elevador').closest('li')!
+    expect(within(row).getByText('Norma')).toBeInTheDocument()
+    expect(within(row).getByText('ABNT NBR 16083')).toBeInTheDocument()
+  })
+
+  it('a resident sees what is still to be dated, with no way to change it', async () => {
+    signIn()
+    fakeApi({ 'GET /me': me('Resident'), 'GET /building/obligations': obligations([pendingOne()], { overdue: 0, dueSoon: 0, pending: 1 }) })
+    renderAt('/obligations')
+
+    const pending = (await screen.findByRole('heading', { name: 'A informar (1)' })).closest('section')!
+    expect(within(pending).queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Montar a agenda pelo catálogo' })).not.toBeInTheDocument()
   })
 
   it('the team renews only what is past due or near, and any deadline can stop applying', async () => {
@@ -190,62 +310,6 @@ describe('obligations', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Esta obrigação já está encerrada.')
     expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ reason: 'Elevador desativado' })
     expect(screen.getByLabelText('Por que esta obrigação não se aplica mais')).toHaveValue('Elevador desativado')
-  })
-})
-
-describe('standard list of deadlines', () => {
-  it('a new building picks several deadlines of the list, each with its date, and they are created one by one', async () => {
-    signIn()
-    const calls = fakeApi({
-      'GET /me': me('Manager'),
-      'GET /building/obligations': obligations([obligation({ title: 'Seguro do prédio', category: 'Insurance', state: 'Ok' })], { overdue: 0, dueSoon: 0 }),
-      'POST /building/obligations': () => ({ status: 201, body: obligation() }),
-    })
-    const user = userEvent.setup()
-    renderAt('/commitments?tab=deadlines')
-
-    await user.click(await screen.findByRole('button', { name: 'Adicionar prazo' }))
-    const list = screen.getByRole('heading', { name: 'Lista padrão' }).closest('section')!
-    expect(within(list).queryByRole('checkbox', { name: 'Seguro do prédio' })).not.toBeInTheDocument()
-    expect(within(list).getAllByRole('checkbox')).toHaveLength(11)
-
-    await user.click(within(list).getByRole('button', { name: 'Adicionar 0 prazos' }))
-    expect(screen.getByText('Escolha pelo menos um prazo.')).toBeInTheDocument()
-
-    await user.click(within(list).getByRole('checkbox', { name: 'AVCB (alvará dos bombeiros)' }))
-    await user.click(within(list).getByRole('checkbox', { name: 'Dedetização' }))
-    await user.click(within(list).getByRole('button', { name: 'Adicionar 2 prazos' }))
-    expect(within(list).getAllByText('Informe a data.')).toHaveLength(2)
-    expect(calls.some((c) => c.method === 'POST')).toBe(false)
-
-    const [permit, pests] = within(list).getAllByLabelText('Próximo vencimento')
-    await user.type(permit!, '2027-05-10')
-    await user.type(pests!, '2027-02-01')
-    await user.click(within(list).getByRole('button', { name: 'Adicionar 2 prazos' }))
-
-    await waitFor(() => expect(calls.filter((c) => c.method === 'POST').map((c) => c.body)).toEqual([
-      { title: 'AVCB (alvará dos bombeiros)', category: 'License', dueDate: '2027-05-10', recurrenceMonths: 36, notes: '' },
-      { title: 'Dedetização', category: 'Maintenance', dueDate: '2027-02-01', recurrenceMonths: 6, notes: '' },
-    ]))
-    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Lista padrão' })).not.toBeInTheDocument())
-  })
-
-  it('stops at the first refusal and keeps the list open with the message', async () => {
-    signIn()
-    fakeApi({
-      'GET /me': me('Staff'), 'GET /building/obligations': obligations([], { overdue: 0, dueSoon: 0 }),
-      'POST /building/obligations': () => ({ status: 400, body: { title: 'A data de vencimento é obrigatória.', error_code: 'building.invalid_obligation' } }),
-    })
-    const user = userEvent.setup()
-    renderAt('/obligations')
-
-    await user.click(await screen.findByRole('button', { name: 'Usar a lista padrão' }))
-    await user.click(screen.getByRole('checkbox', { name: 'Dedetização' }))
-    await user.type(screen.getByLabelText('Próximo vencimento'), '2027-02-01')
-    await user.click(screen.getByRole('button', { name: 'Adicionar 1 prazo' }))
-
-    expect(await screen.findByText('A data de vencimento é obrigatória.')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Lista padrão' })).toBeInTheDocument()
   })
 })
 

@@ -1,7 +1,7 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, upload, submitForm } from './client'
 import type { AccessLogEntry, RememberedDevice } from './types'
-import type { Brand, BuildingInfo, Draw, Reservation, TakenSlot, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Poll, PollCounting, PollTurnout, Entry, EntryCategory, FinancePanel, FindingVerdict, ImportRecord, MonthSummary, Procurement, Statement, StatementImport, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Roster, RosterEntry, RosterOutcome, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
+import type { Brand, BuildingInfo, BuildingProfile, CatalogItem, Draw, Reservation, TakenSlot, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Poll, PollCounting, PollTurnout, Entry, EntryCategory, FinancePanel, FindingVerdict, ImportRecord, MonthSummary, Procurement, Statement, StatementImport, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Roster, RosterEntry, RosterOutcome, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
 
 // The panel reloads data every minute; there are no live updates.
 const everyMinute = 60_000
@@ -457,8 +457,45 @@ function useRefreshBuilding() {
 export function useCreateObligation() {
   const onSuccess = useRefreshBuilding()
   return useMutation({
-    mutationFn: (body: { title: string; category: ObligationCategory; dueDate: string; recurrenceMonths: number; notes: string }) =>
+    mutationFn: (body: { title: string; category: ObligationCategory; dueDate: string; recurrenceMonths: number; notes: string; leadDays: number }) =>
       api<Obligation>('/building/obligations', { method: 'POST', body }),
+    onSuccess,
+  })
+}
+
+/** Dates an obligation of the catalog that was never done. */
+export function useSetObligationDueDate() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({
+    mutationFn: ({ id, dueDate }: { id: string; dueDate: string }) =>
+      api<Obligation>(`/building/obligations/${id}/due-date`, { method: 'PUT', body: { dueDate } }),
+    onSuccess,
+  })
+}
+
+/** The obligation catalog, with what applies to the building and what is already in its agenda; for the team only. */
+export function useObligationCatalog() {
+  return useQuery({ queryKey: [...keys.building, 'obligations', 'catalog'], queryFn: () => api<CatalogItem[]>('/building/obligations/catalog') })
+}
+
+/** Adds items of the catalog to the agenda, with no due date yet. */
+export function useAddFromCatalog() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({
+    mutationFn: (keys: string[]) => api<Obligation[]>('/building/obligations/catalog', { method: 'POST', body: { keys } }),
+    onSuccess,
+  })
+}
+
+/** What the building has: elevator, piped gas, generator, pool and employees of its own. */
+export function useBuildingProfile() {
+  return useQuery({ queryKey: [...keys.building, 'profile'], queryFn: () => api<BuildingProfile>('/building/profile') })
+}
+
+export function useSaveBuildingProfile() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({
+    mutationFn: (profile: BuildingProfile) => api<BuildingProfile>('/building/profile', { method: 'PUT', body: profile }),
     onSuccess,
   })
 }
