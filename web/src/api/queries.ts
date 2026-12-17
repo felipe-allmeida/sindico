@@ -1,7 +1,7 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, upload, submitForm } from './client'
 import type { AccessLogEntry, RememberedDevice } from './types'
-import type { BuildingInfo, Draw, Reservation, TakenSlot, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Poll, PollCounting, PollTurnout, Entry, EntryCategory, FinancePanel, FindingVerdict, ImportRecord, MonthSummary, Procurement, Statement, StatementImport, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Roster, RosterEntry, RosterOutcome, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
+import type { Brand, BuildingInfo, Draw, Reservation, TakenSlot, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Poll, PollCounting, PollTurnout, Entry, EntryCategory, FinancePanel, FindingVerdict, ImportRecord, MonthSummary, Procurement, Statement, StatementImport, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Roster, RosterEntry, RosterOutcome, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
 
 // The panel reloads data every minute; there are no live updates.
 const everyMinute = 60_000
@@ -668,6 +668,23 @@ export function useChangeContract() {
     onSuccess: () => void client.invalidateQueries(),
   })
 }
+
+/** The address of a stored logo. A new logo has a new address, so a cached one is never shown in its place. */
+export const logoPath = (id: string) => `/service/brand/logo/${id}`
+
+export function useBrand() {
+  return useQuery({ queryKey: [...keys.service, 'brand'], queryFn: () => api<Brand>('/service/brand') })
+}
+
+/** Each change answers the whole brand, which takes the place of the one read. */
+function useBrandChange<T>(mutationFn: (input: T) => Promise<Brand>) {
+  const client = useQueryClient()
+  return useMutation({ mutationFn, onSuccess: (brand) => client.setQueryData([...keys.service, 'brand'], brand) })
+}
+
+export const useRenameBrand = () => useBrandChange((name: string) => api<Brand>('/service/brand', { method: 'PUT', body: { name } }))
+export const useUploadLogo = () => useBrandChange((file: File) => upload<Brand>('/service/brand/logo', file))
+export const useRemoveLogo = () => useBrandChange(() => api<Brand>('/service/brand/logo', { method: 'DELETE' }))
 
 export function useVisits(month: string, enabled = true) {
   return useQuery({

@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217102605_AddRememberedDevices";
+    public override string LastMigrationId => "20261217145714_AddServiceBrand";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2168,6 +2168,58 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_service_commitments_condo_id");
 
                 b.ToTable("service_commitments");
+            });
+
+        modelBuilder.Entity("Sindico.Service.Domain.ServiceBrand", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("CondoId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("condo_id");
+
+                b.Property<string>("LogoContentType")
+                    .HasMaxLength(40)
+                    .HasColumnType("nvarchar(40)")
+                    .HasColumnName("logo_content_type");
+
+                b.Property<string>("LogoFileName")
+                    .HasMaxLength(120)
+                    .HasColumnType("nvarchar(120)")
+                    .HasColumnName("logo_file_name");
+
+                b.Property<Guid?>("LogoId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("logo_id");
+
+                b.Property<long?>("LogoSize")
+                    .HasColumnType("bigint")
+                    .HasColumnName("logo_size");
+
+                b.Property<string>("Name")
+                    .HasMaxLength(120)
+                    .HasColumnType("nvarchar(120)")
+                    .HasColumnName("name");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid>("UpdatedByUserId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("updated_by_user_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_service_brands");
+
+                b.HasIndex("CondoId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_service_brands_condo_id");
+
+                b.ToTable("service_brands");
             });
 
         modelBuilder.Entity("Sindico.Service.Domain.ServiceContract", b =>

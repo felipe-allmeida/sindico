@@ -218,6 +218,13 @@ public static class Probes
         Foreign("GET /service/visits/{id:guid}/photos/{photoId:guid}", (a, _) => Get($"/service/visits/{a.Visit}/photos/{a.VisitPhoto}")),
         Foreign("GET /service/visits/{id:guid}/photos/{photoId:guid}", (a, b) => Get($"/service/visits/{b.Visit}/photos/{a.VisitPhoto}")),
 
+        // Service: brand on the report
+        Own("GET /service/brand", _ => Get("/service/brand")),
+        Own("PUT /service/brand", _ => Json(HttpMethod.Put, "/service/brand", new { name = "Gestão Própria" })),
+        Own("POST /service/brand/logo", _ => Form("/service/brand/logo", "file", "marca.png", Condo.Png)),
+        Own("DELETE /service/brand/logo", _ => Send(HttpMethod.Delete, "/service/brand/logo")),
+        Foreign("GET /service/brand/logo/{id:guid}", (a, _) => Get($"/service/brand/logo/{a.Logo}")),
+
         // Tickets
         Own("GET /tickets", _ => Get("/tickets")),
         Own("POST /tickets", _ => Json(HttpMethod.Post, "/tickets", new { subject = "Lâmpada", category = "Maintenance", body = "Queimou no hall." })),

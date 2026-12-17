@@ -77,7 +77,7 @@ No painel da administradora que vimos, só estava em uso o que era alimentado se
 - [ ] Boas-vindas a inquilino e a hóspede de temporada novos, com o resumo das normas do prédio. Pelo WhatsApp só no marco 4; antes disso, por e-mail ou na primeira mensagem que a pessoa mandar. *(conversa com o síndico)*
 - [ ] Lembrete das regras a cada 3 a 6 meses, como aviso programado. *(conversa com o síndico)*
 - [ ] Chamado urgente: a mensagem marcada como emergência abre o chamado como urgente e avisa por e-mail, na hora, a equipe e o síndico daquele prédio; a equipe marca e desmarca no site, e o chamado urgente vem primeiro na lista e no Início. **Pendente:** em produção o e-mail não sai, porque ainda não há serviço de e-mail (a API usa `MissingEmailSender`); o resto está no ar. Também falta o aviso por SMS, até escolher o serviço (ver decisões em aberto). Aviso por WhatsApp entra no marco 4, porque mensagem que o sistema inicia precisa de modelo aprovado pela Meta.
-- [ ] Relatório do mês com a marca do cliente (nome e logotipo do síndico ou da administradora).
+- [x] Relatório do mês com a marca do cliente (nome e logotipo do síndico ou da administradora).
 - [ ] Apoio à assembleia, ordinária (AGO) e extraordinária (AGE): pauta, edital de convocação, lista de presença e ata a partir da gravação ou das anotações.
 - [ ] Conversa do morador completa: consultar as contas da parte dele, responder a pesquisa e mandar áudio.
 

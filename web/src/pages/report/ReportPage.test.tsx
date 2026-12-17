@@ -1,8 +1,9 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Contract, Procurement, Statement, Survey, TicketSummary, Visit, Visits } from '../../api/types'
 import { currentMonth, shiftMonth, todayISO } from '../../lib/dates'
+import { features } from '../../app/features'
 import { contractTerms, fakeApi, me, renderAt, signIn } from '../../test/server'
 
 const today = todayISO()
@@ -111,5 +112,80 @@ describe('service report', () => {
     expect(await screen.findByText('Ainda não houve o que medir neste mês.')).toBeInTheDocument()
     expect(table().map((r) => r[2])).toEqual(Array(5).fill('Sem o que medir'))
     expect(screen.getByText('Nenhuma pesquisa encerrada ainda.')).toBeInTheDocument()
+  })
+})
+
+describe('brand on the service report', () => {
+  const routes = {
+    'GET /me': me('Resident'), 'GET /service/contract': contractTerms(), 'GET /finance/statement': { month, incomeCents: 0, expenseCents: 0, resultCents: 0, expenses: 0, withReceipt: 0, receiptPercent: null, accounts: [], entries: [] },
+    'GET /tickets/summary': { month, targetHours: 4, opened: 0, onTime: 0, late: 0, running: 0, overdue: 0, onTimePercent: null },
+    'GET /service/visits': visits([], { kept: 0, missed: 0, keptPercent: null }), 'GET /finance/procurements': [],
+    'GET /building/obligations': { open: 0, overdue: 0, dueSoon: 0, items: [] }, 'GET /service/surveys': [],
+  }
+  const logo = { id: 'l1', fileName: 'logo.png', contentType: 'image/png', size: 2048 }
+  const header = () => screen.getByRole('heading', { name: 'Relatório do serviço' }).closest('header') as HTMLElement
+
+  it('shows the logo and the name of who provides the service at the top of the report, above its title', async () => {
+    signIn()
+    const calls = fakeApi({ ...routes, 'GET /service/brand': { name: 'Gestão Prime Condomínios', logo }, 'GET /service/brand/logo/l1': {} })
+    renderAt('/report')
+
+    const brand = await screen.findByRole('group', { name: 'Quem presta o serviço' })
+    const image = await within(brand).findByRole('img', { name: 'Logotipo de Gestão Prime Condomínios' })
+    expect(image).toHaveAttribute('src', 'blob:photo')
+    expect(within(brand).getByText('Gestão Prime Condomínios')).toBeInTheDocument()
+    expect(header()).toContainElement(brand)
+    expect(brand.compareDocumentPosition(screen.getByRole('heading', { name: 'Relatório do serviço' }))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(calls.some((c) => c.path === '/service/brand/logo/l1')).toBe(true)
+  })
+
+  it('shows only the name when there is no logo, and asks for no image', async () => {
+    signIn()
+    const calls = fakeApi({ ...routes, 'GET /service/brand': { name: 'Ana Ribeiro, síndica profissional', logo: null } })
+    renderAt('/report')
+
+    const brand = await screen.findByRole('group', { name: 'Quem presta o serviço' })
+    expect(within(brand).getByText('Ana Ribeiro, síndica profissional')).toBeInTheDocument()
+    expect(within(brand).queryByRole('img')).not.toBeInTheDocument()
+    expect(calls.some((c) => c.path.startsWith('/service/brand/logo'))).toBe(false)
+  })
+
+  it('shows the logo alone when there is no name', async () => {
+    signIn()
+    fakeApi({ ...routes, 'GET /service/brand': { name: null, logo }, 'GET /service/brand/logo/l1': {} })
+    renderAt('/report')
+
+    const brand = await screen.findByRole('group', { name: 'Quem presta o serviço' })
+    expect(await within(brand).findByRole('img', { name: 'Logotipo' })).toBeInTheDocument()
+  })
+
+  it('stays as before when no brand was registered', async () => {
+    signIn()
+    fakeApi({ ...routes, 'GET /service/brand': { name: null, logo: null } })
+    renderAt('/report')
+
+    expect(await screen.findByText('Ainda não houve o que medir neste mês.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('group', { name: 'Quem presta o serviço' })).not.toBeInTheDocument())
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+    expect(header().firstElementChild).toContainElement(screen.getByRole('heading', { name: 'Relatório do serviço' }))
+  })
+})
+
+describe('service report with the visits turned off', () => {
+  it('opens without the visits and leaves their row out', async () => {
+    features.visits = false
+    signIn()
+    const calls = fakeApi({
+      'GET /me': me('Manager'), 'GET /service/contract': contractTerms(), 'GET /service/brand': { name: null, logo: null },
+      'GET /tickets/summary': { month, targetHours: 4, opened: 0, onTime: 0, late: 0, running: 0, overdue: 0, onTimePercent: null },
+      'GET /finance/statement': { month, incomeCents: 0, expenseCents: 0, resultCents: 0, expenses: 0, withReceipt: 0, receiptPercent: null, accounts: [], entries: [] },
+      'GET /finance/procurements': [], 'GET /building/obligations': { open: 0, overdue: 0, dueSoon: 0, items: [] }, 'GET /service/surveys': [],
+    })
+    renderAt('/report')
+
+    expect(await screen.findByText('Ainda não houve o que medir neste mês.')).toBeInTheDocument()
+    expect(screen.queryByText('Visitar o prédio toda semana')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('row')).toHaveLength(5)
+    expect(calls.some((c) => c.path.startsWith('/service/visits'))).toBe(false)
   })
 })

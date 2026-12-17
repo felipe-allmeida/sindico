@@ -617,6 +617,14 @@ export interface Contract {
   updatedAt: string | null
 }
 
+/** Who provides the management service, as the report of the month shows it. */
+export interface Brand {
+  /** The name of the company or of the professional manager; null when there is none. */
+  name: string | null
+  /** The logo, a JPEG, PNG or WebP image; null when there is none. */
+  logo: { id: string; fileName: string; contentType: string; size: number } | null
+}
+
 export type WeekState = 'Kept' | 'Missed' | 'Running' | 'Upcoming' | 'NotCounted'
 
 export interface VisitPhoto {

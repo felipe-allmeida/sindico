@@ -55,13 +55,16 @@ const stateOf = (failures: number, judged: number): ReportState => (judged === 0
  * A promise with nothing to measure is neither kept nor broken; a written one stands as the manager marked it.
  */
 export function reportRows(data: {
-  month: string; contract: Contract; summary: TicketSummary; visits: Visits; obligations: Obligations
+  month: string; contract: Contract; summary: TicketSummary; obligations: Obligations
+  /** Needed only when the contract promises visits; the site may have the visits turned off. */
+  visits?: Visits
   /** Needed only when the contract promises receipts. */
   statement?: Statement
   /** Needed only when the contract promises quotes. */
   procurements?: Procurement[]
 }): ReportRow[] {
-  const { contract, summary, visits, obligations } = data
+  const { contract, summary, obligations } = data
+  const visits = data.visits ?? { kept: 0, missed: 0, monthVisits: 0 }
   const statement = data.statement ?? { expenses: 0, withReceipt: 0 }
   const judged = summary.onTime + summary.late + summary.overdue
   const decided = decidedIn(data.procurements ?? [], data.month)

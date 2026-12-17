@@ -85,3 +85,16 @@ public sealed record SurveyResponse(
 }
 
 public sealed record CommentResponse(int Score, string Comment);
+
+public sealed record LogoResponse(Guid Id, string FileName, string ContentType, long Size);
+
+/// <summary>
+///     Represents who provides the management service, as the report of the month shows it.
+/// </summary>
+/// <param name="Name">The name of the company or of the professional manager, or <see langword="null" /> when there is none.</param>
+/// <param name="Logo">The logo, or <see langword="null" /> when there is none.</param>
+public sealed record BrandResponse(string? Name, LogoResponse? Logo)
+{
+    public static BrandResponse From(ServiceBrand? b) =>
+        new(b?.Name, b?.LogoId is { } id ? new LogoResponse(id, b.LogoFileName!, b.LogoContentType!, b.LogoSize!.Value) : null);
+}
