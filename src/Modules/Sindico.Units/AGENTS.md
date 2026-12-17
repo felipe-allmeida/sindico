@@ -13,5 +13,7 @@
 - Planilha com cabeçalho reconhecível é lida sem a IA (`RosterTable`). O resto e todo PDF passam por `IRosterReader` (implementado no Conversation), e e-mail ou celular que não esteja escrito no arquivo sai marcado (`RosterEvidence`).
 - Importar de novo não duplica: unidade por parte, bloco e número; pessoa pelo e-mail; vínculo por unidade e pessoa. A pessoa é cadastrada por `IResidentRegistry` (Identity), sempre como morador; quem já existe mantém nome e papel.
 - Pessoa sem e-mail fica de fora e a tela avisa: o cadastro exige e-mail.
+- Editar unidade (`PUT /units/{id}`) mantém as pessoas ligadas; outra unidade com a mesma parte, bloco e número é conflito. Apagar (`DELETE /units/{id}`) leva junto os vínculos, mas só quando nenhum `IUnitHistory` responde que há histórico: votos da unidade e reservas (Building), chamados das pessoas ligadas (Tickets) e pagamentos com o número dela (Finance).
+- Quando uma pessoa sai do prédio, `Infrastructure/UnitDepartures.cs` (um `IMembershipObserver`) tira os vínculos dela com as unidades.
 
 **Arquivos-chave.** `Domain/Unit.cs`, `Endpoints/Units/*`, `Domain/Roster.cs`, `Infrastructure/RosterDesk.cs`, `Endpoints/Import/*`.

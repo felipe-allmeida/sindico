@@ -143,6 +143,51 @@ export function useRemoveResident() {
   })
 }
 
+/** Corrects the part, the block and the number of a unit. */
+export function useEditUnit() {
+  const onSuccess = useRefresh()
+  return useMutation({
+    mutationFn: ({ unitId, ...body }: { unitId: string; part: string; block: string; number: string }) =>
+      api<void>(`/units/${unitId}`, { method: 'PUT', body }),
+    onSuccess,
+  })
+}
+
+/** Deletes a unit with no history, with the links of its people. */
+export function useDeleteUnit() {
+  const onSuccess = useRefresh()
+  return useMutation({
+    mutationFn: (unitId: string) => api<void>(`/units/${unitId}`, { method: 'DELETE' }),
+    onSuccess,
+  })
+}
+
+/** Takes a person out of the building, with the links to its units; their requests stay. */
+export function useRemoveMember() {
+  const onSuccess = useRefresh()
+  return useMutation({
+    mutationFn: (userId: string) => api<void>(`/members/${userId}`, { method: 'DELETE' }),
+    onSuccess,
+  })
+}
+
+export function useChangeRole() {
+  const onSuccess = useRefresh()
+  return useMutation({
+    mutationFn: ({ userId, role }: { userId: string; role: Role }) => api<void>(`/members/${userId}/role`, { method: 'PUT', body: { role } }),
+    onSuccess,
+  })
+}
+
+/** Changes the e-mail a person signs in with. */
+export function useChangeEmail() {
+  const onSuccess = useRefresh()
+  return useMutation({
+    mutationFn: ({ userId, email }: { userId: string; email: string }) => api<void>(`/members/${userId}/email`, { method: 'PUT', body: { email } }),
+    onSuccess,
+  })
+}
+
 export function useAddMember() {
   const onSuccess = useRefresh()
   return useMutation({

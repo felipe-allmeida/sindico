@@ -37,6 +37,14 @@ public static class Core
         services.AddScoped<Sindico.Common.Import.IResidentRegistry, Sindico.Identity.Infrastructure.ResidentRegistry>();
         services.AddScoped<Sindico.Common.Import.IRosterReader, Sindico.Conversation.Infrastructure.ClaudeRosterReader>();
         services.AddScoped<Sindico.Units.Infrastructure.RosterDesk>();
+        // Who leaves the condo or changes e-mail: one desk does it, and every module that keeps something of the
+        // person is told, in the same save. A unit with history in any module is kept.
+        services.AddScoped<Sindico.Identity.Infrastructure.MemberDesk>();
+        services.AddScoped<Sindico.Identity.Infrastructure.SharedAccounts>();
+        services.AddScoped<Sindico.Common.Security.IMembershipObserver, Sindico.Units.Infrastructure.UnitDepartures>();
+        services.AddScoped<Sindico.Common.Security.IUnitHistory, Sindico.Tickets.Infrastructure.TicketUnitHistory>();
+        services.AddScoped<Sindico.Common.Security.IUnitHistory, Sindico.Building.Infrastructure.BuildingUnitHistory>();
+        services.AddScoped<Sindico.Common.Security.IUnitHistory, Sindico.Finance.Infrastructure.PaymentUnitHistory>();
 
         services.AddScoped<Sindico.Common.Service.IServiceTerms, Sindico.Service.Infrastructure.ServiceTermsReader>();
 

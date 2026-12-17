@@ -95,4 +95,35 @@ public class IdentityProperties
         var e = text.Get.Trim();
         return e.Count(c => c == '@') == 1 && !e.Any(char.IsWhiteSpace) && e[0] != '@' && e.Length <= 254;
     }
+
+    /// <summary>
+    ///     Verifies that no sequence of role changes and removals, by anybody, leaves the condo without a manager, and
+    ///     that nobody ends up with a role they could not give.
+    /// </summary>
+    /// <param name="steps">Each step: who acts, on whom, and the role given; a missing role takes the person out.</param>
+    [Property]
+    public bool The_condo_never_loses_its_last_manager((byte Actor, byte Person, Role? Role)[] steps)
+    {
+        var people = new List<Role> { Role.Manager, Role.Staff, Role.Resident, Role.Counselor };
+        foreach (var (a, p, target) in steps ?? [])
+        {
+            if (people.Count == 0) return false;
+            var (actor, person) = (a % people.Count, p % people.Count);
+            var managers = people.Count(r => r == Role.Manager);
+            if (target is { } role)
+            {
+                if (!Enum.IsDefined(role)) continue;
+                var refused = MembershipRules.ChangeRole(people[actor], actor == person, people[person], role, managers);
+                if (refused is null && people[person] != role && !RolePermissions.CanGrant(people[actor], role)) return false;
+                if (refused is null) people[person] = role;
+            }
+            else if (MembershipRules.Remove(people[actor], actor == person, people[person], managers) is null)
+            {
+                people.RemoveAt(person);
+            }
+
+            if (!people.Contains(Role.Manager)) return false;
+        }
+        return true;
+    }
 }

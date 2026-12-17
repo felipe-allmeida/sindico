@@ -44,6 +44,40 @@ public class UnitTests
     }
 
     [Fact]
+    public void Editing_keeps_the_labels_normalized()
+    {
+        var unit = Unit.Create("A", "101", Now).Value!;
+
+        Assert.Null(unit.Edit(" comercial ", " bloco  b ", " 102c "));
+        Assert.Equal(("COMERCIAL", "BLOCO B", "102C"), (unit.Part, unit.Block, unit.Number));
+        Assert.Null(unit.Edit(null, null, "7"));
+        Assert.Equal(("", "", "7"), (unit.Part, unit.Block, unit.Number));
+    }
+
+    [Fact]
+    public void Editing_with_a_bad_label_is_refused_and_keeps_the_unit()
+    {
+        var unit = Unit.Create("A", "101", Now, "Residencial").Value!;
+        var over = new string('1', Unit.LabelMaxLength + 1);
+
+        Assert.Same(UnitErrors.NumberRequired, unit.Edit("Comercial", "B", " "));
+        Assert.Same(UnitErrors.LabelTooLong, unit.Edit("Comercial", over, "1"));
+        Assert.Same(UnitErrors.LabelTooLong, unit.Edit("Comercial", "B", over));
+        Assert.Same(UnitErrors.LabelTooLong, unit.Edit(new string('P', Sindico.Common.Security.PartLabel.MaxLength + 1), "B", "1"));
+        Assert.Equal(("RESIDENCIAL", "A", "101"), (unit.Part, unit.Block, unit.Number));
+    }
+
+    [Fact]
+    public void A_part_at_the_length_limit_is_accepted()
+    {
+        var unit = Unit.Create("A", "101", Now, "Residencial").Value!;
+        var atLimit = new string('P', Sindico.Common.Security.PartLabel.MaxLength);
+
+        Assert.Null(unit.Edit(atLimit, "A", "101"));
+        Assert.Equal(atLimit, unit.Part);
+    }
+
+    [Fact]
     public void Occupancy_links_a_person_to_a_unit_and_changes_kind()
     {
         var (unit, user) = (Guid.CreateVersion7(), Guid.CreateVersion7());

@@ -55,6 +55,8 @@
 
 ## Medições
 
+Em 17/12/2026, com a correção do cadastro (unidades e pessoas), junto das telas de enquete: 1.237 testes de unidade e por propriedade, 16 de arquitetura, 184 de integração e 620 do site, todos passando; cobertura da API de 97,9% das linhas e 91,8% dos ramos.
+
 Em 16/12/2026, com as telas de enquete e o voto pelo WhatsApp, junto da fila durável e do freio de tentativas no login: 1.180 testes de unidade e por propriedade, 16 de arquitetura, 176 de integração e 612 do site, todos passando; cobertura da API de 98% das linhas e 91,6% dos ramos.
 
 Em 16/12/2026, com a fila durável e a limpeza dos rascunhos vencidos: 1.161 testes de unidade e por propriedade, 16 de arquitetura e 173 de integração, todos passando; cobertura da API de 98% das linhas e 91,6% dos ramos.
