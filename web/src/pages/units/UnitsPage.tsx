@@ -17,6 +17,7 @@ import { Page } from '../../components/design-system/page/Page'
 import { SearchField } from '../../components/design-system/search-field/SearchField'
 import { Skeleton } from '../../components/design-system/skeleton/Skeleton'
 import { kindLabel, partLabel, unitLabel } from '../../lib/labels'
+import { EditUnit } from '../../components/features/units/EditUnit'
 import { LinkPerson } from '../../components/features/units/LinkPerson'
 import { NewUnits } from '../../components/features/units/NewUnits'
 import { folded, PageFooter, perPage } from '../../components/features/units/PageFooter'
@@ -33,6 +34,7 @@ export function UnitsPage() {
   const wide = useMediaQuery((theme: Theme) => theme.breakpoints.up('md'), { noSsr: true })
   const [adding, setAdding] = useState(false)
   const [linking, setLinking] = useState<string | null>(null)
+  const [editing, setEditing] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
   const [notice, setNotice] = useDone()
@@ -45,6 +47,7 @@ export function UnitsPage() {
   const shown = Math.min(page, pages)
   const list = found.slice((shown - 1) * perPage, shown * perPage)
   const linked = all.find((u) => u.id === linking)
+  const corrected = all.find((u) => u.id === editing)
   const blocks = new Set(all.map((u) => `${u.part}|${u.block}`).filter((b) => b !== '|')).size
 
   return (
@@ -58,6 +61,7 @@ export function UnitsPage() {
       </PageHeader>
 
       {adding && <NewUnits onClose={() => setAdding(false)} onDone={(message) => { setNotice(message); setAdding(false) }} />}
+      {corrected && <EditUnit key={corrected.id} unit={corrected} onClose={() => setEditing(null)} onDone={(message) => { setNotice(message); setEditing(null) }} />}
       {linked && <LinkPerson key={linked.id} unit={linked} members={members.data ?? []} onClose={() => setLinking(null)} />}
 
       {units.isPending && <Skeleton rows={6} label={t('Loading the units')} />}
@@ -77,7 +81,8 @@ export function UnitsPage() {
             </EmptyState>
           ) : (
             <Card>
-              <UnitsTable units={list} names={names} canWrite={canWrite} wide={wide} onLink={(unit) => { setLinking(unit.id); setAdding(false) }} />
+              <UnitsTable units={list} names={names} canWrite={canWrite} wide={wide} onLink={(unit) => { setLinking(unit.id); setEditing(null); setAdding(false) }}
+                onEdit={(unit) => { setEditing(unit.id); setLinking(null); setAdding(false); setNotice(null) }} />
               <PageFooter page={shown} total={found.length} label={t('Pages of the units')} onPage={setPage} />
             </Card>
           )}

@@ -4,6 +4,7 @@ import Typography from '@mui/material/Typography'
 import { useId, useState, type ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Member, ResidentKind } from '../../../api/types'
+import { Button } from '../../design-system/button/Button'
 import { DataTable } from '../../design-system/data-table/DataTable'
 import { Icon } from '../../design-system/icon/Icon'
 import { List } from '../../design-system/list/List'
@@ -28,6 +29,9 @@ type PeopleCardProps = {
   unitsOf: Map<string, PersonUnit[]>
   /** Whether the screen is wide: a table there, one line per person on a phone. */
   wide: boolean
+  /** The person looking, who does not correct themselves here. */
+  meId: string
+  onEdit: (member: Member) => void
 }
 
 /**
@@ -42,9 +46,9 @@ export function bondOf(member: Member, units: readonly PersonUnit[], and: string
 
 /**
  * The people of a page of the list, one line each: name, units, bond and phone. Opening a person shows the e-mail they
- * sign in with and, for who manages people, the way to change the phone.
+ * sign in with and, for who manages people, the way to change the phone and to correct the person.
  */
-export function PeopleCard({ members, canManage, unitsOf, wide }: PeopleCardProps): ReactElement {
+export function PeopleCard({ members, canManage, unitsOf, wide, meId, onEdit }: PeopleCardProps): ReactElement {
   const { t } = useTranslation()
   const id = useId()
   const [open, setOpen] = useState<string | null>(null)
@@ -68,6 +72,12 @@ export function PeopleCard({ members, canManage, unitsOf, wide }: PeopleCardProp
       sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, borderRadius: 1.5, bgcolor: 'background.raised', p: 1.5 }}>
       <Typography variant="body2"><Box component="span" sx={muted}>{t('E-mail')}: </Box>{m.email}</Typography>
       <PhoneLine member={m} canManage={canManage} />
+      {canManage && m.userId !== meId && (
+        <Box>
+          <Button variant="outlined" color="inherit" size="small" onClick={() => onEdit(m)}
+            aria-label={t('Correct {{name}}', { name: m.name })}>{t('Correct')}</Button>
+        </Box>
+      )}
     </Box>
   )
 

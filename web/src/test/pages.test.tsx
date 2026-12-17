@@ -334,6 +334,7 @@ describe('people', () => {
   })
 
   it('on a wide screen the people are a table', async () => {
+    const user = userEvent.setup()
     const phone = window.matchMedia
     window.matchMedia = (query: string) => ({ ...phone(query), matches: true })
     try {
@@ -346,6 +347,10 @@ describe('people', () => {
       const row = within(table).getByRole('rowheader', { name: /Marina Dias/ }).closest('tr')!
       expect(await within(row).findByText('101')).toBeInTheDocument()
       expect(within(row).getByText('(51) 99999-0000')).toBeInTheDocument()
+      await user.click(within(table).getByRole('button', { name: /^Paula Souza/ }))
+      expect(within(screen.getByRole('region', { name: 'Paula Souza' })).queryByRole('button', { name: /Corrigir/ })).not.toBeInTheDocument()
+      await user.click(within(row).getByRole('button', { name: /^Marina Dias/ }))
+      expect(within(screen.getByRole('region', { name: 'Marina Dias' })).getByRole('button', { name: 'Corrigir Marina Dias' })).toBeInTheDocument()
     } finally {
       window.matchMedia = phone
     }
