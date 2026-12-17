@@ -82,6 +82,7 @@ public static class Core
         services.AddScoped<Sindico.Common.Knowledge.IBuildingKnowledge, Sindico.Building.Infrastructure.BuildingKnowledge>();
         services.AddScoped<Sindico.Building.Infrastructure.BookingDesk>();
         services.AddScoped<Sindico.Building.Infrastructure.PollDesk>();
+        services.AddScoped<Sindico.Common.Conversation.IBallotBox, Sindico.Building.Infrastructure.BallotBox>();
         services.AddScoped<Sindico.Common.Conversation.IBookingDesk>(sp => sp.GetRequiredService<Sindico.Building.Infrastructure.BookingDesk>());
         services.AddScoped<Sindico.Building.Infrastructure.DocumentReader>();
         services.AddScoped<Sindico.Common.Knowledge.IDocumentTranscriber, Sindico.Conversation.Infrastructure.ClaudeTranscriber>();
