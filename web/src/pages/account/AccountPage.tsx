@@ -18,6 +18,7 @@ import { PageHeader } from '../../components/design-system/page-header/PageHeade
 import { Row } from '../../components/design-system/row/Row'
 import { StatusTag } from '../../components/design-system/status-tag/StatusTag'
 import { ThemePicker } from '../../components/design-system/theme-picker/ThemePicker'
+import { PasswordCard } from '../../components/features/account/PasswordCard'
 import { useGoToCondo } from '../../layout/useGoToCondo'
 import { useSignOut } from '../../layout/useSignOut'
 import { roleLabel } from '../../lib/labels'
@@ -96,7 +97,7 @@ function Profile(): ReactElement {
 }
 
 /**
- * The account of the person signed in: their data, the look of the site on this device, how they sign in and the buildings
+ * The account of the person signed in: their data, the look of the site on this device, how they sign in, their password and the buildings
  * they belong to, with the way out at the foot.
  */
 export function AccountPage(): ReactElement {
@@ -119,12 +120,12 @@ export function AccountPage(): ReactElement {
         </Column>
         <Column md={6} sx={{ display: 'grid', gap: 2, alignContent: 'start' }}>
           <Card title={t('How I sign in')}>
-            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1 }}>{t('There is no password: you sign in with a code.')}</Typography>
             <Line title={t('Code by e-mail')} note={person.email} end={<StatusTag tone="good">{t('On')}</StatusTag>} />
             <Line title={t('WhatsApp assistant')}
               note={person.phone ? t('It knows you by the phone {{phone}}.', { phone: phoneLabel(person.phone) }) : t('Without a phone it does not know who is talking.')}
               end={person.phone ? <StatusTag tone="good">{t('On')}</StatusTag> : <StatusTag tone="off">{t('No phone')}</StatusTag>} />
           </Card>
+          <PasswordCard />
           <Card title={t('My buildings')}>
             {condos.map(({ id, name, role }) => (
               <Line key={id} title={name} note={roleLabel(role)} end={id === person.condoId

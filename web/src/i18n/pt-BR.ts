@@ -30,7 +30,6 @@ export const ptBR: Record<string, string> = {
   'Appearance': 'Aparência',
   'Only on this device.': 'Vale só neste aparelho.',
   'How I sign in': 'Como eu entro',
-  'There is no password: you sign in with a code.': 'Não tem senha: a entrada é por código.',
   'Code by e-mail': 'Código por e-mail',
   'On': 'Ativo',
   'WhatsApp assistant': 'Assistente do WhatsApp',
@@ -38,6 +37,11 @@ export const ptBR: Record<string, string> = {
   'Without a phone it does not know who is talking.': 'Sem celular cadastrado, ela não sabe quem está falando.',
   'My buildings': 'Meus condomínios',
   'Sign out of the account': 'Sair da conta',
+  'You sign in with Google today. Create a password to sign in with your e-mail too.': 'Hoje você entra pelo Google. Crie uma senha para entrar também com seu e-mail.',
+  'Current password': 'Senha atual',
+  'Enter your current password.': 'Informe sua senha atual.',
+  'Save password': 'Salvar senha',
+  'Password saved': 'Senha salva',
   'Shortcuts': 'Atalhos',
   'Menu': 'Menu',
   'Current': 'Atual',
@@ -464,8 +468,23 @@ export const ptBR: Record<string, string> = {
   'Name': 'Nome',
   'Role': 'Papel',
   'Unit (optional)': 'Unidade (opcional)',
-  'Each person signs in with a code sent to this e-mail. Residents do not see this list.':
-    'Cada pessoa entra com um código enviado para este e-mail. Moradores não veem esta lista.',
+  'Each person signs in with Google using this e-mail, or with the password they create from the access link. Residents do not see this list.':
+    'Cada pessoa entra pelo Google com este e-mail ou com a senha que cria pelo link de acesso. Moradores não veem esta lista.',
+  'Generate the access link and send it to the person: there they create their password.': 'Gere o link de acesso e envie para a pessoa: nele ela cria a senha.',
+  'More actions for {{name}}': 'Mais ações de {{name}}',
+  'Access link': 'Link de acesso',
+  'Access link of {{name}}': 'Link de acesso de {{name}}',
+  'Generate access link': 'Gerar link de acesso',
+  'Copy': 'Copiar',
+  'Copied': 'Copiado',
+  'Send on WhatsApp': 'Enviar pelo WhatsApp',
+  'Hi, {{name}}! Here is your link to create your password in the panel of the building: {{link}}':
+    'Olá, {{name}}! Aqui está seu link para criar sua senha no painel do prédio: {{link}}',
+  'Valid until {{date}}.': 'Válido até {{date}}.',
+  'You create your own password on My account.': 'Você cria a sua senha em Minha conta.',
+  "Only who can give this person's role creates their access link.": 'Só quem pode dar o papel desta pessoa gera o link de acesso dela.',
+  'This person also belongs to another condo. They can sign in with Google or ask the team there for the link.':
+    'Esta pessoa também é de outro condomínio. Ela pode entrar pelo Google ou pedir o link à equipe de lá.',
 
   // Requests
   'Requests': 'Chamados',

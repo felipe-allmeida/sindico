@@ -20,7 +20,8 @@ import { newPersonSchema, type NewPersonForm } from '../../../lib/schemas'
 
 type NewPersonProps = {
   onClose: () => void
-  onDone: (name: string) => void
+  /** Called with the name and the id of the person once they are saved. */
+  onDone: (name: string, userId: string) => void
 }
 
 export function NewPerson({ onClose, onDone }: NewPersonProps): ReactElement {
@@ -44,7 +45,7 @@ export function NewPerson({ onClose, onDone }: NewPersonProps): ReactElement {
       const linked = await assign.mutateAsync({ unitId, userId: person.userId, kind: kind as ResidentKind }).then(() => true, () => false)
       if (!linked) return
     }
-    onDone(name)
+    onDone(name, person.userId)
   })
 
   return (

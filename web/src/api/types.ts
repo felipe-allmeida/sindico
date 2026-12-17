@@ -63,6 +63,8 @@ export interface Me {
   phone: string | null
   /** Every building the person belongs to. The current one is not here when an administrator entered it. */
   condos: PersonCondo[]
+  /** Whether the person has a password to sign in with. */
+  hasPassword: boolean
 }
 
 /** A building the person belongs to, with their role in it. */
@@ -115,6 +117,14 @@ export interface Member {
   role: Role
   /** The phone that recognizes the person on WhatsApp, as digits with the country code, or null. */
   phone: string | null
+  /** Whether the person also belongs to another building, which refuses their access link. */
+  inOtherCondos: boolean
+}
+
+/** An access link just issued: the token that goes after the # of the address, and when it stops working. */
+export interface IssuedAccessLink {
+  token: string
+  expiresAt: string
 }
 
 export interface UnitResident {

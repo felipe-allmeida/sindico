@@ -346,10 +346,18 @@ describe('people', () => {
       renderAt('/people')
 
       const table = await screen.findByRole('table', { name: 'Pessoas' })
-      expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Nome', 'Unidade', 'Papel', 'Celular'])
+      expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Nome', 'Unidade', 'Papel', 'Celular', 'Ações'])
       const row = within(table).getByRole('rowheader', { name: /Marina Dias/ }).closest('tr')!
       expect(await within(row).findByText('101')).toBeInTheDocument()
       expect(within(row).getByText('(51) 99999-0000')).toBeInTheDocument()
+
+      // The access link opens under the table, where there is room for it.
+      const user = userEvent.setup()
+      await user.click(within(row).getByRole('button', { name: 'Mais ações de Marina Dias' }))
+      await user.click(await screen.findByRole('menuitem', { name: 'Link de acesso' }))
+      const panel = screen.getByRole('region', { name: 'Link de acesso de Marina Dias' })
+      expect(table.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(within(panel).getByRole('button', { name: 'Gerar link de acesso' })).toBeEnabled()
     } finally {
       window.matchMedia = phone
     }

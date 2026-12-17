@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { t } from '../i18n'
 import {
-  answerSchema, codeSchema, completionSchema, contractSchema, emailSchema, messageSchema, newCondoSchema, newDocumentSchema, newEntrySchema,
+  answerSchema, changePasswordSchema, codeSchema, completionSchema, contractSchema, emailSchema, messageSchema, newCondoSchema, newDocumentSchema, newEntrySchema,
   newNoticeSchema, newObligationSchema, newPersonSchema, newProcurementSchema, newQuoteSchema, newSurveySchema, newTicketSchema,
   newUnitsSchema, newVisitSchema, passwordSignInSchema, phoneSchema, reasonSchema,
 } from './schemas'
@@ -20,6 +20,23 @@ describe('forms', () => {
     expect(passwordSignInSchema.safeParse({ email: 'ana@predio.com', password: ' ' }).success).toBe(true)
     expect(first(passwordSignInSchema.safeParse({ email: 'ana@predio.com', password: '' }))).toBe('Informe sua senha.')
     expect(first(passwordSignInSchema.safeParse({ email: 'ana', password: 'x' }))).toBe('Informe um e-mail válido.')
+  })
+
+  it('changes the password with the current one only when the person has one, never trimmed', () => {
+    const withCurrent = changePasswordSchema(true)
+    expect(withCurrent.safeParse({ current: ' velha ', password: ' segredo novo ', repeat: ' segredo novo ' }).data)
+      .toEqual({ current: ' velha ', password: ' segredo novo ', repeat: ' segredo novo ' })
+    expect(withCurrent.safeParse({ current: ' ', password: 'segredo-novo', repeat: 'segredo-novo' }).success).toBe(true)
+    expect(first(withCurrent.safeParse({ current: '', password: 'segredo-novo', repeat: 'segredo-novo' }))).toBe('Informe sua senha atual.')
+    expect(first(withCurrent.safeParse({ current: 'velha', password: '1234567', repeat: '1234567' }))).toBe('A senha deve ter de 8 a 128 caracteres.')
+    expect(first(withCurrent.safeParse({ current: 'velha', password: 'x'.repeat(129), repeat: 'x'.repeat(129) }))).toBe('A senha deve ter de 8 a 128 caracteres.')
+    expect(withCurrent.safeParse({ current: 'velha', password: 'x'.repeat(128), repeat: 'x'.repeat(128) }).success).toBe(true)
+    expect(withCurrent.safeParse({ current: 'velha', password: '12345678', repeat: '12345678' }).success).toBe(true)
+    expect(first(withCurrent.safeParse({ current: 'velha', password: 'segredo-novo', repeat: 'segredo-nova' }))).toBe('As senhas não são iguais.')
+
+    const without = changePasswordSchema(false)
+    expect(without.safeParse({ current: '', password: 'segredo-novo', repeat: 'segredo-novo' }).success).toBe(true)
+    expect(first(without.safeParse({ current: '', password: 'segredo-novo', repeat: 'segredo-nova' }))).toBe('As senhas não são iguais.')
   })
 
   it('requires a 6-digit code', () => {
