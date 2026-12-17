@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { fakeApi, me, renderAt, signIn } from '../../../test/server'
@@ -57,6 +57,25 @@ describe('the password on My account', () => {
 
     expect(await within(password).findByRole('status')).toHaveTextContent('Senha salva')
     expect(sent(calls)).toEqual([{ current: 'segredo-velho', password: 'segredo-novo' }])
+  })
+
+  it('reloads only the person after saving, not the rest of the screen', async () => {
+    const calls = account(true, { 'PUT /me/password': () => ({ status: 204 }) })
+    const reads = (me: boolean) => calls.filter((c) => c.method === 'GET' && (c.path === '/me') === me).length
+    const user = userEvent.setup()
+    renderAt('/account')
+
+    const password = await card()
+    await user.type(within(password).getByLabelText('Senha atual'), 'segredo-velho')
+    await user.type(within(password).getByLabelText('Nova senha'), 'segredo-novo')
+    await user.type(within(password).getByLabelText('Repita a senha'), 'segredo-novo')
+    const [person, others] = [reads(true), reads(false)]
+    expect(others).toBeGreaterThan(0)
+    await user.click(within(password).getByRole('button', { name: 'Salvar senha' }))
+
+    expect(await within(password).findByRole('status')).toHaveTextContent('Senha salva')
+    await waitFor(() => expect(reads(true)).toBeGreaterThan(person))
+    expect(reads(false)).toBe(others)
   })
 
   it('shows the message of the server for a wrong current password', async () => {

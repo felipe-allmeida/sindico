@@ -69,6 +69,18 @@ public class PasswordTests
     }
 
     [Fact]
+    public void A_failure_while_locked_neither_counts_nor_extends_the_lock()
+    {
+        var @lock = new PasswordLock("ana@condoa.com");
+        for (var i = 0; i < PasswordLock.MaxFailures; i++) @lock.Fail(Now);
+
+        @lock.Fail(Now.AddMinutes(10));
+
+        Assert.Equal(PasswordLock.MaxFailures, @lock.Failures);
+        Assert.Equal(Now + PasswordLock.Duration, @lock.LockedUntil);
+    }
+
+    [Fact]
     public void A_failure_after_the_lock_ends_starts_a_new_count()
     {
         var @lock = new PasswordLock("ana@condoa.com");

@@ -85,6 +85,21 @@ public class PasswordSignInTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task A_request_without_a_valid_e_mail_or_a_password_gets_the_same_answer_and_counts_nothing()
+    {
+        var person = Mail("incompleto");
+
+        var responses = new[] { await SignIn(null, Password), await SignIn("nao-e-um-email", Password), await SignIn(person, ""), await SignIn(person, null) };
+
+        foreach (var response in responses)
+        {
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+            Assert.Equal("auth.invalid_password", (await Body(response)).GetProperty("error_code").GetString());
+        }
+        Assert.Null(await LockOf(person));
+    }
+
+    [Fact]
     public async Task Five_wrong_passwords_lock_even_the_right_one()
     {
         var person = Mail("trava");

@@ -137,6 +137,26 @@ public class AppleTokenValidatorTests
         Assert.Null(await Validator().ValidateAsync("not-a-token", CancellationToken.None));
     }
 
+    [Fact]
+    public async Task When_the_keys_of_apple_cannot_be_fetched_the_token_is_refused()
+    {
+        var validator = new AppleTokenValidator(
+            Options.Create(new AppleOptions { ClientId = ClientId }), NullLogger<AppleTokenValidator>.Instance, new UnreachableKeys());
+
+        Assert.Null(await validator.ValidateAsync(Token(), CancellationToken.None));
+    }
+
+    /// <summary>
+    ///     Stands for Apple's OpenID configuration when it cannot be reached.
+    /// </summary>
+    private sealed class UnreachableKeys : IConfigurationManager<OpenIdConnectConfiguration>
+    {
+        public Task<OpenIdConnectConfiguration> GetConfigurationAsync(CancellationToken cancel) =>
+            throw new HttpRequestException("Could not reach appleid.apple.com");
+
+        public void RequestRefresh() { }
+    }
+
     private static string NoVerifiedClaim() => new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
     {
         Issuer = Issuer,

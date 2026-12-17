@@ -3,7 +3,7 @@ import { t } from '../i18n'
 import {
   answerSchema, changePasswordSchema, codeSchema, completionSchema, contractSchema, emailSchema, messageSchema, newCondoSchema, newDocumentSchema, newEntrySchema,
   newNoticeSchema, newObligationSchema, newPersonSchema, newProcurementSchema, newQuoteSchema, newSurveySchema, newTicketSchema,
-  newUnitsSchema, newVisitSchema, passwordSignInSchema, phoneSchema, reasonSchema,
+  newPasswordSchema, newUnitsSchema, newVisitSchema, passwordSignInSchema, phoneSchema, reasonSchema,
 } from './schemas'
 
 const first = (result: { error?: { issues: { message: string }[] } }) => result.error?.issues[0]?.message
@@ -37,6 +37,14 @@ describe('forms', () => {
     const without = changePasswordSchema(false)
     expect(without.safeParse({ current: '', password: 'segredo-novo', repeat: 'segredo-novo' }).success).toBe(true)
     expect(first(without.safeParse({ current: '', password: 'segredo-novo', repeat: 'segredo-nova' }))).toBe('As senhas não são iguais.')
+  })
+
+  it('shows two different new passwords under the repeated one', () => {
+    const different = [{ message: 'As senhas não são iguais.', path: ['repeat'] }]
+    expect(problem(newPasswordSchema, { password: 'segredo-novo', repeat: 'segredo-nova' })).toEqual(different)
+    expect(problem(changePasswordSchema(true), { current: 'velha', password: 'segredo-novo', repeat: 'segredo-nova' })).toEqual(different)
+    expect(problem(changePasswordSchema(false), { current: '', password: 'segredo-novo', repeat: 'segredo-nova' })).toEqual(different)
+    expect(newPasswordSchema.safeParse({ password: ' segredo novo ', repeat: ' segredo novo ' }).data).toEqual({ password: ' segredo novo ', repeat: ' segredo novo ' })
   })
 
   it('requires a 6-digit code', () => {
