@@ -56,7 +56,6 @@ After the gates, list what the tests still let through:
 3. For a deeper look at the .NET tests of the changed code, use the `dotnet-test` plugin skills:
    `test-gap-analysis`, `test-anti-patterns` and `coverage-analysis` (from the Cobertura files in `TestResults/`).
    Without that plugin, read the Cobertura files yourself and list the changed lines no test reaches.
-4. When the counts of tests changed, update the line with the counts in `docs/testes.md`.
 
 Answer in the user's language with: one line per gate (passed / failed / skipped and why), coverage and mutation
 numbers next to their minimum, the survivors that matter, and what you did not run.
