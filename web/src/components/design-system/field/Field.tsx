@@ -10,7 +10,7 @@ export type FieldProps = {
   htmlFor: string
   error?: string
   hint?: ReactNode
-  /** A small action about the field, at the end of the line of the label, such as Forgot the password. */
+  /** A small action about the field, at the end of the line of the label, such as Create or change the password. */
   action?: ReactNode
   children: ReactNode
 }

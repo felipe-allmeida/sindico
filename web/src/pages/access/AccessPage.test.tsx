@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { session } from '../../app/session/session'
 import { fakeApi, me, renderAt } from '../../test/server'
 
-const invalid = { status: 401, body: { title: 'Este link não vale mais. Peça um novo à equipe do seu prédio.', error_code: 'auth.invalid_link' } }
+const invalid = { status: 401, body: { title: 'Este link não vale mais. Peça um novo.', error_code: 'auth.invalid_link' } }
 const opened = { body: { token: 'novo', expiresAt: new Date(Date.now() + 3_600_000).toISOString(), condoId: 'c1', role: 'Resident' } }
 const panel = { 'GET /me': me('Resident'), 'GET /dashboard': {}, 'GET /tickets': [], 'GET /units': [], 'GET /members': [] }
 
@@ -77,11 +77,52 @@ describe('the access page', () => {
     expect(session.token()).toBe('novo')
   })
 
+  it('a person of several condos chooses one, and the same password goes again with it', async () => {
+    const condos = [{ id: 'c2', name: 'Edifício Aroeira', role: 'Counselor' }, { id: 'c1', name: 'Edifício Figueira', role: 'Resident' }]
+    const question = { status: 409, body: { title: 'Este e-mail está em mais de um condomínio. Escolha um.', error_code: 'auth.condo_required', condos } }
+    const calls = fakeApi({
+      'POST /auth/access-link/read': { email: 'paula@predio.test' },
+      'POST /auth/access-link': (body) => (body as { condoId?: string }).condoId ? opened : question,
+      ...panel,
+    })
+    const user = userEvent.setup()
+    renderAt('/access')
+
+    await fill(user, ' segredo-forte', ' segredo-forte')
+
+    expect(await screen.findByText('Em qual condomínio você quer entrar?')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Nova senha')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Edifício Figueira/ }))
+
+    await waitFor(() => expect(session.token()).toBe('novo'))
+    expect(calls.filter((c) => c.path === '/auth/access-link').map((c) => c.body)).toEqual([
+      { token: 'abc123', password: ' segredo-forte' },
+      { token: 'abc123', password: ' segredo-forte', condoId: 'c1' },
+    ])
+  })
+
+  it('going back from the choice of the condo shows the password form again', async () => {
+    const condos = [{ id: 'c2', name: 'Edifício Aroeira', role: 'Counselor' }, { id: 'c1', name: 'Edifício Figueira', role: 'Resident' }]
+    fakeApi({
+      'POST /auth/access-link/read': { email: 'paula@predio.test' },
+      'POST /auth/access-link': () => ({ status: 409, body: { title: 'Escolha um.', error_code: 'auth.condo_required', condos } }),
+    })
+    const user = userEvent.setup()
+    renderAt('/access')
+
+    await fill(user, 'segredo-forte', 'segredo-forte')
+    await user.click(await screen.findByRole('button', { name: 'Voltar' }))
+
+    expect(screen.getByLabelText('Nova senha')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Crie sua senha' })).toBeInTheDocument()
+  })
+
   it('shows the message of the server for a link that is not valid, with the way to the sign-in', async () => {
     fakeApi({ 'POST /auth/access-link/read': () => invalid })
     renderAt('/access')
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Este link não vale mais. Peça um novo à equipe do seu prédio.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Este link não vale mais. Peça um novo.')
     expect(screen.getByRole('link', { name: 'Ir para a entrada' })).toHaveAttribute('href', '/login')
     expect(screen.queryByLabelText('Nova senha')).not.toBeInTheDocument()
   })
@@ -91,7 +132,7 @@ describe('the access page', () => {
     const calls = fakeApi({})
     renderAt('/access')
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Este link não vale mais. Peça um novo à equipe do seu prédio.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Este link não vale mais. Peça um novo.')
     expect(screen.getByRole('link', { name: 'Ir para a entrada' })).toBeInTheDocument()
     expect(calls).toHaveLength(0)
   })

@@ -14,10 +14,12 @@ import { stepSx, useEnter, type CondoChoice } from './login'
 type CondoStepProps = {
   choice: CondoChoice
   onBack: () => void
+  /** The words of the way back; by default, to use another e-mail. */
+  backLabel?: string
 }
 
 /** The last step for a person of more than one building: which one to open now. The menu of the panel goes to the others later. */
-export function CondoStep({ choice: { proof, condos }, onBack }: CondoStepProps): ReactElement {
+export function CondoStep({ choice: { proof, condos }, onBack, backLabel }: CondoStepProps): ReactElement {
   const { t } = useTranslation()
   const enter = useEnter()
   const [failure, setFailure] = useState<string | null>(null)
@@ -52,7 +54,7 @@ export function CondoStep({ choice: { proof, condos }, onBack }: CondoStepProps)
         ))}
       </Box>
       {failure && <ErrorNote>{failure}</ErrorNote>}
-      <MuiLink component="button" type="button" sx={{ typography: 'body2', textUnderlineOffset: 4, alignSelf: 'flex-start' }} onClick={onBack}>{t('Use another e-mail')}</MuiLink>
+      <MuiLink component="button" type="button" sx={{ typography: 'body2', textUnderlineOffset: 4, alignSelf: 'flex-start' }} onClick={onBack}>{backLabel ?? t('Use another e-mail')}</MuiLink>
     </Box>
   )
 }

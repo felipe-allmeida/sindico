@@ -361,9 +361,9 @@ export function DesignPage() {
       </Piece>
               <Piece names="Tooltip" use={t('Tooltip says more about a control while the pointer or the keyboard is on it, such as why it does nothing yet. A Field takes such a small action at the end of the line of its label.')}>
         <Field label={t('Password')} htmlFor="design-password-forgot" action={(
-          <Tooltip title={t('Coming soon. For now, ask the team of your building for a new access link.')}>
+          <Tooltip title={t('Coming soon.')}>
             <Link component="button" type="button" aria-disabled="true" underline="none" sx={{ typography: 'body2', color: 'text.disabled', cursor: 'default' }}>
-              {t('Forgot the password')}
+              {t('Create or change the password')}
             </Link>
           </Tooltip>
         )}>

@@ -117,14 +117,6 @@ export interface Member {
   role: Role
   /** The phone that recognizes the person on WhatsApp, as digits with the country code, or null. */
   phone: string | null
-  /** Whether the person also belongs to another building, which refuses their access link. */
-  inOtherCondos: boolean
-}
-
-/** An access link just issued: the token that goes after the # of the address, and when it stops working. */
-export interface IssuedAccessLink {
-  token: string
-  expiresAt: string
 }
 
 export interface UnitResident {

@@ -7,18 +7,22 @@ import type { CondoChoice } from '../../components/features/login/login'
 import { CondoStep } from '../../components/features/login/CondoStep'
 import { CodeStep } from '../../components/features/login/CodeStep'
 import { EmailStep } from '../../components/features/login/EmailStep'
+import { ForgotStep } from '../../components/features/login/ForgotStep'
 import { PasswordStep } from '../../components/features/login/PasswordStep'
 import { ProviderSteps } from '../../components/features/login/ProviderSteps'
 
 /**
  * The sign-in, in the column of the frame of the sign-in: the providers the server has, then the e-mail and the password.
- * Where the server sends e-mail, a link leads to the code by e-mail instead.
+ * Where the server sends e-mail, a link leads to the code by e-mail instead, and Create or change the password asks for a
+ * link to the person's e-mail.
  * @remarks When the server cannot say which ways it offers, the password is still there, and nothing else.
  */
 export function LoginPage() {
   const { t } = useTranslation()
   const [byCode, setByCode] = useState(false)
   const [email, setEmail] = useState<string | null>(null)
+  // The e-mail carried to the request of a link to create or change the password, while it is open.
+  const [forgot, setForgot] = useState<string | null>(null)
   const [choice, setChoice] = useState<CondoChoice | null>(null)
   const options = useSignInOptions()
   const googleClientId = options.data?.googleClientId ?? null
@@ -38,6 +42,8 @@ export function LoginPage() {
         <CondoStep choice={choice} onBack={() => { setChoice(null); setEmail(null) }} />
       ) : email !== null ? (
         <CodeStep email={email} onBack={() => setEmail(null)} onChoose={setChoice} />
+      ) : forgot !== null ? (
+        <ForgotStep email={forgot} onBack={() => setForgot(null)} />
       ) : byCode ? (
         <EmailStep onSent={setEmail} onBack={() => setByCode(false)} />
       ) : (
@@ -49,7 +55,7 @@ export function LoginPage() {
               {t('or with e-mail and password')}
             </Typography>
           )}
-          <PasswordStep onChoose={setChoice} autoFocus={!providers} />
+          <PasswordStep onChoose={setChoice} onForgot={emailCode ? setForgot : undefined} autoFocus={!providers} />
           <Typography variant="body2" sx={{ mt: 2.5, color: 'text.secondary' }}>{t('No access yet? Talk to the team of your building.')}</Typography>
           {emailCode && (
             <MuiLink component="button" type="button" sx={{ mt: 1.5, typography: 'body2', color: 'text.secondary', textUnderlineOffset: 4 }} onClick={() => setByCode(true)}>

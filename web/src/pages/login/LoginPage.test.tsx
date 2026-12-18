@@ -132,18 +132,18 @@ describe('signing in with the password', () => {
     expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0)
   })
 
-  it('Forgot the password is shown and disabled, and says what to do meanwhile', async () => {
+  it('where the server sends no e-mail, Create or change the password is shown disabled and says it is coming soon', async () => {
     const calls = fakeApi({ 'GET /auth/options': options() })
     const user = userEvent.setup()
     renderAt('/login')
 
-    const forgot = await screen.findByRole('button', { name: 'Esqueci a senha' })
+    const forgot = await screen.findByRole('button', { name: 'Criar ou trocar a senha' })
     expect(forgot).toHaveAttribute('aria-disabled', 'true')
     await user.hover(forgot)
-    expect(await screen.findByRole('tooltip')).toHaveTextContent('Em breve. Por enquanto, peça à equipe do prédio um novo link de acesso.')
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(/^Em breve\.$/)
     await user.click(forgot)
     expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0)
-    expect(screen.getByLabelText('E-mail')).toBeInTheDocument()
+    expect(screen.getByLabelText('Senha')).toBeInTheDocument()
   })
 
   it('when the server does not say how to sign in, the password still works', async () => {
@@ -151,11 +151,74 @@ describe('signing in with the password', () => {
     const user = userEvent.setup()
     renderAt('/units')
 
+    expect(await screen.findByRole('button', { name: 'Criar ou trocar a senha' })).toHaveAttribute('aria-disabled', 'true')
     await typePassword(user, 'paula@predio.test', 'segredo-forte')
 
     expect(await screen.findByRole('heading', { name: 'Unidades' })).toBeInTheDocument()
     expect(calls.some((c) => c.path === '/auth/password')).toBe(true)
     expect(screen.queryByRole('button', { name: 'Receber um código por e-mail' })).not.toBeInTheDocument()
+  })
+})
+
+describe('creating or changing the password by e-mail', () => {
+  const neutral = 'Se este e-mail estiver cadastrado, enviamos um link para ele. Ele vale por 1 hora.'
+
+  it('carries the e-mail typed, sends it and says the same whatever the server knows', async () => {
+    const calls = fakeApi({ 'GET /auth/options': options({ emailCode: true }), 'POST /auth/password-link': () => ({ status: 202, body: {} }) })
+    const user = userEvent.setup()
+    renderAt('/login')
+
+    await user.type(await screen.findByLabelText('E-mail'), 'paula@predio.test')
+    const forgot = screen.getByRole('button', { name: 'Criar ou trocar a senha' })
+    expect(forgot).not.toHaveAttribute('aria-disabled')
+    await user.click(forgot)
+
+    expect(screen.queryByLabelText('Senha')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('E-mail')).toHaveValue('paula@predio.test')
+    expect(screen.getByLabelText('E-mail')).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Enviar link' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent(neutral)
+    expect(calls.filter((c) => c.path === '/auth/password-link').map((c) => c.body)).toEqual([{ email: 'paula@predio.test' }])
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Enviar link' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Voltar para a entrada' }))
+    expect(screen.getByLabelText('Senha')).toBeInTheDocument()
+  })
+
+  it('asks for a valid e-mail before calling the server, and goes back without sending', async () => {
+    const calls = fakeApi({ 'GET /auth/options': options({ emailCode: true }) })
+    const user = userEvent.setup()
+    renderAt('/login')
+
+    await user.click(await screen.findByRole('button', { name: 'Criar ou trocar a senha' }))
+    expect(screen.getByLabelText('E-mail')).toHaveValue('')
+    await user.click(screen.getByRole('button', { name: 'Enviar link' }))
+
+    expect(await screen.findByText('Informe seu e-mail.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Voltar para a entrada' }))
+    expect(screen.getByLabelText('Senha')).toBeInTheDocument()
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0)
+  })
+
+  it('a refusal of the server shows its message and keeps the form', async () => {
+    let refusal = { status: 404, body: { title: 'O envio do link por e-mail não está disponível. Use a sua conta Google.', error_code: 'auth.email_unavailable' } }
+    fakeApi({ 'GET /auth/options': options({ emailCode: true }), 'POST /auth/password-link': () => refusal })
+    const user = userEvent.setup()
+    renderAt('/login')
+
+    await user.type(await screen.findByLabelText('E-mail'), 'paula@predio.test')
+    await user.click(screen.getByRole('button', { name: 'Criar ou trocar a senha' }))
+    await user.click(screen.getByRole('button', { name: 'Enviar link' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('O envio do link por e-mail não está disponível. Use a sua conta Google.')
+    expect(screen.queryByText(neutral)).not.toBeInTheDocument()
+
+    refusal = { status: 400, body: { title: 'Informe um e-mail válido.', error_code: 'identity.invalid_email' } }
+    await user.click(screen.getByRole('button', { name: 'Enviar link' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Informe um e-mail válido.')
+    expect(screen.getByLabelText('E-mail')).toHaveValue('paula@predio.test')
   })
 })
 

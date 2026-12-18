@@ -1,7 +1,7 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, upload, submitForm } from './client'
 import type { AccessLogEntry } from './types'
-import type { BuildingInfo, Draw, Reservation, TakenSlot, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Entry, EntryCategory, FinancePanel, FindingVerdict, ImportRecord, IssuedAccessLink, MonthSummary, Procurement, Statement, StatementImport, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Roster, RosterEntry, RosterOutcome, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
+import type { BuildingInfo, Draw, Reservation, TakenSlot, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Entry, EntryCategory, FinancePanel, FindingVerdict, ImportRecord, MonthSummary, Procurement, Statement, StatementImport, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Roster, RosterEntry, RosterOutcome, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
 
 // The panel reloads data every minute; there are no live updates.
 const everyMinute = 60_000
@@ -52,6 +52,14 @@ export function useSwitchCondo() {
 /** Asks the server which ways of signing in it offers. Without an answer the screen offers the e-mail code. */
 export function useSignInOptions() {
   return useQuery({ queryKey: ['sign-in-options'], queryFn: () => api<SignInOptions>('/auth/options'), staleTime: Infinity, retry: false })
+}
+
+/**
+ * Asks for a link to create or change the password, sent to the e-mail given.
+ * @remarks The server answers the same whether the e-mail is registered or not, so the answer says nothing about it.
+ */
+export function useRequestPasswordLink() {
+  return useMutation({ mutationFn: (email: string) => api<void>('/auth/password-link', { method: 'POST', body: { email } }) })
 }
 
 export function useMe(enabled = true) {
@@ -162,13 +170,6 @@ export function useAddMember() {
     mutationFn: (body: { name: string; email: string; role: Role; phone?: string }) =>
       api<{ userId: string; role: Role }>('/members', { method: 'POST', body }),
     onSuccess,
-  })
-}
-
-/** Issues the access link of a person, where they create their password; a new one revokes the older ones not used. */
-export function useIssueAccessLink() {
-  return useMutation({
-    mutationFn: (userId: string) => api<IssuedAccessLink>(`/members/${userId}/access-link`, { method: 'POST' }),
   })
 }
 

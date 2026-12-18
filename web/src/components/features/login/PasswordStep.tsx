@@ -15,14 +15,17 @@ import { stepSx, useProof, type CondoChoice } from './login'
 
 type PasswordStepProps = {
   onChoose: (choice: CondoChoice) => void
+  /** Opens the request of a link to create or change the password, with the e-mail typed so far. Absent where the server sends no e-mail. */
+  onForgot?: (email: string) => void
   autoFocus: boolean
 }
 
 /**
  * The e-mail and the password. A wrong password shows the message of the server and keeps what was typed.
- * @remarks Forgot the password is there but does nothing yet: it says to ask the team of the building for a new access link.
+ * @remarks Create or change the password is always there, but works only where the server sends e-mail; elsewhere it
+ * says it is coming soon.
  */
-export function PasswordStep({ onChoose, autoFocus }: PasswordStepProps): ReactElement {
+export function PasswordStep({ onChoose, onForgot, autoFocus }: PasswordStepProps): ReactElement {
   const { t } = useTranslation()
   const { failure, prove } = useProof(onChoose)
   const form = useForm<PasswordSignInForm>({ resolver: zodResolver(passwordSignInSchema), defaultValues: { email: '', password: '' } })
@@ -30,11 +33,15 @@ export function PasswordStep({ onChoose, autoFocus }: PasswordStepProps): ReactE
 
   const submit = form.handleSubmit((body) => prove({ path: '/auth/password', body }))
 
-  // Disabled by aria-disabled and not by disabled, so the keyboard still reaches it and its explanation is read.
-  const forgot = (
-    <Tooltip title={t('Coming soon. For now, ask the team of your building for a new access link.')}>
+  const forgot = onForgot ? (
+    <MuiLink component="button" type="button" sx={{ typography: 'body2', textUnderlineOffset: 4 }} onClick={() => onForgot(form.getValues('email').trim())}>
+      {t('Create or change the password')}
+    </MuiLink>
+  ) : (
+    // Disabled by aria-disabled and not by disabled, so the keyboard still reaches it and its explanation is read.
+    <Tooltip title={t('Coming soon.')}>
       <MuiLink component="button" type="button" aria-disabled="true" underline="none" sx={{ typography: 'body2', color: 'text.disabled', cursor: 'default' }}>
-        {t('Forgot the password')}
+        {t('Create or change the password')}
       </MuiLink>
     </Tooltip>
   )

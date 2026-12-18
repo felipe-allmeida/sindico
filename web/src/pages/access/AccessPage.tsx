@@ -8,7 +8,8 @@ import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { api, errorMessage } from '../../api/client'
-import { stepSx, useProof } from '../../components/features/login/login'
+import { CondoStep } from '../../components/features/login/CondoStep'
+import { stepSx, useProof, type CondoChoice } from '../../components/features/login/login'
 import { Button } from '../../components/design-system/button/Button'
 import { ErrorNote } from '../../components/design-system/error-note/ErrorNote'
 import { Field } from '../../components/design-system/field/Field'
@@ -19,8 +20,10 @@ import { newPasswordSchema, type NewPasswordForm } from '../../lib/schemas'
 const tokenOfAddress = () => window.location.hash.replace(/^#/, '')
 
 /**
- * Where a person who got an access link creates a password and is signed in, in the column of the frame of the sign-in.
- * @remarks The token is read from the hash of the address, which is cleared once read. A link always opens the building it was issued for.
+ * Where a person who got a link by e-mail creates or changes their password and is signed in, in the column of the frame of
+ * the sign-in.
+ * @remarks The token is read from the hash of the address, which is cleared once read. The link is of the person, not of a
+ * building, so a person of several buildings chooses which one to open, and the same password goes again with the choice.
  */
 export function AccessPage() {
   const { t } = useTranslation()
@@ -45,7 +48,7 @@ export function AccessPage() {
       <Typography variant="h5" component="p" sx={{ lineHeight: 1.45, color: 'primary.main' }}>{t('Condo panel')}</Typography>
       {invalid ? (
         <>
-          <ErrorNote>{token === '' ? t('This link is no longer valid. Ask the team of your building for a new one.') : errorMessage(person.error)}</ErrorNote>
+          <ErrorNote>{token === '' ? t('This link is no longer valid. Request a new one.') : errorMessage(person.error)}</ErrorNote>
           <MuiLink component={Link} to="/login" sx={{ mt: 2, display: 'inline-block', typography: 'body2', textUnderlineOffset: 4 }}>{t('Go to the sign-in')}</MuiLink>
         </>
       ) : person.data ? (
@@ -59,8 +62,8 @@ export function AccessPage() {
 
 function NewPassword({ token, email }: { token: string; email: string }) {
   const { t } = useTranslation()
-  // A link opens the building it was issued for, so the server never asks which one.
-  const { failure, prove } = useProof(() => {})
+  const [choice, setChoice] = useState<CondoChoice | null>(null)
+  const { failure, prove } = useProof(setChoice)
   const form = useForm<NewPasswordForm>({ resolver: zodResolver(newPasswordSchema), defaultValues: { password: '', repeat: '' } })
   const errors = form.formState.errors
 
@@ -70,18 +73,22 @@ function NewPassword({ token, email }: { token: string; email: string }) {
     <>
       <Typography variant="headline" component="h1" sx={{ mt: 0.5, lineHeight: 1.25 }}>{t('Create your password')}</Typography>
       <Typography sx={{ mt: 1, color: 'text.secondary' }}>{t('This is the password of {{email}} in the panel.', { email })}</Typography>
-      <Box component="form" onSubmit={submit} noValidate sx={stepSx}>
-        <Field label={t('New password')} htmlFor="password" error={errors.password?.message}>
-          <PasswordInput id="password" autoComplete="new-password" autoFocus aria-invalid={!!errors.password}
-            aria-describedby={errors.password ? 'password-error' : undefined} {...form.register('password')} />
-        </Field>
-        <Field label={t('Repeat the password')} htmlFor="repeat" error={errors.repeat?.message}>
-          <PasswordInput id="repeat" autoComplete="new-password" aria-invalid={!!errors.repeat}
-            aria-describedby={errors.repeat ? 'repeat-error' : undefined} {...form.register('repeat')} />
-        </Field>
-        {failure && <ErrorNote>{failure}</ErrorNote>}
-        <Button variant="contained" type="submit" disabled={form.formState.isSubmitting}>{t('Save and sign in')}</Button>
-      </Box>
+      {choice !== null ? (
+        <CondoStep choice={choice} onBack={() => setChoice(null)} backLabel={t('Go back')} />
+      ) : (
+        <Box component="form" onSubmit={submit} noValidate sx={stepSx}>
+          <Field label={t('New password')} htmlFor="password" error={errors.password?.message}>
+            <PasswordInput id="password" autoComplete="new-password" autoFocus aria-invalid={!!errors.password}
+              aria-describedby={errors.password ? 'password-error' : undefined} {...form.register('password')} />
+          </Field>
+          <Field label={t('Repeat the password')} htmlFor="repeat" error={errors.repeat?.message}>
+            <PasswordInput id="repeat" autoComplete="new-password" aria-invalid={!!errors.repeat}
+              aria-describedby={errors.repeat ? 'repeat-error' : undefined} {...form.register('repeat')} />
+          </Field>
+          {failure && <ErrorNote>{failure}</ErrorNote>}
+          <Button variant="contained" type="submit" disabled={form.formState.isSubmitting}>{t('Save and sign in')}</Button>
+        </Box>
+      )}
     </>
   )
 }
