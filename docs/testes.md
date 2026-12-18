@@ -54,7 +54,7 @@
 
 ## Medições
 
-Em 17/12/2026, com a entrada por senha, pelo link de acesso, pela Apple e pelo Facebook: 1.114 testes de unidade e por propriedade, 10 de arquitetura, 211 de integração e 657 do site, todos passando.
+Em 18/12/2026, com a entrada por senha, pelo link no e-mail, pela Apple e pelo Facebook, e o limite de códigos e links por hora valendo também para pedidos ao mesmo tempo: 1.138 testes de unidade e por propriedade, 10 de arquitetura, 231 de integração e 653 do site, todos passando.
 
 Em 15/12/2026, com a API das enquetes: 1.049 testes de unidade e por propriedade, 10 de arquitetura e 149 de integração, todos passando.
 
