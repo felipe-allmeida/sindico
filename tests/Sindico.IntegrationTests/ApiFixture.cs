@@ -181,10 +181,15 @@ public sealed class ApiFixture : IAsyncLifetime
     /// <summary>
     ///     Waits until every background job of a condo is done or given up.
     /// </summary>
+    /// <remarks>
+    ///     Each check wakes the runner as a save would. A runner that was reading the jobs when a test moved the fake
+    ///     clock goes back to sleep counting from the new time, and the fake clock does not move again by itself.
+    /// </remarks>
     public async Task JobsDoneAsync(Guid condoId)
     {
         for (var i = 0; i < 200; i++)
         {
+            Services.GetRequiredService<Sindico.Persistence.Jobs.JobSignal>().Notify();
             await using var scope = Services.CreateAsyncScope();
             scope.ServiceProvider.GetRequiredService<TenantContext>().Set(condoId);
             var pending = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Set<Sindico.Persistence.Jobs.QueuedJob>()
