@@ -16,12 +16,12 @@ const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toI
 function obligation(overrides: Partial<Obligation> = {}): Obligation {
   return {
     id: 'o1', title: 'Laudo do elevador', category: 'Inspection', dueDate: shift(-10), recurrenceMonths: 12, notes: '', state: 'Overdue',
-    lastDoneOn: null, cancelReason: null, completions: [], ...overrides,
+    leadDays: 30, lastDoneOn: null, cancelReason: null, catalogKey: null, source: null, basis: null, completions: [], ...overrides,
   }
 }
 
 function obligations(items: Obligation[], counts: Partial<Obligations> = {}): Obligations {
-  return { open: items.filter((o) => o.state !== 'Closed').length, overdue: 1, dueSoon: 1, items, ...counts }
+  return { open: items.filter((o) => o.state !== 'Closed').length, overdue: 1, dueSoon: 1, pending: 0, items, ...counts }
 }
 
 const notice = (id: string, title: string, body = 'Quinta, das 9h às 12h.'): Notice => ({ id, title, body, publishedAt: new Date().toISOString() })
@@ -244,6 +244,29 @@ describe('home of a resident', () => {
     expect(await screen.findByText('2 obrigações vencidas.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Ver obrigações' })).toHaveAttribute('href', '/commitments?tab=deadlines')
     expect(screen.getByText('Você não está vinculado a uma unidade deste condomínio.')).toBeInTheDocument()
+  })
+
+  it('the team does not count the obligations to be dated as up to date', async () => {
+    signIn()
+    teamApi({ 'GET /building/obligations': obligations([obligation({ dueDate: null, state: 'Pending' })], { open: 4, overdue: 0, dueSoon: 1, pending: 2 }) })
+    renderAt('/')
+
+    const tile = await screen.findByRole('link', { name: /Obrigações em dia/ })
+    expect(tile).toHaveTextContent('1 de 4')
+    expect(tile).toHaveTextContent('3 pedem atenção')
+  })
+
+  it('counts the obligations still to be dated apart, neither overdue nor up to date', async () => {
+    signIn()
+    fakeApi({
+      'GET /me': me('Resident'), 'GET /my/units': [], 'GET /building/notices': [],
+      'GET /building/obligations': obligations([obligation({ dueDate: null, state: 'Pending' })], { open: 4, overdue: 0, dueSoon: 0, pending: 3 }),
+    })
+    renderAt('/')
+
+    expect(await screen.findByText('Nada vencido entre 4 obrigações.')).toBeInTheDocument()
+    expect(screen.getByText('3 a informar.')).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Para resolver' })).not.toBeInTheDocument()
   })
 
   it('shows no notices card when there is none', async () => {

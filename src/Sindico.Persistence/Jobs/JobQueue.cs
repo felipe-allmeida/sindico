@@ -16,9 +16,9 @@ public sealed class JobQueue(AppDbContext db, TimeProvider clock, JobSignal sign
 {
     private bool _watching;
 
-    public void Enqueue<TJob>(TJob job) where TJob : class, IJob
+    public void Enqueue<TJob>(TJob job, DateTimeOffset? notBefore = null) where TJob : class, IJob
     {
-        db.Add(new QueuedJob(TJob.Kind, JsonSerializer.Serialize(job), clock.GetUtcNow()));
+        db.Add(new QueuedJob(TJob.Kind, JsonSerializer.Serialize(job), clock.GetUtcNow(), notBefore));
         if (_watching) return;
         _watching = true;
         db.SavedChanges += (_, _) => signal.Notify();
@@ -55,10 +55,14 @@ public sealed class JobScope
 /// </summary>
 public sealed class SendOnce(AppDbContext db, JobScope scope, TimeProvider clock) : ISendOnce
 {
-    public async Task<bool> FirstTimeAsync(string recipient, CancellationToken ct)
+    public Task<bool> FirstTimeAsync(string recipient, CancellationToken ct) => RecordAsync(recipient, anyJob: false, ct);
+
+    public Task<bool> FirstTimeOfAnyJobAsync(string recipient, CancellationToken ct) => RecordAsync(recipient, anyJob: true, ct);
+
+    private async Task<bool> RecordAsync(string recipient, bool anyJob, CancellationToken ct)
     {
         var jobId = scope.JobId ?? throw new InvalidOperationException("No job runs in this scope.");
-        if (await db.Set<JobDelivery>().AnyAsync(d => d.JobId == jobId && d.Recipient == recipient, ct)) return false;
+        if (await db.Set<JobDelivery>().AnyAsync(d => (anyJob || d.JobId == jobId) && d.Recipient == recipient, ct)) return false;
 
         var delivery = new JobDelivery(jobId, recipient, clock.GetUtcNow());
         db.Add(delivery);

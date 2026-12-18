@@ -149,8 +149,13 @@ export const newObligationSchema = z.object({
   category: z.string(),
   dueDate: date,
   recurrenceMonths: z.string(),
+  leadDays: z.string().trim().regex(/^\d{1,3}$/, { error: () => t('The notice is a number of days from 0 to 180.') })
+    .refine((value) => Number(value) <= 180, { error: () => t('The notice is a number of days from 0 to 180.') }),
   notes: z.string().trim().max(1000, { error: () => t('The notes are too long.') }),
 })
+
+/** The date an obligation never done must be done by. */
+export const dueDateSchema = z.object({ dueDate: date })
 
 export const completionSchema = z.object({
   doneOn: date,
@@ -196,6 +201,7 @@ export type LastDayForm = z.infer<typeof lastDaySchema>
 
 export type NewObligationForm = z.infer<typeof newObligationSchema>
 export type CompletionForm = z.infer<typeof completionSchema>
+export type DueDateForm = z.infer<typeof dueDateSchema>
 export type NewNoticeForm = z.infer<typeof newNoticeSchema>
 export type NewDocumentForm = z.infer<typeof newDocumentSchema>
 export type NewEntryForm = z.infer<typeof newEntrySchema>

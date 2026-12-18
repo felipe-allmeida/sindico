@@ -19,11 +19,13 @@ import { fullDate, todayISO } from '../../../lib/dates'
 import { completionSchema, type CompletionForm } from '../../../lib/schemas'
 
 type DoneFormProps = {
+  /** Whether it records the last time an obligation still to be dated was done, rather than a renewal. */
+  last?: boolean
   obligation: Obligation
   onClose: () => void
 }
 
-export function DoneForm({ obligation, onClose }: DoneFormProps): ReactElement | null {
+export function DoneForm({ obligation, onClose, last = false }: DoneFormProps): ReactElement | null {
   const { t } = useTranslation()
   const complete = useCompleteObligation()
   const [file, setFile] = useState<File | null>(null)
@@ -41,7 +43,7 @@ export function DoneForm({ obligation, onClose }: DoneFormProps): ReactElement |
     <Stack component="form" onSubmit={submit} noValidate sx={{ gap: 1.5, borderRadius: 1, border: 1, borderColor: 'divider', p: 1.5 }}>
       <Row spacing={1.5}>
         <Column sm={4}>
-          <Field label={t('Done on')} htmlFor={`done-on-${id}`} error={errors.doneOn?.message}>
+          <Field label={last ? t('When it was last done') : t('Done on')} htmlFor={`done-on-${id}`} error={errors.doneOn?.message}>
             <Input id={`done-on-${id}`} type="date" max={todayISO()} aria-invalid={!!errors.doneOn} {...form.register('doneOn')} />
           </Field>
         </Column>
@@ -62,7 +64,7 @@ export function DoneForm({ obligation, onClose }: DoneFormProps): ReactElement |
       </Typography>
       {complete.isError && <ErrorNote>{errorMessage(complete.error)}</ErrorNote>}
       <Box sx={{ display: 'flex', gap: 1 }}>
-        <Button variant="contained" type="submit" fullWidth={false} disabled={complete.isPending}>{complete.isPending ? t('Sending…') : obligation.recurrenceMonths > 0 ? t('Confirm renewal') : t('Mark as done')}</Button>
+        <Button variant="contained" type="submit" fullWidth={false} disabled={complete.isPending}>{complete.isPending ? t('Sending…') : last ? t('Save') : obligation.recurrenceMonths > 0 ? t('Confirm renewal') : t('Mark as done')}</Button>
         <Button variant="outlined" color="inherit" onClick={onClose}>{t('Cancel')}</Button>
       </Box>
     </Stack>

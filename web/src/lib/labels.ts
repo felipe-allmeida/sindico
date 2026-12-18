@@ -1,4 +1,4 @@
-import type { ResidentKind, ResponseState, Role, Ticket, TicketCategory, TicketStatus, Unit, EntryCategory, ExpenseCategory, IncomeCategory, Procurement, DocumentCategory, Obligation, ObligationCategory, SurveyResult, VisitWeek, WeekState } from '../api/types'
+import type { ResidentKind, ResponseState, Role, Ticket, TicketCategory, TicketStatus, Unit, EntryCategory, ExpenseCategory, IncomeCategory, Procurement, DocumentCategory, Obligation, ObligationCategory, CatalogSource, SurveyResult, VisitWeek, WeekState } from '../api/types'
 import { t } from '../i18n'
 import i18n from '../i18n'
 import { fullDate, relativeDay, shortDate, whenLabel } from './dates'
@@ -172,22 +172,33 @@ export function recurrenceLabel(months: number): string {
 /** Where an obligation stands against its due date, in words. */
 export function obligationLabel(obligation: Pick<Obligation, 'state' | 'dueDate' | 'cancelReason'>, today?: string): string {
   switch (obligation.state) {
-    case 'Overdue': return t('Overdue since {{date}}', { date: shortDate(obligation.dueDate) })
-    case 'DueSoon': return t('Due {{when}}', { when: relativeDay(obligation.dueDate, today) })
-    case 'Ok': return t('Due on {{date}}', { date: fullDate(obligation.dueDate) })
+    case 'Overdue': return t('Overdue since {{date}}', { date: shortDate(obligation.dueDate ?? '') })
+    case 'DueSoon': return t('Due {{when}}', { when: relativeDay(obligation.dueDate ?? '', today) })
+    case 'Ok': return t('Due on {{date}}', { date: fullDate(obligation.dueDate ?? '') })
+    case 'Pending': return t('To be dated')
     case 'Closed': return obligation.cancelReason ? t('Cancelled') : t('Done')
   }
 }
 
 /** How an obligation state is shown: kept, coming up, missed, or no longer counting. */
-/** Whether a deadline asks for its renewal now: it is past due or due within 30 days. One further away waits for its turn. */
+/** Whether a deadline asks for its renewal now: it is past due or within its days of notice. One further away waits for its turn. */
 export const needsRenewal = (obligation: Pick<Obligation, 'state'>): boolean => obligation.state === 'Overdue' || obligation.state === 'DueSoon'
 
 export function obligationTone(state: Obligation['state']): 'good' | 'wait' | 'bad' | 'off' {
+  if (state === 'Pending') return 'wait'
   if (state === 'Overdue') return 'bad'
   if (state === 'DueSoon') return 'wait'
   return state === 'Ok' ? 'good' : 'off'
 }
+
+const sourceText: Record<CatalogSource, () => string> = {
+  Law: () => t('Law'),
+  Standard: () => t('Standard'),
+  Practice: () => t('Recommendation'),
+}
+
+/** Where the demand for an obligation of the catalog comes from, in one word. */
+export const sourceLabel = (source: CatalogSource): string => sourceText[source]()
 
 /** The size of a file in words, such as "340 kB" or "1,2 MB" in pt-BR. */
 export function fileSize(bytes: number): string {

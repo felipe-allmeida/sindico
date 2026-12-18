@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using Sindico.Common.Time;
 
 namespace Sindico.Building.Endpoints.Obligations;
@@ -22,7 +23,8 @@ public sealed class CancelObligation : IEndpoint
     ///     Closes an obligation that no longer applies, keeping the reason.
     /// </summary>
     private static async Task<IResult> Handle(
-        Guid id, CancelObligationRequest request, AppDbContext db, TimeProvider clock, HttpContext http, CancellationToken ct)
+        Guid id, CancelObligationRequest request, AppDbContext db, TimeProvider clock, HttpContext http,
+        IStringLocalizer<CatalogItem> catalog, CancellationToken ct)
     {
         var obligation = await db.Set<Obligation>().FirstOrDefaultAsync(o => o.Id == id, ct);
         if (obligation is null) return BuildingErrors.ObligationNotFound.ToProblem(http);
@@ -30,6 +32,6 @@ public sealed class CancelObligation : IEndpoint
 
         await db.SaveChangesAsync(ct);
         var completions = await db.Set<ObligationCompletion>().AsNoTracking().Where(c => c.ObligationId == id).ToListAsync(ct);
-        return Results.Ok(ObligationResponse.From(obligation, completions, CondoCalendar.Today(clock)));
+        return Results.Ok(ObligationResponse.From(obligation, completions, CondoCalendar.Today(clock), catalog));
     }
 }

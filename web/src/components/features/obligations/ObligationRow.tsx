@@ -9,7 +9,7 @@ import { Tag } from '../../design-system/tag/Tag'
 import { ListItem } from '../../design-system/list-item/ListItem'
 import { StatusTag } from '../../design-system/status-tag/StatusTag'
 import { fullDate } from '../../../lib/dates'
-import { needsRenewal, obligationCategoryLabel, obligationLabel, obligationTone, recurrenceLabel } from '../../../lib/labels'
+import { needsRenewal, obligationCategoryLabel, obligationLabel, obligationTone, recurrenceLabel, sourceLabel } from '../../../lib/labels'
 import { DoneForm } from './DoneForm'
 import { CancelForm } from './CancelForm'
 
@@ -29,8 +29,10 @@ export function ObligationRow({ obligation, writes }: ObligationRowProps): React
         <Box component="span" sx={{ minWidth: 0, flex: '1 1 224px' }}>
           <Box component="b" sx={{ display: 'block', fontWeight: 600 }}>{obligation.title}</Box>
           <Box component="span" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, typography: 'caption', color: 'text.secondary' }}>
+            {obligation.source && <Tag>{sourceLabel(obligation.source)}</Tag>}
             <Tag>{obligationCategoryLabel(obligation.category)}</Tag>
             <span>{recurrenceLabel(obligation.recurrenceMonths)}</span>
+            {obligation.basis && <span>{obligation.basis}</span>}
           </Box>
         </Box>
         <StatusTag tone={obligationTone(obligation.state)}>
@@ -43,7 +45,9 @@ export function ObligationRow({ obligation, writes }: ObligationRowProps): React
       {last && (
         <Typography variant="body2" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 1.5, color: 'text.secondary' }}>
           <span>
-            {last.onTime
+            {last.onTime === null
+              ? t('Last done on {{date}}.', { date: fullDate(last.doneOn) })
+              : last.onTime
               ? t('Last done on {{date}}, on time.', { date: fullDate(last.doneOn) })
               : t('Last done on {{date}}, after the due date.', { date: fullDate(last.doneOn) })}
             {last.note && ` ${last.note}`}

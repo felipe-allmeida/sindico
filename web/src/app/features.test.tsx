@@ -9,7 +9,7 @@ import { features, shownContract } from './features'
 const month = currentMonth()
 const summary: TicketSummary = { month, targetHours: 4, opened: 0, onTime: 0, late: 0, running: 0, overdue: 0, onTimePercent: null }
 const visits: Visits = { month, weeks: [], kept: 0, missed: 0, keptPercent: null, required: 1, period: 'Week', monthVisits: 0, items: [] }
-const obligations: Obligations = { open: 0, overdue: 0, dueSoon: 0, items: [] }
+const obligations: Obligations = { open: 0, overdue: 0, dueSoon: 0, pending: 0, items: [] }
 const routes = (role: 'Resident' | 'Manager') => ({
   'GET /me': me(role), 'GET /my/units': [], 'GET /tickets': [], 'GET /tickets/summary': summary, 'GET /service/visits': visits,
   'GET /building/obligations': obligations, 'GET /building/notices': [], 'GET /service/contract': contractTerms(),

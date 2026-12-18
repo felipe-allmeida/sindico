@@ -28,10 +28,13 @@ public interface IJob
 ///         The job runs after the save, in the Worker or in the API (see <c>Jobs:RunInApi</c>), and is tried again,
 ///         with a growing wait, until it succeeds or runs out of attempts.
 ///     </para>
+///     <para>
+///         A job may be scheduled: it is not tried before <c>notBefore</c>. A moment already past means now.
+///     </para>
 /// </remarks>
 public interface IJobQueue
 {
-    void Enqueue<TJob>(TJob job) where TJob : class, IJob;
+    void Enqueue<TJob>(TJob job, DateTimeOffset? notBefore = null) where TJob : class, IJob;
 }
 
 /// <summary>
@@ -63,4 +66,15 @@ public interface ISendOnce
     /// <param name="ct">The cancellation token.</param>
     /// <returns><see langword="true" /> when the job had not reached this recipient before.</returns>
     Task<bool> FirstTimeAsync(string recipient, CancellationToken ct);
+
+    /// <summary>
+    ///     Records a recipient for the current job and returns whether no job of the condo reached it before.
+    /// </summary>
+    /// <param name="recipient">
+    ///     What identifies both the message and the recipient, so that two jobs carrying the same message to the
+    ///     same person send it once.
+    /// </param>
+    /// <param name="ct">The cancellation token.</param>
+    /// <returns><see langword="true" /> when no job of the condo had reached this recipient before.</returns>
+    Task<bool> FirstTimeOfAnyJobAsync(string recipient, CancellationToken ct);
 }

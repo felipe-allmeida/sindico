@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Annual general meeting: accounts of the year and budget" xml:space="preserve">
+    <value>Assembleia geral ordinária: contas do ano e orçamento</value>
+  </data>
+  <data name="Building insurance against fire and destruction" xml:space="preserve">
+    <value>Seguro do prédio contra incêndio e destruição</value>
+  </data>
+  <data name="Fire department permit (APPCI): file the renewal" xml:space="preserve">
+    <value>Alvará dos bombeiros (APPCI): protocolar a renovação</value>
+  </data>
+  <data name="Fire extinguishers: inspection and refill" xml:space="preserve">
+    <value>Extintores: inspeção e recarga</value>
+  </data>
+  <data name="Fire extinguishers: hydrostatic test" xml:space="preserve">
+    <value>Extintores: teste hidrostático</value>
+  </data>
+  <data name="Fire hoses: inspection and hydrostatic test" xml:space="preserve">
+    <value>Mangueiras de incêndio: inspeção e ensaio hidrostático</value>
+  </data>
+  <data name="Lightning protection (SPDA): inspection with report and ART" xml:space="preserve">
+    <value>Para-raios (SPDA): inspeção com laudo e ART</value>
+  </data>
+  <data name="Water tank: cleaning and disinfection by an accredited company" xml:space="preserve">
+    <value>Caixa d'água: limpeza e desinfecção, por empresa credenciada</value>
+  </data>
+  <data name="Drinking water: potability analysis" xml:space="preserve">
+    <value>Água potável: análise de potabilidade</value>
+  </data>
+  <data name="Pest control by a company with a health permit" xml:space="preserve">
+    <value>Controle de pragas (dedetização e desratização), por empresa com alvará de saúde</value>
+  </data>
+  <data name="Building inspection (LTIP)" xml:space="preserve">
+    <value>Inspeção predial (LTIP)</value>
+  </data>
+  <data name="Maintenance plan: yearly review" xml:space="preserve">
+    <value>Plano de manutenção: revisão anual</value>
+  </data>
+  <data name="Elevator: annual inspection report (RIA) of the maintenance company" xml:space="preserve">
+    <value>Elevador: relatório de inspeção anual (RIA) da conservadora</value>
+  </data>
+  <data name="Piped gas: inspection of the internal network" xml:space="preserve">
+    <value>Gás canalizado: inspeção da rede interna</value>
+  </data>
+  <data name="Generator: preventive maintenance" xml:space="preserve">
+    <value>Gerador: manutenção preventiva</value>
+  </data>
+  <data name="Pool: water analysis" xml:space="preserve">
+    <value>Piscina: análise da água</value>
+  </data>
+  <data name="Gate and intercom: preventive maintenance" xml:space="preserve">
+    <value>Portão e interfone: manutenção preventiva</value>
+  </data>
+  <data name="Grease trap: cleaning" xml:space="preserve">
+    <value>Caixa de gordura: limpeza</value>
+  </data>
+  <data name="Risk management program (PGR): review" xml:space="preserve">
+    <value>Programa de gerenciamento de riscos (PGR): revisão</value>
+  </data>
+  <data name="Occupational health program (PCMSO): periodic exams and yearly report" xml:space="preserve">
+    <value>PCMSO: exames periódicos e relatório anual</value>
+  </data>
+  <data name="Founding meeting: election of the manager and approval of the bylaws and rules" xml:space="preserve">
+    <value>Assembleia de instalação: eleição do síndico e aprovação da convenção e do regimento</value>
+  </data>
+  <data name="Registration of the condo and its bylaws at the real estate registry" xml:space="preserve">
+    <value>Registro da instituição e da convenção no Registro de Imóveis</value>
+  </data>
+  <data name="Registration of the condo in the CNPJ" xml:space="preserve">
+    <value>Inscrição do condomínio no CNPJ</value>
+  </data>
+  <data name="Bank account in the name of the condo" xml:space="preserve">
+    <value>Conta bancária em nome do condomínio</value>
+  </data>
+  <data name="Handover of the common areas: inspection, use and maintenance manual and warranty terms of the builder" xml:space="preserve">
+    <value>Recebimento das áreas comuns: vistoria, manual de uso e manutenção e termo de garantias da construtora</value>
+  </data>
+  <data name="Registration of the employer in eSocial" xml:space="preserve">
+    <value>Cadastro do empregador no eSocial</value>
+  </data>
+  <data name="Civil Code, arts. 1,348 (VI, VIII) and 1,350" xml:space="preserve">
+    <value>Código Civil, arts. 1.348 (VI, VIII) e 1.350</value>
+  </data>
+  <data name="Civil Code, art. 1,346" xml:space="preserve">
+    <value>Código Civil, art. 1.346</value>
+  </data>
+  <data name="RS Complementary Law 14,376/2013 and Decree 51,803/2014: valid for 5 years (2 years for higher-risk uses); the renewal is filed 2 months before" xml:space="preserve">
+    <value>LC 14.376/2013 (RS) e Decreto 51.803/2014: validade de 5 anos (2 anos nas ocupações de maior risco); o PPCI de renovação é protocolado 2 meses antes</value>
+  </data>
+  <data name="ABNT NBR 12962" xml:space="preserve">
+    <value>ABNT NBR 12962</value>
+  </data>
+  <data name="ABNT NBR 12779 (check: one source asks for an inspection every 3 months)" xml:space="preserve">
+    <value>ABNT NBR 12779 (conferir: há fonte que pede inspeção a cada 3 meses)</value>
+  </data>
+  <data name="ABNT NBR 5419-3 (check: the period depends on the protection level of the building)" xml:space="preserve">
+    <value>ABNT NBR 5419-3 (conferir: o intervalo depende do nível de proteção do prédio)</value>
+  </data>
+  <data name="Porto Alegre: Complementary Law 257/1991 (at least yearly) and SMS Technical Note 02/07 (every six months)" xml:space="preserve">
+    <value>Porto Alegre: LC 257/1991 (mínimo anual) e NT 02/07 da SMS (semestral)</value>
+  </data>
+  <data name="Practice, together with the cleaning of the water tank" xml:space="preserve">
+    <value>Prática, junto com a limpeza da caixa d'água</value>
+  </data>
+  <data name="Porto Alegre: Municipal Health Code, Complementary Law 395/1996, art. 216 (a duty of the owner, with no set period)" xml:space="preserve">
+    <value>Porto Alegre: Código Municipal de Saúde, LC 395/1996, art. 216 (dever do proprietário, sem prazo fixo)</value>
+  </data>
+  <data name="Porto Alegre: Complementary Laws 284/1992 and 806/2016 (check: the period follows the annex of the law, by the age and kind of building)" xml:space="preserve">
+    <value>Porto Alegre: LC 284/1992 e LC 806/2016 (conferir: a periodicidade segue o anexo da lei, pela idade e o tipo do prédio)</value>
+  </data>
+  <data name="ABNT NBR 5674" xml:space="preserve">
+    <value>ABNT NBR 5674</value>
+  </data>
+  <data name="ABNT NBR 16083 (the elevator chapter of Porto Alegre Complementary Law 12/1975 was revoked in 2016)" xml:space="preserve">
+    <value>ABNT NBR 16083 (o capítulo de elevadores da LC 12/1975 de Porto Alegre foi revogado em 2016)</value>
+  </data>
+  <data name="ABNT NBR 15923 (check)" xml:space="preserve">
+    <value>ABNT NBR 15923 (conferir)</value>
+  </data>
+  <data name="Manual of the manufacturer" xml:space="preserve">
+    <value>Manual do fabricante</value>
+  </data>
+  <data name="No state law found; a practice of health surveillance" xml:space="preserve">
+    <value>Sem lei estadual encontrada; prática da vigilância sanitária</value>
+  </data>
+  <data name="Practice" xml:space="preserve">
+    <value>Prática de mercado</value>
+  </data>
+  <data name="NR-1" xml:space="preserve">
+    <value>NR-1</value>
+  </data>
+  <data name="NR-7" xml:space="preserve">
+    <value>NR-7</value>
+  </data>
+  <data name="Civil Code, arts. 1,333, 1,334 and 1,347" xml:space="preserve">
+    <value>Código Civil, arts. 1.333, 1.334 e 1.347</value>
+  </data>
+  <data name="Civil Code, arts. 1,332 and 1,333" xml:space="preserve">
+    <value>Código Civil, arts. 1.332 e 1.333</value>
+  </data>
+  <data name="Federal Revenue (asks for the registered bylaws and the minutes of the election)" xml:space="preserve">
+    <value>Receita Federal (pede a convenção registrada e a ata da eleição)</value>
+  </data>
+  <data name="ABNT NBR 14037 and NBR 17170" xml:space="preserve">
+    <value>ABNT NBR 14037 e NBR 17170</value>
+  </data>
+  <data name="eSocial (only with employees of the condo)" xml:space="preserve">
+    <value>eSocial (só com funcionários próprios)</value>
+  </data>
+</root>

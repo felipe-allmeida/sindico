@@ -89,7 +89,7 @@ function TeamHome(): ReactElement {
   const toApprove = upcoming.filter((r) => r.status === 'Pending').length
   const weeks = weeklyTickets(tickets.data ?? [])
   const money = statements.every((s) => s.data) ? statements.map((s) => s.data!) : null
-  const kept = obligations.data ? obligations.data.open - obligations.data.overdue - obligations.data.dueSoon : 0
+  const kept = obligations.data ? obligations.data.open - obligations.data.overdue - obligations.data.dueSoon - obligations.data.pending : 0
 
   return (
     <Page>
@@ -118,7 +118,7 @@ function TeamHome(): ReactElement {
         {obligations.data && obligations.data.open > 0 && (
           <KpiCell>
             <Kpi to="/commitments?tab=deadlines" label={t('Obligations up to date')} value={t('{{done}} of {{count}}', { done: kept, count: obligations.data.open })}
-              context={t('{{count}} need attention', { count: obligations.data.overdue + obligations.data.dueSoon })} />
+              context={t('{{count}} need attention', { count: obligations.data.overdue + obligations.data.dueSoon + obligations.data.pending })} />
           </KpiCell>
         )}
       </KpiGrid>

@@ -35,9 +35,10 @@
 - Acrescentar lançamentos cancelados não muda nenhum total.
 - Uma decisão sem justificativa só é aceita com três orçamentos ou mais e para um orçamento que nenhum outro bate em preço.
 - Um nome de arquivo limpo nunca tem pasta nem caractere de controle e cabe no limite; uma chave aceita pela guarda de arquivos nunca sai da pasta raiz.
-- A situação de uma obrigação depende só dos dias até o vencimento: vencida antes de hoje, a vencer até 30 dias, em dia depois disso.
+- A situação de uma obrigação depende só dos dias até o vencimento: vencida antes de hoje, a vencer dentro da antecedência dela (30 dias se não for dita, até 180), em dia depois disso; sem vencimento, ela está a informar e não conta como vencida nem a vencer.
+- O aviso de vencimento vai às 8h de Brasília no primeiro dia da antecedência e no dia do vencimento, uma vez por pessoa, e não vai se a obrigação foi concluída, encerrada ou mudou de vencimento antes.
 - Marcar uma obrigação como feita agenda a próxima para o dia em que foi feita mais a repetição, ou a encerra se acontece uma vez só.
-- No resumo, cada obrigação aberta é contada no máximo uma vez entre vencidas e a vencer.
+- No resumo, cada obrigação aberta é contada no máximo uma vez entre vencidas, a vencer e a informar.
 - Só o nome exato de um valor é aceito como categoria, papel ou situação; número em texto nunca.
 - As semanas de um mês são inteiras, de segunda a domingo, seguidas, e o mês seguinte começa onde este acaba.
 - Uma semana é visitada exatamente quando tem visita; semana que ainda não acabou nunca conta como sem visita; o percentual, quando existe, fica entre 0 e 100.

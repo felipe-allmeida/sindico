@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217145714_AddServiceBrand";
+    public override string LastMigrationId => "20261217230949_ObligationCatalog";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -241,6 +241,51 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasFilter("topic IS NOT NULL AND removed_at IS NULL");
 
                 b.ToTable("building_info");
+            });
+
+        modelBuilder.Entity("Sindico.Building.Domain.BuildingProfile", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("CondoId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("condo_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("created_at");
+
+                b.Property<bool>("HasElevator")
+                    .HasColumnType("bit")
+                    .HasColumnName("has_elevator");
+
+                b.Property<bool>("HasGenerator")
+                    .HasColumnType("bit")
+                    .HasColumnName("has_generator");
+
+                b.Property<bool>("HasOwnStaff")
+                    .HasColumnType("bit")
+                    .HasColumnName("has_own_staff");
+
+                b.Property<bool>("HasPipedGas")
+                    .HasColumnType("bit")
+                    .HasColumnName("has_piped_gas");
+
+                b.Property<bool>("HasPool")
+                    .HasColumnType("bit")
+                    .HasColumnName("has_pool");
+
+                b.HasKey("Id")
+                    .HasName("pk_building_profiles");
+
+                b.HasIndex("CondoId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_building_profiles_condo_id");
+
+                b.ToTable("building_profiles");
             });
 
         modelBuilder.Entity("Sindico.Building.Domain.CommonArea", b =>
@@ -583,6 +628,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(500)")
                     .HasColumnName("cancel_reason");
 
+                b.Property<string>("CatalogKey")
+                    .HasMaxLength(40)
+                    .HasColumnType("nvarchar(40)")
+                    .HasColumnName("catalog_key");
+
                 b.Property<string>("Category")
                     .IsRequired()
                     .HasMaxLength(20)
@@ -605,13 +655,17 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uniqueidentifier")
                     .HasColumnName("created_by_user_id");
 
-                b.Property<DateOnly>("DueDate")
+                b.Property<DateOnly?>("DueDate")
                     .HasColumnType("date")
                     .HasColumnName("due_date");
 
                 b.Property<DateOnly?>("LastDoneOn")
                     .HasColumnType("date")
                     .HasColumnName("last_done_on");
+
+                b.Property<int>("LeadDays")
+                    .HasColumnType("int")
+                    .HasColumnName("lead_days");
 
                 b.Property<string>("Notes")
                     .IsRequired()
@@ -634,6 +688,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("CondoId")
                     .HasDatabaseName("ix_obligations_condo_id");
+
+                b.HasIndex("CondoId", "CatalogKey")
+                    .IsUnique()
+                    .HasDatabaseName("ix_obligations_condo_id_catalog_key")
+                    .HasFilter("catalog_key IS NOT NULL AND closed_at IS NULL");
 
                 b.HasIndex("CondoId", "DueDate")
                     .HasDatabaseName("ix_obligations_condo_id_due_date");
@@ -660,7 +719,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("date")
                     .HasColumnName("done_on");
 
-                b.Property<DateOnly>("DueDate")
+                b.Property<DateOnly?>("DueDate")
                     .HasColumnType("date")
                     .HasColumnName("due_date");
 
