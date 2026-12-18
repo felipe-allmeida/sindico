@@ -84,13 +84,17 @@ public class IdentityProperties
     /// <summary>
     ///     Verifies that a password is accepted exactly when it has from 8 to 128 characters, whatever they are.
     /// </summary>
+    /// <remarks>
+    ///     The length is counted inward from both ends of 7 to 129, even numbers from 7 and odd ones from 129, so the
+    ///     small numbers the generator favours try 7, 8, 128 and 129 in every run.
+    /// </remarks>
     [Property]
-    public bool A_password_is_accepted_exactly_from_8_to_128_characters(string? text, byte padding)
+    public bool A_password_is_accepted_exactly_from_8_to_128_characters(NonNegativeInt n, char c)
     {
-        var password = text is null ? null : text + new string(' ', padding);
-        var length = password?.Length ?? 0;
+        var offset = n.Get / 2 % (PasswordRules.MaxLength - PasswordRules.MinLength + 3);
+        var length = n.Get % 2 == 0 ? PasswordRules.MinLength - 1 + offset : PasswordRules.MaxLength + 1 - offset;
 
-        return (PasswordRules.Check(password) is null) == length is >= PasswordRules.MinLength and <= PasswordRules.MaxLength;
+        return (PasswordRules.Check(new string(c, length)) is null) == length is >= PasswordRules.MinLength and <= PasswordRules.MaxLength;
     }
 
     /// <summary>

@@ -162,6 +162,22 @@ public class PasswordSignInTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task The_right_password_after_four_wrong_ones_signs_in_and_clears_the_count()
+    {
+        var person = Mail("quase");
+        await api.RegisterCondoAsync("Edifício Quase", person);
+        await api.SetPasswordAsync(person, Password);
+        for (var i = 0; i < PasswordLock.MaxFailures - 1; i++) await AssertInvalidPassword(await SignIn(person, "senha errada " + i));
+
+        var response = await SignIn(person, Password);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var row = await LockOf(person);
+        Assert.Equal(0, row!.Failures);
+        Assert.Null(row.LockedUntil);
+    }
+
+    [Fact]
     public async Task Two_first_tries_at_once_at_a_new_e_mail_both_get_the_usual_answer()
     {
         var strangers = Enumerable.Range(0, 5).Select(_ => Mail("primeira")).ToList();

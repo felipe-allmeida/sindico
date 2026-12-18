@@ -43,7 +43,7 @@ public sealed class ChangePassword : IEndpoint
         {
             if (!await PasswordLocks.TryChargeAsync(db, user.Email, now, ct)) return IdentityErrors.WrongPassword.ToProblem(http);
             if (!Passwords.Verify(credential.Hash, request.Current ?? "")) return IdentityErrors.WrongPassword.ToProblem(http);
-            await PasswordLocks.ResetAsync(db, user.Email, ct);
+            await PasswordLocks.ResetAsync(db, user.Email, CancellationToken.None);
         }
 
         if (PasswordRules.Check(request.Password) is { } broken) return broken.ToProblem(http);
@@ -53,7 +53,7 @@ public sealed class ChangePassword : IEndpoint
         else credential.Replace(hash, now);
 
         await db.SaveChangesAsync(ct);
-        if (credential is null) await PasswordLocks.ResetAsync(db, user.Email, ct);
+        if (credential is null) await PasswordLocks.ResetAsync(db, user.Email, CancellationToken.None);
         return Results.NoContent();
     }
 }

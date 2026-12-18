@@ -56,7 +56,7 @@ public sealed class UseAccessLink : IEndpoint
 
         link.Use(now);
         await db.SaveChangesAsync(ct);
-        await PasswordLocks.ResetAsync(db, user.Email, ct);
+        await PasswordLocks.ResetAsync(db, user.Email, CancellationToken.None);
         return response;
     }
 }

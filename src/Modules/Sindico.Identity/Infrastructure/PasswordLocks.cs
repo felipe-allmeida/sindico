@@ -42,6 +42,11 @@ internal static class PasswordLocks
     /// <param name="db">The database.</param>
     /// <param name="email">The normalized e-mail.</param>
     /// <param name="ct">The cancellation token.</param>
+    /// <remarks>
+    ///     Callers pass <see cref="CancellationToken.None" /> rather than the token of the request: once a right
+    ///     password was checked, a client that disconnects must not leave the try counted, which on the fifth try
+    ///     would lock the e-mail after a right password.
+    /// </remarks>
     public static Task ResetAsync(AppDbContext db, string email, CancellationToken ct) =>
         ChangeAsync(db, email, guard =>
         {

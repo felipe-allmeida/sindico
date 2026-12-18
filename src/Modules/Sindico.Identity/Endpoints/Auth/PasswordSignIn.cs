@@ -51,7 +51,7 @@ public sealed class PasswordSignIn : IEndpoint
             : Passwords.VerifyNothing(request.Password);
         if (found is null || !right) return IdentityErrors.InvalidPassword.ToProblem(http);
 
-        await PasswordLocks.ResetAsync(db, address, ct);
+        await PasswordLocks.ResetAsync(db, address, CancellationToken.None);
         var (response, _) = await SessionStart.ForAsync(found.User, address, request.CondoId, db, tokens, admins.Value, http, ct, allowAdmin: false);
         await db.SaveChangesAsync(ct);
         return response;
