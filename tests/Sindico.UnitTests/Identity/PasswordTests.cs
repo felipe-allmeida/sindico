@@ -46,7 +46,7 @@ public class PasswordTests
     [Fact]
     public void Five_failures_lock_for_15_minutes()
     {
-        var @lock = new PasswordLock("ana@condoa.com");
+        var @lock = new PasswordLock("ana@predio.test");
         for (var i = 0; i < PasswordLock.MaxFailures - 1; i++) @lock.Fail(Now);
         Assert.False(@lock.IsLocked(Now));
 
@@ -60,7 +60,7 @@ public class PasswordTests
     [Fact]
     public void A_success_resets_the_count()
     {
-        var @lock = new PasswordLock("ana@condoa.com");
+        var @lock = new PasswordLock("ana@predio.test");
         for (var i = 0; i < 4; i++) @lock.Fail(Now);
         @lock.Succeed();
         for (var i = 0; i < 4; i++) @lock.Fail(Now);
@@ -71,7 +71,7 @@ public class PasswordTests
     [Fact]
     public void A_failure_while_locked_neither_counts_nor_extends_the_lock()
     {
-        var @lock = new PasswordLock("ana@condoa.com");
+        var @lock = new PasswordLock("ana@predio.test");
         for (var i = 0; i < PasswordLock.MaxFailures; i++) @lock.Fail(Now);
 
         @lock.Fail(Now.AddMinutes(10));
@@ -83,7 +83,7 @@ public class PasswordTests
     [Fact]
     public void A_failure_after_the_lock_ends_starts_a_new_count()
     {
-        var @lock = new PasswordLock("ana@condoa.com");
+        var @lock = new PasswordLock("ana@predio.test");
         for (var i = 0; i < PasswordLock.MaxFailures; i++) @lock.Fail(Now);
 
         @lock.Fail(Now + PasswordLock.Duration);

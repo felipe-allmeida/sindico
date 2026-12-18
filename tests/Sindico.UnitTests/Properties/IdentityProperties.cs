@@ -81,6 +81,74 @@ public class IdentityProperties
             : user.Name == "Ana" && (trimmed.Length == 0 || trimmed.Length > User.NameMaxLength);
     }
 
+    /// <summary>
+    ///     Verifies that a password is accepted exactly when it has from 8 to 128 characters, whatever they are.
+    /// </summary>
+    [Property]
+    public bool A_password_is_accepted_exactly_from_8_to_128_characters(string? text, byte padding)
+    {
+        var password = text is null ? null : text + new string(' ', padding);
+        var length = password?.Length ?? 0;
+
+        return (PasswordRules.Check(password) is null) == length is >= PasswordRules.MinLength and <= PasswordRules.MaxLength;
+    }
+
+    /// <summary>
+    ///     Verifies that, along any sequence of right and wrong passwords at any times, the e-mail is never locked
+    ///     before five wrong passwords in a row, and a right one always leaves it open with no failure counted.
+    /// </summary>
+    /// <remarks>
+    ///     Each byte is a try: one in eight is right, and the time moves from 0 to 15 minutes before it.
+    /// </remarks>
+    [Property]
+    public bool A_lock_needs_five_wrong_passwords_in_a_row_and_a_right_one_clears_it(byte[] tries)
+    {
+        var guard = new PasswordLock("ana@predio.test");
+        var now = Now;
+        var wrongInARow = 0;
+
+        foreach (var attempt in tries ?? [])
+        {
+            now += TimeSpan.FromMinutes(attempt / 16);
+            if (attempt % 8 == 0)
+            {
+                guard.Succeed();
+                wrongInARow = 0;
+                if (guard.IsLocked(now) || guard.Failures != 0) return false;
+            }
+            else
+            {
+                guard.Fail(now);
+                wrongInARow++;
+            }
+
+            if (guard.IsLocked(now) && wrongInARow < PasswordLock.MaxFailures) return false;
+            if (guard.Failures > PasswordLock.MaxFailures) return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    ///     Verifies that a link is never usable at or after its end, once used or once revoked, and is usable
+    ///     otherwise.
+    /// </summary>
+    /// <remarks>
+    ///     The time is counted in seconds from the end of the link, so the end itself is tried often.
+    /// </remarks>
+    [Property]
+    public bool A_link_is_usable_only_before_its_end_and_while_neither_used_nor_revoked(int secondsFromEnd, bool used, bool revoked)
+    {
+        var (link, _) = AccessLink.Issue(Guid.CreateVersion7(), Now);
+        var when = link.ExpiresAt + TimeSpan.FromSeconds(secondsFromEnd % (int)AccessLink.Lifetime.TotalSeconds);
+        if (used) link.Use(Now);
+        if (revoked) link.Revoke(Now);
+
+        var usable = link.IsUsable(when);
+        if (when >= link.ExpiresAt || used || revoked) return !usable;
+        return usable;
+    }
+
     [Property]
     public bool Normalizing_an_email_twice_changes_nothing(NonNull<string> email)
     {
