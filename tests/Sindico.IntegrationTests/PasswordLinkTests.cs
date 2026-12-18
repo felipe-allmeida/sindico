@@ -4,6 +4,9 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Sindico.Common.Email;
+using Sindico.Common.Site;
 using Sindico.Common.Tenancy;
 using Sindico.Identity.Domain;
 using Sindico.Persistence;
@@ -29,6 +32,15 @@ public partial class PasswordLinkTests(ApiFixture api)
 
     private Task<HttpResponseMessage> Ask(string email) =>
         api.Anonymous().PostAsJsonAsync("/auth/password-link", new { email });
+
+    /// <summary>
+    ///     Checks the answer every accepted request gets, whoever the e-mail belongs to.
+    /// </summary>
+    private static async Task AssertAcceptedAsync(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        Assert.Equal("{}", await response.Content.ReadAsStringAsync());
+    }
 
     private Task<HttpResponseMessage> Read(string? token) =>
         api.Anonymous().PostAsJsonAsync("/auth/access-link/read", new { token });
@@ -87,6 +99,14 @@ public partial class PasswordLinkTests(ApiFixture api)
         return await db.Set<AccessLink>().AsNoTracking().SingleAsync(l => l.TokenHash == AccessLink.HashOf(token));
     }
 
+    private async Task<List<AccessLink>> LinksOf(string email)
+    {
+        var userId = await UserIdOf(email);
+        await using var scope = api.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return await db.Set<AccessLink>().AsNoTracking().Where(l => l.UserId == userId).ToListAsync();
+    }
+
     /// <summary>
     ///     Moves every link of a person back in time, as if it had been issued that long ago.
     /// </summary>
@@ -110,8 +130,7 @@ public partial class PasswordLinkTests(ApiFixture api)
 
         var asked = await Ask(resident.ToUpperInvariant());
 
-        Assert.Equal(HttpStatusCode.Accepted, asked.StatusCode);
-        Assert.Equal(JsonValueKind.Object, (await Body(asked)).ValueKind);
+        await AssertAcceptedAsync(asked);
         var sent = Assert.Single(api.Emails.SentTo(resident));
         Assert.Equal("Crie ou troque a sua senha", sent.Subject);
         Assert.Contains("60 minutos", sent.Body);
@@ -130,7 +149,7 @@ public partial class PasswordLinkTests(ApiFixture api)
 
         var asked = await Ask(stranger);
 
-        Assert.Equal(HttpStatusCode.Accepted, asked.StatusCode);
+        await AssertAcceptedAsync(asked);
         Assert.False(api.Emails.Received(stranger));
     }
 
@@ -142,7 +161,7 @@ public partial class PasswordLinkTests(ApiFixture api)
 
         var asked = await Ask(loose);
 
-        Assert.Equal(HttpStatusCode.Accepted, asked.StatusCode);
+        await AssertAcceptedAsync(asked);
         Assert.False(api.Emails.Received(loose));
     }
 
@@ -155,7 +174,7 @@ public partial class PasswordLinkTests(ApiFixture api)
 
         var asked = await Ask(ApiFixture.AdminEmail);
 
-        Assert.Equal(HttpStatusCode.Accepted, asked.StatusCode);
+        await AssertAcceptedAsync(asked);
         Assert.Equal(before, api.Emails.SentTo(ApiFixture.AdminEmail).Count);
     }
 
@@ -180,6 +199,82 @@ public partial class PasswordLinkTests(ApiFixture api)
         }
 
         Assert.False(api.Emails.Received(resident));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("sindico.test/app")]
+    [InlineData("/app/")]
+    [InlineData("ftp://sindico.test/app/")]
+    public async Task A_server_without_the_address_of_the_site_refuses_the_request_for_anyone(string baseUrl)
+    {
+        var (_, resident) = await CondoWithResidentAsync();
+        var site = api.Services.GetRequiredService<IOptions<SiteOptions>>().Value;
+        var configured = site.BaseUrl;
+        site.BaseUrl = baseUrl;
+        try
+        {
+            Assert.Equal((HttpStatusCode.NotFound, "auth.email_unavailable"), await Error(await Ask(resident)));
+            Assert.Equal((HttpStatusCode.NotFound, "auth.email_unavailable"), await Error(await Ask(Mail("ninguem"))));
+        }
+        finally
+        {
+            site.BaseUrl = configured;
+        }
+
+        Assert.False(api.Emails.Received(resident));
+        Assert.Equal(HttpStatusCode.Accepted, (await Ask(resident)).StatusCode);
+        Assert.Single(api.Emails.SentTo(resident));
+    }
+
+    public static TheoryData<string> SendFailures() => ["refused", "timeout", "unreachable"];
+
+    private static Exception FailureOf(string kind) => kind switch
+    {
+        "refused" => new EmailNotSentException(403),
+        "timeout" => new TaskCanceledException("The provider did not answer in time."),
+        _ => new HttpRequestException("The provider could not be reached."),
+    };
+
+    [Theory]
+    [MemberData(nameof(SendFailures))]
+    public async Task A_failed_send_answers_the_same_and_changes_nothing(string kind)
+    {
+        var (_, resident) = await CondoWithResidentAsync();
+        var older = await TokenAsync(resident);
+        api.Emails.Failure = FailureOf(kind);
+        HttpResponseMessage failed;
+        try
+        {
+            failed = await Ask(resident);
+        }
+        finally
+        {
+            api.Emails.Failure = null;
+        }
+
+        await AssertAcceptedAsync(failed);
+        Assert.Equal(HttpStatusCode.OK, (await Read(older)).StatusCode);
+        Assert.Single(await LinksOf(resident));
+
+        // The failed request took no slot: with the first link, two more still fill the hour.
+        await Ask(resident);
+        await Ask(resident);
+        Assert.Equal(AccessLink.MaxPerWindow, api.Emails.SentTo(resident).Count);
+    }
+
+    [Fact]
+    public async Task The_link_of_a_person_who_no_longer_exists_is_invalid()
+    {
+        var (link, token) = AccessLink.Issue(Guid.NewGuid(), DateTimeOffset.UtcNow);
+        await using (var scope = api.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.Add(link);
+            await db.SaveChangesAsync();
+        }
+
+        await AssertInvalidAsync(token);
     }
 
     [Fact]

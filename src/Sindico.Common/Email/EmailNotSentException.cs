@@ -1,4 +1,4 @@
-namespace Sindico.Api.Email;
+namespace Sindico.Common.Email;
 
 /// <summary>
 ///     The exception thrown when the e-mail provider refuses a message.

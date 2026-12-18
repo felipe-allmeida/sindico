@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Sindico.Api.Email;
+using Sindico.Common.Email;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;

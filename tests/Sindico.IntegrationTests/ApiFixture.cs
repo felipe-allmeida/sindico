@@ -211,8 +211,14 @@ public sealed partial class FakeEmail : IEmailSender
 
     public bool IsConfigured { get; set; } = true;
 
+    /// <summary>
+    ///     The exception every sending throws while set, as when the provider refuses or does not answer.
+    /// </summary>
+    public Exception? Failure { get; set; }
+
     public Task SendAsync(string to, string subject, string body, CancellationToken ct)
     {
+        if (Failure is { } failure) throw failure;
         _sent.Enqueue(new SentEmail(to, subject, body));
         return Task.CompletedTask;
     }

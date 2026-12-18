@@ -91,4 +91,18 @@ public class AccessLinkTests
     [InlineData("https://sindico.example/app")]
     public void The_address_in_the_e_mail_is_the_access_page_of_the_site_with_the_token_after_the_hash(string baseUrl) =>
         Assert.Equal("https://sindico.example/app/access#abc-_123", RequestPasswordLink.LinkTo(baseUrl, "abc-_123"));
+
+    [Theory]
+    [InlineData("https://sindico.example/app/", true)]
+    [InlineData("http://localhost:5173/app/", true)]
+    [InlineData("HTTPS://sindico.example", true)]
+    [InlineData("", false)]
+    [InlineData("   ", false)]
+    [InlineData(null, false)]
+    [InlineData("/app/", false)]
+    [InlineData("sindico.example/app", false)]
+    [InlineData("ftp://sindico.example/app/", false)]
+    [InlineData("file:///app/", false)]
+    public void Only_an_absolute_http_or_https_address_is_a_site_address(string? baseUrl, bool expected) =>
+        Assert.Equal(expected, RequestPasswordLink.IsSiteAddress(baseUrl));
 }
