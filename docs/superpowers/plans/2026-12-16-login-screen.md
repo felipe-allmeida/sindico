@@ -266,3 +266,61 @@
 - [ ] **Step 2:** Run the `sindico-review` skill and fix every confirmed finding.
 - [ ] **Step 3:** Run the `sindico-verify` skill, adding: `/login` on desktop and on phone width, in light and dark; password sign-in with a password created from an access link generated on People; Apple/Facebook buttons absent with no keys; the console with no errors.
 - [ ] **Step 4: Commit** any fixes `git commit -m "Fix what the gates found in the sign-in"`
+
+---
+
+## Amendment 2026-12-18: e-mail through Resend replaces the team-issued link
+
+Spec section "Mudança de 2026-12-18". Task 11's quality gates ran green on 5083328; its rules review found the team-issued link hole, which this amendment removes. Tasks 12-15 run in order; Task 16 reruns Task 11's steps on the result.
+
+### Task 12: Send e-mail through Resend
+
+**Files:**
+- Create: `src/Sindico.Api/Email/ResendOptions.cs`, `ResendEmailSender.cs`, `EmailNotSentException.cs`; move `LogEmailSender` and `MissingEmailSender` out of `Startup/Core.cs` into `src/Sindico.Api/Email/` unchanged.
+- Create: `src/Sindico.Common/Site/SiteOptions.cs` (`BaseUrl`, from `Site:BaseUrl`, e.g. `https://sindico.example/app/`) — read by Identity for links in e-mails.
+- Modify: `src/Sindico.Api/Startup/Core.cs` (Resend when `Resend:ApiKey` and `Resend:From` are both set; else Log in Development, Missing elsewhere; `SiteOptions` bound), `appsettings.Development.json` (`Site:BaseUrl` = the local site, no Resend keys).
+- Test: `tests/Sindico.UnitTests/Email/ResendEmailSenderTests.cs`.
+
+**Interfaces:** `ResendEmailSender(HttpClient, IOptions<ResendOptions>, ILogger<ResendEmailSender>) : IEmailSender`; `IsConfigured` true. POST `https://api.resend.com/emails`, `Authorization: Bearer <ApiKey>`, JSON `{ from, to: [to], subject, text }`. Non-2xx → logs the status code only and throws `EmailNotSentException(int status)`. HttpClient timeout 10 s.
+
+- [ ] **Step 1: Failing tests** (stub `HttpMessageHandler`, no network): sends one POST to that URL with the bearer key and the JSON body; a 422 throws `EmailNotSentException` with 422; nothing the logger receives contains the key, the recipient or the body (capturing logger); `ResendOptions.IsConfigured` false when either value is blank or whitespace.
+- [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** unit tests, the API build (warnings as errors) and the integration tests that use e-mail (`RequestCode`) → PASS.
+- [ ] **Step 5: Commit** `git commit -m "Send e-mail through Resend when it is configured"`
+
+### Task 13: Create or change the password through a link sent by e-mail (API)
+
+**Files:**
+- Create: `src/Modules/Sindico.Identity/Endpoints/Auth/RequestPasswordLink.cs` (`POST /auth/password-link`, anonymous), migration `AccessLinksByEmail`.
+- Modify: `Domain/AccessLink.cs` (drop `CondoId`; `Lifetime` = 1 hour; summary: a link sent to the person's own e-mail), `Endpoints/Auth/ReadAccessLink.cs` (no condo check; unusable, missing user or admin e-mail → `auth.invalid_link`), `Endpoints/Auth/UseAccessLink.cs` (request `{ token, password, condoId? }`; `SessionStart.ForAsync(..., condoId, allowAdmin: false)`, so a person of several condos gets `auth.condo_required` and the link is spent only when a session opens), `Endpoints/Members/ListMembers.cs` (drop `InOtherCondos`), `IdentityErrors.cs` + resx, the architecture test lists, root `AGENTS.md` rule 2 and the Identity `AGENTS.md`, `tests/.../ApiFixture.cs` (a `FakeEmail : IEmailSender` that keeps what it "sent").
+- Delete: `Endpoints/Members/IssueAccessLink.cs`, `Infrastructure/MembershipSpread.cs` and their tests.
+
+**Rules (spec):** always 202 `{}`; sends only when the e-mail is of a user with at least one membership and is not an administrator e-mail; at most 3 links per user per rolling hour (counted from `AccessLink.CreatedAt`; past that, 202 and nothing sent); a new link revokes the unused older ones; the e-mail carries `{Site:BaseUrl}access#<token>`; subject and body English constants with pt-BR in the resx, like `RequestCode`; a server without e-mail (`!IsConfigured`) answers the existing `auth.email_code_unavailable`-style error (new code `auth.email_unavailable`). Nothing of the token in logs.
+
+- [ ] **Step 1: Failing tests** (`PasswordLinkTests`): a member asks → one e-mail to them with a link whose token reads back their e-mail; an unknown e-mail → 202 and no e-mail; an administrator e-mail → 202 and no e-mail; a fourth request within the hour → 202 and no fourth e-mail; a new link makes the older one invalid; using the link sets the password and opens the session; a person of two condos → `auth.condo_required` with condos, then the same token with `condoId` opens it and the link is then spent; the link never gives the administrator session; an expired link (move `ExpiresAt` through the DbContext) → `auth.invalid_link`. Remove the tests of the team-issued link and `MembershipSpread`.
+- [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** unit, architecture and integration tests, build with warnings as errors → PASS.
+- [ ] **Step 5: Commit** `git commit -m "Send the link to create or change the password to the person's own e-mail"`
+
+### Task 14: The site asks for the link and leaves People alone
+
+**Files:**
+- Create: `web/src/components/features/login/ForgotStep.tsx`.
+- Modify: `PasswordStep.tsx` ("Forgot the password" becomes an enabled text button "Create or change the password" that opens `ForgotStep` with the e-mail typed so far; `ForgotStep`: E-mail, "Send link", then the neutral "If this e-mail is registered, we sent a link to it. It is valid for 1 hour." and "Back to sign in"), `LoginPage.tsx`, `web/src/pages/access/AccessPage.tsx` (409 `auth.condo_required` → `CondoStep`, then the same `{ token, password, condoId }`), `login.ts` (`Proof` access-link body gains `condoId?`), `api/queries.ts` (`useRequestPasswordLink`; remove `useIssueAccessLink`), `api/types.ts` (remove `Member.inOtherCondos`), `PeopleCard.tsx`, `NewPerson.tsx`, `PeoplePage.tsx` (remove `AccessLink` and its menu; the help text says the person signs in with the registered e-mail by Google, Apple, Facebook or a password they create from "Create or change the password"), `pt-BR.ts`, `DesignPage.tsx` if it shows the Forgot example.
+- Delete: `web/src/components/features/people/AccessLink.tsx` and its test.
+
+- [ ] **Step 1: Failing tests**: Forgot opens with the e-mail carried over and posts `{ email }` to `/auth/password-link`; the neutral message shows for any 202; a server error shows its message; `/access` with a 409 shows the condo choice and resends the same password with `condoId`; People has no "Generate access link".
+- [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** the whole site suite, `tsc --noEmit`, the build → PASS.
+- [ ] **Step 5: Commit** `git commit -m "Ask for the password link by e-mail and take the link off People"`
+
+### Task 15: What the rules review found
+
+- `docs/arquitetura.md` (sign-in: code, Google, Apple, Facebook, password, link by e-mail, lock, no admin session by password/link/Apple/Facebook; tables `password_credentials`, `password_locks`, `access_links`; the filter-off list as it now stands; Resend and `Site:BaseUrl`), root `AGENTS.md` vocabulary (`PasswordCredential`, `PasswordLock`, `AccessLink`), Identity `AGENTS.md` key files, `docs/frontend_architecture.md` (`AuthLayout` at `/login` and `/access`).
+- Test e-mails added by this branch end in `.test` (`PasswordTests.cs`, `schemas.test.ts`, and any other added in Tasks 1-14).
+- `web/src/lib/apple.ts`: the `pt_BR` script path.
+- `BuildingsArt.tsx`: no `warning.*` as decoration — a rail/primary shade, or a named decorative token added to the theme and shown on `/design`.
+- Property tests in `tests/Sindico.UnitTests/Properties/IdentityProperties.cs`: `PasswordRules.Check` accepts exactly 8 ≤ length ≤ 128; `PasswordLock` never locked before 5 failures in a row and a success resets; `AccessLink.IsUsable` false at or after `ExpiresAt`, once used, once revoked.
+- `PasswordSignIn`: the lock read-change-write is atomic (an `ExecuteUpdateAsync` increment, or a concurrency token with one retry) and a concurrent first insert of the same e-mail does not answer 500; the credential query runs whether or not the user exists.
+- [ ] **Commit** `git commit -m "Fix what the rules review found in the sign-in"`
+
+### Task 16: Gates, rules review and the browser again
+
+Rerun Task 11's three steps on the result (sindico-quality, sindico-review, sindico-verify — the verify walk includes asking for a link and opening it from the development log).

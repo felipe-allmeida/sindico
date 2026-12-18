@@ -131,3 +131,14 @@ Cores pelo nome da paleta, texto pelas variantes do tema, sem sombra, sem `class
 - Onde guardar o hash da senha e a contagem de erros (no `User` ou numa entidade ao lado) e a entidade do convite (global, como o `LoginCode`, com a justificativa no `GlobalEntities`).
 - O desenho exato da ilustração em SVG, desde que use as cores do tema nos dois esquemas.
 - Os textos de erro além dos citados aqui.
+
+## Mudança de 2026-12-18: e-mail pelo Resend no lugar do link da equipe
+
+A revisão das regras achou um furo no link de acesso: quem gera o link vê o token e pode criar a senha no lugar da pessoa; a conferência "só deste prédio" valia na hora de gerar e de usar, mas a senha depois abria prédios e papéis que a pessoa ganhasse mais tarde. Com um provedor de e-mail, quem prova ser dono do e-mail é a própria pessoa, então o link sai das mãos da equipe. Felipe escolheu o Resend (o grátis de 3 mil por mês cobre o piloto).
+
+- **Envio:** um `ResendEmailSender` implementa o `IEmailSender` que já existe, chamando a API do Resend. A chave e o remetente vêm de variáveis de ambiente (`Resend__ApiKey`, `Resend__From`); sem elas, fica o comportamento de hoje (log em desenvolvimento, `MissingEmailSender` fora dele). Com o Resend configurado, o código por e-mail passa a valer também em produção.
+- **Criar ou trocar a senha pelo e-mail:** "Esqueci a senha" deixa de ser apagado e passa a se chamar "Criar ou trocar a senha". A pessoa digita o e-mail e recebe um link de uso único no próprio e-mail. A resposta é sempre a mesma, exista o e-mail ou não ("Se este e-mail estiver cadastrado, enviamos um link."). Só e-mails cadastrados em algum prédio recebem; e-mail de administrador nunca recebe. O link vale 1 hora, uma vez; pedir outro invalida o anterior; só o hash do token é guardado. Limite de pedidos por e-mail para não virar canhão de spam (Decisão do Claude: 3 por hora).
+- **A tela `/access`** continua: lê o token do link do e-mail, mostra o e-mail, pede a senha duas vezes e abre a sessão, agora com a escolha de prédio quando a pessoa é de mais de um (o link é da pessoa, não de um prédio).
+- **Sai:** o "Gerar link de acesso" em Pessoas e depois de cadastrar, o endpoint que a equipe usava, o `inOtherCondos` e a exceção à regra 2 (`MembershipSpread`), que deixa de ser necessária. A tela Pessoas volta a dizer que a pessoa entra com o e-mail cadastrado.
+- **Fica igual:** senha em Minha conta, bloqueio de 5 tentativas, Google, Apple e Facebook, e nenhuma senha abre a sessão de administrador.
+- **Quem faz fora do código:** criar a conta no Resend, verificar o domínio (SPF e DKIM) e pôr a chave nas variáveis de ambiente do servidor. Isso é do Felipe.
