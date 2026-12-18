@@ -176,6 +176,7 @@ describe('creating or changing the password by e-mail', () => {
     expect(screen.queryByLabelText('Senha')).not.toBeInTheDocument()
     expect(screen.getByLabelText('E-mail')).toHaveValue('paula@predio.test')
     expect(screen.getByLabelText('E-mail')).toHaveFocus()
+    expect(screen.getByText('Vamos enviar para o seu e-mail um link para criar ou trocar a senha.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Enviar link' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent(neutral)

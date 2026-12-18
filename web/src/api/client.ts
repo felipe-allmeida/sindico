@@ -34,7 +34,11 @@ function apiBase(): string {
   return set ? set.replace(/\/+$/, '') : '/api'
 }
 
-/** Sends a request with the session and turns a problem response into an `ApiError`. */
+/**
+ * Sends a request with the session and turns a problem response into an `ApiError`.
+ * @remarks A 401 without an error code means the session ended on the server, so the local one is cleared; a 401 with a
+ * code (a wrong password, a used link) refuses only that request and keeps the session.
+ */
 async function send(path: string, init: { method?: string; body?: BodyInit; json?: boolean; accept?: string }): Promise<Response> {
   const headers: Record<string, string> = { Accept: init.accept ?? 'application/json' }
   const token = session.token()
@@ -48,10 +52,10 @@ async function send(path: string, init: { method?: string; body?: BodyInit; json
     throw new ApiError(0, t('No connection to the server. Try again in a moment.'), null)
   }
 
-  if (response.status === 401 && token) session.clear()
-
   if (!response.ok) {
     const problem = (await response.json().catch(() => null)) as { title?: string; error_code?: string } | null
+    // A 401 without a code is the session ending (expired or missing); one with a code refuses only this request.
+    if (response.status === 401 && token && !problem?.error_code) session.clear()
     // Only errors with a code carry a translated message; framework responses (401, 404) do not.
     const translated = problem?.error_code ? problem.title : undefined
     const message = translated ?? fallbackMessage[response.status]?.() ?? genericMessage()

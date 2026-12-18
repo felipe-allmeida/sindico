@@ -135,7 +135,7 @@ export const ptBR: Record<string, string> = {
   'or with e-mail and password': 'ou com e-mail e senha',
   'Create or change the password': 'Criar ou trocar a senha',
   'Coming soon.': 'Em breve.',
-  'We send a link to your e-mail to create or change the password.': 'Enviamos para o seu e-mail um link para criar ou trocar a senha.',
+  'We will send a link to your e-mail to create or change the password.': 'Vamos enviar para o seu e-mail um link para criar ou trocar a senha.',
   'Send link': 'Enviar link',
   'If this e-mail is registered, we sent a link to it. It is valid for 1 hour.': 'Se este e-mail estiver cadastrado, enviamos um link para ele. Ele vale por 1 hora.',
   'Back to sign in': 'Voltar para a entrada',

@@ -41,7 +41,7 @@ export function ForgotStep({ email, onBack }: ForgotStepProps): ReactElement {
         <Typography role="status" sx={{ color: 'text.secondary' }}>{t('If this e-mail is registered, we sent a link to it. It is valid for 1 hour.')}</Typography>
       ) : (
         <>
-          <Typography sx={{ color: 'text.secondary' }}>{t('We send a link to your e-mail to create or change the password.')}</Typography>
+          <Typography sx={{ color: 'text.secondary' }}>{t('We will send a link to your e-mail to create or change the password.')}</Typography>
           <Field label={t('E-mail')} htmlFor="email" error={error}>
             {/* The person asked for the link just now, so the e-mail is where they look next. */}
             <Input id="email" type="email" autoComplete="email" autoFocus aria-invalid={!!error} aria-describedby={error ? 'email-error' : undefined}

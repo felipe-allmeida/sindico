@@ -45,6 +45,21 @@ describe('API client', () => {
     expect(session.get()).toBeNull()
   })
 
+  it('a refusal with a code ends only that request, not the session', async () => {
+    signIn()
+    respond(401, { title: 'Este link não vale mais. Peça um novo.', error_code: 'auth.invalid_link' })
+    await expect(api('/auth/access-link/read', { method: 'POST', body: { token: 'x' } }))
+      .rejects.toMatchObject({ status: 401, code: 'auth.invalid_link' })
+    expect(session.get()).not.toBeNull()
+  })
+
+  it('a 401 without a code ends the session even when the problem has a title', async () => {
+    signIn()
+    respond(401, { title: 'Unauthorized', status: 401 })
+    await expect(api('/me')).rejects.toMatchObject({ status: 401, code: null, message: 'Sua sessão terminou. Entre de novo.' })
+    expect(session.get()).toBeNull()
+  })
+
   it('a framework problem without a code uses the site message, not its English title', async () => {
     respond(404, { title: 'Not Found', status: 404 })
     await expect(api('/patients/x')).rejects.toMatchObject({ status: 404, code: null, message: 'Não encontrado.' })
