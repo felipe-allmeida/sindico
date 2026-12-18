@@ -26,7 +26,7 @@ describe('administrator', () => {
     renderAt('/units')
 
     await user.click(await screen.findByRole('button', { name: 'Receber um código por e-mail' }))
-    await user.type(screen.getByLabelText('E-mail'), 'dona@servico.com')
+    await user.type(screen.getByLabelText('E-mail'), 'dona@servico.test')
     await user.click(screen.getByRole('button', { name: 'Receber código' }))
     await user.type(await screen.findByLabelText('Código'), '123456')
     await user.click(screen.getByRole('button', { name: 'Entrar' }))

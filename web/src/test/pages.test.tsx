@@ -28,12 +28,12 @@ describe('login', () => {
     renderAt('/units')
 
     await user.click(await screen.findByRole('button', { name: 'Receber um código por e-mail' }))
-    await user.type(screen.getByLabelText('E-mail'), 'paula@predio.com')
+    await user.type(screen.getByLabelText('E-mail'), 'paula@predio.test')
     await user.click(screen.getByRole('button', { name: 'Receber código' }))
     await user.type(await screen.findByLabelText('Código'), '123456')
     await user.click(screen.getByRole('button', { name: 'Entrar' }))
 
-    expect(calls.find((c) => c.path === '/auth/verify-code')?.body).toEqual({ email: 'paula@predio.com', code: '123456' })
+    expect(calls.find((c) => c.path === '/auth/verify-code')?.body).toEqual({ email: 'paula@predio.test', code: '123456' })
     expect(session.token()).toBe('novo')
     expect(await screen.findByRole('heading', { name: 'Unidades' })).toBeInTheDocument()
   })

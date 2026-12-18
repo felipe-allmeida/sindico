@@ -19,7 +19,8 @@ public sealed record SessionResponse(string Token, DateTimeOffset ExpiresAt, Gui
 public sealed record CondoOfPerson(Guid Id, string Name, string Role);
 
 /// <summary>
-///     Starts the session of a person whose e-mail was already proven, by a code, Google, a password or an access link.
+///     Starts the session of a person whose e-mail was already proven, by a code, Google, Apple, Facebook, a password or
+///     the link to create or change the password sent to that e-mail (an access link).
 /// </summary>
 internal static class SessionStart
 {
