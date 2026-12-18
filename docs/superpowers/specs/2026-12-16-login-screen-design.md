@@ -53,7 +53,7 @@ Coluna do login, de cima para baixo:
 - "Síndico" no alto, como link para `/` (a página de apresentação).
 - No meio, com largura máxima de cerca de 380px:
   - "Painel do condomínio" (sobretítulo, cor `primary.main`), "Entrar no painel" (título) e "Use o e-mail cadastrado no seu prédio."
-  - Os botões dos provedores, um embaixo do outro, largura total, cantos redondos: "Entrar com Google", "Entrar com Apple" (fundo preto, como pede a Apple) e "Entrar com Facebook". Só os configurados aparecem.
+  - Os botões dos provedores, um embaixo do outro, largura total, cantos redondos: "Entrar com Google", "Entrar com Apple" (branco com contorno e texto pretos, um dos estilos da Apple, para a tela ter uma só ação cheia; no tema escuro, branco) e "Entrar com Facebook". Só os configurados aparecem.
   - Separador "ou com e-mail e senha" (só se houver ao menos um provedor).
   - Campo E-mail, campo Senha com botão de mostrar e ocultar. Na linha do rótulo da senha, à direita, "Esqueci a senha", apagado e não clicável; ao passar o mouse ou focar, explica: "Em breve. Por enquanto, peça à equipe do prédio um novo link de acesso."
   - Botão "Entrar".
@@ -118,12 +118,12 @@ Os passos que já existem continuam na coluna do login, no lugar do formulário:
 ## Peças do sistema de design
 
 Peças novas nascem em `web/src/components/design-system/`, com teste e exemplo na `/design`:
-- botão de provedor (ícone da marca e texto, com a variante preta da Apple);
+- botão de provedor (ícone da marca e texto, com a variante branca de contorno preto da Apple);
 - campo de senha (o `Input` com o botão de mostrar e ocultar);
 - a moldura dividida (pode ficar em `web/src/layout/`, ao lado do `PublicLayout`);
 - o bloco das dicas.
 
-Cores pelo nome da paleta, texto pelas variantes do tema, sem sombra, sem `className` nem `style` nas telas. As cores das marcas (preto da Apple, azul do Facebook, cores do G) ficam dentro da peça do botão, como já acontece com o `whatsapp` no tema.
+Cores pelo nome da paleta, texto pelas variantes do tema, sem sombra, sem `className` nem `style` nas telas. As cores das marcas (preto e branco da Apple, azul do Facebook, cores do G) ficam dentro da peça do botão, como já acontece com o `whatsapp` no tema.
 
 ## Deixado para quem construir
 
@@ -142,3 +142,4 @@ A revisão das regras achou um furo no link de acesso: quem gera o link vê o to
 - **Sai:** o "Gerar link de acesso" em Pessoas e depois de cadastrar, o endpoint que a equipe usava, o `inOtherCondos` e a exceção à regra 2 (`MembershipSpread`), que deixa de ser necessária. A tela Pessoas volta a dizer que a pessoa entra com o e-mail cadastrado.
 - **Fica igual:** senha em Minha conta, bloqueio de 5 tentativas, Google, Apple e Facebook, e nenhuma senha abre a sessão de administrador.
 - **Quem faz fora do código:** criar a conta no Resend, verificar o domínio (SPF e DKIM) e pôr a chave nas variáveis de ambiente do servidor. Isso é do Felipe.
+- **Tempo de resposta:** a resposta ainda demora mais para um e-mail que recebe a mensagem do que para um que não recebe, porque o envio acontece dentro do pedido. Aceito para o piloto; uma fila em segundo plano tiraria essa diferença.
