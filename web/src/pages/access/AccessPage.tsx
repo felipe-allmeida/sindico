@@ -60,6 +60,10 @@ export function AccessPage() {
   )
 }
 
+/**
+ * The new password, typed twice, and the choice of the building when the person has more than one.
+ * @remarks The form keeps its values here, above both, so going back from the choice shows the passwords as typed.
+ */
 function NewPassword({ token, email }: { token: string; email: string }) {
   const { t } = useTranslation()
   const [choice, setChoice] = useState<CondoChoice | null>(null)
@@ -71,7 +75,7 @@ function NewPassword({ token, email }: { token: string; email: string }) {
 
   return (
     <>
-      <Typography variant="headline" component="h1" sx={{ mt: 0.5, lineHeight: 1.25 }}>{t('Create your password')}</Typography>
+      <Typography variant="headline" component="h1" sx={{ mt: 0.5, lineHeight: 1.25 }}>{t('Your password')}</Typography>
       <Typography sx={{ mt: 1, color: 'text.secondary' }}>{t('This is the password of {{email}} in the panel.', { email })}</Typography>
       {choice !== null ? (
         <CondoStep choice={choice} onBack={() => setChoice(null)} backLabel={t('Go back')} />

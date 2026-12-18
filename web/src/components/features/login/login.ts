@@ -14,7 +14,7 @@ export type Proof =
   | { path: '/auth/password'; body: { email: string; password: string } }
   | { path: '/auth/apple'; body: { idToken: string } }
   | { path: '/auth/facebook'; body: { accessToken: string } }
-  | { path: '/auth/access-link'; body: { token: string; password: string } }
+  | { path: '/auth/access-link'; body: { token: string; password: string; condoId?: string } }
 
 /** A proven person of more than one building, who still has to say which one to open. */
 export type CondoChoice = { proof: Proof; condos: PersonCondo[] }

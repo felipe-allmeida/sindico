@@ -30,6 +30,12 @@ describe('the screens are built from the shared components and the MUI theme', (
     expect(offenders(/['"`]#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/)).toEqual([])
   })
 
+  it('a drawing uses no status colour: green, yellow and red keep their meaning', () => {
+    const drawings = sources('src').filter((path) => /Art\.tsx$/.test(path))
+    expect(drawings.length).toBeGreaterThan(0)
+    expect(drawings.filter((path) => /\b(success|warning|error)\./.test(readFileSync(path, 'utf8'))).map((path) => path.split(sep).join('/'))).toEqual([])
+  })
+
   it('no screen draws a field by hand: it uses Input, Select or Textarea', () => {
     expect(offenders(/<(input|select|textarea)[\s>]|@mui\/material\/(OutlinedInput|InputBase|NativeSelect|TextField)\b/)).toEqual([])
   })

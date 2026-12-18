@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AppleId } from './apple'
 
-const source = 'https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js'
+const source = 'https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/pt_BR/appleid.auth.js'
 const scripts = () => [...document.head.querySelectorAll<HTMLScriptElement>(`script[src="${source}"]`)]
 const apple: AppleId = { auth: { init: () => {}, signIn: async () => ({ authorization: { id_token: 'x' } }) } }
 

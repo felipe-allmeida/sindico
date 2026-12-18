@@ -26,7 +26,7 @@ describe('the access page', () => {
     const calls = fakeApi({ 'POST /auth/access-link/read': { email: 'paula@predio.test' } })
     renderAt('/access')
 
-    expect(await screen.findByRole('heading', { name: 'Crie sua senha' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Sua senha' })).toBeInTheDocument()
     expect(screen.getByText('Esta é a senha de paula@predio.test no painel.')).toBeInTheDocument()
     expect(screen.getByLabelText('Nova senha')).toHaveAttribute('autocomplete', 'new-password')
     expect(calls.find((c) => c.path === '/auth/access-link/read')?.body).toEqual({ token: 'abc123' })
@@ -39,7 +39,7 @@ describe('the access page', () => {
     fakeApi({ 'POST /auth/access-link/read': { email: 'paula@predio.test' } })
     renderAt('/access')
 
-    await screen.findByRole('heading', { name: 'Crie sua senha' })
+    await screen.findByRole('heading', { name: 'Sua senha' })
     expect(window.location.href).toMatch(/\/app\/access\?x=1$/)
   })
 
@@ -102,7 +102,7 @@ describe('the access page', () => {
     ])
   })
 
-  it('going back from the choice of the condo shows the password form again', async () => {
+  it('going back from the choice of the condo shows the password form again, with the passwords typed', async () => {
     const condos = [{ id: 'c2', name: 'Edifício Aroeira', role: 'Counselor' }, { id: 'c1', name: 'Edifício Figueira', role: 'Resident' }]
     fakeApi({
       'POST /auth/access-link/read': { email: 'paula@predio.test' },
@@ -115,7 +115,10 @@ describe('the access page', () => {
     await user.click(await screen.findByRole('button', { name: 'Voltar' }))
 
     expect(screen.getByLabelText('Nova senha')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Crie sua senha' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Nova senha')).toHaveValue('segredo-forte')
+    expect(screen.getByLabelText('Repita a senha')).toHaveValue('segredo-forte')
+    expect(screen.queryByText('Em qual condomínio você quer entrar?')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Sua senha' })).toBeInTheDocument()
   })
 
   it('shows the message of the server for a link that is not valid, with the way to the sign-in', async () => {

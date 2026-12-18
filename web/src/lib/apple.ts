@@ -13,7 +13,7 @@ declare global {
   }
 }
 
-const source = 'https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js'
+const source = 'https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/pt_BR/appleid.auth.js'
 let loading: Promise<AppleId> | null = null
 
 /** Loads the script of Apple once and returns its sign-in object. Rejects when the script cannot be loaded. */
