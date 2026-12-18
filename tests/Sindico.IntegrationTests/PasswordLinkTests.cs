@@ -227,6 +227,49 @@ public partial class PasswordLinkTests(ApiFixture api)
         Assert.Single(api.Emails.SentTo(resident));
     }
 
+    private async Task<JsonElement> OptionsAsync() => await api.Anonymous().GetFromJsonAsync<JsonElement>("/auth/options");
+
+    [Fact]
+    public async Task The_options_offer_the_link_when_e_mail_and_the_address_of_the_site_are_set()
+    {
+        Assert.True((await OptionsAsync()).GetProperty("passwordLink").GetBoolean());
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("/app/")]
+    [InlineData("ftp://sindico.test/app/")]
+    public async Task The_options_do_not_offer_the_link_without_the_address_of_the_site(string baseUrl)
+    {
+        var site = api.Services.GetRequiredService<IOptions<SiteOptions>>().Value;
+        var configured = site.BaseUrl;
+        site.BaseUrl = baseUrl;
+        try
+        {
+            var options = await OptionsAsync();
+            Assert.False(options.GetProperty("passwordLink").GetBoolean());
+            Assert.True(options.GetProperty("emailCode").GetBoolean());
+        }
+        finally
+        {
+            site.BaseUrl = configured;
+        }
+    }
+
+    [Fact]
+    public async Task The_options_do_not_offer_the_link_without_e_mail()
+    {
+        api.Emails.IsConfigured = false;
+        try
+        {
+            Assert.False((await OptionsAsync()).GetProperty("passwordLink").GetBoolean());
+        }
+        finally
+        {
+            api.Emails.IsConfigured = true;
+        }
+    }
+
     public static TheoryData<string> SendFailures() => ["refused", "timeout", "unreachable"];
 
     private static Exception FailureOf(string kind) => kind switch

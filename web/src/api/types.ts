@@ -84,6 +84,8 @@ export interface SignInOptions {
   appleClientId: string | null
   /** The app ID the site gives to Facebook, or null when signing in with Facebook is off. */
   facebookAppId: string | null
+  /** Whether the server sends a link to create or change the password, which needs e-mail and the address of the site. */
+  passwordLink: boolean
 }
 
 export interface Session {

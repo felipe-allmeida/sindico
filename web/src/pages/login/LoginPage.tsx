@@ -29,6 +29,7 @@ export function LoginPage() {
   const appleClientId = options.data?.appleClientId ?? null
   const facebookAppId = options.data?.facebookAppId ?? null
   const emailCode = options.data?.emailCode ?? false
+  const passwordLink = options.data?.passwordLink ?? false
   const providers = googleClientId !== null || appleClientId !== null || facebookAppId !== null
 
   return (
@@ -55,7 +56,7 @@ export function LoginPage() {
               {t('or with e-mail and password')}
             </Typography>
           )}
-          <PasswordStep onChoose={setChoice} onForgot={emailCode ? setForgot : undefined} autoFocus={!providers} />
+          <PasswordStep onChoose={setChoice} onForgot={passwordLink ? setForgot : undefined} autoFocus={!providers} />
           <Typography variant="body2" sx={{ mt: 2.5, color: 'text.secondary' }}>{t('No access yet? Talk to the team of your building.')}</Typography>
           {emailCode && (
             <MuiLink component="button" type="button" sx={{ mt: 1.5, typography: 'body2', color: 'text.secondary', textUnderlineOffset: 4 }} onClick={() => setByCode(true)}>

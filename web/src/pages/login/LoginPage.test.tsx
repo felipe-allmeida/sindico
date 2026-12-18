@@ -12,7 +12,7 @@ const newSession = (role = 'Manager', condoId: string | null = 'c1') => ({
 })
 
 /** The ways of signing in a server offers: by default only the password, which is always there. */
-const options = (overrides: Record<string, unknown> = {}) => ({ googleClientId: null, emailCode: false, appleClientId: null, facebookAppId: null, ...overrides })
+const options = (overrides: Record<string, unknown> = {}) => ({ googleClientId: null, emailCode: false, appleClientId: null, facebookAppId: null, passwordLink: false, ...overrides })
 
 const wrong = { status: 401, body: { title: 'E-mail ou senha incorretos.', error_code: 'auth.invalid_password' } }
 
@@ -146,6 +146,19 @@ describe('signing in with the password', () => {
     expect(screen.getByLabelText('Senha')).toBeInTheDocument()
   })
 
+  it('where the server sends codes but cannot put the address of the site in a link, Create or change the password stays disabled', async () => {
+    const calls = fakeApi({ 'GET /auth/options': options({ emailCode: true, passwordLink: false }) })
+    const user = userEvent.setup()
+    renderAt('/login')
+
+    expect(await screen.findByRole('button', { name: 'Receber um código por e-mail' })).toBeInTheDocument()
+    const forgot = screen.getByRole('button', { name: 'Criar ou trocar a senha' })
+    expect(forgot).toHaveAttribute('aria-disabled', 'true')
+    await user.click(forgot)
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0)
+    expect(screen.getByLabelText('Senha')).toBeInTheDocument()
+  })
+
   it('when the server does not say how to sign in, the password still works', async () => {
     const calls = fakeApi({ 'POST /auth/password': () => newSession(), 'GET /me': me('Manager'), 'GET /units': [], 'GET /members': [] })
     const user = userEvent.setup()
@@ -164,7 +177,7 @@ describe('creating or changing the password by e-mail', () => {
   const neutral = 'Se este e-mail estiver cadastrado, enviamos um link para ele. Ele vale por 1 hora.'
 
   it('carries the e-mail typed, sends it and says the same whatever the server knows', async () => {
-    const calls = fakeApi({ 'GET /auth/options': options({ emailCode: true }), 'POST /auth/password-link': () => ({ status: 202, body: {} }) })
+    const calls = fakeApi({ 'GET /auth/options': options({ emailCode: true, passwordLink: true }), 'POST /auth/password-link': () => ({ status: 202, body: {} }) })
     const user = userEvent.setup()
     renderAt('/login')
 
@@ -189,7 +202,7 @@ describe('creating or changing the password by e-mail', () => {
   })
 
   it('asks for a valid e-mail before calling the server, and goes back without sending', async () => {
-    const calls = fakeApi({ 'GET /auth/options': options({ emailCode: true }) })
+    const calls = fakeApi({ 'GET /auth/options': options({ emailCode: true, passwordLink: true }) })
     const user = userEvent.setup()
     renderAt('/login')
 
@@ -205,7 +218,7 @@ describe('creating or changing the password by e-mail', () => {
 
   it('a refusal of the server shows its message and keeps the form', async () => {
     let refusal = { status: 404, body: { title: 'O envio do link por e-mail não está disponível. Use a sua conta Google.', error_code: 'auth.email_unavailable' } }
-    fakeApi({ 'GET /auth/options': options({ emailCode: true }), 'POST /auth/password-link': () => refusal })
+    fakeApi({ 'GET /auth/options': options({ emailCode: true, passwordLink: true }), 'POST /auth/password-link': () => refusal })
     const user = userEvent.setup()
     renderAt('/login')
 
