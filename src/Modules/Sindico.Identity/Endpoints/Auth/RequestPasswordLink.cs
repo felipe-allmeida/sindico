@@ -66,10 +66,10 @@ public sealed class RequestPasswordLink : IEndpoint
         var address = EmailAddress.Normalize(request.Email!);
         if (admins.Value.Includes(address)) return accepted;
 
-        if (await ReserveAsync(db, address, clock, ct) is not (var issued, var token)) return accepted;
+        if (await ReserveAsync(db, address, admins.Value, clock, ct) is not (var issued, var token, var stored)) return accepted;
         try
         {
-            await email.SendAsync(address, text[EmailSubject],
+            await email.SendAsync(stored, text[EmailSubject],
                 text[EmailBody, LinkTo(baseUrl, token), AccessLink.Lifetime.TotalMinutes], ct);
         }
         catch (Exception e) when (e is EmailNotSentException or HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
@@ -94,31 +94,38 @@ public sealed class RequestPasswordLink : IEndpoint
     /// <remarks>
     ///     Runs in a transaction of its own that holds the row of the person (<see cref="UserRows" />) from before the
     ///     links are counted until the new one is saved. The time of the link is read inside it, so the links of
-    ///     requests sent at the same time are created in the order they were counted.
+    ///     requests sent at the same time are created in the order they were counted. The database compares e-mails
+    ///     without regard to width, so a lookalike of an address (a full-width letter) finds its person: the link goes
+    ///     to the address the person has stored, never to the one typed, and the stored address is checked again
+    ///     against the administrators.
     /// </remarks>
     /// <param name="db">The database.</param>
-    /// <param name="address">The normalized e-mail, not an administrator's.</param>
+    /// <param name="address">The normalized e-mail as typed.</param>
+    /// <param name="admins">The administrators named in the configuration.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="ct">The cancellation token.</param>
-    /// <returns>The saved link and its token, or <see langword="null" /> when nothing is to be sent.</returns>
-    private static async Task<(AccessLink Link, string Token)?> ReserveAsync(
-        AppDbContext db, string address, TimeProvider clock, CancellationToken ct)
+    /// <returns>
+    ///     The saved link, its token and the stored address to send it to, or <see langword="null" /> when nothing is to
+    ///     be sent.
+    /// </returns>
+    private static async Task<(AccessLink Link, string Token, string Email)?> ReserveAsync(
+        AppDbContext db, string address, AdminOptions admins, TimeProvider clock, CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await UserRows.HoldAsync(db, address, ct);
         var user = await db.Set<User>().FirstOrDefaultAsync(u => u.Email == address, ct);
-        if (user is null || !await SessionStart.IsOfAnyCondoAsync(user.Id, db, ct)) return null;
+        if (user is null || admins.Includes(user.Email) || !await SessionStart.IsOfAnyCondoAsync(user.Id, db, ct)) return null;
 
         var now = clock.GetUtcNow();
         var since = now - AccessLink.Window;
         if (await db.Set<AccessLink>().CountAsync(l => l.UserId == user.Id && l.CreatedAt > since, ct) >= AccessLink.MaxPerWindow)
             return null;
 
-        var issued = AccessLink.Issue(user.Id, now);
-        db.Add(issued.Link);
+        var (link, token) = AccessLink.Issue(user.Id, now);
+        db.Add(link);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
-        return issued;
+        return (link, token, user.Email);
     }
 
     /// <summary>

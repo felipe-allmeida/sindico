@@ -63,7 +63,7 @@ public sealed class RequestCode : IEndpoint
 
         try
         {
-            await email.SendAsync(address, text[EmailSubject], text[EmailBody, code, LoginCode.Lifetime.TotalMinutes], ct);
+            await email.SendAsync(issued.Email, text[EmailSubject], text[EmailBody, code, LoginCode.Lifetime.TotalMinutes], ct);
         }
         catch (Exception e) when (e is EmailNotSentException or HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
         {
@@ -81,33 +81,40 @@ public sealed class RequestCode : IEndpoint
     /// <remarks>
     ///     Runs in a transaction of its own that holds the row of the person (<see cref="UserRows" />) from before the
     ///     codes are counted until the new one is saved. An administrator is named in the configuration, so the first
-    ///     sign-in creates the user, inside the same transaction.
+    ///     sign-in creates the user, inside the same transaction. The database compares e-mails without regard to width,
+    ///     so a lookalike of an address (a full-width letter) finds its person: the code is saved for, and sent to, the
+    ///     address the person has stored, never the one typed.
     /// </remarks>
     /// <param name="db">The database.</param>
-    /// <param name="address">The normalized e-mail.</param>
+    /// <param name="address">The normalized e-mail as typed.</param>
     /// <param name="admins">The administrators named in the configuration.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="ct">The cancellation token.</param>
-    /// <returns>The saved code and the code itself, or <see langword="null" /> when nothing is to be sent.</returns>
+    /// <returns>
+    ///     The saved code, whose <see cref="LoginCode.Email" /> is the address to send it to, and the code itself, or
+    ///     <see langword="null" /> when nothing is to be sent.
+    /// </returns>
     private static async Task<(LoginCode Issued, string Code)?> IssueAsync(
         AppDbContext db, string address, AdminOptions admins, TimeProvider clock, CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await UserRows.HoldAsync(db, address, ct);
         var now = clock.GetUtcNow();
-        if (!await db.Set<User>().AnyAsync(u => u.Email == address, ct))
+        var stored = await db.Set<User>().Where(u => u.Email == address).Select(u => u.Email).FirstOrDefaultAsync(ct);
+        if (stored is null)
         {
             if (!admins.Includes(address)) return null;
             db.Add(new User(address, address[..address.IndexOf('@')], now));
+            stored = address;
         }
 
         var since = now - LoginCode.Window;
-        var recent = db.Set<LoginCode>().Where(c => c.Email == address && c.CreatedAt > since);
+        var recent = db.Set<LoginCode>().Where(c => c.Email == stored && c.CreatedAt > since);
         if (await recent.CountAsync(c => c.ConsumedAt == null, ct) >= LoginCode.MaxUnusedPerWindow) return null;
         if (await recent.CountAsync(ct) >= LoginCode.MaxPerWindow) return null;
 
         var code = LoginCode.NewCode();
-        var issued = LoginCode.Issue(address, code, now);
+        var issued = LoginCode.Issue(stored, code, now);
         db.Add(issued);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);

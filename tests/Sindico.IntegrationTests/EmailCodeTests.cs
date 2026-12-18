@@ -83,6 +83,20 @@ public class EmailCodeTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task A_lookalike_of_the_e_mail_sends_the_code_only_to_the_stored_address_where_it_still_works()
+    {
+        var manager = await ManagerAsync();
+        // A full-width "s": the database compares without width, so it finds the manager.
+        var lookalike = "\uFF53" + manager[1..];
+
+        Assert.Equal(HttpStatusCode.Accepted, (await Ask(lookalike)).StatusCode);
+
+        Assert.False(api.Emails.Received(lookalike));
+        Assert.Equal(manager, Assert.Single(await CodesOf(manager)).Email);
+        Assert.Equal(HttpStatusCode.OK, (await Verify(manager, api.Emails.LastCodeFor(manager))).StatusCode);
+    }
+
+    [Fact]
     public async Task Codes_asked_at_once_send_no_more_than_the_cap()
     {
         var manager = await ManagerAsync();
