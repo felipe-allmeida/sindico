@@ -39,22 +39,11 @@ public sealed class ChangePassword : IEndpoint
 
         var now = clock.GetUtcNow();
         var credential = await db.Set<PasswordCredential>().FirstOrDefaultAsync(c => c.UserId == userId, ct);
-        var guard = await db.Set<PasswordLock>().FirstOrDefaultAsync(l => l.Email == user.Email, ct);
-        if (guard is null)
-        {
-            guard = new PasswordLock(user.Email);
-            db.Add(guard);
-        }
-
         if (credential is not null)
         {
-            if (guard.IsLocked(now)) return IdentityErrors.WrongPassword.ToProblem(http);
-            if (!Passwords.Verify(credential.Hash, request.Current ?? ""))
-            {
-                guard.Fail(now);
-                await db.SaveChangesAsync(ct);
-                return IdentityErrors.WrongPassword.ToProblem(http);
-            }
+            if (!await PasswordLocks.TryChargeAsync(db, user.Email, now, ct)) return IdentityErrors.WrongPassword.ToProblem(http);
+            if (!Passwords.Verify(credential.Hash, request.Current ?? "")) return IdentityErrors.WrongPassword.ToProblem(http);
+            await PasswordLocks.ResetAsync(db, user.Email, ct);
         }
 
         if (PasswordRules.Check(request.Password) is { } broken) return broken.ToProblem(http);
@@ -63,8 +52,8 @@ public sealed class ChangePassword : IEndpoint
         if (credential is null) db.Add(new PasswordCredential(userId, hash, now));
         else credential.Replace(hash, now);
 
-        guard.Succeed();
         await db.SaveChangesAsync(ct);
+        if (credential is null) await PasswordLocks.ResetAsync(db, user.Email, ct);
         return Results.NoContent();
     }
 }

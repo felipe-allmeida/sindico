@@ -23,10 +23,12 @@ public sealed class PasswordSignIn : IEndpoint
     /// </summary>
     /// <remarks>
     ///     An unknown e-mail, a person without a password, a wrong password and a locked e-mail all get the same
-    ///     answer. Wrong passwords are counted per e-mail, known or not, and the fifth locks it for a while, even for
-    ///     the right password. Choosing a condo is not a failure: the count only moves when the password is checked
-    ///     against a hash. The session is never the administrator's, who signs in with Google or a code; nobody is
-    ///     created by signing in.
+    ///     answer. Every try is counted against the e-mail, known or not, before the password is checked, so tries sent
+    ///     at the same time cannot get more than <see cref="PasswordLock.MaxFailures" /> passwords checked. The fifth
+    ///     locks the e-mail for a while, even for the right password, and a right password starts the count again.
+    ///     Choosing a condo is not a failure, because the password was right. The person and the password are read by
+    ///     one query and a hash is checked whether the e-mail is known or not. The session is never the
+    ///     administrator's, who signs in with Google or a code; nobody is created by signing in.
     /// </remarks>
     private static async Task<IResult> Handle(
         PasswordSignInRequest request, AppDbContext db, ITokenIssuer tokens, IOptions<AdminOptions> admins, TimeProvider clock,
@@ -36,27 +38,21 @@ public sealed class PasswordSignIn : IEndpoint
             return IdentityErrors.InvalidPassword.ToProblem(http);
 
         var address = EmailAddress.Normalize(request.Email);
-        var now = clock.GetUtcNow();
-        var guard = await db.Set<PasswordLock>().FirstOrDefaultAsync(l => l.Email == address, ct);
-        if (guard is null)
-        {
-            guard = new PasswordLock(address);
-            db.Add(guard);
-        }
-        if (guard.IsLocked(now)) return IdentityErrors.InvalidPassword.ToProblem(http);
+        if (!await PasswordLocks.TryChargeAsync(db, address, clock.GetUtcNow(), ct)) return IdentityErrors.InvalidPassword.ToProblem(http);
 
-        var user = await db.Set<User>().FirstOrDefaultAsync(u => u.Email == address, ct);
-        var credential = user is null ? null : await db.Set<PasswordCredential>().FirstOrDefaultAsync(c => c.UserId == user.Id, ct);
-        var right = credential is null ? Passwords.VerifyNothing(request.Password) : Passwords.Verify(credential.Hash, request.Password);
-        if (user is null || !right)
-        {
-            guard.Fail(now);
-            await db.SaveChangesAsync(ct);
-            return IdentityErrors.InvalidPassword.ToProblem(http);
-        }
+        var found = await (
+            from u in db.Set<User>()
+            where u.Email == address
+            join c in db.Set<PasswordCredential>() on u.Id equals c.UserId into credentials
+            from c in credentials.DefaultIfEmpty()
+            select new { User = u, Credential = c }).FirstOrDefaultAsync(ct);
+        var right = found?.Credential is { } credential
+            ? Passwords.Verify(credential.Hash, request.Password)
+            : Passwords.VerifyNothing(request.Password);
+        if (found is null || !right) return IdentityErrors.InvalidPassword.ToProblem(http);
 
-        guard.Succeed();
-        var (response, _) = await SessionStart.ForAsync(user, address, request.CondoId, db, tokens, admins.Value, http, ct, allowAdmin: false);
+        await PasswordLocks.ResetAsync(db, address, ct);
+        var (response, _) = await SessionStart.ForAsync(found.User, address, request.CondoId, db, tokens, admins.Value, http, ct, allowAdmin: false);
         await db.SaveChangesAsync(ct);
         return response;
     }

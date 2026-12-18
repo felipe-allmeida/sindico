@@ -138,6 +138,40 @@ public class PasswordSignInTests(ApiFixture api)
         Assert.False(await db.Set<User>().AnyAsync(u => u.Email == EmailAddress.Normalize(stranger)));
     }
 
+    private async Task AssertInvalidPassword(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal("auth.invalid_password", (await Body(response)).GetProperty("error_code").GetString());
+    }
+
+    [Fact]
+    public async Task Wrong_passwords_sent_at_once_are_all_counted_and_only_up_to_the_lock()
+    {
+        var person = Mail("rajada");
+        await api.RegisterCondoAsync("Edifício Rajada", person);
+        await api.SetPasswordAsync(person, Password);
+        await AssertInvalidPassword(await SignIn(person, "senha errada"));
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 10).Select(i => SignIn(person, "senha errada " + i)));
+
+        foreach (var response in responses) await AssertInvalidPassword(response);
+        var row = await LockOf(person);
+        Assert.Equal(PasswordLock.MaxFailures, row!.Failures);
+        Assert.NotNull(row.LockedUntil);
+        await AssertInvalidPassword(await SignIn(person, Password));
+    }
+
+    [Fact]
+    public async Task Two_first_tries_at_once_at_a_new_e_mail_both_get_the_usual_answer()
+    {
+        var strangers = Enumerable.Range(0, 5).Select(_ => Mail("primeira")).ToList();
+
+        var responses = await Task.WhenAll(strangers.SelectMany(s => new[] { SignIn(s, "senha errada 1"), SignIn(s, "senha errada 2") }));
+
+        foreach (var response in responses) await AssertInvalidPassword(response);
+        foreach (var stranger in strangers) Assert.Equal(2, (await LockOf(stranger))!.Failures);
+    }
+
     [Fact]
     public async Task A_person_of_two_condos_chooses_and_the_choice_is_not_a_failure()
     {

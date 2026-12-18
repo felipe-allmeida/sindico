@@ -54,10 +54,9 @@ public sealed class UseAccessLink : IEndpoint
         if (credential is null) db.Add(new PasswordCredential(user.Id, password, now));
         else credential.Replace(password, now);
 
-        var guard = await db.Set<PasswordLock>().FirstOrDefaultAsync(l => l.Email == user.Email, ct);
-        guard?.Succeed();
         link.Use(now);
         await db.SaveChangesAsync(ct);
+        await PasswordLocks.ResetAsync(db, user.Email, ct);
         return response;
     }
 }
