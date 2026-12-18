@@ -83,7 +83,7 @@ em português, gravados pelo título, sem chave e com vencimento obrigatório. O
 - A migração liga as obrigações abertas que vieram da lista antiga ao catálogo, preenchendo `CatalogKey` quando o
   título é igual (sem diferença de maiúsculas ou espaços) ao título em português da lista antiga: permit →
   `fire-permit`, insurance → `building-insurance`, elevators → `elevator-ria`, lightning → `lightning`, tanks →
-  `water-tank`, extinguishers → `extinguishers`, pests → `pest-control`, assembly → `ago`, hoses → `fire-hoses`,
+  `water-tank`, extinguishers → `extinguishers`, pests → `pest-control`, assembly → `general-assembly`, hoses → `fire-hoses`,
   gate → `gate-intercom`, pool → `pool`, grease → `grease-trap`. A repetição e o vencimento delas não mudam. Assim,
   quem já usou a lista padrão não vê o cartão de novo nem recebe itens repetidos.
 
@@ -118,7 +118,7 @@ pesquisa: a periodicidade é um padrão razoável, que o síndico ajusta.
 
 | Chave | Item | A cada | Aviso antes | Depende de | Tipo | Base |
 |---|---|---|---|---|---|---|
-| `ago` | Assembleia geral ordinária: contas do ano e orçamento | 12 meses | 30 dias | — | Lei | Código Civil, arts. 1.348 (VI, VIII) e 1.350 |
+| `general-assembly` | Assembleia geral ordinária: contas do ano e orçamento | 12 meses | 30 dias | — | Lei | Código Civil, arts. 1.348 (VI, VIII) e 1.350 |
 | `building-insurance` | Seguro do prédio contra incêndio e destruição | 12 meses | 30 dias | — | Lei | Código Civil, art. 1.346 |
 | `fire-permit` | Alvará dos bombeiros (APPCI): protocolar a renovação | 60 meses | 60 dias | — | Lei | LC 14.376/2013 (RS) e Decreto 51.803/2014: validade de 5 anos (2 anos nas ocupações de maior risco); o PPCI de renovação é protocolado 2 meses antes |
 | `extinguishers` | Extintores: inspeção e recarga | 12 meses | 30 dias | — | Norma | ABNT NBR 12962 |

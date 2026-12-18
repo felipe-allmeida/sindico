@@ -35,7 +35,7 @@ public class ObligationCatalogTests
     public void The_catalog_has_the_items_of_the_spec()
     {
         Assert.Equal(
-            ["ago", "building-insurance", "fire-permit", "extinguishers", "extinguishers-hydrostatic", "fire-hoses", "lightning",
+            ["general-assembly", "building-insurance", "fire-permit", "extinguishers", "extinguishers-hydrostatic", "fire-hoses", "lightning",
              "water-tank", "water-analysis", "pest-control", "building-inspection", "maintenance-plan", "elevator-ria", "gas-network",
              "generator", "pool", "gate-intercom", "grease-trap", "pgr", "pcmso",
              "setup-assembly", "setup-registry", "setup-cnpj", "setup-bank", "setup-handover", "setup-esocial"],
@@ -62,7 +62,7 @@ public class ObligationCatalogTests
         Assert.Equal(Equipment.PipedGas, Item("gas-network").Requires);
         Assert.Equal(Equipment.Generator, Item("generator").Requires);
         Assert.Equal(Equipment.Pool, Item("pool").Requires);
-        Assert.True(ObligationCatalog.Applies(Item("ago"), Equipment.None));
+        Assert.True(ObligationCatalog.Applies(Item("general-assembly"), Equipment.None));
         Assert.Equal(7, ObligationCatalog.Items.Count(i => i.Requires != Equipment.None));
     }
 
@@ -73,7 +73,7 @@ public class ObligationCatalogTests
 
         Assert.All(ObligationCatalog.Items.Where(i => i.Stage == CatalogStage.Setup),
             i => Assert.False(ObligationCatalog.ChosenByDefault(i, all)));
-        Assert.True(ObligationCatalog.ChosenByDefault(Item("ago"), Equipment.None));
+        Assert.True(ObligationCatalog.ChosenByDefault(Item("general-assembly"), Equipment.None));
         Assert.False(ObligationCatalog.ChosenByDefault(Item("pool"), Equipment.None));
         Assert.True(ObligationCatalog.ChosenByDefault(Item("pool"), Equipment.Pool));
     }
@@ -81,9 +81,9 @@ public class ObligationCatalogTests
     [Fact]
     public void Find_reads_only_exact_keys()
     {
-        Assert.Equal("ago", ObligationCatalog.Find("ago")?.Key);
-        Assert.Null(ObligationCatalog.Find("AGO"));
-        Assert.Null(ObligationCatalog.Find(" ago"));
+        Assert.Equal("general-assembly", ObligationCatalog.Find("general-assembly")?.Key);
+        Assert.Null(ObligationCatalog.Find("GENERAL-ASSEMBLY"));
+        Assert.Null(ObligationCatalog.Find(" general-assembly"));
         Assert.Null(ObligationCatalog.Find(null));
     }
 

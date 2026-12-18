@@ -55,7 +55,7 @@ public enum CatalogStage
 ///     Represents one obligation the catalog offers to a building.
 /// </summary>
 /// <param name="Key">What identifies the item; kept on each obligation made from it.</param>
-/// <param name="Title">The title, in English, translated by the resources of <see cref="ObligationCatalog" />.</param>
+/// <param name="Title">The title, in English, translated by the resources of <see cref="CatalogItem" />.</param>
 /// <param name="Category">The category of the obligation made from it.</param>
 /// <param name="RecurrenceMonths">How often it comes back, in months; zero when it is done once.</param>
 /// <param name="LeadDays">How many days before the due date the team is reminded.</param>
@@ -88,7 +88,7 @@ public static class ObligationCatalog
 
     public static IReadOnlyList<CatalogItem> Items { get; } =
     [
-        new("ago", "Annual general meeting: accounts of the year and budget", ObligationCategory.Assembly, 12, 30, CatalogSource.Law,
+        new("general-assembly", "Annual general meeting: accounts of the year and budget", ObligationCategory.Assembly, 12, 30, CatalogSource.Law,
             "Civil Code, arts. 1,348 (VI, VIII) and 1,350", Equipment.None, Recurring),
         new("building-insurance", "Building insurance against fire and destruction", ObligationCategory.Insurance, 12, 30, CatalogSource.Law,
             "Civil Code, art. 1,346", Equipment.None, Recurring),

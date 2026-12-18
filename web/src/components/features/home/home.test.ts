@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { Ticket } from '../../../api/types'
+import type { Obligations, Ticket } from '../../../api/types'
 import { changeOf, percentChangeOf, weeklyTickets } from './home'
+import { buildingSummary } from './summary'
 
 describe('change since the month before', () => {
   it('judges the change by the way that is better, and tells it without judging when no way is', () => {
@@ -37,5 +38,20 @@ describe('requests per week', () => {
       { week: '2026-11-30', opened: 2, resolved: 1 },
       { week: '2026-12-07', opened: 1, resolved: 1 },
     ])
+  })
+})
+
+describe('obligations in the summary of the building', () => {
+  const line = (counts: Partial<Obligations>) => buildingSummary({ obligations: { open: 4, overdue: 0, dueSoon: 0, pending: 0, items: [], ...counts } })
+    .find((l) => l.key === 'obligations')
+
+  it('does not call the obligations up to date while some are still to be dated', () => {
+    expect(line({ pending: 2 })).toMatchObject({ tone: 'wait', title: '2 obrigações a informar', detail: 'Nenhuma vencida' })
+  })
+
+  it('names the ones to be dated beside the ones due soon and the overdue', () => {
+    expect(line({ dueSoon: 1, pending: 2 })).toMatchObject({ tone: 'wait', title: '1 obrigação vencendo em breve', detail: '2 a informar' })
+    expect(line({ overdue: 1, pending: 3 })).toMatchObject({ tone: 'bad', detail: 'Nenhuma outra vencendo em breve · 3 a informar' })
+    expect(line({})).toMatchObject({ tone: 'good', title: 'Obrigações em dia' })
   })
 })

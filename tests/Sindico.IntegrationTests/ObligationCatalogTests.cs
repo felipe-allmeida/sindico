@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Sindico.Audit.Domain;
+using Sindico.Common.Tenancy;
 using Sindico.Identity.Domain;
 using Sindico.Persistence;
 using Sindico.Persistence.Migrations;
@@ -116,10 +118,10 @@ public class ObligationCatalogTests(ApiFixture api)
     {
         var (_, manager, _) = await NewCondoAsync();
 
-        var created = await JsonOf(await AddAsync(manager, "ago", "fire-permit"));
+        var created = await JsonOf(await AddAsync(manager, "general-assembly", "fire-permit"));
 
         Assert.Equal(2, created.GetArrayLength());
-        var ago = created.EnumerateArray().Single(o => o.GetProperty("catalogKey").GetString() == "ago");
+        var ago = created.EnumerateArray().Single(o => o.GetProperty("catalogKey").GetString() == "general-assembly");
         var permit = created.EnumerateArray().Single(o => o.GetProperty("catalogKey").GetString() == "fire-permit");
         Assert.Equal("Pending", ago.GetProperty("state").GetString());
         Assert.Equal(JsonValueKind.Null, ago.GetProperty("dueDate").ValueKind);
@@ -131,12 +133,12 @@ public class ObligationCatalogTests(ApiFixture api)
         Assert.StartsWith("LC 14.376/2013", permit.GetProperty("basis").GetString());
         Assert.StartsWith("Assembleia geral ordinária", ago.GetProperty("title").GetString());
 
-        Assert.Equal(0, (await JsonOf(await AddAsync(manager, "ago", "fire-permit"))).GetArrayLength());
+        Assert.Equal(0, (await JsonOf(await AddAsync(manager, "general-assembly", "fire-permit"))).GetArrayLength());
         var list = await JsonOf(await manager.GetAsync("/building/obligations"));
         Assert.Equal(2, list.GetProperty("pending").GetInt32());
         Assert.Equal(2, list.GetProperty("open").GetInt32());
         Assert.Equal("Pending", list.GetProperty("items")[0].GetProperty("state").GetString());
-        Assert.True((await CatalogItemAsync(manager, "ago")).GetProperty("inAgenda").GetBoolean());
+        Assert.True((await CatalogItemAsync(manager, "general-assembly")).GetProperty("inAgenda").GetBoolean());
     }
 
     [Fact]
@@ -144,7 +146,7 @@ public class ObligationCatalogTests(ApiFixture api)
     {
         var (_, manager, _) = await NewCondoAsync();
         await CreateAsync(manager, "Vistoria do telhado", Today.AddDays(3));
-        await JsonOf(await AddAsync(manager, "water-tank", "ago"));
+        await JsonOf(await AddAsync(manager, "water-tank", "general-assembly"));
 
         var titles = (await JsonOf(await manager.GetAsync("/building/obligations"))).GetProperty("items").EnumerateArray()
             .Select(o => o.GetProperty("title").GetString()).ToList();
@@ -160,10 +162,28 @@ public class ObligationCatalogTests(ApiFixture api)
     {
         var (_, manager, _) = await NewCondoAsync();
 
-        var responses = await Task.WhenAll(AddAsync(manager, "ago"), AddAsync(manager, "ago"), AddAsync(manager, "ago"));
+        var responses = await Task.WhenAll(AddAsync(manager, "general-assembly"), AddAsync(manager, "general-assembly"), AddAsync(manager, "general-assembly"));
 
         Assert.All(responses, r => Assert.Contains(r.StatusCode, new[] { HttpStatusCode.OK, HttpStatusCode.Conflict }));
-        Assert.Single(await OpenWithKeyAsync(manager, "ago"));
+        Assert.Single(await OpenWithKeyAsync(manager, "general-assembly"));
+    }
+
+    [Fact]
+    public async Task Adds_refused_by_a_concurrent_one_leave_nothing_in_the_change_log()
+    {
+        var (condoId, manager, _) = await NewCondoAsync();
+
+        await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => AddAsync(manager, "general-assembly", "water-tank")));
+
+        await using var scope = api.Services.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<TenantContext>().Set(condoId);
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var stored = (await db.Set<Sindico.Building.Domain.Obligation>().AsNoTracking().Select(o => o.Id).ToListAsync())
+            .Select(id => id.ToString()).ToHashSet();
+        var logged = await db.Set<ChangeLogEntry>().AsNoTracking()
+            .Where(e => e.Entity == "Obligation").Select(e => e.EntityId).ToListAsync();
+        Assert.Equal(2, stored.Count);
+        Assert.Equal(stored.Order(), logged.Order());
     }
 
     [Fact]
@@ -190,21 +210,21 @@ public class ObligationCatalogTests(ApiFixture api)
     {
         var (_, manager, _) = await NewCondoAsync();
 
-        var unknown = await AddAsync(manager, "ago", "nope");
+        var unknown = await AddAsync(manager, "general-assembly", "nope");
         var empty = await AddAsync(manager);
 
         Assert.Equal(HttpStatusCode.BadRequest, unknown.StatusCode);
         Assert.Equal("building.unknown_catalog_item", (await unknown.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error_code").GetString());
         Assert.Equal(HttpStatusCode.BadRequest, empty.StatusCode);
         Assert.Equal("building.nothing_chosen", (await empty.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error_code").GetString());
-        Assert.Empty(await OpenWithKeyAsync(manager, "ago"));
+        Assert.Empty(await OpenWithKeyAsync(manager, "general-assembly"));
     }
 
     [Fact]
     public async Task The_due_date_of_a_pending_obligation_is_set_once()
     {
         var (_, manager, _) = await NewCondoAsync();
-        var id = (await JsonOf(await AddAsync(manager, "ago")))[0].GetProperty("id").GetGuid();
+        var id = (await JsonOf(await AddAsync(manager, "general-assembly")))[0].GetProperty("id").GetGuid();
 
         var dated = await JsonOf(await manager.PutAsJsonAsync($"/building/obligations/{id}/due-date", new { dueDate = Iso(Today.AddDays(10)) }));
         var again = await manager.PutAsJsonAsync($"/building/obligations/{id}/due-date", new { dueDate = Iso(Today.AddDays(90)) });
@@ -235,14 +255,16 @@ public class ObligationCatalogTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task A_resident_cannot_read_the_catalog_nor_change_the_profile()
+    public async Task A_resident_cannot_read_the_catalog_nor_change_the_profile_nor_date_an_obligation()
     {
-        var (_, _, resident) = await NewCondoAsync();
+        var (_, manager, resident) = await NewCondoAsync();
+        var pending = (await JsonOf(await AddAsync(manager, "general-assembly")))[0].GetProperty("id").GetGuid();
 
         Assert.Equal(HttpStatusCode.Forbidden, (await resident.GetAsync("/building/obligations/catalog")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await AddAsync(resident, "ago")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await AddAsync(resident, "general-assembly")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await resident.PutAsJsonAsync("/building/profile",
             new { hasElevator = true, hasPipedGas = false, hasGenerator = false, hasPool = false, hasOwnStaff = false })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await resident.GetAsync("/building/profile")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await resident.PutAsJsonAsync($"/building/obligations/{pending}/due-date", new { dueDate = Today.AddDays(30) })).StatusCode);
     }
 }

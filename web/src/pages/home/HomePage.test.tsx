@@ -246,6 +246,16 @@ describe('home of a resident', () => {
     expect(screen.getByText('Você não está vinculado a uma unidade deste condomínio.')).toBeInTheDocument()
   })
 
+  it('the team does not count the obligations to be dated as up to date', async () => {
+    signIn()
+    teamApi({ 'GET /building/obligations': obligations([obligation({ dueDate: null, state: 'Pending' })], { open: 4, overdue: 0, dueSoon: 1, pending: 2 }) })
+    renderAt('/')
+
+    const tile = await screen.findByRole('link', { name: /Obrigações em dia/ })
+    expect(tile).toHaveTextContent('1 de 4')
+    expect(tile).toHaveTextContent('3 pedem atenção')
+  })
+
   it('counts the obligations still to be dated apart, neither overdue nor up to date', async () => {
     signIn()
     fakeApi({

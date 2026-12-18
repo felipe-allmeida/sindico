@@ -1,3 +1,4 @@
+using Sindico.Common.Time;
 using Sindico.Building.Domain;
 using FsCheck.Xunit;
 
@@ -81,5 +82,29 @@ public class BuildingProperties
         var s = ObligationSummary.Of(obligations, Day(today));
 
         return s.Open == obligations.Count(o => !o.IsClosed) && s.Overdue >= 0 && s.DueSoon >= 0 && s.Overdue + s.DueSoon <= s.Open;
+    }
+
+    /// <summary>
+    ///     Verifies that the reminders of a due date never go before now, come once per stage, give nothing for a past
+    ///     due date, and that the one of the day goes at 8 in the morning, or now when that moment passed.
+    /// </summary>
+    [Property]
+    public bool Reminders_never_go_before_now_nor_twice_nor_for_a_past_due_date(ushort due, ushort day, ushort minute, byte lead)
+    {
+        var dueDate = Day(due);
+        var leadDays = lead % (Obligation.MaxLeadDays + 1);
+        var now = CondoCalendar.StartOf(Day(day)) + TimeSpan.FromMinutes(minute % 1440);
+        var today = CondoCalendar.DateOf(now);
+        var schedule = ReminderSchedule.For(dueDate, leadDays, now);
+
+        if (dueDate < today) return schedule.Count == 0;
+        var eight = CondoCalendar.StartOf(dueDate) + ReminderSchedule.Hour.ToTimeSpan();
+        var dueAt = schedule.Single(s => s.Stage == ReminderStage.Due).At;
+        var ahead = schedule.Where(s => s.Stage == ReminderStage.Ahead).ToList();
+        return schedule.All(s => s.At >= now)
+            && schedule.Count == 1 + ahead.Count
+            && dueAt == (eight > now ? eight : now)
+            && ahead.Count == (leadDays > 0 && dueDate > today ? 1 : 0)
+            && ahead.All(a => a.At <= dueAt);
     }
 }

@@ -6,7 +6,7 @@ import { fakeApi, me, renderAt, signIn } from '../../test/server'
 
 function item(overrides: Partial<CatalogItem> = {}): CatalogItem {
   return {
-    key: 'ago', title: 'Assembleia geral ordinária', category: 'Assembly', recurrenceMonths: 12, leadDays: 45, source: 'Law',
+    key: 'general-assembly', title: 'Assembleia geral ordinária', category: 'Assembly', recurrenceMonths: 12, leadDays: 45, source: 'Law',
     basis: 'Código Civil, art. 1.350', stage: 'Recurring', requires: [], applies: true, chosenByDefault: true, inAgenda: false,
     cancelReason: null, ...overrides,
   }
@@ -96,7 +96,7 @@ describe('obligation catalog', () => {
     await user.click(checkbox('Seguro do prédio'))
     await user.click(screen.getByRole('button', { name: 'Adicionar 2 à agenda' }))
 
-    await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ keys: ['ago', 'gate-intercom'] }))
+    await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ keys: ['general-assembly', 'gate-intercom'] }))
     expect(await screen.findByRole('tab', { name: /^Prazos/ })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByRole('status')).toHaveTextContent('2 prazos adicionados à agenda.')
   })
@@ -123,5 +123,20 @@ describe('obligation catalog', () => {
     expect(await screen.findByText('Só a equipe monta a agenda do prédio.')).toBeInTheDocument()
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
     expect(calls.map((c) => c.path)).toEqual(expect.not.arrayContaining(['/building/profile', '/building/obligations/catalog']))
+  })
+})
+
+describe('obligation catalog when nothing was left to add', () => {
+  it('says that no deadline was added', async () => {
+    signIn()
+    fakeApi({
+      'GET /me': me('Manager'), 'GET /building/profile': noProfile, 'GET /building/obligations/catalog': catalog(noProfile),
+      'POST /building/obligations/catalog': [], 'GET /building/obligations': empty,
+    })
+    const user = userEvent.setup()
+    renderAt('/obligations/catalog')
+
+    await user.click(await screen.findByRole('button', { name: 'Adicionar 2 à agenda' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('0 prazos adicionados à agenda.')
   })
 })

@@ -108,8 +108,8 @@ export function useCommitmentRows(month: string, enabled = true) {
     const data = obligations.data
     rows.push({
       key: 'obligations', name: t('Building deadlines'), promise: said.get('obligations') ?? '', loading: obligations.isPending,
-      percent: data && data.open > 0 ? Math.floor(((data.open - data.overdue) * 100) / data.open) : null,
-      ...(data && data.overdue > 0 ? { tone: 'bad' as const, status: t('Late') } : judged(data?.dueSoon ?? 0, data?.open ?? 0)),
+      percent: data && data.open > 0 ? Math.floor(((data.open - data.overdue - data.pending) * 100) / data.open) : null,
+      ...(data && data.overdue > 0 ? { tone: 'bad' as const, status: t('Late') } : judged((data?.dueSoon ?? 0) + (data?.pending ?? 0), data?.open ?? 0)),
       link: { to: '/commitments?tab=deadlines', label: t('See deadlines') },
       detail: data && <ObligationsLine open={data.open} overdue={data.overdue} dueSoon={data.dueSoon} pending={data.pending} />,
     })

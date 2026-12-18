@@ -59,7 +59,9 @@ public sealed class AddFromCatalog : IEndpoint
             }
             catch (DbUpdateException e) when (e.IsUniqueViolation())
             {
-                foreach (var o in created) db.Entry(o).State = EntityState.Detached;
+                // The refused save leaves the new obligations and the change log rows written for them in the context;
+                // the retry starts from a clean one, or the log would record obligations that were never stored.
+                db.ChangeTracker.Clear();
                 if (attempt == 2) return BuildingErrors.AgendaChanged.ToProblem(http);
             }
         }

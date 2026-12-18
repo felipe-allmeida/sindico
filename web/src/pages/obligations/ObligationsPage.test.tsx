@@ -135,7 +135,7 @@ describe('obligations', () => {
   })
 
   const pendingOne = () => obligation({
-    id: 'p1', title: 'Assembleia geral ordinária', category: 'Assembly', dueDate: null, state: 'Pending', catalogKey: 'ago',
+    id: 'p1', title: 'Assembleia geral ordinária', category: 'Assembly', dueDate: null, state: 'Pending', catalogKey: 'general-assembly',
     source: 'Law', basis: 'Código Civil, art. 1.350',
   })
 

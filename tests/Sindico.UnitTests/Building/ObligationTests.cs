@@ -136,7 +136,10 @@ public class ObligationTests
         Assert.Equal(BuildingErrors.ObligationNotPending, o.SetDueDate(Today.AddDays(20)));
         Assert.Equal((DateOnly?)Today.AddDays(10), o.DueDate);
 
-        var closed = Obligation.Pending("x", ObligationCategory.Other, 12, 30, "ago", Staff, Now);
+        Assert.Null(Obligation.Pending("x", ObligationCategory.Other, 12, 30, "water-tank", Staff, Now).SetDueDate(Obligation.LatestDate));
+        Assert.Null(Obligation.Pending("x", ObligationCategory.Other, 12, 30, "water-tank", Staff, Now).SetDueDate(Obligation.EarliestDate));
+
+        var closed = Obligation.Pending("x", ObligationCategory.Other, 12, 30, "general-assembly", Staff, Now);
         closed.Cancel("x", Now);
         Assert.Equal(BuildingErrors.ObligationClosed, closed.SetDueDate(Today));
     }
@@ -146,7 +149,7 @@ public class ObligationTests
     {
         Assert.True(New(Today).Complete(Today, null, null, Staff, Today, Now).Value!.OnTime);
         Assert.False(New(Today.AddDays(-1)).Complete(Today, null, null, Staff, Today, Now).Value!.OnTime);
-        Assert.Null(Obligation.Pending("x", ObligationCategory.Other, 12, 30, "ago", Staff, Now)
+        Assert.Null(Obligation.Pending("x", ObligationCategory.Other, 12, 30, "general-assembly", Staff, Now)
             .Complete(Today, null, null, Staff, Today, Now).Value!.OnTime);
     }
 
@@ -230,7 +233,7 @@ public class ObligationTests
     [Fact]
     public void The_summary_counts_pending_apart()
     {
-        var pending = Obligation.Pending("x", ObligationCategory.Other, 12, 30, "ago", Staff, Now);
+        var pending = Obligation.Pending("x", ObligationCategory.Other, 12, 30, "general-assembly", Staff, Now);
 
         var summary = ObligationSummary.Of([pending, New(Today.AddDays(-1)), New(Today.AddDays(10))], Today);
 

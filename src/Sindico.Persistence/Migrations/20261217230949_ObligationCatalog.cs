@@ -26,7 +26,7 @@ public partial class _20261217230949_ObligationCatalog : Migration
                 (N'Limpeza das caixas d''água', 'water-tank'),
                 (N'Recarga dos extintores', 'extinguishers'),
                 (N'Dedetização', 'pest-control'),
-                (N'Assembleia geral ordinária', 'ago'),
+                (N'Assembleia geral ordinária', 'general-assembly'),
                 (N'Teste das mangueiras de incêndio', 'fire-hoses'),
                 (N'Manutenção do portão e do interfone', 'gate-intercom'),
                 (N'Análise da água da piscina', 'pool'),

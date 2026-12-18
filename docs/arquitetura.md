@@ -50,7 +50,7 @@ flowchart TB
     units["Sindico.Units<br/>unidades e vínculos<br/>/units /my/units /dashboard"]
     tickets["Sindico.Tickets<br/>chamados e prazo de resposta<br/>/tickets /tickets/summary"]
     finance["Sindico.Finance<br/>contas, comprovantes, contratações<br/>/finance/statement /finance/entries<br/>/finance/procurements /finance/files"]
-    building["Sindico.Building<br/>obrigações, avisos, documentos,<br/>áreas comuns, informações, reservas e enquetes<br/>/building/obligations /building/notices<br/>/building/documents /building/areas<br/>/building/info /building/reservations<br/>/building/polls"]
+    building["Sindico.Building<br/>obrigações, avisos, documentos,<br/>áreas comuns, informações, reservas e enquetes<br/>/building/obligations /building/notices<br/>/building/documents /building/areas<br/>/building/info /building/reservations<br/>/building/polls /building/profile"]
     service["Sindico.Service<br/>visitas, pesquisa de satisfação,<br/>contrato e compromissos do serviço<br/>/service/visits /service/surveys"]
     conversation["Sindico.Conversation<br/>conversa pelo WhatsApp e histórico<br/>/webhooks/meta /conversations /admin/chat"]
     audit["Sindico.Audit<br/>registro de alterações e de leitura<br/>/audit/access-log"]
@@ -155,14 +155,15 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 ## Obrigações, avisos e documentos
 
 - Uma obrigação tem vencimento e repetição: uma vez só, ou a cada 1, 2, 3, 6, 12, 24, 36 ou 60 meses.
-- A situação é calculada na hora da leitura, com o dia de hoje no horário de Brasília: vencida (o vencimento passou), a vencer (faltam até 30 dias), em dia, ou encerrada. Ninguém grava a situação.
+- A situação é calculada na hora da leitura, com o dia de hoje no horário de Brasília: a informar (ainda sem vencimento), vencida (o vencimento passou), a vencer (dentro da antecedência da obrigação, de 0 a 180 dias, 30 se não for dita), em dia, ou encerrada. Ninguém grava a situação.
 - Marcar como feita registra o dia, a observação e, se houver, o documento de comprovação. O dia não pode ser futuro. O próximo vencimento é o dia em que foi feita mais a repetição; a que acontece uma vez só é encerrada. O registro guarda o vencimento que cumpriu, e daí sai "no prazo" ou "com atraso".
 - Obrigação não é apagada. A que deixa de valer é encerrada com motivo, que todos leem.
 - Aviso não é editado depois de publicado, só retirado. A hora da publicação é a do servidor. O retirado some da lista e continua no banco.
 - Documento removido some da lista e o arquivo deixa de ser baixado; a linha continua no banco.
 - O comprovante de uma obrigação é um documento do prédio (categoria alvarás e laudos), então também aparece na tela de documentos.
 - Todo papel lê obrigações, avisos e documentos (`building:read`). Só equipe e síndico alteram (`building:write`).
-- O vencimento não é avisado por e-mail nem por mensagem: aparece no site, na tela inicial. O aviso publicado aparece no site e sai também pelo WhatsApp (ver "Aviso enviado pelo WhatsApp").
+- O vencimento aparece no site, na tela inicial, e é avisado por e-mail à equipe e ao síndico às 8h de Brasília no primeiro dia da antecedência e no dia do vencimento (tarefas da fila agendadas para a hora, uma vez por pessoa). Sem serviço de e-mail configurado, o aviso não sai. O aviso publicado aparece no site e sai também pelo WhatsApp (ver "Aviso enviado pelo WhatsApp").
+- O catálogo de obrigações é uma lista no código, com o que a lei e as normas pedem em Porto Alegre e no Rio Grande do Sul. O que o prédio tem (`building_profiles`) decide o que vale para ele; a equipe escolhe o que vai para a agenda, e cada item entra a informar até alguém dizer quando foi feito pela última vez ou até quando deve ser feito. Só a equipe vê o catálogo.
 
 ## Áreas comuns, informações do prédio e reservas
 
