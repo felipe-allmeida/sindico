@@ -135,8 +135,33 @@ public sealed class ApiFixture : IAsyncLifetime
         return (body!.CondoId, body.ManagerUserId);
     }
 
+    /// <summary>
+    ///     Moves every sign-in code of an e-mail back in time, as if it had been issued that long ago.
+    /// </summary>
+    /// <param name="email">The normalized e-mail.</param>
+    /// <param name="age">How far back to move the codes.</param>
+    public async Task AgeLoginCodesAsync(string email, TimeSpan age)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        foreach (var code in await db.Set<LoginCode>().Where(c => c.Email == email).ToListAsync())
+        {
+            db.Entry(code).Property(c => c.CreatedAt).CurrentValue = code.CreatedAt - age;
+            db.Entry(code).Property(c => c.ExpiresAt).CurrentValue = code.ExpiresAt - age;
+        }
+        await db.SaveChangesAsync();
+    }
+
+    /// <summary>
+    ///     Signs a person in with a code sent to their e-mail and returns a client with their session.
+    /// </summary>
+    /// <remarks>
+    ///     The earlier codes of the e-mail are moved out of the hour first, so a person who signs in many times in one
+    ///     test run (the administrator, a manager) is never held back by the limit of codes per hour.
+    /// </remarks>
     public async Task<HttpClient> LoginAsync(string email, Guid? condoId = null)
     {
+        await AgeLoginCodesAsync(EmailAddress.Normalize(email), LoginCode.Window);
         var client = Anonymous();
         (await client.PostAsJsonAsync("/auth/request-code", new { email })).EnsureSuccessStatusCode();
         var response = await client.PostAsJsonAsync("/auth/verify-code", new { email, code = Emails.LastCodeFor(email), condoId });
@@ -216,11 +241,16 @@ public sealed partial class FakeEmail : IEmailSender
     /// </summary>
     public Exception? Failure { get; set; }
 
-    public Task SendAsync(string to, string subject, string body, CancellationToken ct)
+    /// <summary>
+    ///     How long every sending takes while set, as when the provider is slow: requests sent at once then overlap.
+    /// </summary>
+    public TimeSpan Delay { get; set; }
+
+    public async Task SendAsync(string to, string subject, string body, CancellationToken ct)
     {
+        if (Delay > TimeSpan.Zero) await Task.Delay(Delay, ct);
         if (Failure is { } failure) throw failure;
         _sent.Enqueue(new SentEmail(to, subject, body));
-        return Task.CompletedTask;
     }
 
     /// <summary>

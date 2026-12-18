@@ -3,6 +3,7 @@ using Sindico.Common.Endpoints;
 using Sindico.Common.Site;
 using Sindico.Identity.Contracts;
 using Sindico.Identity.Domain;
+using Sindico.Identity.Infrastructure;
 using Sindico.Persistence;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -43,10 +44,14 @@ public sealed class RequestPasswordLink : IEndpoint
     ///     Always answers 202 Accepted with the same body, whether the e-mail exists or not and whether the e-mail
     ///     went out or not, so the endpoint does not reveal who has an account. An administrator e-mail and a person
     ///     of no condo are sent nothing, and neither is a person who was already sent
-    ///     <see cref="AccessLink.MaxPerWindow" /> links within <see cref="AccessLink.Window" />. The new link is stored,
-    ///     and the older ones not yet used are revoked, only once the provider took the e-mail: a failed send leaves
-    ///     the older link working and takes no slot. A server without an e-mail provider, or without the absolute
-    ///     address of the site to put in the link, refuses every request before looking the e-mail up.
+    ///     <see cref="AccessLink.MaxPerWindow" /> links within <see cref="AccessLink.Window" />. The new link is
+    ///     reserved before the e-mail goes out: the row of the person is held while their links are counted and the
+    ///     new one is saved, so requests sent at the same time wait their turn and never pass the limit together. Once
+    ///     the provider took the e-mail, the older links not yet used are revoked, so only the newest one works. A
+    ///     failed send removes the reserved link, leaves the older link working and takes no slot; a client that leaves
+    ///     during the send keeps the reservation, because the e-mail may have gone out. A server without an
+    ///     e-mail provider, or without the absolute address of the site to put in the link, refuses every request
+    ///     before looking the e-mail up.
     /// </remarks>
     private static async Task<IResult> Handle(
         RequestPasswordLinkRequest request, AppDbContext db, IEmailSender email, TimeProvider clock,
@@ -61,15 +66,7 @@ public sealed class RequestPasswordLink : IEndpoint
         var address = EmailAddress.Normalize(request.Email!);
         if (admins.Value.Includes(address)) return accepted;
 
-        var user = await db.Set<User>().FirstOrDefaultAsync(u => u.Email == address, ct);
-        if (user is null || !await SessionStart.IsOfAnyCondoAsync(user.Id, db, ct)) return accepted;
-
-        var now = clock.GetUtcNow();
-        var since = now - AccessLink.Window;
-        if (await db.Set<AccessLink>().CountAsync(l => l.UserId == user.Id && l.CreatedAt > since, ct) >= AccessLink.MaxPerWindow)
-            return accepted;
-
-        var (issued, token) = AccessLink.Issue(user.Id, now);
+        if (await ReserveAsync(db, address, clock, ct) is not (var issued, var token)) return accepted;
         try
         {
             await email.SendAsync(address, text[EmailSubject],
@@ -79,14 +76,49 @@ public sealed class RequestPasswordLink : IEndpoint
         {
             // Only the kind of failure: the address, the text and the token stay out of the log.
             logger.LogWarning("The e-mail with a password link was not sent ({Failure})", e.GetType().Name);
+            await db.Set<AccessLink>().Where(l => l.Id == issued.Id).ExecuteDeleteAsync(CancellationToken.None);
             return accepted;
         }
 
-        var older = await db.Set<AccessLink>().Where(l => l.UserId == user.Id && l.UsedAt == null && l.RevokedAt == null).ToListAsync(ct);
-        foreach (var link in older) link.Revoke(now);
-        db.Add(issued);
-        await db.SaveChangesAsync(ct);
+        // The e-mail is out: a client that leaves now must not keep the older links working.
+        var now = clock.GetUtcNow();
+        await db.Set<AccessLink>()
+            .Where(l => l.UserId == issued.UserId && l.UsedAt == null && l.RevokedAt == null && l.CreatedAt < issued.CreatedAt)
+            .ExecuteUpdateAsync(s => s.SetProperty(l => l.RevokedAt, now), CancellationToken.None);
         return accepted;
+    }
+
+    /// <summary>
+    ///     Saves a new link for the person with an e-mail, unless they are of no condo or reached the limit.
+    /// </summary>
+    /// <remarks>
+    ///     Runs in a transaction of its own that holds the row of the person (<see cref="UserRows" />) from before the
+    ///     links are counted until the new one is saved. The time of the link is read inside it, so the links of
+    ///     requests sent at the same time are created in the order they were counted.
+    /// </remarks>
+    /// <param name="db">The database.</param>
+    /// <param name="address">The normalized e-mail, not an administrator's.</param>
+    /// <param name="clock">The clock.</param>
+    /// <param name="ct">The cancellation token.</param>
+    /// <returns>The saved link and its token, or <see langword="null" /> when nothing is to be sent.</returns>
+    private static async Task<(AccessLink Link, string Token)?> ReserveAsync(
+        AppDbContext db, string address, TimeProvider clock, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await UserRows.HoldAsync(db, address, ct);
+        var user = await db.Set<User>().FirstOrDefaultAsync(u => u.Email == address, ct);
+        if (user is null || !await SessionStart.IsOfAnyCondoAsync(user.Id, db, ct)) return null;
+
+        var now = clock.GetUtcNow();
+        var since = now - AccessLink.Window;
+        if (await db.Set<AccessLink>().CountAsync(l => l.UserId == user.Id && l.CreatedAt > since, ct) >= AccessLink.MaxPerWindow)
+            return null;
+
+        var issued = AccessLink.Issue(user.Id, now);
+        db.Add(issued.Link);
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return issued;
     }
 
     /// <summary>

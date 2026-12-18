@@ -2,11 +2,13 @@ using Sindico.Common.Email;
 using Sindico.Common.Endpoints;
 using Sindico.Identity.Contracts;
 using Sindico.Identity.Domain;
+using Sindico.Identity.Infrastructure;
 using Sindico.Persistence;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Localization;
 
@@ -36,35 +38,76 @@ public sealed class RequestCode : IEndpoint
     ///     Sends a sign-in code to the given e-mail if it belongs to a user.
     /// </summary>
     /// <remarks>
-    ///     Always answers 202 Accepted, whether the e-mail exists or not, so the endpoint does not reveal who has an
-    ///     account. A server without an e-mail provider refuses the request instead of storing a code nobody gets.
+    ///     Always answers 202 Accepted, whether the e-mail exists or not and whether the e-mail went out or not, so the
+    ///     endpoint does not reveal who has an account. An e-mail that was already sent
+    ///     <see cref="LoginCode.MaxPerWindow" /> codes within <see cref="LoginCode.Window" /> is sent nothing. The code
+    ///     is saved before the e-mail goes out, with the row of the person held while their codes are counted
+    ///     (<see cref="UserRows" />), so requests sent at the same time wait their turn and never pass the limit
+    ///     together. A failed send removes the code, leaves the earlier one working and takes no slot; a client that
+    ///     leaves during the send keeps the code, because the e-mail may have gone out. A server
+    ///     without an e-mail provider refuses the request instead of storing a code nobody gets.
     /// </remarks>
     private static async Task<IResult> Handle(
         RequestCodeRequest request, AppDbContext db, IEmailSender email, TimeProvider clock,
-        IStringLocalizer<RequestCode> text, IOptions<AdminOptions> admins, HttpContext http, CancellationToken ct)
+        IStringLocalizer<RequestCode> text, IOptions<AdminOptions> admins, ILogger<RequestCode> logger, HttpContext http,
+        CancellationToken ct)
     {
         if (!email.IsConfigured) return IdentityErrors.EmailCodeUnavailable.ToProblem(http);
         if (!EmailAddress.LooksValid(request.Email))
             return IdentityErrors.InvalidEmail.ToProblem(http);
 
         var address = EmailAddress.Normalize(request.Email!);
-        var known = await db.Set<User>().AnyAsync(u => u.Email == address, ct);
-        if (!known && admins.Value.Includes(address))
-        {
-            // An administrator is named in the configuration, so the first sign-in creates the user.
-            db.Add(new User(address, address[..address.IndexOf('@')], clock.GetUtcNow()));
-            known = true;
-        }
+        if (await IssueAsync(db, address, admins.Value, clock, ct) is not (var issued, var code)) return Results.Accepted();
 
-        if (known)
+        try
         {
-            var code = LoginCode.NewCode();
-            db.Add(LoginCode.Issue(address, code, clock.GetUtcNow()));
-            await db.SaveChangesAsync(ct);
-            await email.SendAsync(address, text[EmailSubject],
-                text[EmailBody, code, LoginCode.Lifetime.TotalMinutes], ct);
+            await email.SendAsync(address, text[EmailSubject], text[EmailBody, code, LoginCode.Lifetime.TotalMinutes], ct);
+        }
+        catch (Exception e) when (e is EmailNotSentException or HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+        {
+            // Only the kind of failure: the address, the text and the code stay out of the log.
+            logger.LogWarning("The e-mail with a sign-in code was not sent ({Failure})", e.GetType().Name);
+            await db.Set<LoginCode>().Where(c => c.Id == issued.Id).ExecuteDeleteAsync(CancellationToken.None);
         }
 
         return Results.Accepted();
+    }
+
+    /// <summary>
+    ///     Saves a new code for an e-mail, unless it belongs to nobody or reached the limit.
+    /// </summary>
+    /// <remarks>
+    ///     Runs in a transaction of its own that holds the row of the person (<see cref="UserRows" />) from before the
+    ///     codes are counted until the new one is saved. An administrator is named in the configuration, so the first
+    ///     sign-in creates the user, inside the same transaction.
+    /// </remarks>
+    /// <param name="db">The database.</param>
+    /// <param name="address">The normalized e-mail.</param>
+    /// <param name="admins">The administrators named in the configuration.</param>
+    /// <param name="clock">The clock.</param>
+    /// <param name="ct">The cancellation token.</param>
+    /// <returns>The saved code and the code itself, or <see langword="null" /> when nothing is to be sent.</returns>
+    private static async Task<(LoginCode Issued, string Code)?> IssueAsync(
+        AppDbContext db, string address, AdminOptions admins, TimeProvider clock, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await UserRows.HoldAsync(db, address, ct);
+        var now = clock.GetUtcNow();
+        if (!await db.Set<User>().AnyAsync(u => u.Email == address, ct))
+        {
+            if (!admins.Includes(address)) return null;
+            db.Add(new User(address, address[..address.IndexOf('@')], now));
+        }
+
+        var since = now - LoginCode.Window;
+        if (await db.Set<LoginCode>().CountAsync(c => c.Email == address && c.CreatedAt > since, ct) >= LoginCode.MaxPerWindow)
+            return null;
+
+        var code = LoginCode.NewCode();
+        var issued = LoginCode.Issue(address, code, now);
+        db.Add(issued);
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return (issued, code);
     }
 }

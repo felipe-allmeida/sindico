@@ -297,6 +297,49 @@ public partial class PasswordLinkTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Requests_sent_at_once_send_no_more_than_the_cap_and_only_the_newest_link_stays_valid()
+    {
+        var (_, resident) = await CondoWithResidentAsync();
+        api.Emails.Delay = TimeSpan.FromMilliseconds(300);
+        HttpResponseMessage[] answers;
+        try
+        {
+            answers = await Task.WhenAll(Enumerable.Range(0, 2 * AccessLink.MaxPerWindow).Select(_ => Ask(resident)));
+        }
+        finally
+        {
+            api.Emails.Delay = TimeSpan.Zero;
+        }
+
+        foreach (var answer in answers) await AssertAcceptedAsync(answer);
+        var sent = api.Emails.SentTo(resident);
+        Assert.Equal(AccessLink.MaxPerWindow, sent.Count);
+        var links = await LinksOf(resident);
+        Assert.Equal(AccessLink.MaxPerWindow, links.Count);
+        var valid = new List<string>();
+        foreach (var token in sent.Select(m => LinkInEmail().Match(m.Body).Groups[1].Value))
+            if ((await Read(token)).StatusCode == HttpStatusCode.OK) valid.Add(token);
+        Assert.Equal(links.MaxBy(l => l.CreatedAt)!.TokenHash, AccessLink.HashOf(Assert.Single(valid)));
+    }
+
+    [Fact]
+    public async Task Uses_of_one_link_sent_at_once_open_one_session_and_set_one_password()
+    {
+        var (_, resident) = await CondoWithResidentAsync();
+        var token = await TokenAsync(resident);
+        var passwords = Enumerable.Range(0, 4).Select(i => $"{Password}-{i}").ToArray();
+
+        var answers = await Task.WhenAll(passwords.Select(p => Use(token, p)));
+
+        var winner = Assert.Single(Enumerable.Range(0, answers.Length), i => answers[i].StatusCode == HttpStatusCode.OK);
+        foreach (var refused in answers.Where((_, i) => i != winner))
+            Assert.Equal((HttpStatusCode.Unauthorized, "auth.invalid_link"), await Error(refused));
+        Assert.Equal(HttpStatusCode.OK, (await SignIn(resident, passwords[winner])).StatusCode);
+        foreach (var loser in passwords.Where((_, i) => i != winner))
+            Assert.Equal(HttpStatusCode.Unauthorized, (await SignIn(resident, loser)).StatusCode);
+    }
+
+    [Fact]
     public async Task A_new_link_makes_the_older_one_invalid()
     {
         var (_, resident) = await CondoWithResidentAsync();

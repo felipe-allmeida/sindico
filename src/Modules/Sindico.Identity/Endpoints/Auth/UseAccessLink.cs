@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Sindico.Common.Endpoints;
 using Sindico.Identity.Contracts;
 using Sindico.Identity.Domain;
@@ -8,6 +9,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Sindico.Identity.Endpoints.Auth;
@@ -33,11 +35,13 @@ public sealed class UseAccessLink : IEndpoint
     ///     chosen one. The password replaces the one the person had, kept exactly as typed, and the wrong tries counted
     ///     against their e-mail start again. Nothing is saved and the link is not spent until a session is issued: a
     ///     password that breaks the rules, a missing choice of condo or a condo the person is not of keeps the link.
-    ///     The session is never the administrator's.
+    ///     The link is spent by a single conditional update in the same transaction that saves the password, so of
+    ///     several uses of one link at the same time only one gets the session and sets its password; the others get
+    ///     the answer of a used link and change nothing. The session is never the administrator's.
     /// </remarks>
     private static async Task<IResult> Handle(
         UseAccessLinkRequest request, AppDbContext db, ITokenIssuer tokens, IOptions<AdminOptions> admins, TimeProvider clock,
-        HttpContext http, CancellationToken ct)
+        ILogger<UseAccessLink> logger, HttpContext http, CancellationToken ct)
     {
         var now = clock.GetUtcNow();
         var found = await ReadAccessLink.FindAsync(request.Token, db, admins.Value, now, ct);
@@ -49,14 +53,32 @@ public sealed class UseAccessLink : IEndpoint
         var (response, _) = await SessionStart.ForAsync(user, user.Email, request.CondoId, db, tokens, admins.Value, http, ct, allowAdmin: false);
         if (response is not Ok<SessionResponse>) return response;
 
-        var credential = await db.Set<PasswordCredential>().FirstOrDefaultAsync(c => c.UserId == user.Id, ct);
-        var password = Passwords.Hash(request.Password!);
-        if (credential is null) db.Add(new PasswordCredential(user.Id, password, now));
-        else credential.Replace(password, now);
+        await using (var transaction = await db.Database.BeginTransactionAsync(ct))
+        {
+            var spent = await db.Set<AccessLink>()
+                .Where(l => l.Id == link.Id && l.UsedAt == null && l.RevokedAt == null && l.ExpiresAt > now)
+                .ExecuteUpdateAsync(s => s.SetProperty(l => l.UsedAt, now), ct);
+            if (spent == 0) return IdentityErrors.InvalidLink.ToProblem(http);
 
-        link.Use(now);
-        await db.SaveChangesAsync(ct);
-        await PasswordLocks.ResetAsync(db, user.Email, CancellationToken.None);
+            var credential = await db.Set<PasswordCredential>().FirstOrDefaultAsync(c => c.UserId == user.Id, ct);
+            var password = Passwords.Hash(request.Password!);
+            if (credential is null) db.Add(new PasswordCredential(user.Id, password, now));
+            else credential.Replace(password, now);
+
+            await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+        }
+
+        try
+        {
+            await PasswordLocks.ResetAsync(db, user.Email, CancellationToken.None);
+        }
+        catch (Exception e) when (e is DbException or DbUpdateException or InvalidOperationException)
+        {
+            // The password is set and the session issued; a count left behind only expires on its own.
+            logger.LogWarning("The wrong passwords of a person were not cleared after an access link ({Failure})", e.GetType().Name);
+        }
+
         return response;
     }
 }

@@ -10,13 +10,25 @@ public enum LoginCodeOutcome { Accepted, Wrong, Expired, Locked, AlreadyUsed }
 /// </summary>
 /// <remarks>
 ///     The code has <see cref="Digits" /> digits, is valid for <see cref="Lifetime" />, can be used once and is
-///     locked after <see cref="MaxFailedAttempts" /> wrong attempts. Only a hash of the code is stored.
+///     locked after <see cref="MaxFailedAttempts" /> wrong attempts. An e-mail is sent at most
+///     <see cref="MaxPerWindow" /> codes within <see cref="Window" />, used ones included. Only a hash of the code is
+///     stored.
 /// </remarks>
 public sealed class LoginCode
 {
     public const int Digits = 6;
     public const int MaxFailedAttempts = 5;
     public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(10);
+
+    /// <summary>
+    ///     The most codes an e-mail is sent within <see cref="Window" />.
+    /// </summary>
+    public const int MaxPerWindow = 3;
+
+    /// <summary>
+    ///     The rolling period over which the codes sent to an e-mail are counted.
+    /// </summary>
+    public static readonly TimeSpan Window = TimeSpan.FromHours(1);
 
     private LoginCode() { }
 

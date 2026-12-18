@@ -43,7 +43,8 @@ public sealed class ReadAccessLink : IEndpoint
     /// </summary>
     /// <remarks>
     ///     An administrator e-mail never has a usable link, so a password set through a link never belongs to an
-    ///     administrator. The link comes back tracked, so it can be spent.
+    ///     administrator. The answer holds only at the time of the query: <see cref="UseAccessLink" /> checks again
+    ///     when it spends the link.
     /// </remarks>
     /// <param name="token">The token as received.</param>
     /// <param name="db">The database.</param>
