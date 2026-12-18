@@ -88,6 +88,21 @@ public sealed class LocalizationTests
         Assert.Equal("Seu código é 123456. Ele vale por 10 minutos. Se não foi você, ignore este e-mail.", body.Value);
     }
 
+    [Fact]
+    public void The_password_link_email_is_written_in_Portuguese()
+    {
+        var text = Factory.Create(typeof(RequestPasswordLink));
+
+        var (subject, body) = InCulture("pt-BR", () =>
+            (text[RequestPasswordLink.EmailSubject], text[RequestPasswordLink.EmailBody, "https://sindico.example/app/access#abc", 60]));
+
+        Assert.False(subject.ResourceNotFound);
+        Assert.False(body.ResourceNotFound);
+        Assert.Equal("Crie ou troque a sua senha", subject.Value);
+        Assert.Equal("Para criar ou trocar a sua senha, abra este link:\n\nhttps://sindico.example/app/access#abc\n\n" +
+            "Ele vale por 60 minutos e funciona uma vez. Se não foi você, ignore este e-mail.", body.Value);
+    }
+
     private static T InCulture<T>(string culture, Func<T> action)
     {
         var previous = CultureInfo.CurrentUICulture;

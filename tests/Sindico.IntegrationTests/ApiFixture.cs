@@ -35,7 +35,10 @@ public sealed class ApiFixture : IAsyncLifetime
     /// </summary>
     public const string AdminEmail = "admin-da-casa@exemplo.test";
 
-    public CapturingEmailSender Emails { get; } = new();
+    /// <summary>
+    ///     The e-mails the server sent.
+    /// </summary>
+    public FakeEmail Emails { get; } = new();
 
     /// <summary>
     ///     The errors the server logged, to explain a 500.
@@ -77,6 +80,8 @@ public sealed class ApiFixture : IAsyncLifetime
             host.UseSetting("Onboarding:OpenRegistration", "true");
             host.UseSetting("Files:Root", _files);
             host.UseSetting("Admin:Emails:0", AdminEmail);
+            // Without the final slash, as an operator may write it.
+            host.UseSetting("Site:BaseUrl", "https://sindico.test/app");
             host.UseSetting("Google:ClientId", FakeGoogle.ClientId);
             host.UseSetting("Apple:ClientId", FakeApple.ClientId);
             host.UseSetting("Facebook:AppId", FakeFacebook.AppId);
@@ -189,19 +194,37 @@ public sealed class ApiFixture : IAsyncLifetime
     private sealed record Session(string Token);
 }
 
-public sealed partial class CapturingEmailSender : IEmailSender
+/// <summary>
+///     Represents an e-mail the server sent: who to, the subject and the text.
+/// </summary>
+public sealed record SentEmail(string To, string Subject, string Body);
+
+/// <summary>
+///     Stands in for the e-mail provider: keeps every message instead of sending it.
+/// </summary>
+/// <remarks>
+///     It can send unless a test turns <see cref="IsConfigured" /> off.
+/// </remarks>
+public sealed partial class FakeEmail : IEmailSender
 {
-    private readonly ConcurrentDictionary<string, string> _lastBody = new();
+    private readonly ConcurrentQueue<SentEmail> _sent = new();
+
+    public bool IsConfigured { get; set; } = true;
 
     public Task SendAsync(string to, string subject, string body, CancellationToken ct)
     {
-        _lastBody[to] = body;
+        _sent.Enqueue(new SentEmail(to, subject, body));
         return Task.CompletedTask;
     }
 
-    public bool Received(string email) => _lastBody.ContainsKey(email);
-    public string LastCodeFor(string email) => SixDigits().Match(_lastBody[email]).Value;
-    public string LastBodyFor(string email) => _lastBody[email];
+    /// <summary>
+    ///     Returns the e-mails sent to an address so far, oldest first.
+    /// </summary>
+    public IReadOnlyList<SentEmail> SentTo(string email) => [.. _sent.Where(m => m.To == email)];
+
+    public bool Received(string email) => _sent.Any(m => m.To == email);
+    public string LastBodyFor(string email) => SentTo(email)[^1].Body;
+    public string LastCodeFor(string email) => SixDigits().Match(LastBodyFor(email)).Value;
 
     [GeneratedRegex(@"\d{6}")]
     private static partial Regex SixDigits();

@@ -93,6 +93,9 @@
   <data name="auth.email_code_unavailable" xml:space="preserve">
     <value>A entrada por código no e-mail não está disponível. Use a sua conta Google.</value>
   </data>
+  <data name="auth.email_unavailable" xml:space="preserve">
+    <value>O envio do link por e-mail não está disponível. Use a sua conta Google.</value>
+  </data>
   <data name="members.invalid_phone" xml:space="preserve">
     <value>Informe o celular com DDD, como (51) 99999-0000.</value>
   </data>
@@ -100,15 +103,6 @@
     <value>Outra pessoa deste condomínio já tem este celular.</value>
   </data>
   <data name="auth.invalid_link" xml:space="preserve">
-    <value>Este link não vale mais. Peça um novo à equipe do seu prédio.</value>
-  </data>
-  <data name="members.not_found" xml:space="preserve">
-    <value>Pessoa não encontrada.</value>
-  </data>
-  <data name="members.link_not_allowed" xml:space="preserve">
-    <value>Só quem pode dar o papel desta pessoa gera o link de acesso dela.</value>
-  </data>
-  <data name="members.link_other_condo" xml:space="preserve">
-    <value>Esta pessoa também é de outro condomínio. Ela pode entrar pelo Google ou pedir o link à equipe de lá.</value>
+    <value>Este link não vale mais. Peça um novo.</value>
   </data>
 </root>

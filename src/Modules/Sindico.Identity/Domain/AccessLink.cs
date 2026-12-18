@@ -6,24 +6,34 @@ using Sindico.Common.Audit;
 namespace Sindico.Identity.Domain;
 
 /// <summary>
-///     Represents a link the team of a condo hands to a person, where the person creates or replaces their password.
+///     Represents a link sent to the person's own e-mail, where the person creates or replaces their password.
 /// </summary>
 /// <remarks>
 ///     A link is valid for <see cref="Lifetime" /> and can be used once; a new link for the same person revokes the
-///     older ones. The token is 32 random bytes in base64url and only its SHA-256 is stored. The link is not filtered
-///     by condo, because it is opened before there is a session; <see cref="CondoId" /> records where it was issued.
+///     older ones. A person is sent at most <see cref="MaxPerWindow" /> links within <see cref="Window" />, revoked ones
+///     included. The token is 32 random bytes in base64url and only its SHA-256 is stored. The link belongs to the
+///     person, not to a condo, and is not filtered by condo, because it is opened before there is a session.
 /// </remarks>
 public sealed class AccessLink : ISharedChangeTracked
 {
-    public static readonly TimeSpan Lifetime = TimeSpan.FromDays(7);
+    public static readonly TimeSpan Lifetime = TimeSpan.FromHours(1);
+
+    /// <summary>
+    ///     The most links a person is sent within <see cref="Window" />.
+    /// </summary>
+    public const int MaxPerWindow = 3;
+
+    /// <summary>
+    ///     The rolling period over which the links sent to a person are counted.
+    /// </summary>
+    public static readonly TimeSpan Window = TimeSpan.FromHours(1);
 
     private AccessLink() { }
 
-    private AccessLink(Guid userId, Guid condoId, string tokenHash, DateTimeOffset now)
+    private AccessLink(Guid userId, string tokenHash, DateTimeOffset now)
     {
         Id = Guid.CreateVersion7();
         UserId = userId;
-        CondoId = condoId;
         TokenHash = tokenHash;
         CreatedAt = now;
         ExpiresAt = now + Lifetime;
@@ -31,7 +41,6 @@ public sealed class AccessLink : ISharedChangeTracked
 
     public Guid Id { get; private set; }
     public Guid UserId { get; private set; }
-    public Guid CondoId { get; private set; }
     [Sensitive] public string TokenHash { get; private set; } = "";
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset ExpiresAt { get; private set; }
@@ -42,13 +51,12 @@ public sealed class AccessLink : ISharedChangeTracked
     ///     Creates a link for a person, with a new random token.
     /// </summary>
     /// <param name="userId">The person the link is for.</param>
-    /// <param name="condoId">The condo whose team issues the link.</param>
     /// <param name="now">The time of issue.</param>
-    /// <returns>The link, and the token that goes in the address handed to the person.</returns>
-    public static (AccessLink Link, string Token) Issue(Guid userId, Guid condoId, DateTimeOffset now)
+    /// <returns>The link, and the token that goes in the address sent to the person.</returns>
+    public static (AccessLink Link, string Token) Issue(Guid userId, DateTimeOffset now)
     {
         var token = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
-        return (new AccessLink(userId, condoId, HashOf(token), now), token);
+        return (new AccessLink(userId, HashOf(token), now), token);
     }
 
     /// <summary>

@@ -72,4 +72,14 @@ internal static class SessionStart
             where m.UserId == userId
             orderby c.Name, c.Id
             select new { c.Id, c.Name, m.Role }).ToListAsync(ct)).Select(c => new CondoOfPerson(c.Id, c.Name, c.Role.ToString()))];
+
+    /// <summary>
+    ///     Tells whether a person belongs to at least one condo.
+    /// </summary>
+    /// <remarks>
+    ///     The condo filter is switched off because no condo is chosen yet. The answer only decides whether the link to
+    ///     create the password is sent to the person's own e-mail; it is never told to whoever asked.
+    /// </remarks>
+    public static Task<bool> IsOfAnyCondoAsync(Guid userId, AppDbContext db, CancellationToken ct) =>
+        db.Set<Membership>().IgnoreQueryFilters().AnyAsync(m => m.UserId == userId, ct);
 }

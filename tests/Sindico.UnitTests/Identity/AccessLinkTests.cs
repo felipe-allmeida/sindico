@@ -1,4 +1,5 @@
 using Sindico.Identity.Domain;
+using Sindico.Identity.Endpoints.Auth;
 
 namespace Sindico.UnitTests.Identity;
 
@@ -6,14 +7,14 @@ public class AccessLinkTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 5, 12, 0, 0, TimeSpan.Zero);
 
-    private static AccessLink Issue() => AccessLink.Issue(Guid.NewGuid(), Guid.NewGuid(), Now).Link;
+    private static AccessLink Issue() => AccessLink.Issue(Guid.NewGuid(), Now).Link;
 
     [Fact]
-    public void Is_usable_until_just_before_seven_days_and_not_at_them()
+    public void Is_usable_until_just_before_one_hour_and_not_at_it()
     {
         var link = Issue();
 
-        Assert.Equal(TimeSpan.FromDays(7), AccessLink.Lifetime);
+        Assert.Equal(TimeSpan.FromHours(1), AccessLink.Lifetime);
         Assert.Equal(Now + AccessLink.Lifetime, link.ExpiresAt);
         Assert.True(link.IsUsable(Now));
         Assert.True(link.IsUsable(Now + AccessLink.Lifetime - TimeSpan.FromTicks(1)));
@@ -21,13 +22,13 @@ public class AccessLinkTests
     }
 
     [Fact]
-    public void Keeps_the_person_the_condo_and_the_time_it_was_issued()
+    public void Keeps_the_person_and_the_time_it_was_issued()
     {
-        var (userId, condoId) = (Guid.NewGuid(), Guid.NewGuid());
+        var userId = Guid.NewGuid();
 
-        var link = AccessLink.Issue(userId, condoId, Now).Link;
+        var link = AccessLink.Issue(userId, Now).Link;
 
-        Assert.Equal((userId, condoId, Now), (link.UserId, link.CondoId, link.CreatedAt));
+        Assert.Equal((userId, Now), (link.UserId, link.CreatedAt));
         Assert.NotEqual(Guid.Empty, link.Id);
         Assert.Null(link.UsedAt);
         Assert.Null(link.RevokedAt);
@@ -58,8 +59,8 @@ public class AccessLinkTests
     [Fact]
     public void Two_links_get_different_tokens_of_32_random_bytes_in_base64url()
     {
-        var first = AccessLink.Issue(Guid.NewGuid(), Guid.NewGuid(), Now).Token;
-        var second = AccessLink.Issue(Guid.NewGuid(), Guid.NewGuid(), Now).Token;
+        var first = AccessLink.Issue(Guid.NewGuid(), Now).Token;
+        var second = AccessLink.Issue(Guid.NewGuid(), Now).Token;
 
         Assert.NotEqual(first, second);
         Assert.Equal(43, first.Length);
@@ -69,7 +70,7 @@ public class AccessLinkTests
     [Fact]
     public void Only_the_hash_of_the_token_is_kept()
     {
-        var (link, token) = AccessLink.Issue(Guid.NewGuid(), Guid.NewGuid(), Now);
+        var (link, token) = AccessLink.Issue(Guid.NewGuid(), Now);
 
         Assert.Equal(AccessLink.HashOf(token), link.TokenHash);
         Assert.NotEqual(token, link.TokenHash);
@@ -77,4 +78,17 @@ public class AccessLinkTests
         Assert.Equal(64, link.TokenHash.Length);
         Assert.NotEqual(AccessLink.HashOf(token), AccessLink.HashOf(token + "x"));
     }
+
+    [Fact]
+    public void A_person_is_sent_at_most_three_links_in_an_hour()
+    {
+        Assert.Equal(3, AccessLink.MaxPerWindow);
+        Assert.Equal(TimeSpan.FromHours(1), AccessLink.Window);
+    }
+
+    [Theory]
+    [InlineData("https://sindico.example/app/")]
+    [InlineData("https://sindico.example/app")]
+    public void The_address_in_the_e_mail_is_the_access_page_of_the_site_with_the_token_after_the_hash(string baseUrl) =>
+        Assert.Equal("https://sindico.example/app/access#abc-_123", RequestPasswordLink.LinkTo(baseUrl, "abc-_123"));
 }
