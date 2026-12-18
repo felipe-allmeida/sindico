@@ -19,7 +19,7 @@ public static class IdentityErrors
     public static readonly Error GoogleUnavailable = new("auth.google_unavailable", "Sign-in with Google is not available.", ErrorKind.NotFound);
     public static readonly Error InvalidAppleToken = new("auth.invalid_apple_token", "Apple did not confirm this sign-in. Try again.", ErrorKind.Unauthorized);
     public static readonly Error AppleEmailUnverified = new("auth.apple_email_unverified", "Apple has not confirmed the e-mail of this account.", ErrorKind.Unauthorized);
-    public static readonly Error ApplePrivateEmail = new("auth.apple_private_email", "Apple hid the e-mail of this account. Sign in again and choose Share My Email.", ErrorKind.Unauthorized);
+    public static readonly Error ApplePrivateEmail = new("auth.apple_private_email", "Apple hid the e-mail of this account. In your Apple ID settings, stop using Sign in with Apple for this app and sign in again, or use another way to sign in.", ErrorKind.Unauthorized);
     public static readonly Error AppleUnavailable = new("auth.apple_unavailable", "Sign-in with Apple is not available.", ErrorKind.NotFound);
     public static readonly Error InvalidFacebookToken = new("auth.invalid_facebook_token", "Facebook did not confirm this sign-in. Try again.", ErrorKind.Unauthorized);
     public static readonly Error FacebookNoEmail = new("auth.facebook_no_email", "This Facebook account has no e-mail. Use another way to sign in.", ErrorKind.Unauthorized);

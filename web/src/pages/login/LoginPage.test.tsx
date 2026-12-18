@@ -308,7 +308,7 @@ describe('signing in with Apple', () => {
     fakeApple(async () => ({ authorization: { id_token: 'token-escondido' } }))
     fakeApi({
       'GET /auth/options': options({ appleClientId: 'com.sindico.web' }),
-      'POST /auth/apple': () => ({ status: 401, body: { title: 'Entre de novo escolhendo Compartilhar meu e-mail.', error_code: 'auth.apple_private_email' } }),
+      'POST /auth/apple': () => ({ status: 401, body: { title: 'A Apple escondeu o e-mail desta conta. Nos ajustes do seu ID Apple, pare de usar Entrar com a Apple neste app e entre de novo, ou entre de outra forma.', error_code: 'auth.apple_private_email' } }),
     })
     const user = userEvent.setup()
     renderAt('/login')
@@ -317,7 +317,7 @@ describe('signing in with Apple', () => {
 
     await user.click(button)
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Entre de novo escolhendo Compartilhar meu e-mail.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('A Apple escondeu o e-mail desta conta. Nos ajustes do seu ID Apple, pare de usar Entrar com a Apple neste app e entre de novo, ou entre de outra forma.')
     expect(session.token()).toBeNull()
   })
 })

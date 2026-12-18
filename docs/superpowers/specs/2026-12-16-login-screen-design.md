@@ -111,7 +111,7 @@ Os passos que já existem continuam na coluna do login, no lugar do formulário:
 
 - Seguem o Google: o site pede o botão ao provedor, recebe uma prova, manda ao servidor, que a confere e cai no `SessionStart`. Nenhuma conta nasce de entrar; só o administrador configurado, como no Google.
 - `/auth/options` passa a dizer também se Apple e Facebook estão ligados (e os ids públicos de que o site precisa).
-- **Apple:** Sign in with Apple JS. O servidor confere o `id_token` com as chaves públicas da Apple (emissor, público = o Services ID, validade). Se a pessoa escolheu "Ocultar meu e-mail", vem um endereço `privaterelay.appleid.com`, que não bate com o cadastro: a mensagem diz para entrar de novo escolhendo "Compartilhar meu e-mail".
+- **Apple:** Sign in with Apple JS. O servidor confere o `id_token` com as chaves públicas da Apple (emissor, público = o Services ID, validade). Se a pessoa escolheu "Ocultar meu e-mail", vem um endereço `privaterelay.appleid.com`, que não bate com o cadastro: a Apple guarda essa escolha para o app, então a mensagem diz para parar de usar Entrar com a Apple neste app nos ajustes do ID Apple e entrar de novo, ou entrar de outra forma.
 - **Facebook:** SDK JS do Facebook. O servidor confere o token com a Graph API usando o App ID e o App Secret, e lê o e-mail. Conta sem e-mail é recusada com uma mensagem própria. O e-mail do Facebook vale como prova, como o do Google (decidido pelo Felipe): a Graph API não traz um campo de e-mail confirmado, mas só devolve o e-mail que a pessoa confirmou.
 - As chaves vêm de variáveis de ambiente ou do cofre (regra 7), como as do Google. Até alguém criar as contas de desenvolvedor, os botões não aparecem.
 

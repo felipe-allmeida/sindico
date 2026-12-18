@@ -79,7 +79,12 @@ public class AppleSignInTests(ApiFixture api)
     {
         var response = await SignIn(FakeApple.Token("abc123@privaterelay.appleid.com"));
 
-        Assert.Equal((HttpStatusCode.Unauthorized, "auth.apple_private_email"), (response.StatusCode, await Code(response)));
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal((HttpStatusCode.Unauthorized, "auth.apple_private_email"), (response.StatusCode, problem.GetProperty("error_code").GetString()));
+        // Apple keeps the hidden e-mail for this app, so signing in again alone would be refused again.
+        Assert.Equal(
+            "A Apple escondeu o e-mail desta conta. Nos ajustes do seu ID Apple, pare de usar Entrar com a Apple neste app e entre de novo, ou entre de outra forma.",
+            problem.GetProperty("title").GetString());
     }
 
     [Fact]

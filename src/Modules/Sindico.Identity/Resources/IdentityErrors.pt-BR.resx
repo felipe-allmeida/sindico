@@ -76,7 +76,7 @@
     <value>A Apple ainda não confirmou o e-mail desta conta.</value>
   </data>
   <data name="auth.apple_private_email" xml:space="preserve">
-    <value>A Apple escondeu o e-mail desta conta. Entre de novo e escolha Compartilhar E-mail.</value>
+    <value>A Apple escondeu o e-mail desta conta. Nos ajustes do seu ID Apple, pare de usar Entrar com a Apple neste app e entre de novo, ou entre de outra forma.</value>
   </data>
   <data name="auth.apple_unavailable" xml:space="preserve">
     <value>A entrada com Apple não está disponível.</value>
