@@ -29,12 +29,15 @@ public sealed class PasswordSignIn : IEndpoint
     ///     Choosing a condo is not a failure, because the password was right. The person and the password are read by
     ///     one query and a hash is checked whether the e-mail is known or not. The session is never the
     ///     administrator's, who signs in with Google or a code; nobody is created by signing in.
+    ///     A password longer than <see cref="PasswordRules.MaxLength" /> can never be right, so it gets the same answer
+    ///     before anything is counted or hashed, and a long text cannot make the server spend time on the hash.
     /// </remarks>
     private static async Task<IResult> Handle(
         PasswordSignInRequest request, AppDbContext db, ITokenIssuer tokens, IOptions<AdminOptions> admins, TimeProvider clock,
         HttpContext http, CancellationToken ct)
     {
-        if (request.Email is null || !EmailAddress.LooksValid(request.Email) || string.IsNullOrEmpty(request.Password))
+        if (request.Email is null || !EmailAddress.LooksValid(request.Email) || string.IsNullOrEmpty(request.Password)
+            || request.Password.Length > PasswordRules.MaxLength)
             return IdentityErrors.InvalidPassword.ToProblem(http);
 
         var address = EmailAddress.Normalize(request.Email);

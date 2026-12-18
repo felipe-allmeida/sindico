@@ -100,6 +100,26 @@ public class PasswordSignInTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task A_password_longer_than_the_rules_allow_gets_the_same_answer_and_is_not_counted()
+    {
+        var person = Mail("comprida");
+        await api.SetPasswordAsync(person, Password);
+
+        var responses = new[]
+        {
+            await SignIn(person, new string('a', PasswordRules.MaxLength + 1)),
+            await SignIn(person, new string('a', 1024 * 1024)),
+        };
+
+        foreach (var response in responses)
+        {
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+            Assert.Equal("auth.invalid_password", (await Body(response)).GetProperty("error_code").GetString());
+        }
+        Assert.Null(await LockOf(person));
+    }
+
+    [Fact]
     public async Task Five_wrong_passwords_lock_even_the_right_one()
     {
         var person = Mail("trava");
