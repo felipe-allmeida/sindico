@@ -68,6 +68,20 @@ it('counts the open requests beside their entry, in red when one is late', async
   expect(await within(requests).findByText('2')).toBeInTheDocument()
 })
 
+it('counts the deadlines still to be dated beside Commitments, with those due soon', async () => {
+  signIn()
+  fakeApi({
+    'GET /me': me('Manager'),
+    'GET /tickets': [],
+    'GET /building/reservations': [],
+    'GET /building/obligations': { open: 15, overdue: 0, dueSoon: 1, pending: 13, items: [] },
+  })
+  renderAt('/')
+
+  const menu = await screen.findByRole('link', { name: /Compromissos/ })
+  expect(await within(menu).findByText('14')).toBeInTheDocument()
+})
+
 it('lets the person pick light or dark in a list beside Appearance, and remembers it on this device', async () => {
   const user = userEvent.setup()
   signIn()

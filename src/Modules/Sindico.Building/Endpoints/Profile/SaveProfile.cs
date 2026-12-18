@@ -17,17 +17,32 @@ public sealed class SaveProfile : IEndpoint
     /// <summary>
     ///     Replaces what the building has, creating the profile the first time.
     /// </summary>
+    /// <remarks>
+    ///     The site saves each answer as it is ticked, so two answers can create the profile at the same moment; the
+    ///     one refused by the unique profile of the condo is saved again over the profile the other created.
+    /// </remarks>
     private static async Task<IResult> Handle(BuildingProfileResponse request, AppDbContext db, TimeProvider clock, CancellationToken ct)
     {
-        var profile = await db.Set<BuildingProfile>().FirstOrDefaultAsync(ct);
-        if (profile is null)
+        for (var attempt = 1; ; attempt++)
         {
-            profile = BuildingProfile.Create(clock.GetUtcNow());
-            db.Add(profile);
-        }
+            var profile = await db.Set<BuildingProfile>().FirstOrDefaultAsync(ct);
+            if (profile is null)
+            {
+                profile = BuildingProfile.Create(clock.GetUtcNow());
+                db.Add(profile);
+            }
 
-        profile.Change(request.HasElevator, request.HasPipedGas, request.HasGenerator, request.HasPool, request.HasOwnStaff);
-        await db.SaveChangesAsync(ct);
-        return Results.Ok(BuildingProfileResponse.From(profile));
+            profile.Change(request.HasElevator, request.HasPipedGas, request.HasGenerator, request.HasPool, request.HasOwnStaff);
+            try
+            {
+                await db.SaveChangesAsync(ct);
+                return Results.Ok(BuildingProfileResponse.From(profile));
+            }
+            catch (DbUpdateException e) when (attempt == 1 && e.IsUniqueViolation())
+            {
+                // The refused profile and its change log rows stay in the context; the second try starts clean.
+                db.ChangeTracker.Clear();
+            }
+        }
     }
 }

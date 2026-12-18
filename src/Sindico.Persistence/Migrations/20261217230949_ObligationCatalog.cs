@@ -14,33 +14,34 @@ public partial class _20261217230949_ObligationCatalog : Migration
     /// </summary>
     /// <remarks>
     ///     When a condo has two open obligations with the same title, only the one due first gets the key, because an
-    ///     item is open at most once in a condo.
+    ///     item is open at most once in a condo. A linked obligation also takes the days of notice of its item, which
+    ///     are written here as the catalog had them when the migration was made.
     /// </remarks>
     public const string LinkStandardList = """
-        WITH standard (title, catalog_key) AS (
+        WITH standard (title, catalog_key, lead_days) AS (
             SELECT * FROM (VALUES
-                (N'AVCB (alvará dos bombeiros)', 'fire-permit'),
-                (N'Seguro do prédio', 'building-insurance'),
-                (N'Inspeção dos elevadores', 'elevator-ria'),
-                (N'Laudo do para-raios', 'lightning'),
-                (N'Limpeza das caixas d''água', 'water-tank'),
-                (N'Recarga dos extintores', 'extinguishers'),
-                (N'Dedetização', 'pest-control'),
-                (N'Assembleia geral ordinária', 'general-assembly'),
-                (N'Teste das mangueiras de incêndio', 'fire-hoses'),
-                (N'Manutenção do portão e do interfone', 'gate-intercom'),
-                (N'Análise da água da piscina', 'pool'),
-                (N'Limpeza da caixa de gordura', 'grease-trap')
-            ) AS v (title, catalog_key)
+                (N'AVCB (alvará dos bombeiros)', 'fire-permit', 60),
+                (N'Seguro do prédio', 'building-insurance', 30),
+                (N'Inspeção dos elevadores', 'elevator-ria', 30),
+                (N'Laudo do para-raios', 'lightning', 30),
+                (N'Limpeza das caixas d''água', 'water-tank', 15),
+                (N'Recarga dos extintores', 'extinguishers', 30),
+                (N'Dedetização', 'pest-control', 15),
+                (N'Assembleia geral ordinária', 'general-assembly', 30),
+                (N'Teste das mangueiras de incêndio', 'fire-hoses', 30),
+                (N'Manutenção do portão e do interfone', 'gate-intercom', 15),
+                (N'Análise da água da piscina', 'pool', 5),
+                (N'Limpeza da caixa de gordura', 'grease-trap', 15)
+            ) AS v (title, catalog_key, lead_days)
         ),
         matched AS (
-            SELECT o.id, s.catalog_key,
+            SELECT o.id, s.catalog_key, s.lead_days,
                    ROW_NUMBER() OVER (PARTITION BY o.condo_id, s.catalog_key ORDER BY o.due_date, o.id) AS n
             FROM obligations o
             JOIN standard s ON LTRIM(RTRIM(o.title)) = s.title
             WHERE o.closed_at IS NULL AND o.catalog_key IS NULL
         )
-        UPDATE o SET catalog_key = m.catalog_key
+        UPDATE o SET catalog_key = m.catalog_key, lead_days = m.lead_days
         FROM obligations o
         JOIN matched m ON m.id = o.id
         WHERE m.n = 1;

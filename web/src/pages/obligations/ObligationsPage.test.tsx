@@ -180,6 +180,24 @@ describe('obligations', () => {
     await waitFor(() => expect(screen.queryByLabelText('Deve ser feito até')).not.toBeInTheDocument())
   })
 
+  it('one that does not apply to the building is closed with the reason, without a date', async () => {
+    signIn()
+    const calls = fakeApi({
+      'GET /me': me('Staff'),
+      'GET /building/obligations': obligations([pendingOne()], { overdue: 0, dueSoon: 0, pending: 1 }),
+      'PUT /building/obligations/p1/cancel': () => ({ body: obligation({ id: 'p1', state: 'Closed', cancelReason: 'Feita pela administradora.' }) }),
+    })
+    const user = userEvent.setup()
+    renderAt('/obligations')
+
+    const pending = (await screen.findByRole('heading', { name: 'A informar (1)' })).closest('section')!
+    await user.click(within(pending).getByRole('button', { name: 'Não se aplica mais' }))
+    await user.type(screen.getByLabelText('Por que esta obrigação não se aplica mais'), 'Feita pela administradora.')
+    await user.click(screen.getByRole('button', { name: 'Encerrar obrigação' }))
+
+    await waitFor(() => expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ reason: 'Feita pela administradora.' }))
+  })
+
   it('one done before gets the day it was last done, as a renewal', async () => {
     signIn()
     const calls = fakeApi({

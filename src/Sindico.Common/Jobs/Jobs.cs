@@ -66,4 +66,15 @@ public interface ISendOnce
     /// <param name="ct">The cancellation token.</param>
     /// <returns><see langword="true" /> when the job had not reached this recipient before.</returns>
     Task<bool> FirstTimeAsync(string recipient, CancellationToken ct);
+
+    /// <summary>
+    ///     Records a recipient for the current job and returns whether no job of the condo reached it before.
+    /// </summary>
+    /// <param name="recipient">
+    ///     What identifies both the message and the recipient, so that two jobs carrying the same message to the
+    ///     same person send it once.
+    /// </param>
+    /// <param name="ct">The cancellation token.</param>
+    /// <returns><see langword="true" /> when no job of the condo had reached this recipient before.</returns>
+    Task<bool> FirstTimeOfAnyJobAsync(string recipient, CancellationToken ct);
 }

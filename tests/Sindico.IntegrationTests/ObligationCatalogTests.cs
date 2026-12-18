@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Sindico.Building.Domain;
 using Sindico.Audit.Domain;
 using Sindico.Common.Tenancy;
 using Sindico.Identity.Domain;
@@ -35,7 +36,7 @@ public class ObligationCatalogTests(ApiFixture api)
         return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
     }
 
-    private sealed record LinkRow(string Title, string? CatalogKey, DateTimeOffset? ClosedAt, DateOnly? DueDate);
+    private sealed record LinkRow(string Title, string? CatalogKey, DateTimeOffset? ClosedAt, DateOnly? DueDate, int LeadDays);
 
     [Fact]
     public async Task Old_standard_list_obligations_are_linked_to_the_catalog()
@@ -55,7 +56,7 @@ public class ObligationCatalogTests(ApiFixture api)
         await using var transaction = await db.Database.BeginTransactionAsync();
         await db.Database.ExecuteSqlRawAsync(_20261217230949_ObligationCatalog.LinkStandardList);
         var rows = await db.Database.SqlQuery<LinkRow>(
-                $"SELECT title, catalog_key, closed_at, due_date FROM obligations WHERE condo_id = {condoId}")
+                $"SELECT title, catalog_key, closed_at, due_date, lead_days FROM obligations WHERE condo_id = {condoId}")
             .ToListAsync();
         await transaction.RollbackAsync();
 
@@ -66,6 +67,10 @@ public class ObligationCatalogTests(ApiFixture api)
         Assert.Equal("fire-permit", KeyOf("AVCB (alvará dos bombeiros)", Today.AddDays(300)));
         Assert.Null(KeyOf("Vistoria do telhado", Today.AddDays(20)));
         Assert.Null(KeyOf("Dedetização", Today.AddDays(5)));
+        // A linked obligation warns as early as its catalog item: the fire permit 60 days ahead, the water tank 15.
+        Assert.All(rows.Where(r => r.CatalogKey is not null),
+            r => Assert.Equal(ObligationCatalog.Find(r.CatalogKey)!.LeadDays, r.LeadDays));
+        Assert.Equal(30, rows.Single(r => r.Title == "Vistoria do telhado").LeadDays);
     }
 
     private static async Task<JsonElement> JsonOf(HttpResponseMessage response, HttpStatusCode expected = HttpStatusCode.OK)
@@ -84,6 +89,18 @@ public class ObligationCatalogTests(ApiFixture api)
     private static async Task<JsonElement[]> OpenWithKeyAsync(HttpClient client, string key) =>
         [.. (await JsonOf(await client.GetAsync("/building/obligations"))).GetProperty("items").EnumerateArray()
             .Where(o => o.GetProperty("catalogKey").GetString() == key && o.GetProperty("state").GetString() != "Closed")];
+
+    [Fact]
+    public async Task Answers_saved_at_once_on_a_new_building_all_succeed()
+    {
+        var (_, manager, _) = await NewCondoAsync();
+
+        var saves = await Task.WhenAll(Enumerable.Range(0, 6).Select(i => manager.PutAsJsonAsync("/building/profile",
+            new { hasElevator = true, hasPipedGas = i % 2 == 0, hasGenerator = false, hasPool = false, hasOwnStaff = false })));
+
+        Assert.All(saves, s => Assert.Equal(HttpStatusCode.OK, s.StatusCode));
+        Assert.True((await JsonOf(await manager.GetAsync("/building/profile"))).GetProperty("hasElevator").GetBoolean());
+    }
 
     [Fact]
     public async Task The_catalog_follows_the_profile()

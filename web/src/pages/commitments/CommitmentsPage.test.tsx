@@ -139,21 +139,21 @@ describe('tabs of commitments', () => {
     expect(tone('Contrato (2 pedem atenção)')).toBe('bad')
   })
 
-  it('obligations still to be dated ask for attention and do not count as kept', async () => {
+  it('obligations still to be dated ask for attention without lowering what was kept, as the report judges them', async () => {
     const tone = (name: string) => screen.getByRole('tab', { name }).querySelector('[data-tone]')?.getAttribute('data-tone')
     signIn()
     fakeApi({
       'GET /me': me('Resident'), 'GET /service/surveys': [], 'GET /finance/procurements': [],
       'GET /service/contract': contractTerms({ responseEnabled: false, receiptsEnabled: false, visitsEnabled: false, quotesEnabled: false }),
-      'GET /building/obligations': { open: 4, overdue: 0, dueSoon: 0, pending: 4, items: [] },
+      'GET /building/obligations': { open: 5, overdue: 0, dueSoon: 0, pending: 4, items: [] },
     })
     renderAt('/commitments?tab=contract')
 
     expect(await screen.findByRole('tab', { name: 'Prazos (4 pedem atenção)' })).toBeInTheDocument()
     expect(tone('Prazos (4 pedem atenção)')).toBe('wait')
-    const row = (await screen.findByText('Nada vencido entre 4 obrigações.')).closest('li')!
+    const row = (await screen.findByText('Nada vencido entre 5 obrigações.')).closest('li')!
     expect(within(row).getByText('Atenção')).toBeInTheDocument()
-    expect(within(row).getByText('0%')).toBeInTheDocument()
+    expect(within(row).getByText('100%')).toBeInTheDocument()
   })
 
   it('the deadlines open first, the contract from its tab, and the old address of the obligations opens the deadlines', async () => {

@@ -29,10 +29,11 @@ describe('building labels', () => {
     expect(obligationLabel({ state: 'Ok', dueDate: '2027-04-06', cancelReason: null }, today)).toBe('Vence em 06/04/2027')
     expect(obligationLabel({ state: 'Closed', dueDate: '2026-01-01', cancelReason: null }, today)).toBe('Feita')
     expect(obligationLabel({ state: 'Closed', dueDate: '2026-01-01', cancelReason: 'Retirado' }, today)).toBe('Cancelada')
+    expect(obligationLabel({ state: 'Pending', dueDate: null, cancelReason: null }, today)).toBe('A informar')
   })
 
-  it('only an obligation far from due is good, and a closed one counts nowhere', () => {
-    expect((['Ok', 'DueSoon', 'Overdue', 'Closed'] as const).map(obligationTone)).toEqual(['good', 'wait', 'bad', 'off'])
+  it('only an obligation far from due is good, one still to be dated asks for attention, and a closed one counts nowhere', () => {
+    expect((['Ok', 'DueSoon', 'Pending', 'Overdue', 'Closed'] as const).map(obligationTone)).toEqual(['good', 'wait', 'wait', 'bad', 'off'])
   })
 
   it('says the size of a file', () => {

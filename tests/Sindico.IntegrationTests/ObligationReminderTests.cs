@@ -131,6 +131,24 @@ public class ObligationReminderTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task A_renewal_recorded_twice_reminds_each_person_once()
+    {
+        var (condoId, manager, team) = await NewCondoAsync("Edifício Repetido");
+        var title = $"Portão {Guid.NewGuid():N}";
+        var id = await CreateAsync(manager, title, api.Today.AddDays(3), leadDays: 2, recurrence: 1);
+        for (var i = 0; i < 2; i++)
+            Assert.Equal(HttpStatusCode.OK,
+                (await manager.PutAsJsonAsync($"/building/obligations/{id}/completion", new { doneOn = Iso(api.Today), note = "" })).StatusCode);
+        var due = api.Today.AddMonths(1);
+
+        await AdvanceAsync(condoId, TimeSpan.FromDays(due.DayNumber - api.Today.DayNumber + 1));
+
+        var sent = Reminders(title);
+        Assert.Equal(team.Length * 2, sent.Count);
+        Assert.All(sent.GroupBy(m => (m.To, m.Subject)), g => Assert.Single(g));
+    }
+
+    [Fact]
     public async Task Setting_a_past_due_date_sends_nothing()
     {
         var (condoId, manager, _) = await NewCondoAsync("Edifício Atrasado");

@@ -10,7 +10,7 @@ export interface MenuCount {
 
 /**
  * What waits in each screen, by its address, for the numbers beside the menu: requests nobody answered yet, bookings
- * waiting for a yes or no, and deadlines of the building that are near or past.
+ * waiting for a yes or no, and deadlines of the building that are near, past or still to be dated.
  * @remarks The lists are the ones the screens load, so the numbers cost no request of their own once a screen was opened.
  */
 export function useMenuCounts(): Record<string, MenuCount> {
@@ -27,7 +27,7 @@ export function useMenuCounts(): Record<string, MenuCount> {
   if (me.can(Permission.BuildingWrite)) {
     const waiting = (reservations.data ?? []).filter((reservation) => reservation.status === 'Pending').length
     if (waiting > 0) counts['/reservations'] = { count: waiting, hot: false }
-    const deadlines = obligations.data ? obligations.data.overdue + obligations.data.dueSoon : 0
+    const deadlines = obligations.data ? obligations.data.overdue + obligations.data.dueSoon + obligations.data.pending : 0
     if (deadlines > 0) counts['/commitments'] = { count: deadlines, hot: (obligations.data?.overdue ?? 0) > 0 }
   }
   return counts

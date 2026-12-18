@@ -56,8 +56,10 @@ public static class ObligationReminders
 ///         the reminder is dropped quietly: the deadline still shows in the site.
 ///     </para>
 ///     <para>
-///         Each address is recorded with <see cref="ISendOnce" /> before the e-mail leaves, by a hash, since the
-///         record keeps at most 64 characters.
+///         Each address is recorded with <see cref="ISendOnce" /> before the e-mail leaves, by a hash of the
+///         obligation, the due date, the stage and the address, since the record keeps at most 64 characters. The
+///         record is checked against every job of the condo: recording the same renewal twice queues the reminders
+///         twice, and a person still gets each one once.
 ///     </para>
 /// </remarks>
 public sealed class ObligationReminderSender(
@@ -113,7 +115,7 @@ public sealed class ObligationReminderSender(
 
         foreach (var to in contacts.Emails)
         {
-            if (!await once.FirstTimeAsync(Recipient(to), ct)) continue;
+            if (!await once.FirstTimeOfAnyJobAsync(Recipient(job, to), ct)) continue;
             try
             {
                 await email.SendAsync(to, subject, body, ct);
@@ -125,6 +127,7 @@ public sealed class ObligationReminderSender(
         }
     }
 
-    private static string Recipient(string address) =>
-        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(address.Trim().ToLowerInvariant())));
+    private static string Recipient(ObligationReminder job, string address) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+            $"{job.ObligationId:N}|{job.DueDate:yyyy-MM-dd}|{job.Stage}|{address.Trim().ToLowerInvariant()}")));
 }
