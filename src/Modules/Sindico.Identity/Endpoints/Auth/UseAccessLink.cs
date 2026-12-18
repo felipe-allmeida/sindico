@@ -53,15 +53,15 @@ public sealed class UseAccessLink : IEndpoint
         var (response, _) = await SessionStart.ForAsync(user, user.Email, request.CondoId, db, tokens, admins.Value, http, ct, allowAdmin: false);
         if (response is not Ok<SessionResponse>) return response;
 
+        var password = Passwords.Hash(request.Password!);
         await using (var transaction = await db.Database.BeginTransactionAsync(ct))
         {
             var spent = await db.Set<AccessLink>()
-                .Where(l => l.Id == link.Id && l.UsedAt == null && l.RevokedAt == null && l.ExpiresAt > now)
+                .Where(l => l.Id == link.Id).Where(AccessLink.UsableAt(now))
                 .ExecuteUpdateAsync(s => s.SetProperty(l => l.UsedAt, now), ct);
             if (spent == 0) return IdentityErrors.InvalidLink.ToProblem(http);
 
             var credential = await db.Set<PasswordCredential>().FirstOrDefaultAsync(c => c.UserId == user.Id, ct);
-            var password = Passwords.Hash(request.Password!);
             if (credential is null) db.Add(new PasswordCredential(user.Id, password, now));
             else credential.Replace(password, now);
 

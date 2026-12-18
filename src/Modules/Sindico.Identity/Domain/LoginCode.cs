@@ -10,9 +10,11 @@ public enum LoginCodeOutcome { Accepted, Wrong, Expired, Locked, AlreadyUsed }
 /// </summary>
 /// <remarks>
 ///     The code has <see cref="Digits" /> digits, is valid for <see cref="Lifetime" />, can be used once and is
-///     locked after <see cref="MaxFailedAttempts" /> wrong attempts. An e-mail is sent at most
-///     <see cref="MaxPerWindow" /> codes within <see cref="Window" />, used ones included. Only a hash of the code is
-///     stored.
+///     locked after <see cref="MaxFailedAttempts" /> wrong attempts. Among the codes created within
+///     <see cref="Window" />, an e-mail has at most <see cref="MaxUnusedPerWindow" /> not yet used, so a person who
+///     signs in can ask for the next one while someone without the mailbox cannot pile codes up, and at most
+///     <see cref="MaxPerWindow" /> of any kind, so the sending is never spent on one address. A locked or expired code
+///     that was never used still counts as not used. Only a hash of the code is stored.
 /// </remarks>
 public sealed class LoginCode
 {
@@ -21,9 +23,14 @@ public sealed class LoginCode
     public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(10);
 
     /// <summary>
-    ///     The most codes an e-mail is sent within <see cref="Window" />.
+    ///     The most codes not yet used an e-mail has, among those created within <see cref="Window" />.
     /// </summary>
-    public const int MaxPerWindow = 3;
+    public const int MaxUnusedPerWindow = 3;
+
+    /// <summary>
+    ///     The most codes, used or not, an e-mail is sent within <see cref="Window" />.
+    /// </summary>
+    public const int MaxPerWindow = 10;
 
     /// <summary>
     ///     The rolling period over which the codes sent to an e-mail are counted.

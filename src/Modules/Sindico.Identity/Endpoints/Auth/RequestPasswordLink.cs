@@ -83,7 +83,7 @@ public sealed class RequestPasswordLink : IEndpoint
         // The e-mail is out: a client that leaves now must not keep the older links working.
         var now = clock.GetUtcNow();
         await db.Set<AccessLink>()
-            .Where(l => l.UserId == issued.UserId && l.UsedAt == null && l.RevokedAt == null && l.CreatedAt < issued.CreatedAt)
+            .Where(l => l.UserId == issued.UserId && l.CreatedAt < issued.CreatedAt).Where(AccessLink.UsableAt(now))
             .ExecuteUpdateAsync(s => s.SetProperty(l => l.RevokedAt, now), CancellationToken.None);
         return accepted;
     }

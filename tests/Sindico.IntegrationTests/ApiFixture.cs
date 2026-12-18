@@ -152,16 +152,8 @@ public sealed class ApiFixture : IAsyncLifetime
         await db.SaveChangesAsync();
     }
 
-    /// <summary>
-    ///     Signs a person in with a code sent to their e-mail and returns a client with their session.
-    /// </summary>
-    /// <remarks>
-    ///     The earlier codes of the e-mail are moved out of the hour first, so a person who signs in many times in one
-    ///     test run (the administrator, a manager) is never held back by the limit of codes per hour.
-    /// </remarks>
     public async Task<HttpClient> LoginAsync(string email, Guid? condoId = null)
     {
-        await AgeLoginCodesAsync(EmailAddress.Normalize(email), LoginCode.Window);
         var client = Anonymous();
         (await client.PostAsJsonAsync("/auth/request-code", new { email })).EnsureSuccessStatusCode();
         var response = await client.PostAsJsonAsync("/auth/verify-code", new { email, code = Emails.LastCodeFor(email), condoId });

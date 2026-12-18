@@ -1,5 +1,6 @@
 using Sindico.Common.Security;
 using Sindico.Identity.Domain;
+using Sindico.UnitTests.Support;
 using FsCheck;
 using FsCheck.Xunit;
 
@@ -145,8 +146,8 @@ public class IdentityProperties
     {
         var (link, _) = AccessLink.Issue(Guid.CreateVersion7(), Now);
         var when = link.ExpiresAt + TimeSpan.FromSeconds(secondsFromEnd % (int)AccessLink.Lifetime.TotalSeconds);
-        if (used) link.Use(Now);
-        if (revoked) link.Revoke(Now);
+        if (used) link.UsedAt(Now);
+        if (revoked) link.RevokedAt(Now);
 
         var usable = link.IsUsable(when);
         if (when >= link.ExpiresAt || used || revoked) return !usable;

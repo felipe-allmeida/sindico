@@ -39,13 +39,15 @@ public sealed class RequestCode : IEndpoint
     /// </summary>
     /// <remarks>
     ///     Always answers 202 Accepted, whether the e-mail exists or not and whether the e-mail went out or not, so the
-    ///     endpoint does not reveal who has an account. An e-mail that was already sent
-    ///     <see cref="LoginCode.MaxPerWindow" /> codes within <see cref="LoginCode.Window" /> is sent nothing. The code
-    ///     is saved before the e-mail goes out, with the row of the person held while their codes are counted
-    ///     (<see cref="UserRows" />), so requests sent at the same time wait their turn and never pass the limit
-    ///     together. A failed send removes the code, leaves the earlier one working and takes no slot; a client that
-    ///     leaves during the send keeps the code, because the e-mail may have gone out. A server
-    ///     without an e-mail provider refuses the request instead of storing a code nobody gets.
+    ///     endpoint does not reveal who has an account. Among the codes created within <see cref="LoginCode.Window" />,
+    ///     an e-mail that already has <see cref="LoginCode.MaxUnusedPerWindow" /> not yet used, or
+    ///     <see cref="LoginCode.MaxPerWindow" /> of any kind, is sent nothing. The code is saved before the e-mail goes
+    ///     out, with the row of the person held while their codes are counted (<see cref="UserRows" />), so requests
+    ///     sent at the same time wait their turn and never pass the limits together. A failed send removes the code,
+    ///     leaves the earlier one working and takes no slot. A client that leaves during the send keeps the new code,
+    ///     because the e-mail may have gone out, and the earlier code then stops working: the code is checked against
+    ///     the newest one of the e-mail. A server without an e-mail provider refuses the request instead of storing a
+    ///     code nobody gets.
     /// </remarks>
     private static async Task<IResult> Handle(
         RequestCodeRequest request, AppDbContext db, IEmailSender email, TimeProvider clock,
@@ -100,8 +102,9 @@ public sealed class RequestCode : IEndpoint
         }
 
         var since = now - LoginCode.Window;
-        if (await db.Set<LoginCode>().CountAsync(c => c.Email == address && c.CreatedAt > since, ct) >= LoginCode.MaxPerWindow)
-            return null;
+        var recent = db.Set<LoginCode>().Where(c => c.Email == address && c.CreatedAt > since);
+        if (await recent.CountAsync(c => c.ConsumedAt == null, ct) >= LoginCode.MaxUnusedPerWindow) return null;
+        if (await recent.CountAsync(ct) >= LoginCode.MaxPerWindow) return null;
 
         var code = LoginCode.NewCode();
         var issued = LoginCode.Issue(address, code, now);

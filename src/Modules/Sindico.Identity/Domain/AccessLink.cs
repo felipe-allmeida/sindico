@@ -1,4 +1,5 @@
 using System.Buffers.Text;
+using System.Linq.Expressions;
 using System.Security.Cryptography;
 using System.Text;
 using Sindico.Common.Audit;
@@ -66,21 +67,24 @@ public sealed class AccessLink : ISharedChangeTracked
     public static string HashOf(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 
     /// <summary>
+    ///     Returns the rule a link can still be used by at a given time, as a condition the database can run.
+    /// </summary>
+    /// <remarks>
+    ///     A link can be used until it was used, revoked or reached <see cref="ExpiresAt" />. The endpoints spend and
+    ///     revoke links with conditional updates filtered by this same rule, and <see cref="IsUsable" /> runs it in
+    ///     memory, so the check before a use and the update that spends the link never disagree.
+    /// </remarks>
+    /// <param name="now">The time to check.</param>
+    public static Expression<Func<AccessLink, bool>> UsableAt(DateTimeOffset now) =>
+        link => link.UsedAt == null && link.RevokedAt == null && now < link.ExpiresAt;
+
+    /// <summary>
     ///     Tells whether the link can still be used at a given time.
     /// </summary>
+    /// <remarks>
+    ///     Runs <see cref="UsableAt" />, the rule the endpoints apply in SQL when they spend or revoke a link.
+    /// </remarks>
     /// <param name="now">The time to check.</param>
     /// <returns><see langword="false" /> once the link was used, revoked or reached <see cref="ExpiresAt" />.</returns>
-    public bool IsUsable(DateTimeOffset now) => UsedAt is null && RevokedAt is null && now < ExpiresAt;
-
-    /// <summary>
-    ///     Spends the link.
-    /// </summary>
-    /// <param name="now">The time of use.</param>
-    public void Use(DateTimeOffset now) => UsedAt = now;
-
-    /// <summary>
-    ///     Cancels the link, because a newer one was issued.
-    /// </summary>
-    /// <param name="now">The time of the cancellation.</param>
-    public void Revoke(DateTimeOffset now) => RevokedAt = now;
+    public bool IsUsable(DateTimeOffset now) => UsableAt(now).Compile()(this);
 }

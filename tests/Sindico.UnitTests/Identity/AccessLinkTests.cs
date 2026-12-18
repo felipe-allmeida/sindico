@@ -1,5 +1,6 @@
 using Sindico.Identity.Domain;
 using Sindico.Identity.Endpoints.Auth;
+using Sindico.UnitTests.Support;
 
 namespace Sindico.UnitTests.Identity;
 
@@ -39,7 +40,7 @@ public class AccessLinkTests
     {
         var link = Issue();
 
-        link.Use(Now.AddMinutes(1));
+        link.UsedAt(Now.AddMinutes(1));
 
         Assert.Equal(Now.AddMinutes(1), link.UsedAt);
         Assert.False(link.IsUsable(Now.AddMinutes(2)));
@@ -50,7 +51,7 @@ public class AccessLinkTests
     {
         var link = Issue();
 
-        link.Revoke(Now.AddMinutes(1));
+        link.RevokedAt(Now.AddMinutes(1));
 
         Assert.Equal(Now.AddMinutes(1), link.RevokedAt);
         Assert.False(link.IsUsable(Now.AddMinutes(2)));

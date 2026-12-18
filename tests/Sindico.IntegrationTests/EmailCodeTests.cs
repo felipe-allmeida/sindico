@@ -41,23 +41,45 @@ public class EmailCodeTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task A_fourth_code_within_the_hour_sends_nothing_and_after_the_hour_one_more_is_sent()
+    public async Task A_fourth_unused_code_within_the_hour_sends_nothing_and_using_one_lets_another_go()
     {
         var manager = await ManagerAsync();
-        for (var i = 0; i < LoginCode.MaxPerWindow; i++) Assert.Equal(HttpStatusCode.Accepted, (await Ask(manager)).StatusCode);
+        for (var i = 0; i < LoginCode.MaxUnusedPerWindow; i++) Assert.Equal(HttpStatusCode.Accepted, (await Ask(manager)).StatusCode);
         var third = api.Emails.LastCodeFor(manager);
 
         var fourth = await Ask(manager);
 
         Assert.Equal(HttpStatusCode.Accepted, fourth.StatusCode);
-        Assert.Equal(LoginCode.MaxPerWindow, api.Emails.SentTo(manager).Count);
-        Assert.Equal(LoginCode.MaxPerWindow, (await CodesOf(manager)).Count);
+        Assert.Equal(LoginCode.MaxUnusedPerWindow, api.Emails.SentTo(manager).Count);
+        Assert.Equal(LoginCode.MaxUnusedPerWindow, (await CodesOf(manager)).Count);
+
         Assert.Equal(HttpStatusCode.OK, (await Verify(manager, third)).StatusCode);
+        Assert.Equal(HttpStatusCode.Accepted, (await Ask(manager)).StatusCode);
+        Assert.Equal(LoginCode.MaxUnusedPerWindow + 1, api.Emails.SentTo(manager).Count);
+        await Ask(manager);
+        Assert.Equal(LoginCode.MaxUnusedPerWindow + 1, api.Emails.SentTo(manager).Count);
 
         await api.AgeLoginCodesAsync(manager, TimeSpan.FromMinutes(61));
         Assert.Equal(HttpStatusCode.Accepted, (await Ask(manager)).StatusCode);
 
-        Assert.Equal(LoginCode.MaxPerWindow + 1, api.Emails.SentTo(manager).Count);
+        Assert.Equal(LoginCode.MaxUnusedPerWindow + 2, api.Emails.SentTo(manager).Count);
+    }
+
+    [Fact]
+    public async Task Past_the_ceiling_of_the_hour_nothing_is_sent_even_when_every_code_was_used()
+    {
+        var manager = await ManagerAsync();
+        for (var i = 0; i < LoginCode.MaxPerWindow; i++)
+        {
+            await Ask(manager);
+            Assert.Equal(HttpStatusCode.OK, (await Verify(manager, api.Emails.LastCodeFor(manager))).StatusCode);
+        }
+
+        var past = await Ask(manager);
+
+        Assert.Equal(HttpStatusCode.Accepted, past.StatusCode);
+        Assert.Equal(LoginCode.MaxPerWindow, api.Emails.SentTo(manager).Count);
+        Assert.Equal(LoginCode.MaxPerWindow, (await CodesOf(manager)).Count);
     }
 
     [Fact]
@@ -68,7 +90,7 @@ public class EmailCodeTests(ApiFixture api)
         HttpResponseMessage[] answers;
         try
         {
-            answers = await Task.WhenAll(Enumerable.Range(0, 2 * LoginCode.MaxPerWindow).Select(_ => Ask(manager)));
+            answers = await Task.WhenAll(Enumerable.Range(0, 2 * LoginCode.MaxUnusedPerWindow).Select(_ => Ask(manager)));
         }
         finally
         {
@@ -76,8 +98,8 @@ public class EmailCodeTests(ApiFixture api)
         }
 
         Assert.All(answers, a => Assert.Equal(HttpStatusCode.Accepted, a.StatusCode));
-        Assert.Equal(LoginCode.MaxPerWindow, api.Emails.SentTo(manager).Count);
-        Assert.Equal(LoginCode.MaxPerWindow, (await CodesOf(manager)).Count);
+        Assert.Equal(LoginCode.MaxUnusedPerWindow, api.Emails.SentTo(manager).Count);
+        Assert.Equal(LoginCode.MaxUnusedPerWindow, (await CodesOf(manager)).Count);
     }
 
     public static TheoryData<string> SendFailures() => ["refused", "timeout", "unreachable"];
@@ -109,11 +131,11 @@ public class EmailCodeTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.Accepted, failed.StatusCode);
         Assert.Single(await CodesOf(manager));
 
-        // With the first code, two more still fill the hour.
+        // With the first code, two more still reach the unused ones allowed in the hour.
         await Ask(manager);
         await Ask(manager);
-        Assert.Equal(LoginCode.MaxPerWindow, api.Emails.SentTo(manager).Count);
-        Assert.Equal(LoginCode.MaxPerWindow, (await CodesOf(manager)).Count);
+        Assert.Equal(LoginCode.MaxUnusedPerWindow, api.Emails.SentTo(manager).Count);
+        Assert.Equal(LoginCode.MaxUnusedPerWindow, (await CodesOf(manager)).Count);
     }
 
     [Fact]
