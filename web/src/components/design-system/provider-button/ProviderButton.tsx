@@ -5,11 +5,12 @@ import { useTranslation } from 'react-i18next'
 
 /**
  * The brand colours of the providers, which their rules for a sign-in button ask for and which the theme does not have.
- * Apple asks for a black button on a light background and a white one on a dark background.
+ * On a light background Apple's white button with a black outline is used, so the form keeps one filled action; on a
+ * dark background, its white button.
  */
 const apple = {
-  light: { main: '#000000', hover: '#262626', contrastText: '#FFFFFF' },
-  dark: { main: '#FFFFFF', hover: '#E6E6E6', contrastText: '#000000' },
+  light: { main: '#FFFFFF', hover: '#F2F2F2', outline: '#000000', contrastText: '#000000' },
+  dark: { main: '#FFFFFF', hover: '#E6E6E6', outline: '#FFFFFF', contrastText: '#000000' },
 }
 const facebook = { main: '#1877F2', contrastText: '#FFFFFF' }
 
@@ -38,8 +39,8 @@ export type ProviderButtonProps = {
 
 /**
  * The button that signs in with an account of Apple or Facebook: a pill the width of the form, with the mark of the
- * provider. Apple's is black with white text, and white with black text in the dark scheme, as Apple asks; Facebook's is
- * the neutral button with its blue mark.
+ * provider. Apple's is white with black text, with a black outline in the light scheme, in the styles Apple allows;
+ * Facebook's is the neutral button with its blue mark.
  * @remarks Google draws its own button, so it is not one of these.
  */
 export function ProviderButton({ provider, onClick, disabled }: ProviderButtonProps): ReactElement {
@@ -48,10 +49,14 @@ export function ProviderButton({ provider, onClick, disabled }: ProviderButtonPr
     apple: {
       label: t('Sign in with Apple'),
       logo: <AppleLogo />,
-      variant: 'contained' as const,
+      variant: 'outlined' as const,
       sx: (theme: Theme) => ({
-        bgcolor: apple.light.main, color: apple.light.contrastText, '&:hover': { bgcolor: apple.light.hover },
-        ...theme.applyStyles('dark', { bgcolor: apple.dark.main, color: apple.dark.contrastText, '&:hover': { bgcolor: apple.dark.hover } }),
+        bgcolor: apple.light.main, color: apple.light.contrastText, borderColor: apple.light.outline,
+        '&:hover': { bgcolor: apple.light.hover, borderColor: apple.light.outline },
+        ...theme.applyStyles('dark', {
+          bgcolor: apple.dark.main, color: apple.dark.contrastText, borderColor: apple.dark.outline,
+          '&:hover': { bgcolor: apple.dark.hover, borderColor: apple.dark.outline },
+        }),
       }),
     },
     facebook: {

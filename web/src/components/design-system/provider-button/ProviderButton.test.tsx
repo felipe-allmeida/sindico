@@ -36,11 +36,13 @@ describe('ProviderButton', () => {
     expect(onClick).not.toHaveBeenCalled()
   })
 
-  it('is black with white text in the light scheme, as Apple asks on a light background', () => {
+  it('is white with a black outline and black text in the light scheme, so it is not a second filled action', () => {
     const style = appleIn('light')
     expect(document.documentElement).toHaveAttribute('data-theme', 'light')
-    expect(style.backgroundColor).toBe('rgb(0, 0, 0)')
-    expect(style.color).toBe('rgb(255, 255, 255)')
+    expect(style.backgroundColor).toBe('rgb(255, 255, 255)')
+    expect(style.color).toBe('rgb(0, 0, 0)')
+    expect(style.borderTopColor).toBe('rgb(0, 0, 0)')
+    expect(style.borderTopStyle).toBe('solid')
   })
 
   it('is white with black text in the dark scheme, as Apple asks on a dark background', () => {
@@ -48,5 +50,6 @@ describe('ProviderButton', () => {
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
     expect(style.backgroundColor).toBe('rgb(255, 255, 255)')
     expect(style.color).toBe('rgb(0, 0, 0)')
+    expect(style.borderTopColor).toBe('rgb(255, 255, 255)')
   })
 })
