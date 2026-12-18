@@ -23,6 +23,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Sindico.Common\Sindico.Common.csproj" />
     <ProjectReference Include="..\..\src\Sindico.Persistence\Sindico.Persistence.csproj" />
+    <ProjectReference Include="..\..\src\Sindico.Api\Sindico.Api.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sindico.Identity\Sindico.Identity.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sindico.Audit\Sindico.Audit.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sindico.Units\Sindico.Units.csproj" />
