@@ -310,7 +310,7 @@ describe('people', () => {
     await user.click(await screen.findByRole('button', { name: 'Adicionar pessoa' }))
     expect(screen.getByRole('heading', { name: 'Adicionar pessoa', level: 1 })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Como a pessoa entra' })).toBeInTheDocument()
-    expect(screen.getByText('Cada pessoa entra com este e-mail, pelo Google, Apple ou Facebook, ou com a senha que cria em Criar ou trocar a senha, na entrada. Moradores não veem esta lista.')).toBeInTheDocument()
+    expect(screen.getByText('Cada pessoa entra com este e-mail, com a senha que cria em Minha conta. Moradores não veem esta lista.')).toBeInTheDocument()
     expect(screen.queryByText('Marina Dias')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Voltar às pessoas' }))
     expect(await screen.findByText('Marina Dias')).toBeInTheDocument()

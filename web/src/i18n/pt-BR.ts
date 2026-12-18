@@ -472,8 +472,13 @@ export const ptBR: Record<string, string> = {
   'Name': 'Nome',
   'Role': 'Papel',
   'Unit (optional)': 'Unidade (opcional)',
-  'Each person signs in with this e-mail, by Google, Apple or Facebook, or with the password they create from Create or change the password on the sign-in. Residents do not see this list.':
-    'Cada pessoa entra com este e-mail, pelo Google, Apple ou Facebook, ou com a senha que cria em Criar ou trocar a senha, na entrada. Moradores não veem esta lista.',
+  'Each person signs in with this e-mail, {{ways}}. Residents do not see this list.': 'Cada pessoa entra com este e-mail, {{ways}}. Moradores não veem esta lista.',
+  'by Google': 'pelo Google',
+  'by Apple': 'pela Apple',
+  'by Facebook': 'pelo Facebook',
+  'by a code sent to it': 'por um código enviado a ele',
+  'with the password they create from Create or change the password on the sign-in': 'com a senha que cria em Criar ou trocar a senha, na entrada',
+  'with the password they create in My account': 'com a senha que cria em Minha conta',
 
   // Requests
   'Requests': 'Chamados',

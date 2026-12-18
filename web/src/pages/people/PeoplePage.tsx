@@ -2,11 +2,13 @@ import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import type { Theme } from '@mui/material/styles'
+import type { TFunction } from 'i18next'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useMembers, useUnits } from '../../api/queries'
+import { useMembers, useSignInOptions, useUnits } from '../../api/queries'
 import { errorMessage } from '../../api/client'
-import { Permission } from '../../api/types'
+import { language } from '../../i18n'
+import { Permission, type SignInOptions } from '../../api/types'
 import { useCurrentUser } from '../../app/session/me'
 import { Button } from '../../components/design-system/button/Button'
 import { Card } from '../../components/design-system/card/Card'
@@ -38,6 +40,7 @@ export function PeoplePage() {
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
   const [notice, setNotice] = useDone()
+  const options = useSignInOptions()
 
   if (adding) {
     return (
@@ -48,7 +51,7 @@ export function PeoplePage() {
         <Split aside={
           <Card title={t('How the person gets in')}>
             <List dividers>
-              <ListItem><Typography variant="body2">{t('Each person signs in with this e-mail, by Google, Apple or Facebook, or with the password they create from Create or change the password on the sign-in. Residents do not see this list.')}</Typography></ListItem>
+              <ListItem><Typography variant="body2">{t('Each person signs in with this e-mail, {{ways}}. Residents do not see this list.', { ways: signInWays(options.data, t) })}</Typography></ListItem>
               <ListItem><Typography variant="body2">{t('The phone is what recognizes the person on WhatsApp. A number that is not registered here sees nothing of the building.')}</Typography></ListItem>
             </List>
           </Card>
@@ -99,4 +102,19 @@ export function PeoplePage() {
       )}
     </Page>
   )
+}
+
+/**
+ * Lists the ways a person signs in with their e-mail that this server has on, joined as the language joins choices.
+ * @remarks The password is always there; where it is created depends on whether the server sends the link.
+ */
+function signInWays(options: SignInOptions | undefined, t: TFunction): string {
+  const ways = [
+    options?.googleClientId ? t('by Google') : null,
+    options?.appleClientId ? t('by Apple') : null,
+    options?.facebookAppId ? t('by Facebook') : null,
+    options?.emailCode ? t('by a code sent to it') : null,
+    options?.passwordLink ? t('with the password they create from Create or change the password on the sign-in') : t('with the password they create in My account'),
+  ].filter((way): way is string => way !== null)
+  return new Intl.ListFormat(language, { type: 'disjunction' }).format(ways)
 }

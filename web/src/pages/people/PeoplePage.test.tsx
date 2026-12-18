@@ -93,3 +93,28 @@ describe('phone of a person', () => {
     expect(screen.queryByRole('button', { name: /Alterar o celular/ })).not.toBeInTheDocument()
   })
 })
+
+describe('how a new person gets in', () => {
+  const off = { googleClientId: null, emailCode: false, appleClientId: null, facebookAppId: null, passwordLink: false }
+
+  async function helpWith(options: Record<string, unknown>) {
+    people('Manager', { 'GET /auth/options': options })
+    const user = userEvent.setup()
+    renderAt('/people')
+    await user.click(await screen.findByRole('button', { name: 'Adicionar pessoa' }))
+    return within(screen.getByRole('heading', { name: 'Como a pessoa entra' }).closest('section')!)
+  }
+
+  it('names only the password when no other way is on', async () => {
+    const help = await helpWith(off)
+
+    expect(await help.findByText('Cada pessoa entra com este e-mail, com a senha que cria em Minha conta. Moradores não veem esta lista.')).toBeInTheDocument()
+    expect(help.queryByText(/Google|Apple|Facebook|código|Criar ou trocar a senha/)).not.toBeInTheDocument()
+  })
+
+  it('names every way that is on', async () => {
+    const help = await helpWith({ googleClientId: 'id', emailCode: true, appleClientId: 'com.sindico.web', facebookAppId: '1234', passwordLink: true })
+
+    expect(await help.findByText('Cada pessoa entra com este e-mail, pelo Google, pela Apple, pelo Facebook, por um código enviado a ele ou com a senha que cria em Criar ou trocar a senha, na entrada. Moradores não veem esta lista.')).toBeInTheDocument()
+  })
+})
