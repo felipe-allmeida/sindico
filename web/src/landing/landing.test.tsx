@@ -99,10 +99,10 @@ describe('landing page', () => {
     expect(preview).toContain('Ilustração do painel com dados fictícios.')
     const exampleCards = preview?.match(/<figure\b[\s\S]*/)?.[0].match(/<section\b[\s\S]*?<\/section>/g) ?? []
     expect(exampleCards).toHaveLength(3)
-    expect(exampleCards.map((card) => card.match(/<li\b/g)?.length)).toEqual([2, 2, 2])
-    expect(exampleCards[0]).toMatch(/Portão da garagem[\s\S]*?Respondido no prazo[\s\S]*?Protocolo 1042[\s\S]*?Luz queimada no corredor[\s\S]*?Em andamento/)
-    expect(exampleCards[1]).toMatch(/Manutenção do elevador[\s\S]*?Com comprovante[\s\S]*?Limpeza das caixas d&#x27;água[\s\S]*?Com comprovante/)
-    expect(exampleCards[2]).toMatch(/Relatório de novembro[\s\S]*?Disponível[\s\S]*?Relatório de outubro[\s\S]*?Disponível/)
+    expect(exampleCards.map((card) => card.match(/<li\b/g)?.length)).toEqual([1, 1, 1])
+    expect(exampleCards[0]).toMatch(/Portão da garagem[\s\S]*?Respondido no prazo[\s\S]*?Protocolo 1042/)
+    expect(exampleCards[1]).toMatch(/Manutenção do elevador[\s\S]*?Com comprovante/)
+    expect(exampleCards[2]).toMatch(/Relatório de novembro[\s\S]*?Disponível/)
   })
 
   it('cycles each resident preview card in sync with its featured benefit', () => {

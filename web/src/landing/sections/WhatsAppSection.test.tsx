@@ -86,4 +86,23 @@ describe('WhatsApp examples', () => {
     expect(documentChat.getByText('Regimento interno.pdf')).toBeInTheDocument()
     expect(documentChat.getAllByText(draftText)).toHaveLength(1)
   })
+
+  it('starts the document example without waiting for the request on mobile', () => {
+    const matchMedia = window.matchMedia
+    vi.stubGlobal('matchMedia', (query: string) => ({ ...matchMedia(query), matches: true }))
+    vi.stubGlobal('IntersectionObserver', undefined)
+
+    render(<WhatsAppExamples />)
+    const documentLog = screen.getByRole('log', { name: 'Dúvida respondida pelos documentos' })
+    const documentExample = within(documentLog.closest('figure')!)
+
+    expect(documentExample.queryByText('d', { exact: true })).not.toBeInTheDocument()
+    advanceTime(documentsStartDelay)
+    expect(documentExample.getByText('d', { exact: true })).toBeInTheDocument()
+
+    advanceTime(documentsUserTypingDuration)
+    expect(within(documentLog).getByRole('img', { name: typingLabel })).toBeInTheDocument()
+    advanceTime(documentsAssistantTypingDuration)
+    expect(within(documentLog).getByText('Regimento interno.pdf')).toBeInTheDocument()
+  })
 })

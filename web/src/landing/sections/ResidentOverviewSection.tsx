@@ -137,21 +137,16 @@ function ResidentPreview(): ReactElement {
               <Typography variant="caption" component="p" color="text.secondary">{t('Protocol {{number}}', { number: 1042 })}</Typography>
               <Typography variant="body2" sx={{ mt: 1 }}>{t('The technician comes tomorrow at 9 to adjust the motor.')}</Typography>
             </PreviewItem>
-            <PreviewItem name={t('Hallway light out')} status={t('In progress')} tone="wait">
-              <Typography variant="caption" component="p" color="text.secondary">{t('Protocol {{number}}', { number: 1043 })}</Typography>
-            </PreviewItem>
           </List>
         </Card>
         <Card title={t('Accounts')} headingLevel="h4">
           <List dividers>
             <PreviewItem name={t('Elevator maintenance')} status={t('With receipt')} tone="good" />
-            <PreviewItem name={t('Cleaning of the water tanks')} status={t('With receipt')} tone="good" />
           </List>
         </Card>
         <Card title={t('Commitments of the month')} headingLevel="h4">
           <List dividers>
             <PreviewItem name={t('November report')} status={t('Available')} tone="off" />
-            <PreviewItem name={t('October report')} status={t('Available')} tone="off" />
           </List>
         </Card>
       </Box>

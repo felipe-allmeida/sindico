@@ -3,7 +3,7 @@ import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import { keyframes, ThemeProvider } from '@mui/material/styles'
 import Typography from '@mui/material/Typography'
-import { useEffect, useRef, useState, type ReactElement, type ReactNode, type Ref } from 'react'
+import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Icon } from '../../components/design-system/icon/Icon'
 import { theme } from '../../theme/theme'
@@ -28,14 +28,14 @@ type ChatPhase = 'waiting' | 'typing' | 'answered'
 const chatPhases = {
   waiting: { request: 'waiting', document: 'waiting', next: null },
   ticketStart: { request: 'waiting', document: 'waiting', next: { phase: 'request', delay: ticketStartDelay } },
-  request: { request: 'typing', document: 'waiting', next: { phase: 'requestAnswered', delay: ticketTypingDuration } },
-  requestAnswered: { request: 'answered', document: 'waiting', next: { phase: 'documentDraft', delay: documentsStartDelay } },
+  request: { request: 'typing', document: 'waiting', next: { phase: 'documentsStart', delay: ticketTypingDuration } },
+  documentsStart: { request: 'answered', document: 'waiting', next: { phase: 'documentDraft', delay: documentsStartDelay } },
   documentDraft: { request: 'answered', document: 'waiting', next: { phase: 'document', delay: documentsUserTypingDuration } },
   document: { request: 'answered', document: 'typing', next: { phase: 'answered', delay: documentsAssistantTypingDuration } },
   answered: { request: 'answered', document: 'answered', next: null },
 } as const
 
-/** The example conversations on WhatsApp, side by side on a wide screen and one below the other on a phone. */
+/** The WhatsApp examples appear side by side on wide screens, with only the document example on phones. */
 export function WhatsAppSection(): ReactElement {
   const { t } = useTranslation()
   return (
@@ -52,9 +52,9 @@ export function WhatsAppSection(): ReactElement {
   )
 }
 
-/** The chat demonstrations that play in sequence once the request example comes into view. */
+/** The chat demonstrations that play once the examples come into view. */
 export function WhatsAppExamples(): ReactElement {
-  const requestWindow = useRef<HTMLElement>(null)
+  const examplesGrid = useRef<HTMLDivElement>(null)
   const [sequence, setSequence] = useState<keyof typeof chatPhases>('waiting')
   const [draftPreview, setDraftPreview] = useState('')
   const { request: requestPhase, document: documentPhase, next } = chatPhases[sequence]
@@ -62,18 +62,23 @@ export function WhatsAppExamples(): ReactElement {
   const draftText = examples.find((chat) => chat.draft !== undefined)?.draft?.text ?? ''
 
   useEffect(() => {
-    const element = requestWindow.current
+    const element = examplesGrid.current
     if (!element) return
 
+    function startSequence(): void {
+      const mobileQuery = theme.breakpoints.down('md').replace('@media ', '')
+      setSequence(window.matchMedia?.(mobileQuery).matches ? 'documentsStart' : 'ticketStart')
+    }
+
     if (typeof IntersectionObserver === 'undefined') {
-      setSequence('ticketStart')
+      startSequence()
       return
     }
 
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry || entry.intersectionRatio < visibilityThreshold) return
       observer.disconnect()
-      setSequence('ticketStart')
+      startSequence()
     }, { threshold: visibilityThreshold })
     observer.observe(element)
     return () => observer.disconnect()
@@ -104,12 +109,11 @@ export function WhatsAppExamples(): ReactElement {
 
   return (
     <ThemeProvider theme={theme} colorSchemeNode={null} storageManager={null} disableStyleSheetGeneration>
-      <Box data-theme="light" sx={{ display: 'grid', gap: 6, gridTemplateColumns: { md: 'repeat(2, minmax(0, 1fr))' } }}>
+      <Box ref={examplesGrid} data-theme="light" sx={{ display: 'grid', gap: 6, gridTemplateColumns: { md: 'repeat(2, minmax(0, 1fr))' } }}>
         {examples.map((chat) => (
           <ChatWindow key={chat.title} chat={chat}
             phase={chat.draft ? documentPhase : requestPhase}
-            draftPreview={chat.draft ? draftPreview : undefined}
-            windowRef={chat.draft ? undefined : requestWindow} />
+            draftPreview={chat.draft ? draftPreview : undefined} />
         ))}
       </Box>
     </ThemeProvider>
@@ -117,11 +121,10 @@ export function WhatsAppExamples(): ReactElement {
 }
 
 /** One conversation drawn as a WhatsApp window: its subject on top and the messages below. */
-function ChatWindow({ chat, phase, draftPreview, windowRef }: {
+function ChatWindow({ chat, phase, draftPreview }: {
   chat: Chat
   phase: ChatPhase
   draftPreview?: string
-  windowRef?: Ref<HTMLElement>
 }): ReactElement {
   const { t } = useTranslation()
   const messageLog = useRef<HTMLDivElement>(null)
@@ -134,7 +137,9 @@ function ChatWindow({ chat, phase, draftPreview, windowRef }: {
   }, [phase])
 
   return (
-    <Paper ref={windowRef} component="figure" variant="outlined" sx={{ display: 'flex', flexDirection: 'column', borderRadius: 2, overflow: 'hidden' }}>
+    <Paper component="figure" variant="outlined" sx={{
+      display: draft ? 'flex' : { xs: 'none', md: 'flex' }, flexDirection: 'column', borderRadius: 2, overflow: 'hidden',
+    }}>
       <Stack component="figcaption" direction="row" spacing={1} sx={{
         alignItems: 'center', bgcolor: 'rail.main', color: 'rail.contrastText', px: 2, py: 1.5,
       }}>
