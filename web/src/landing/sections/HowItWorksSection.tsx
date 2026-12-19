@@ -15,7 +15,12 @@ const fadeDelay = 500
 const fadeDuration = 440
 const loopPause = 2000
 const motion = '@media (prefers-reduced-motion: no-preference)'
-const emptyFill = 'inset(0 100% 0 0)'
+const emptyFill = 'inset(var(--arrow-fill-inset))'
+const arrowLine = {
+  flex: 1,
+  borderStyle: 'solid',
+  borderWidth: { xs: '0 0 0 1px', md: '1px 0 0' },
+} as const
 
 /** The service sequence, connected across wide screens and stacked on phones. */
 export function HowItWorksSection(): ReactElement {
@@ -44,7 +49,8 @@ export function HowItWorksSection(): ReactElement {
   return (
     <LandingSection id="how-it-works" title={t('How it works')}>
       <Box component="ol" role="list" sx={{
-        display: 'grid', gap: { xs: 2.5, md: 4 }, gridTemplateColumns: { md: 'repeat(3, minmax(0, 1fr))' },
+        display: 'grid', gap: { xs: 2.5, md: 4 },
+        gridAutoRows: { xs: '1fr', md: 'auto' }, gridTemplateColumns: { md: 'repeat(3, minmax(0, 1fr))' },
       }}>
         {flow.map(({ icon, title, text }, index) => (
           <Stack key={title} component="li" direction={{ xs: 'row', md: 'column' }} spacing={1.5} sx={{ position: 'relative' }}>
@@ -57,17 +63,21 @@ export function HowItWorksSection(): ReactElement {
             </Box>
             {index < flow.length - 1 && (
               <Box aria-hidden="true" sx={{
-                display: { xs: 'none', md: 'flex' }, alignItems: 'center', position: 'absolute',
-                top: 15, left: 60, right: -20, color: 'primary.main',
+                display: 'flex', flexDirection: { xs: 'column', md: 'row' },
+                alignItems: 'center', position: 'absolute', color: 'primary.main',
+                top: { xs: 56, md: 15 }, left: { xs: 15, md: 60 },
+                bottom: { xs: -12, md: 'auto' }, right: { xs: 'auto', md: -20 },
+                '& svg': { transform: { xs: 'rotate(90deg)', md: 'none' } },
               }}>
-                <Box sx={{ flex: 1, borderTop: 1, borderColor: 'divider' }} />
+                <Box sx={{ ...arrowLine, borderColor: 'divider' }} />
                 <Icon name="Chevron" size={18} />
                 <Box sx={{
-                  display: 'flex', alignItems: 'center', position: 'absolute', inset: 0,
+                  display: 'flex', flexDirection: 'inherit', alignItems: 'center', position: 'absolute', inset: 0,
+                  '--arrow-fill-inset': { xs: '0 0 100% 0', md: '0 100% 0 0' },
                   color: 'primary.light', clipPath: emptyFill,
                   [motion]: { animation: fillArrow(index) },
                 }}>
-                  <Box sx={{ flex: 1, borderTop: 1 }} />
+                  <Box sx={arrowLine} />
                   <Icon name="Chevron" size={18} />
                 </Box>
               </Box>
