@@ -47,6 +47,18 @@ public class AdminTests
     public void A_session_without_the_mark_is_not_an_administrator_even_with_the_e_mail() =>
         Assert.False(AdminFilter.IsAdmin(Session((IdentityClaims.Email, "dona@exemplo.test")), Admins));
 
+    [Theory]
+    [InlineData("dona@exemplo.test", true)]
+    [InlineData("\uFF44ona@exemplo.test", false)]
+    [InlineData("outra@exemplo.test", false)]
+    [InlineData(null, false)]
+    public void A_stored_e_mail_is_an_administrator_only_when_it_is_listed_and_already_folded(string? stored, bool expected) =>
+        Assert.Equal(expected, Admins.IncludesStored(stored));
+
+    [Fact]
+    public void A_session_whose_e_mail_is_a_full_width_form_of_a_listed_one_is_not_an_administrator() =>
+        Assert.False(AdminFilter.IsAdmin(Session((IdentityClaims.Admin, "true"), (IdentityClaims.Email, "\uFF44ona@exemplo.test")), Admins));
+
     [Fact]
     public void A_session_inside_a_condo_is_never_an_administrator_session()
     {

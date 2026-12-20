@@ -86,4 +86,19 @@ public sealed class AdminOptions
     public bool Includes(string? email) =>
         !string.IsNullOrWhiteSpace(email)
         && Emails.Any(e => e is not null && EmailAddress.Normalize(e) == EmailAddress.Normalize(email));
+
+    /// <summary>
+    ///     Tells whether the stored e-mail of a person makes them an administrator.
+    /// </summary>
+    /// <param name="stored">The e-mail as the person's row holds it, or as the session token carries it.</param>
+    /// <returns>
+    ///     <see langword="true" /> if the e-mail is in the list and already in the form <see cref="EmailAddress.Normalize" />
+    ///     gives; otherwise, <see langword="false" />.
+    /// </returns>
+    /// <remarks>
+    ///     Rows saved before addresses were folded may hold a lookalike, such as a full-width <c>ａdmin@x.test</c>, that
+    ///     folds into a listed address. Such a row proves another mailbox, so it never grants the administrator
+    ///     session. Checks that only refuse something to an administrator use <see cref="Includes" />, which folds.
+    /// </remarks>
+    public bool IncludesStored(string? stored) => stored is not null && stored == EmailAddress.Normalize(stored) && Includes(stored);
 }

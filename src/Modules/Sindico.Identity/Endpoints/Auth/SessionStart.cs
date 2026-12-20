@@ -36,7 +36,9 @@ internal static class SessionStart
     ///     choose from.
     ///     The stored e-mail of the person decides whether they are an administrator and goes into the token, never
     ///     the e-mail typed: the database compares addresses without minding width or case, so a typed address can
-    ///     find a row stored in another form.
+    ///     find a row stored in another form. That stored e-mail must also be in its folded form already (see
+    ///     <see cref="AdminOptions.IncludesStored" />), so an old row holding a lookalike of an administrator never
+    ///     gets the administrator session.
     /// </remarks>
     /// <param name="user">The person, whose stored e-mail decides whether they are an administrator.</param>
     /// <param name="allowAdmin">Whether an administrator e-mail may get the session that belongs to no condo.</param>
@@ -45,7 +47,7 @@ internal static class SessionStart
         User user, Guid? condoId, AppDbContext db, ITokenIssuer tokens, AdminOptions admins, HttpContext http,
         CancellationToken ct, bool allowAdmin = true)
     {
-        if (allowAdmin && condoId is null && admins.Includes(user.Email))
+        if (allowAdmin && condoId is null && admins.IncludesStored(user.Email))
         {
             var admin = tokens.IssueAdmin(user.Id, user.Email);
             return (Results.Ok(new SessionResponse(admin.Token, admin.ExpiresAt, null, AdminOptions.RoleName)), false);
