@@ -120,10 +120,13 @@ public class LookalikeEmailTests(ApiFixture api)
         var (condoId, _) = await api.RegisterCondoAsync("Edifício Antigo", managerEmail);
         var admin = ApiFixture.OldRowAdminEmail;
         await api.AddMemberAsync(condoId, admin, Role.Resident);
-        await StoreUnfoldedAsync(admin, FullWidthFirst(admin));
+        var stored = FullWidthFirst(admin);
+        await StoreUnfoldedAsync(admin, stored);
 
         (await api.Anonymous().PostAsJsonAsync("/auth/request-code", new { email = admin })).EnsureSuccessStatusCode();
-        var verified = await api.Anonymous().PostAsJsonAsync("/auth/verify-code", new { email = admin, code = api.Emails.LastCodeFor(admin) });
+        // The code goes to the address as the row stores it, never to the listed one it folds into.
+        Assert.False(api.Emails.Received(admin));
+        var verified = await api.Anonymous().PostAsJsonAsync("/auth/verify-code", new { email = admin, code = api.Emails.LastCodeFor(stored) });
 
         Assert.Equal(HttpStatusCode.OK, verified.StatusCode);
         var session = await verified.Content.ReadFromJsonAsync<Session>();

@@ -59,11 +59,11 @@ public sealed class RequestCode : IEndpoint
             return IdentityErrors.InvalidEmail.ToProblem(http);
 
         var address = EmailAddress.Normalize(request.Email!);
-        if (await IssueAsync(db, address, admins.Value, clock, ct) is not (var issued, var code)) return Results.Accepted();
+        if (await IssueAsync(db, address, admins.Value, clock, ct) is not (var issued, var code, var to)) return Results.Accepted();
 
         try
         {
-            await email.SendAsync(issued.Email, text[EmailSubject], text[EmailBody, code, LoginCode.Lifetime.TotalMinutes], ct);
+            await email.SendAsync(to, text[EmailSubject], text[EmailBody, code, LoginCode.Lifetime.TotalMinutes], ct);
         }
         catch (Exception e) when (e is EmailNotSentException or HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
         {
@@ -82,8 +82,9 @@ public sealed class RequestCode : IEndpoint
     ///     Runs in a transaction of its own that holds the row of the person (<see cref="UserRows" />) from before the
     ///     codes are counted until the new one is saved. An administrator is named in the configuration, so the first
     ///     sign-in creates the user, inside the same transaction. The database compares e-mails without regard to width,
-    ///     so a lookalike of an address (a full-width letter) finds its person: the code is saved for, and sent to, the
-    ///     address the person has stored, never the one typed.
+    ///     so a typed address can find a row stored in another form (one saved before addresses were folded): the code
+    ///     is sent to the address exactly as the person's row stores it, never to the one typed or to its folded form.
+    ///     The code row itself keeps the folded form, which the code is checked against.
     /// </remarks>
     /// <param name="db">The database.</param>
     /// <param name="address">The normalized e-mail as typed.</param>
@@ -91,10 +92,10 @@ public sealed class RequestCode : IEndpoint
     /// <param name="clock">The clock.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>
-    ///     The saved code, whose <see cref="LoginCode.Email" /> is the address to send it to, and the code itself, or
+    ///     The saved code, the code itself and the address to send it to, exactly as the row of the person stores it, or
     ///     <see langword="null" /> when nothing is to be sent.
     /// </returns>
-    private static async Task<(LoginCode Issued, string Code)?> IssueAsync(
+    private static async Task<(LoginCode Issued, string Code, string To)?> IssueAsync(
         AppDbContext db, string address, AdminOptions admins, TimeProvider clock, CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
@@ -118,6 +119,6 @@ public sealed class RequestCode : IEndpoint
         db.Add(issued);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
-        return (issued, code);
+        return (issued, code, stored);
     }
 }
