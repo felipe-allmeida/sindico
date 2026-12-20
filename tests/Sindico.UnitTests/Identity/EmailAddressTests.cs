@@ -49,4 +49,27 @@ public class EmailAddressTests
 
         Assert.Empty(changing);
     }
+
+    [Fact]
+    public void Text_too_long_to_be_an_address_is_refused_before_it_is_folded()
+    {
+        // One character that folds into eighteen: folding a million of them would build eighteen million.
+        var expanding = new string('\uFDFA', 1_000_000) + "@exemplo.test";
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var valid = EmailAddress.LooksValid(expanding);
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.False(valid);
+        Assert.True(allocated < 64 * 1024, $"{allocated} bytes allocated");
+        Assert.False(EmailAddress.LooksValid(new string('a', EmailAddress.MaxTypedLength) + "@exemplo.test"));
+    }
+
+    [Theory]
+    [InlineData(" Paula@Predio.TEST ", true)]
+    [InlineData("josé@exemplo.test", true)]
+    [InlineData("\uFF50aula@predio.test", false)]
+    [InlineData("jose\u0301@exemplo.test", false)]
+    public void An_address_needs_no_folding_when_its_folded_form_is_its_lower_case_form(string email, bool expected) =>
+        Assert.Equal(expected, EmailAddress.IsFolded(email));
 }

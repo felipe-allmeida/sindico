@@ -125,6 +125,26 @@ public sealed class Membership : ITenantOwned, IChangeTracked
 public static class EmailAddress
 {
     /// <summary>
+    ///     The most characters of typed text that is looked at as an address at all.
+    /// </summary>
+    /// <remarks>
+    ///     Folding can turn one character into eighteen, so longer text is refused before it is folded: an
+    ///     anonymous request cannot make the server build a huge string. A stored address has at most 254.
+    /// </remarks>
+    public const int MaxTypedLength = 1024;
+
+    /// <summary>
+    ///     Tells whether folding leaves the address as it is, apart from spaces around it and case.
+    /// </summary>
+    /// <param name="email">An address that <see cref="LooksValid" /> accepted.</param>
+    /// <returns><see langword="true" /> when the normalized address is the trimmed, lower-case one.</returns>
+    /// <remarks>
+    ///     An address confirmed by Google, Apple or Facebook must pass: mail servers do not fold, so a
+    ///     confirmed <c>ａdmin@x.test</c> proves a mailbox other than <c>admin@x.test</c>.
+    /// </remarks>
+    public static bool IsFolded(string email) => Normalize(email) == email.Trim().ToLowerInvariant();
+
+    /// <summary>
     ///     Returns the address as stored: compatibility forms folded, spaces around it removed and in lower case.
     /// </summary>
     /// <param name="email">The address as typed or as a provider gave it.</param>
@@ -140,9 +160,13 @@ public static class EmailAddress
     /// </summary>
     /// <param name="email">The address as typed or as a provider gave it.</param>
     /// <returns><see langword="true" /> when the normalized text has one at sign, a domain with a dot, no spaces and at most 254 characters.</returns>
+    /// <remarks>
+    ///     Text longer than <see cref="MaxTypedLength" /> is refused before it is folded. Every way an address enters
+    ///     calls this before <see cref="Normalize" />.
+    /// </remarks>
     public static bool LooksValid(string? email)
     {
-        if (string.IsNullOrWhiteSpace(email) || !IsWellFormed(email)) return false;
+        if (string.IsNullOrWhiteSpace(email) || email.Length > MaxTypedLength || !IsWellFormed(email)) return false;
         var e = Normalize(email);
         var at = e.IndexOf('@');
         return e.Length <= 254 && at > 0 && at == e.LastIndexOf('@') && at < e.Length - 3

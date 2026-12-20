@@ -24,6 +24,8 @@ public sealed class FacebookSignIn : IEndpoint
     ///     Facebook proves the e-mail; it gives access to nothing by itself. The person must already be a member of
     ///     a condo, added by the manager: nobody is created by signing in, and the session is never the
     ///     administrator's. An account with no e-mail is refused.
+    ///     An e-mail that folding would change, such as a full-width letter, is refused as an invalid token: mail
+    ///     servers do not fold, so it proves another mailbox (see <see cref="EmailAddress.IsFolded" />).
     /// </remarks>
     private static async Task<IResult> Handle(
         FacebookSignInRequest request, IFacebookTokenValidator facebook, AppDbContext db, ITokenIssuer tokens, IOptions<AdminOptions> admins,
@@ -35,7 +37,8 @@ public sealed class FacebookSignIn : IEndpoint
         var identity = await facebook.ValidateAsync(request.AccessToken, ct);
         if (identity is null) return IdentityErrors.InvalidFacebookToken.ToProblem(http);
         if (string.IsNullOrWhiteSpace(identity.Email)) return IdentityErrors.FacebookNoEmail.ToProblem(http);
-        if (!EmailAddress.LooksValid(identity.Email)) return IdentityErrors.InvalidFacebookToken.ToProblem(http);
+        if (!EmailAddress.LooksValid(identity.Email) || !EmailAddress.IsFolded(identity.Email))
+            return IdentityErrors.InvalidFacebookToken.ToProblem(http);
 
         var address = EmailAddress.Normalize(identity.Email);
         var user = await db.Set<User>().FirstOrDefaultAsync(u => u.Email == address, ct);

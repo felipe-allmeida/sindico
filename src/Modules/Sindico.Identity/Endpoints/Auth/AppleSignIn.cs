@@ -27,6 +27,8 @@ public sealed class AppleSignIn : IEndpoint
     ///     condo, added by the manager: nobody is created by signing in, and the session is never the
     ///     administrator's. An account whose e-mail Apple did not confirm, or that Apple hid behind a relay
     ///     address, is refused.
+    ///     An e-mail that folding would change, such as a full-width letter, is refused as an invalid token: mail
+    ///     servers do not fold, so it proves another mailbox (see <see cref="EmailAddress.IsFolded" />).
     /// </remarks>
     private static async Task<IResult> Handle(
         AppleSignInRequest request, IAppleTokenValidator apple, AppDbContext db, ITokenIssuer tokens, IOptions<AdminOptions> admins,
@@ -36,7 +38,8 @@ public sealed class AppleSignIn : IEndpoint
         if (string.IsNullOrWhiteSpace(request.IdToken)) return IdentityErrors.InvalidAppleToken.ToProblem(http);
 
         var identity = await apple.ValidateAsync(request.IdToken, ct);
-        if (identity is null || !EmailAddress.LooksValid(identity.Email)) return IdentityErrors.InvalidAppleToken.ToProblem(http);
+        if (identity is null || !EmailAddress.LooksValid(identity.Email) || !EmailAddress.IsFolded(identity.Email))
+            return IdentityErrors.InvalidAppleToken.ToProblem(http);
         if (!identity.EmailVerified) return IdentityErrors.AppleEmailUnverified.ToProblem(http);
 
         var address = EmailAddress.Normalize(identity.Email);
