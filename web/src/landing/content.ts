@@ -1,5 +1,6 @@
 import type { IconName } from '../components/design-system/icon/Icon'
 import { t } from '../i18n'
+import type { LandingPageId } from './pages'
 
 /** A text of the landing page with its heading: a step, a thing the building follows or a question. */
 export type Topic = { title: string; text: string }
@@ -87,6 +88,146 @@ export function questions(): Topic[] {
     { title: t('Who follows the commitments?'), text: t('Everyone in the building: the manager, the team, the board and the residents see the commitments of the month and whether they were kept. A resident does not see the personal data of a neighbour.') },
     { title: t('What is measured each month?'), text: t('What the contract promises: the response time for requests, the receipt of each expense and the obligations of the building up to date, among other commitments the manager sets.') },
   ]
+}
+
+/** The summary of the product, for the main page, its description and what AI assistants read. */
+export function productSummary(): string {
+  return t('Each building gets a WhatsApp with an assistant that answers residents from the convention and the internal rules, sends documents, books common areas and opens requests. The team follows deadlines and history in a panel.')
+}
+
+/** The summary of the page for professional management companies. */
+export function companiesSummary(): string {
+  return t('Each building of your portfolio gets a WhatsApp with an assistant that answers residents from the convention and the internal rules. Your team follows the deadlines and the history of every building in the panel.')
+}
+
+/** The summary of the page for condominiums that hire the tool for their own building. */
+export function condosSummary(): string {
+  return t('For the resident manager, the board and the administration: an assistant answers residents on WhatsApp from the convention and the internal rules, sends documents, books common areas and opens requests. Deadlines and history of the building stay in a panel.')
+}
+
+/** What the assistant does on the WhatsApp of a building, as every page tells it. */
+export function assistantTasks(): TopicWithIcon[] {
+  return [
+    { icon: 'Info', title: t('Answers from the convention and the rules'), text: t('Opening hours, rules for work, pets and moving: the assistant answers from the documents of the building, at any hour.') },
+    { icon: 'Folder', title: t('Sends documents'), text: t('The convention, the internal rules or the minutes of the assembly arrive as a file in the conversation.') },
+    { icon: 'Calendar', title: t('Books common areas'), text: t('Says whether the party room is free on a day, books it by the rules of the area and cancels a booking.') },
+    { icon: 'ChatBubble', title: t('Opens requests'), text: t('A leak or a broken gate becomes a request with a protocol and a deadline, and the resident is told when the team answers.') },
+  ]
+}
+
+/** Who the main page speaks to, each with the page made for them. */
+export function audiences(): (TopicWithIcon & { path: string; action: string })[] {
+  return [
+    {
+      icon: 'Building', path: '/para-empresas-de-sindico', action: t('See the page for companies'),
+      title: t('Professional management companies'),
+      text: t('Serve more condominiums without growing the team. Free 60-day pilot in up to 3 buildings.'),
+    },
+    {
+      icon: 'Home', path: '/para-condominios', action: t('See the page for condominiums'),
+      title: t('Condominiums'),
+      text: t('For the resident manager, the board and the administration of the building.'),
+    },
+  ]
+}
+
+/** How the tool saves time of a management company, in order. */
+export function companySteps(): TopicWithIcon[] {
+  return [
+    { icon: 'WhatsApp', title: t('The resident asks on the WhatsApp of the building'), text: t('In their own words, at any hour, without installing an app.') },
+    { icon: 'Check', title: t('The assistant solves the routine'), text: t('Rules, documents and bookings are answered on the spot, from what the building keeps.') },
+    { icon: 'People', title: t('Your team takes what needs a person'), text: t('Requests arrive with a deadline, and the questions the assistant could not answer show in the panel.') },
+  ]
+}
+
+/** What the panel gives the team of a management company. */
+export function companyPanel(): TopicWithIcon[] {
+  return [
+    { icon: 'Checklist', title: t('Deadlines of every building'), text: t('Permits, reports, insurance and maintenance with their due dates, and what is late in sight.') },
+    { icon: 'Folder', title: t('History of each building'), text: t('Requests, conversations and what was done, with date and time recorded by the system.') },
+    { icon: 'MailOpen', title: t('Requests with a response deadline'), text: t('Each request has a clock, and the share answered on time is measured every month.') },
+    { icon: 'Star', title: t('Report of the month with your brand'), text: t('The report the board receives carries the name and the logo of your company.') },
+    { icon: 'ChatBubble', title: t('What the assistant could not answer'), text: t('The questions without an answer in the documents reach your team, so nothing is left unanswered.') },
+    { icon: 'Shield', title: t('Each building on its own'), text: t('The data of a condominium never shows in another, and a resident does not see the personal data of a neighbour.') },
+  ]
+}
+
+/** The steps of the free pilot for a management company. */
+export function pilotSteps(): Topic[] {
+  return [
+    { title: t('Conversation or meeting'), text: t('You tell us about your portfolio and pick up to 3 buildings for the pilot.') },
+    { title: t('Buildings ready'), text: t('We set up each building with you: documents, common areas and units.') },
+    { title: t('60 days of use'), text: t('Residents and your team use it day to day, at no cost.') },
+    { title: t('After the pilot'), text: t('You decide whether to go on. The price is per building, with a discount by the size of the portfolio.') },
+  ]
+}
+
+/** Who looks after a condominium that hires the tool for itself, and what each one gets. */
+export function condoRoles(): TopicWithIcon[] {
+  return [
+    { icon: 'Person', title: t('Resident manager'), text: t('Fewer messages on your own phone: the assistant answers the routine, and what needs you arrives as a request.') },
+    { icon: 'People', title: t('Board'), text: t('Follows requests, deadlines and the report of the month without having to ask for information.') },
+    { icon: 'Building', title: t('Administration'), text: t('Residents served out of office hours, with the history of each request kept.') },
+  ]
+}
+
+/** The two ways a condominium hires: the tool alone, or with a professional manager. */
+export function condoPlans(): (TopicWithIcon & { path?: string; action?: string })[] {
+  return [
+    { icon: 'ChatBubble', title: t('The tool for your building'), text: t('The condominium uses Sindico with the management it already has: the resident manager or the administration serve residents through the panel.') },
+    {
+      icon: 'Building', path: '/sindicatura', action: t('See the management service'),
+      title: t('The tool with a professional manager'),
+      text: t('For condominiums in Porto Alegre and its region that also want professional management: our managers run the building using Sindico.'),
+    },
+  ]
+}
+
+const installQuestion = (): Topic => ({ title: t('Does the resident need to install an app?'), text: t('No. The resident talks to the building through WhatsApp: opens requests, reads the notices and asks about the building.') })
+const moneyQuestion = (): Topic => ({ title: t('Does the system issue bank slips or move money?'), text: t('No. Bank slips, payroll and bookkeeping stay with the administrator. The system records what was paid and received, with the receipts.') })
+const unansweredQuestion = (): Topic => ({ title: t('What if the assistant does not know the answer?'), text: t('When the answer is not in the documents of the building, the assistant offers to open a request for the team, and the question shows in the panel.') })
+
+/** The questions of the main page. */
+export function productQuestions(): Topic[] {
+  return [
+    { title: t('Who is Sindico for?'), text: t('For professional management companies, which serve many buildings, and for condominiums that want the tool for their own building.') },
+    installQuestion(),
+    unansweredQuestion(),
+    moneyQuestion(),
+  ]
+}
+
+/** The questions a professional management company asks first. */
+export function companyQuestions(): Topic[] {
+  return [
+    { title: t('How much does it cost?'), text: t('The first 60 days are free in up to 3 buildings. After that, the price is per building, with a discount by the size of the portfolio.') },
+    installQuestion(),
+    unansweredQuestion(),
+    { title: t('Does the report carry the brand of my company?'), text: t('Yes. The report of the month carries the name and the logo of your company.') },
+    { title: t('Does the data of one building show in another?'), text: t('No. Each condominium has its data apart, and a resident does not see the personal data of a neighbour.') },
+    moneyQuestion(),
+  ]
+}
+
+/** The questions a condominium asks first about the tool for its own building. */
+export function condoQuestions(): Topic[] {
+  return [
+    { title: t('Do we need to change our manager to use it?'), text: t('No. The tool can be hired for the building alone, with the management it already has.') },
+    { title: t('How much does it cost?'), text: t('The price depends on the size of the condominium. After the first conversation, we send a proposal with no obligation.') },
+    installQuestion(),
+    unansweredQuestion(),
+    moneyQuestion(),
+  ]
+}
+
+/** The frequent questions of each page. */
+export function faqFor(page: LandingPageId): Topic[] {
+  switch (page) {
+    case 'home': return productQuestions()
+    case 'companies': return companyQuestions()
+    case 'condos': return condoQuestions()
+    case 'management': return questions()
+  }
 }
 
 /** One message of an example conversation on WhatsApp. Text between asterisks is bold, as on WhatsApp. */

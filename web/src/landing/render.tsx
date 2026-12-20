@@ -4,9 +4,13 @@ import createEmotionServer from '@emotion/server/create-instance'
 import { renderToString } from 'react-dom/server'
 import { t } from '../i18n'
 import { SiteTheme } from '../theme/SiteTheme'
-import { provider, salesContactUrl, salesWhatsApp } from './contact'
-import { chats, features, hiringSteps, questions, services, serviceSummary, steps } from './content'
+import { defaultContact, meetingUrl, provider, salesContactUrl, type SalesContact } from './contact'
+import {
+  assistantTasks, chats, companiesSummary, companyPanel, condosSummary, faqFor, features, hiringSteps, pilotSteps,
+  productSummary, serviceSummary, services, steps, type Topic,
+} from './content'
 import { LandingPage } from './LandingPage'
+import { landingPages, landingPaths, type LandingPageId } from './pages'
 
 /** The addresses of the two font files the landing page uses: the headings and the text. */
 export type LandingFonts = { heading: string; body: string }
@@ -19,6 +23,11 @@ const landingDefaultTheme = 'dark'
 /** Where Sign in leads, as a whole address. */
 const panelAddress = `${siteAddress}app/`
 
+/** The whole address of a page. */
+export function pageAddress(page: LandingPageId): string {
+  return `${siteAddress}${landingPaths[page].slice(1)}`
+}
+
 /**
  * The icons and the picture of a shared link, copied by the build from the panel's public folder to the root of the
  * site (see scripts/build-landing.mjs), where crawlers may read them: robots.txt closes /app/.
@@ -28,29 +37,63 @@ export const brandFiles = ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png',
 /** The picture shown when the address is shared (WhatsApp, LinkedIn, search results), with its size in pixels. */
 const shareImage = { address: `${siteAddress}og-image.png`, width: 1200, height: 630 }
 
+/** What a page tells in its head: the title of the tab, the main heading and the description. */
+type PageMeta = { title: string; heading: string; description: string; serviceType: string }
+
+function pageMeta(page: LandingPageId): PageMeta {
+  switch (page) {
+    case 'home': return {
+      title: t('Sindico: the service of the condominium on WhatsApp, with deadlines and history in a panel'),
+      heading: t('The service of the condominium on WhatsApp, with deadlines and history in a panel'),
+      description: productSummary(),
+      serviceType: t('Condominium service on WhatsApp'),
+    }
+    case 'companies': return {
+      title: t('Sindico for professional management companies: serve more condominiums without growing the team'),
+      heading: t('Serve more condominiums without growing your team'),
+      description: companiesSummary(),
+      serviceType: t('Tool for professional management companies'),
+    }
+    case 'condos': return {
+      title: t('Sindico for condominiums: service on WhatsApp, deadlines and history in a panel'),
+      heading: t('The service of your condominium on WhatsApp, at any hour'),
+      description: condosSummary(),
+      serviceType: t('Tool for condominiums'),
+    }
+    case 'management': return {
+      title: t('Professional condominium manager in Porto Alegre and its region | Sindico'),
+      heading: t('Professional management for condominiums in Porto Alegre and its region'),
+      description: serviceSummary(),
+      serviceType: t('Condominium management'),
+    }
+  }
+}
+
 /** Escapes a text placed inside an attribute or the title of the page. */
 function escape(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
 /**
- * The landing page as an HTML document with its styles inlined and a module that hydrates the interactive sections.
+ * A public page as an HTML document with its styles inlined and a module that hydrates the interactive sections.
  */
-export function renderLanding(assets: LandingAssets, whatsApp: string = salesWhatsApp): string {
+export function renderLanding(assets: LandingAssets, page: LandingPageId = 'home', contact: SalesContact = defaultContact): string {
   const cache = createCache({ key: 'lp' })
   const emotion = createEmotionServer(cache)
   const body = renderToString(
     <CacheProvider value={cache}>
       <SiteTheme>
-        <LandingPage whatsApp={whatsApp} />
+        <LandingPage page={page} contact={contact} />
       </SiteTheme>
     </CacheProvider>,
   )
   const styles = emotion.constructStyleTagsFromChunks(emotion.extractCriticalToChunks(body))
-  const title = escape(t('Professional condominium manager in Porto Alegre and its region | Sindico'))
-  const heading = escape(t('Professional management for condominiums in Porto Alegre and its region'))
-  const description = escape(serviceSummary())
-  const structured = JSON.stringify(structuredData(whatsApp)).replace(/</g, '\\u003c')
+  const meta = pageMeta(page)
+  const title = escape(meta.title)
+  const heading = escape(meta.heading)
+  const description = escape(meta.description)
+  const address = pageAddress(page)
+  const structured = JSON.stringify(structuredData(page, contact)).replace(/</g, '\\u003c')
   const fontFaces = [
     `@font-face{font-family:'Space Grotesk Variable';font-style:normal;font-display:swap;font-weight:300 700;src:url(${assets.heading}) format('woff2-variations')}`,
     `@font-face{font-family:'Inter Variable';font-style:normal;font-display:swap;font-weight:100 900;src:url(${assets.body}) format('woff2-variations')}`,
@@ -63,9 +106,9 @@ export function renderLanding(assets: LandingAssets, whatsApp: string = salesWha
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>${title}</title>
     <meta name="description" content="${description}" />
-    <link rel="canonical" href="${siteAddress}" />
+    <link rel="canonical" href="${address}" />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="${siteAddress}" />
+    <meta property="og:url" content="${address}" />
     <meta property="og:title" content="${title}" />
     <meta property="og:description" content="${description}" />
     <meta property="og:locale" content="pt_BR" />
@@ -94,12 +137,14 @@ export function renderLanding(assets: LandingAssets, whatsApp: string = salesWha
 }
 
 /**
- * What search engines and AI assistants read about the service without reading the page: the service, who
- * provides it, how to reach it and the frequent questions, in the schema.org vocabulary.
+ * What search engines and AI assistants read about a page without reading it: what is offered, who provides it, how
+ * to reach it and the frequent questions, in the schema.org vocabulary.
  */
-export function structuredData(whatsApp: string = salesWhatsApp): object {
-  const contactUrl = salesContactUrl(whatsApp)
+export function structuredData(page: LandingPageId = 'home', contact: SalesContact = defaultContact): object {
+  const contactUrl = salesContactUrl(contact.whatsApp, page)
   const organization = `${provider.url}#organization`
+  const meta = pageMeta(page)
+  const address = pageAddress(page)
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -122,57 +167,66 @@ export function structuredData(whatsApp: string = salesWhatsApp): object {
       {
         '@type': 'Service',
         name: t('Sindico'),
-        serviceType: t('Condominium management'),
-        description: serviceSummary(),
-        url: siteAddress,
+        serviceType: meta.serviceType,
+        description: meta.description,
+        url: address,
         image: shareImage.address,
-        areaServed: [
-          { '@type': 'City', name: 'Porto Alegre' },
-          { '@type': 'AdministrativeArea', name: t('Porto Alegre metropolitan region') },
-        ],
+        // Only the management service is bound to a region; the tool is not.
+        ...(page === 'management' ? {
+          areaServed: [
+            { '@type': 'City', name: 'Porto Alegre' },
+            { '@type': 'AdministrativeArea', name: t('Porto Alegre metropolitan region') },
+          ],
+        } : {}),
         provider: { '@id': organization },
         ...(contactUrl ? { availableChannel: { '@type': 'ServiceChannel', serviceUrl: contactUrl } } : {}),
       },
       {
         '@type': 'FAQPage',
-        mainEntity: questions().map((q) => ({ '@type': 'Question', name: q.title, acceptedAnswer: { '@type': 'Answer', text: q.text } })),
+        url: address,
+        mainEntity: faqFor(page).map((q) => ({ '@type': 'Question', name: q.title, acceptedAnswer: { '@type': 'Answer', text: q.text } })),
       },
     ],
   }
 }
 
 /**
- * The service told in plain Markdown for AI assistants (llms.txt, see llmstxt.org), with the same texts as the page.
+ * The product and the service told in plain Markdown for AI assistants (llms.txt, see llmstxt.org), with the same
+ * texts as the pages.
  */
-export function renderLlms(whatsApp: string = salesWhatsApp): string {
-  const list = (topics: { title: string; text: string }[]) => topics.map((topic) => `- **${topic.title}**: ${topic.text}`).join('\n')
+export function renderLlms(contact: SalesContact = defaultContact): string {
+  const list = (topics: Topic[]) => topics.map((topic) => `- **${topic.title}**: ${topic.text}`).join('\n')
+  const numbered = (topics: Topic[]) => topics.map(({ title, text }, index) => `${index + 1}. **${title}**: ${text}`).join('\n')
+  const faq = (page: LandingPageId) => faqFor(page).map((q) => `#### ${q.title}\n\n${q.text}`).join('\n\n')
+  const link = (page: LandingPageId) => `[${pageAddress(page)}](${pageAddress(page)})`
   const conversations = chats().map(({ title, initialMessages, draft, reply }) => {
     const messages = draft ? [...initialMessages, draft, reply] : [...initialMessages, reply]
     const transcript = messages.map(({ from, text }) => `- **${from === 'resident' ? t('Resident') : t('Virtual assistant')}:** ${text.replace(/\*/g, '').replace(/\n+/g, ' ')}`).join('\n')
     return `### ${title}\n\n${transcript}`
   }).join('\n\n')
-  const contactUrl = salesContactUrl(whatsApp)
-  const contact = [
+  const contactUrl = salesContactUrl(contact.whatsApp, 'home')
+  const meeting = meetingUrl(contact.meeting)
+  const contactLines = [
     contactUrl ? `- [${t('Talk on WhatsApp')}](${contactUrl})` : null,
+    meeting ? `- [${t('Schedule a meeting')}](${meeting})` : null,
     `- [${t('Sign in to the panel')}](${panelAddress})`,
   ].filter((line) => line !== null).join('\n')
   return [
     `# ${t('Sindico')}`,
-    `> ${serviceSummary()}`,
-    t('Sindico is a service by PampaDevs (CNPJ {{taxId}}), serving Porto Alegre and its metropolitan region.', { taxId: provider.taxId }),
-    `## ${t('How it works')}\n\n${list(steps())}`,
-    `## ${t('What our manager does')}\n\n${list(services())}`,
+    `> ${productSummary()}`,
+    t('Sindico is a product by PampaDevs (CNPJ {{taxId}}), from Porto Alegre.', { taxId: provider.taxId }),
+    `## ${t('What the assistant does on WhatsApp')}\n\n${list(assistantTasks())}`,
     `## ${t('What the conversation on WhatsApp looks like')}\n\n${t('The resident writes as to a person, and the assistant answers at any hour. Examples with made-up data.')}\n\n${conversations}`,
-    `## ${t('What the building follows on the phone')}\n\n${list(features())}`,
-    `## ${t('How to hire')}\n\n${hiringSteps().map(({ title, text }, index) => `${index + 1}. **${title}**: ${text}`).join('\n')}`,
-    `## ${t('Frequent questions')}\n\n${questions().map((q) => `### ${q.title}\n\n${q.text}`).join('\n\n')}`,
-    `## ${t('Contact')}\n\n${contact}`,
+    `## ${t('For professional management companies')}\n\n${link('companies')}\n\n${companiesSummary()}\n\n### ${t('The panel of your team')}\n\n${list(companyPanel())}\n\n### ${t('Free 60-day pilot')}\n\n${numbered(pilotSteps())}\n\n### ${t('Frequent questions')}\n\n${faq('companies')}`,
+    `## ${t('For condominiums')}\n\n${link('condos')}\n\n${condosSummary()}\n\n### ${t('What the building follows on the phone')}\n\n${list(features())}\n\n### ${t('Frequent questions')}\n\n${faq('condos')}`,
+    `## ${t('Professional management service')}\n\n${link('management')}\n\n${serviceSummary()}\n\n${t('Sindico is a service by PampaDevs (CNPJ {{taxId}}), serving Porto Alegre and its metropolitan region.', { taxId: provider.taxId })}\n\n### ${t('How it works')}\n\n${list(steps())}\n\n### ${t('What our manager does')}\n\n${list(services())}\n\n### ${t('How to hire')}\n\n${numbered(hiringSteps())}\n\n### ${t('Frequent questions')}\n\n${faq('management')}`,
+    `## ${t('Contact')}\n\n${contactLines}`,
   ].join('\n\n') + '\n'
 }
 
 /**
- * The rules for crawlers: the landing page is open, the panel is private, and the sitemap says what to read.
- * @remarks The built files of the panel stay open: the landing page loads its fonts from there.
+ * The rules for crawlers: the landing pages are open, the panel is private, and the sitemap says what to read.
+ * @remarks The built files of the panel stay open: the landing pages load their fonts from there.
  */
 export function renderRobots(): string {
   return `User-agent: *\nAllow: /app/assets/\nDisallow: /app/\n\nSitemap: ${siteAddress}sitemap.xml\n`
@@ -184,9 +238,10 @@ export function renderRobots(): string {
  * that changes when the page does not.
  */
 export function renderSitemap(): string {
+  const urls = landingPages.map((page) => `  <url><loc>${pageAddress(page)}</loc></url>`).join('\n')
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>${siteAddress}</loc></url>
+${urls}
 </urlset>
 `
 }

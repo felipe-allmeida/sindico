@@ -1,13 +1,15 @@
 import createCache from '@emotion/cache'
 import { CacheProvider } from '@emotion/react'
 import { hydrateRoot } from 'react-dom/client'
+import { landingPages, type LandingPageId } from './pages'
 import { FaqAccordions } from './sections/FaqSection'
 import { WhatsAppExamples } from './sections/WhatsAppSection'
 
 const cache = createCache({ key: 'lp' })
 const faq = document.getElementById('landing-faq-accordions')
-if (faq) {
-  hydrateRoot(faq, <CacheProvider value={cache}><FaqAccordions /></CacheProvider>)
+const page = faq?.dataset.landingPage as LandingPageId | undefined
+if (faq && page && landingPages.includes(page)) {
+  hydrateRoot(faq, <CacheProvider value={cache}><FaqAccordions page={page} /></CacheProvider>)
 }
 
 const whatsApp = document.getElementById('landing-whatsapp-examples')
