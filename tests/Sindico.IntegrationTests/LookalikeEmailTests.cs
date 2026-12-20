@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Sindico.Identity.Domain;
@@ -91,17 +92,62 @@ public class LookalikeEmailTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task A_provider_sign_in_with_a_full_width_form_of_the_e_mail_is_the_same_person()
+    public async Task A_provider_e_mail_that_would_change_when_folded_is_refused()
     {
         var managerEmail = Mail("sindica");
-        var (condoId, _) = await api.RegisterCondoAsync("Edifício Provedor", managerEmail);
+        await api.RegisterCondoAsync("Edifício Provedor", managerEmail);
 
         var response = await api.Anonymous().PostAsJsonAsync("/auth/google", new { idToken = FakeGoogle.Token(FullWidthFirst(managerEmail)) });
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var session = await response.Content.ReadFromJsonAsync<Session>();
-        Assert.Equal(condoId, session!.CondoId);
-        Assert.Equal("Manager", session.Role);
-        Assert.Equal(managerEmail, await StoredEmailAsync(managerEmail));
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal("auth.invalid_google_token", (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error_code").GetString());
+    }
+
+    /// <summary>
+    ///     Rewrites the stored e-mail of a person, as rows saved before addresses were folded may hold it.
+    /// </summary>
+    private async Task StoreUnfoldedAsync(string email, string stored)
+    {
+        await using var scope = api.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.Equal(1, await db.Set<User>().Where(u => u.Email == email).ExecuteUpdateAsync(s => s.SetProperty(u => u.Email, stored)));
+    }
+
+    [Fact]
+    public async Task An_old_unfolded_row_of_an_administrator_never_gets_an_administrator_session()
+    {
+        var managerEmail = Mail("sindica");
+        var (condoId, _) = await api.RegisterCondoAsync("Edifício Antigo", managerEmail);
+        var admin = ApiFixture.OldRowAdminEmail;
+        await api.AddMemberAsync(condoId, admin, Role.Resident);
+        await StoreUnfoldedAsync(admin, FullWidthFirst(admin));
+
+        (await api.Anonymous().PostAsJsonAsync("/auth/request-code", new { email = admin })).EnsureSuccessStatusCode();
+        var verified = await api.Anonymous().PostAsJsonAsync("/auth/verify-code", new { email = admin, code = api.Emails.LastCodeFor(admin) });
+
+        Assert.Equal(HttpStatusCode.OK, verified.StatusCode);
+        var session = await verified.Content.ReadFromJsonAsync<Session>();
+        Assert.Equal(("Resident", condoId), (session!.Role, session.CondoId));
+    }
+
+    [Fact]
+    public async Task Importing_a_person_whose_old_row_is_unfolded_reuses_that_row()
+    {
+        var (elsewhere, _) = await api.RegisterCondoAsync("Edifício Anterior", Mail("sindica"));
+        var person = Mail("morador");
+        await api.AddMemberAsync(elsewhere, person, Role.Resident);
+        await StoreUnfoldedAsync(person, FullWidthFirst(person));
+        var managerEmail = Mail("sindica");
+        await api.RegisterCondoAsync("Edifício Novo", managerEmail);
+        var manager = await api.LoginAsync(managerEmail);
+        var lines = new { lines = new[] { new { number = "101", name = "Morador Antigo", kind = "Owner", email = person, phone = (string?)null } } };
+
+        var saved = await manager.PostAsJsonAsync("/units/import", lines);
+
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        Assert.Equal(FullWidthFirst(person), await StoredEmailAsync(person));
+        var member = (await manager.GetFromJsonAsync<JsonElement>("/members")).EnumerateArray()
+            .Single(m => m.GetProperty("name").GetString() != "Dono");
+        Assert.Equal(FullWidthFirst(person), member.GetProperty("email").GetString());
     }
 }
