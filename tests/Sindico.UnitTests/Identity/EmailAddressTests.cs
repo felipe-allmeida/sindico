@@ -62,14 +62,23 @@ public class EmailAddressTests
 
         Assert.False(valid);
         Assert.True(allocated < 64 * 1024, $"{allocated} bytes allocated");
-        Assert.False(EmailAddress.LooksValid(new string('a', EmailAddress.MaxTypedLength) + "@exemplo.test"));
+    }
+
+    [Fact]
+    public void The_bound_counts_the_text_as_typed_spaces_included()
+    {
+        const string address = "paula@predio.test";
+
+        Assert.True(EmailAddress.LooksValid(address.PadRight(EmailAddress.MaxTypedLength)));
+        Assert.False(EmailAddress.LooksValid(address.PadRight(EmailAddress.MaxTypedLength + 1)));
     }
 
     [Theory]
     [InlineData(" Paula@Predio.TEST ", true)]
     [InlineData("josé@exemplo.test", true)]
     [InlineData("\uFF50aula@predio.test", false)]
-    [InlineData("jose\u0301@exemplo.test", false)]
-    public void An_address_needs_no_folding_when_its_folded_form_is_its_lower_case_form(string email, bool expected) =>
+    [InlineData("jose\u0301@exemplo.test", true)]
+    [InlineData("\uFF2Aose\u0301@exemplo.test", false)]
+    public void An_address_needs_no_folding_when_only_compatibility_forms_would_change_it(string email, bool expected) =>
         Assert.Equal(expected, EmailAddress.IsFolded(email));
 }

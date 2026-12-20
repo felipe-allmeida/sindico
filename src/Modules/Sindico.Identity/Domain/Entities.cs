@@ -134,15 +134,16 @@ public static class EmailAddress
     public const int MaxTypedLength = 1024;
 
     /// <summary>
-    ///     Tells whether folding leaves the address as it is, apart from spaces around it and case.
+    ///     Tells whether only spaces around the address, case and canonical forms separate it from its folded form.
     /// </summary>
     /// <param name="email">An address that <see cref="LooksValid" /> accepted.</param>
-    /// <returns><see langword="true" /> when the normalized address is the trimmed, lower-case one.</returns>
+    /// <returns><see langword="true" /> when no compatibility form (such as a full-width letter) would change.</returns>
     /// <remarks>
     ///     An address confirmed by Google, Apple or Facebook must pass: mail servers do not fold, so a
     ///     confirmed <c>ａdmin@x.test</c> proves a mailbox other than <c>admin@x.test</c>.
     /// </remarks>
-    public static bool IsFolded(string email) => Normalize(email) == email.Trim().ToLowerInvariant();
+    public static bool IsFolded(string email) =>
+        Normalize(email) == Normalize(email, NormalizationForm.FormC, NormalizationForm.FormC);
 
     /// <summary>
     ///     Returns the address as stored: compatibility forms folded, spaces around it removed and in lower case.
@@ -153,7 +154,10 @@ public static class EmailAddress
     ///     Text that is not valid Unicode (a lone surrogate) is not folded; <see cref="LooksValid" /> refuses it.
     ///     Folding runs again after lower-casing, because a lower-case letter can have a compatibility form of its own.
     /// </remarks>
-    public static string Normalize(string email) => Fold(Fold(email).Trim().ToLowerInvariant()).Trim();
+    public static string Normalize(string email) => Normalize(email, NormalizationForm.FormKC, NormalizationForm.FormKC);
+
+    private static string Normalize(string email, NormalizationForm first, NormalizationForm again) =>
+        Fold(Fold(email, first).Trim().ToLowerInvariant(), again).Trim();
 
     /// <summary>
     ///     Tells whether the text looks like an e-mail address once normalized.
@@ -173,12 +177,12 @@ public static class EmailAddress
                && e.IndexOf('.', at) > at + 1 && !e.EndsWith('.') && !e.Any(char.IsWhiteSpace);
     }
 
-    private static string Fold(string text)
+    private static string Fold(string text, NormalizationForm form)
     {
         if (!IsWellFormed(text)) return text;
         try
         {
-            return text.Normalize(NormalizationForm.FormKC);
+            return text.Normalize(form);
         }
         catch (ArgumentException)
         {
