@@ -64,8 +64,6 @@ public sealed class RequestPasswordLink : IEndpoint
 
         var accepted = Results.Accepted(null, new { });
         var address = EmailAddress.Normalize(request.Email!);
-        if (admins.Value.Includes(address)) return accepted;
-
         if (await ReserveAsync(db, address, admins.Value, clock, ct) is not (var issued, var token, var stored)) return accepted;
         try
         {
@@ -96,7 +94,7 @@ public sealed class RequestPasswordLink : IEndpoint
     ///     links are counted until the new one is saved. The time of the link is read inside it, so the links of
     ///     requests sent at the same time are created in the order they were counted. The database compares e-mails
     ///     without regard to width, so a lookalike of an address (a full-width letter) finds its person: the link goes
-    ///     to the address the person has stored, never to the one typed, and the stored address is checked again
+    ///     to the address the person has stored, never to the one typed, and the stored address is the one checked
     ///     against the administrators.
     /// </remarks>
     /// <param name="db">The database.</param>

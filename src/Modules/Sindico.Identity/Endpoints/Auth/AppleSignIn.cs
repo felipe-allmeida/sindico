@@ -45,6 +45,6 @@ public sealed class AppleSignIn : IEndpoint
         var user = await db.Set<User>().FirstOrDefaultAsync(u => u.Email == address, ct);
         if (user is null) return IdentityErrors.NoCondo.ToProblem(http);
 
-        return (await SessionStart.ForAsync(user, address, request.CondoId, db, tokens, admins.Value, http, ct, allowAdmin: false)).Response;
+        return (await SessionStart.ForAsync(user, request.CondoId, db, tokens, admins.Value, http, ct, allowAdmin: false)).Response;
     }
 }

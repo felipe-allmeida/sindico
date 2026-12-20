@@ -34,17 +34,20 @@ internal static class SessionStart
     ///     person is found out.
     ///     A person of several condos who did not ask for one gets no session yet: the answer lists the condos to
     ///     choose from.
+    ///     The stored e-mail of the person decides whether they are an administrator and goes into the token, never
+    ///     the e-mail typed: the database compares addresses without minding width or case, so a typed address can
+    ///     find a row stored in another form.
     /// </remarks>
-    /// <param name="address">The normalized e-mail of the person.</param>
+    /// <param name="user">The person, whose stored e-mail decides whether they are an administrator.</param>
     /// <param name="allowAdmin">Whether an administrator e-mail may get the session that belongs to no condo.</param>
     /// <returns>The response, and whether the person still has to choose a condo with the same proof.</returns>
     public static async Task<(IResult Response, bool MustChoose)> ForAsync(
-        User user, string address, Guid? condoId, AppDbContext db, ITokenIssuer tokens, AdminOptions admins, HttpContext http,
+        User user, Guid? condoId, AppDbContext db, ITokenIssuer tokens, AdminOptions admins, HttpContext http,
         CancellationToken ct, bool allowAdmin = true)
     {
-        if (allowAdmin && condoId is null && admins.Includes(address))
+        if (allowAdmin && condoId is null && admins.Includes(user.Email))
         {
-            var admin = tokens.IssueAdmin(user.Id, address);
+            var admin = tokens.IssueAdmin(user.Id, user.Email);
             return (Results.Ok(new SessionResponse(admin.Token, admin.ExpiresAt, null, AdminOptions.RoleName)), false);
         }
 

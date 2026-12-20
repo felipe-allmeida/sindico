@@ -49,7 +49,7 @@ public sealed class VerifyCode : IEndpoint
         }
 
         var user = await db.Set<User>().FirstAsync(u => u.Email == address, ct);
-        var (response, mustChoose) = await SessionStart.ForAsync(user, address, request.CondoId, db, tokens, admins.Value, http, ct);
+        var (response, mustChoose) = await SessionStart.ForAsync(user, request.CondoId, db, tokens, admins.Value, http, ct);
         if (!mustChoose) await db.SaveChangesAsync(ct);
         return response;
     }

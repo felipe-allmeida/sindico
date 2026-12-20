@@ -50,7 +50,7 @@ public sealed class UseAccessLink : IEndpoint
 
         if (PasswordRules.Check(request.Password) is { } broken) return broken.ToProblem(http);
 
-        var (response, _) = await SessionStart.ForAsync(user, user.Email, request.CondoId, db, tokens, admins.Value, http, ct, allowAdmin: false);
+        var (response, _) = await SessionStart.ForAsync(user, request.CondoId, db, tokens, admins.Value, http, ct, allowAdmin: false);
         if (response is not Ok<SessionResponse>) return response;
 
         var password = Passwords.Hash(request.Password!);
