@@ -237,6 +237,19 @@ O fluxo troca a API primeiro, espera ela responder já na versão nova (as migra
 
 Sem o GitHub, da sua máquina: `az webapp restart -g rg-sindico-prod -n sindico-api-xxxxxx` e o mesmo para o `web` baixam a `latest` de novo.
 
+### Uma vez: e-mails guardados antes da dobra
+
+A versão que dobra os e-mails (formas de compatibilidade do Unicode, como letras de largura cheia: `ａdmin@x.test` vira `admin@x.test`) só dobra o que entra dali em diante. Antes do primeiro push na `main` com essa mudança, liste no *Query editor* do banco, no portal do Azure, as pessoas cujo e-mail guardado pode precisar da dobra:
+
+```sql
+SELECT id, email
+FROM users
+WHERE email COLLATE Latin1_General_BIN2 LIKE N'%[^ -~]%'
+   OR email COLLATE Latin1_General_BIN2 <> LOWER(email) COLLATE Latin1_General_BIN2;
+```
+
+A lista pega a mais (todo e-mail com algo fora do ASCII visível, acentos inclusive, ou com letra maiúscula). Para cada linha, compare com o que `EmailAddress.Normalize` dá (`src/Modules/Sindico.Identity/Domain/Entities.cs`): se for igual, a linha está certa. Se for diferente, troque o e-mail pela forma dobrada só depois de confirmar com a pessoa que a caixa é dela. Um administrador cuja linha está guardada sem a dobra perde a sessão de administrador até a linha ser corrigida.
+
 ## Cópia de segurança
 
 | O quê | Como | Guarda |
