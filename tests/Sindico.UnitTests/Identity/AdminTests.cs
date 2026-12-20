@@ -20,6 +20,16 @@ public class AdminTests
     public void The_list_matches_e_mails_without_minding_case_or_spaces(string? email, bool expected) =>
         Assert.Equal(expected, Admins.Includes(email));
 
+    [Theory]
+    [InlineData("\uFF44ona@exemplo.test")]
+    [InlineData("dona\uFF20exemplo\uFF0Etest")]
+    public void A_full_width_form_of_a_listed_e_mail_is_the_same_e_mail(string typed) =>
+        Assert.True(Admins.Includes(typed));
+
+    [Fact]
+    public void A_full_width_e_mail_in_the_list_matches_its_plain_form() =>
+        Assert.True(new AdminOptions { Emails = ["\uFF24ona@exemplo.test"] }.Includes("dona@exemplo.test"));
+
     [Fact]
     public void Nobody_is_an_administrator_while_the_list_is_empty() =>
         Assert.False(new AdminOptions().Includes("dona@exemplo.test"));

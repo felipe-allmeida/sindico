@@ -386,13 +386,13 @@ public partial class PasswordLinkTests(ApiFixture api)
     public async Task A_lookalike_of_the_e_mail_sends_the_link_only_to_the_stored_address()
     {
         var (_, resident) = await CondoWithResidentAsync();
-        // A full-width "m": the database compares without width, so it finds the resident.
+        // A full-width "m": the same address once folded, so it finds the resident.
         var lookalike = "\uFF4D" + resident[1..];
 
         await AssertAcceptedAsync(await Ask(lookalike));
 
         Assert.False(api.Emails.Received(lookalike));
-        Assert.True(api.Emails.SentTo(resident).Count <= 1);
+        Assert.Single(api.Emails.SentTo(resident));
     }
 
     [Fact]
@@ -402,8 +402,11 @@ public partial class PasswordLinkTests(ApiFixture api)
         await api.AddMemberAsync(condoId, ApiFixture.AdminEmail, Role.Resident);
         var before = api.Emails.SentTo(ApiFixture.AdminEmail).Count;
 
-        await AssertAcceptedAsync(await Ask("\uFF41" + ApiFixture.AdminEmail[1..]));
+        var lookalike = "\uFF41" + ApiFixture.AdminEmail[1..];
 
+        await AssertAcceptedAsync(await Ask(lookalike));
+
+        Assert.False(api.Emails.Received(lookalike));
         Assert.Equal(before, api.Emails.SentTo(ApiFixture.AdminEmail).Count);
     }
 

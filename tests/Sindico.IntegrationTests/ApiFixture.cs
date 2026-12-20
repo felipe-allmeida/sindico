@@ -36,6 +36,11 @@ public sealed class ApiFixture : IAsyncLifetime
     public const string AdminEmail = "admin-da-casa@exemplo.test";
 
     /// <summary>
+    ///     A second administrator e-mail of the configuration, kept for one test: that administrator has never signed in.
+    /// </summary>
+    public const string UnseenAdminEmail = "admin-que-nunca-entrou@exemplo.test";
+
+    /// <summary>
     ///     The e-mails the server sent.
     /// </summary>
     public FakeEmail Emails { get; } = new();
@@ -80,6 +85,7 @@ public sealed class ApiFixture : IAsyncLifetime
             host.UseSetting("Onboarding:OpenRegistration", "true");
             host.UseSetting("Files:Root", _files);
             host.UseSetting("Admin:Emails:0", AdminEmail);
+            host.UseSetting("Admin:Emails:1", UnseenAdminEmail);
             // Without the final slash, as an operator may write it.
             host.UseSetting("Site:BaseUrl", "https://sindico.test/app");
             host.UseSetting("Google:ClientId", FakeGoogle.ClientId);

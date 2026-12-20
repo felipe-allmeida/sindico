@@ -81,9 +81,9 @@ public sealed class AdminOptions
     /// <summary>
     ///     Tells whether the given e-mail belongs to an administrator.
     /// </summary>
-    /// <param name="email">The e-mail to check; case and surrounding spaces are ignored.</param>
+    /// <param name="email">The e-mail to check; both it and the list are compared as <see cref="EmailAddress.Normalize" /> stores them.</param>
     /// <returns><see langword="true" /> if the e-mail is in the list; otherwise, <see langword="false" />.</returns>
     public bool Includes(string? email) =>
         !string.IsNullOrWhiteSpace(email)
-        && Emails.Any(e => string.Equals(e?.Trim(), email.Trim(), StringComparison.OrdinalIgnoreCase));
+        && Emails.Any(e => e is not null && EmailAddress.Normalize(e) == EmailAddress.Normalize(email));
 }

@@ -1,0 +1,52 @@
+using Sindico.Identity.Domain;
+
+namespace Sindico.UnitTests.Identity;
+
+public class EmailAddressTests
+{
+    [Theory]
+    [InlineData("\uFF50\uFF41\uFF55\uFF4C\uFF41\uFF20\uFF50\uFF52\uFF45\uFF44\uFF49\uFF4F\uFF0E\uFF54\uFF45\uFF53\uFF54", "paula@predio.test")]
+    [InlineData("\uFF21dmin@exemplo.test", "admin@exemplo.test")]
+    [InlineData("  Paula@Predio.TEST ", "paula@predio.test")]
+    [InlineData("\u3000paula@predio.test\u3000", "paula@predio.test")]
+    public void Full_width_and_other_compatibility_forms_become_their_plain_letters(string typed, string stored) =>
+        Assert.Equal(stored, EmailAddress.Normalize(typed));
+
+    [Theory]
+    [InlineData("José@Exemplo.test", "josé@exemplo.test")]
+    [InlineData("conceição@exemplo.test", "conceição@exemplo.test")]
+    public void Accented_letters_are_kept(string typed, string stored) =>
+        Assert.Equal(stored, EmailAddress.Normalize(typed));
+
+    [Fact]
+    public void An_accent_typed_as_a_separate_mark_is_joined_to_its_letter() =>
+        Assert.Equal("josé@exemplo.test", EmailAddress.Normalize("jose\u0301@exemplo.test"));
+
+    [Fact]
+    public void A_full_width_address_is_judged_by_its_plain_form()
+    {
+        Assert.True(EmailAddress.LooksValid("\uFF50\uFF41\uFF55\uFF4C\uFF41\uFF20\uFF50\uFF52\uFF45\uFF44\uFF49\uFF4F\uFF0E\uFF54\uFF45\uFF53\uFF54"));
+        // A full-width at sign is an at sign once folded, so two of them make the address invalid.
+        Assert.False(EmailAddress.LooksValid("a\uFF20b@exemplo.test"));
+    }
+
+    [Fact]
+    public void Text_that_is_not_valid_unicode_is_not_an_address_and_does_not_throw()
+    {
+        var broken = "a\uD800b@exemplo.test";
+
+        Assert.False(EmailAddress.LooksValid(broken));
+        Assert.Equal(EmailAddress.Normalize(broken), EmailAddress.Normalize(EmailAddress.Normalize(broken)));
+    }
+
+    [Fact]
+    public void Every_character_of_the_basic_plane_normalizes_to_a_form_that_does_not_change_again()
+    {
+        var changing = Enumerable.Range(0, 0x10000)
+            .Select(c => ((char)c).ToString())
+            .Where(text => EmailAddress.Normalize(EmailAddress.Normalize(text)) != EmailAddress.Normalize(text))
+            .Select(text => ((int)text[0]).ToString("X4"));
+
+        Assert.Empty(changing);
+    }
+}

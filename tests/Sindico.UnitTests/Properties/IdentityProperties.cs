@@ -2,6 +2,7 @@ using Sindico.Common.Security;
 using Sindico.Identity.Domain;
 using Sindico.UnitTests.Support;
 using FsCheck;
+using FsCheck.Fluent;
 using FsCheck.Xunit;
 
 namespace Sindico.UnitTests.Properties;
@@ -161,11 +162,39 @@ public class IdentityProperties
         return EmailAddress.Normalize(once) == once;
     }
 
+    /// <summary>
+    ///     Text of any characters of the basic plane, lone surrogates and compatibility forms included.
+    /// </summary>
+    private static Arbitrary<string> AnyText() =>
+        Gen.Choose(0, 0xFFFF).Select(c => (char)c).ArrayOf().Select(chars => new string(chars)).ToArbitrary();
+
+    [Property(MaxTest = 2000)]
+    public Property Normalizing_any_text_twice_changes_nothing() =>
+        Prop.ForAll(AnyText(), text => EmailAddress.Normalize(EmailAddress.Normalize(text)) == EmailAddress.Normalize(text));
+
+    [Property(MaxTest = 2000)]
+    public Property Printable_ascii_and_its_full_width_form_are_the_same_address() =>
+        Prop.ForAll(AnyText(), text =>
+        {
+            var ascii = new string([.. text.Where(c => c is > ' ' and < '\u007F')]);
+            var wide = new string([.. ascii.Select(c => (char)(c - 0x21 + 0xFF01))]);
+            return EmailAddress.Normalize(wide) == EmailAddress.Normalize(ascii);
+        });
+
     [Property]
     public bool A_valid_email_has_one_at_sign_and_no_spaces(NonNull<string> text)
     {
         if (!EmailAddress.LooksValid(text.Get)) return true;
-        var e = text.Get.Trim();
+        var e = EmailAddress.Normalize(text.Get);
         return e.Count(c => c == '@') == 1 && !e.Any(char.IsWhiteSpace) && e[0] != '@' && e.Length <= 254;
     }
+
+    [Property(MaxTest = 2000)]
+    public Property A_valid_address_of_any_characters_has_one_at_sign_and_no_spaces_once_normalized() =>
+        Prop.ForAll(AnyText(), text =>
+        {
+            if (!EmailAddress.LooksValid(text)) return true;
+            var e = EmailAddress.Normalize(text);
+            return e.Count(c => c == '@') == 1 && !e.Any(char.IsWhiteSpace) && e[0] != '@' && e.Length <= 254;
+        });
 }

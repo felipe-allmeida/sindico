@@ -86,7 +86,7 @@ public class EmailCodeTests(ApiFixture api)
     public async Task A_lookalike_of_the_e_mail_sends_the_code_only_to_the_stored_address_where_it_still_works()
     {
         var manager = await ManagerAsync();
-        // A full-width "s": the database compares without width, so it finds the manager.
+        // A full-width "s": the same address once folded, so it finds the manager.
         var lookalike = "\uFF53" + manager[1..];
 
         Assert.Equal(HttpStatusCode.Accepted, (await Ask(lookalike)).StatusCode);
