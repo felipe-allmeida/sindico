@@ -143,7 +143,7 @@ export function companySteps(): TopicWithIcon[] {
 /** What the panel gives the team of a management company. */
 export function companyPanel(): TopicWithIcon[] {
   return [
-    { icon: 'Checklist', title: t('Deadlines of every building'), text: t('Permits, reports, insurance and maintenance with their due dates, and what is late in sight.') },
+    { icon: 'Checklist', title: t('Deadlines of each building'), text: t('Permits, reports, insurance and maintenance with their due dates; you switch buildings from the menu, with one login.') },
     { icon: 'Folder', title: t('History of each building'), text: t('Requests, conversations and what was done, with date and time recorded by the system.') },
     { icon: 'MailOpen', title: t('Requests with a response deadline'), text: t('Each request has a clock, and the share answered on time is measured every month.') },
     { icon: 'Star', title: t('Report of the month with your brand'), text: t('The report the board receives carries the name and the logo of your company.') },
@@ -265,4 +265,56 @@ export function chats(): Chat[] {
       reply: { from: 'assistant', time: '18:04', text: t('Here is the document: Internal rules'), file: `${t('Internal rules')}.pdf` },
     },
   ]
+}
+
+/** One line of a screen of the panel in the illustration: what it is, a detail under it and its state. */
+export type PanelRow = { name: string; detail: string; status: string; tone: 'good' | 'wait' | 'bad' | 'off' }
+
+/** One screen of the panel in the illustration, with made-up data. */
+export type PanelView = { value: 'requests' | 'conversations' | 'deadlines'; label: string; rows: PanelRow[] }
+
+export function panelViews(): PanelView[] {
+  return [
+    {
+      value: 'requests', label: t('Requests'), rows: [
+        { name: t('Leak in the garage, space 12'), detail: t('Protocol {{number}}', { number: 1051 }), status: t('Due in 2 hours'), tone: 'wait' },
+        { name: t('Garage gate'), detail: t('Protocol {{number}}', { number: 1042 }), status: t('Answered on time'), tone: 'good' },
+        { name: t('Lamp out on the 3rd floor'), detail: t('Protocol {{number}}', { number: 1038 }), status: t('Resolved'), tone: 'off' },
+      ],
+    },
+    {
+      value: 'conversations', label: t('Conversations'), rows: [
+        { name: t('What time does the party room close?'), detail: t('Answered from the house rules'), status: t('Answered'), tone: 'good' },
+        { name: t('Send me the minutes of the last assembly'), detail: t('Sent as a file'), status: t('Answered'), tone: 'good' },
+        { name: t('Can I put an air conditioner on the facade?'), detail: t('Not in the documents of the building'), status: t('For the team'), tone: 'bad' },
+      ],
+    },
+    {
+      value: 'deadlines', label: t('Deadlines'), rows: [
+        { name: t('Cleaning of the water tanks'), detail: t('Due on {{date}}', { date: '15/12' }), status: t('Overdue'), tone: 'bad' },
+        { name: t('Elevator report'), detail: t('Due on {{date}}', { date: '08/01' }), status: t('Due in 12 days'), tone: 'wait' },
+        { name: t('Building insurance'), detail: t('Due on {{date}}', { date: '30/06' }), status: t('Up to date'), tone: 'good' },
+      ],
+    },
+  ]
+}
+
+/** One situation of the day to day of a building: how it goes without Sindico and how it goes with it. */
+export type Comparison = { situation: string; without: string; with: string }
+
+/** What changes with Sindico; the page for companies adds the line about having many buildings. */
+export function comparisons(page: 'home' | 'companies' | 'condos'): Comparison[] {
+  const lines: Comparison[] = [
+    { situation: t('A question residents ask again and again'), without: t('Lands on the phone of the manager, at any hour'), with: t('The assistant answers from the convention and the house rules, at any hour') },
+    { situation: t('A question the documents do not answer'), without: t('Gets lost among the messages'), with: t('Goes to the team, and nothing is left without an answer') },
+    { situation: t('A request for maintenance'), without: t('A loose message in the group or in private'), with: t('A request with protocol and a response deadline') },
+    { situation: t('Answering on time'), without: t('Nobody measures it'), with: t('The share answered on time, measured every month') },
+    { situation: t('Permits, reports and insurance'), without: t('A spreadsheet, or memory'), with: t('Due dates in the panel, with what is late in red') },
+    { situation: t('The report of the month for the board'), without: t('Put together by hand'), with: t('Comes out ready, with the brand of who manages') },
+    { situation: t('Proof of what was done'), without: t('Screenshots of conversations'), with: t('History with date and time recorded by the system') },
+    { situation: t('For the resident to use it'), without: t('One more app to install'), with: t('The WhatsApp they already use') },
+  ]
+  return page === 'companies'
+    ? [...lines, { situation: t('Many buildings'), without: t('One group to follow for each building'), with: t('One login, and the building is switched from the menu') }]
+    : lines
 }

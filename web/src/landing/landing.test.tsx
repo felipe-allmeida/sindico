@@ -251,7 +251,7 @@ describe('pages by audience', () => {
   it('the main page leads each audience to its page', () => {
     const page = renderLanding(fonts, 'home', contact(''))
 
-    expect(sectionIds(page)).toEqual(['for-whom', 'assistant', 'whatsapp', 'on-your-phone', 'faq'])
+    expect(sectionIds(page)).toEqual(['for-whom', 'assistant', 'whatsapp', 'panel-tour', 'on-your-phone', 'compare', 'faq'])
     const forWhom = section(page, 'for-whom')
     expect(forWhom).toMatch(/Empresas de síndico profissional[\s\S]*href="\/para-empresas-de-sindico"/)
     expect(forWhom).toMatch(/Condomínios[\s\S]*href="\/para-condominios"/)
@@ -261,7 +261,7 @@ describe('pages by audience', () => {
   it('the page for management companies offers the pilot and the panel of the team', () => {
     const page = renderLanding(fonts, 'companies', contact('5551000000000'))
 
-    expect(sectionIds(page)).toEqual(['how-it-works', 'assistant', 'whatsapp', 'panel', 'pilot', 'faq'])
+    expect(sectionIds(page)).toEqual(['how-it-works', 'assistant', 'whatsapp', 'panel-tour', 'panel', 'compare', 'pilot', 'faq'])
     expect(page).toContain('Piloto grátis de 60 dias em até 3 prédios')
     expect(section(page, 'pilot')).toMatch(/<ol\b[\s\S]*Conversa ou reunião[\s\S]*Depois do piloto[\s\S]*<\/ol>/)
     expect(section(page, 'pilot')).toContain('com desconto conforme o tamanho da carteira')
@@ -288,10 +288,25 @@ describe('pages by audience', () => {
   it('the page for condominiums offers the tool alone and points at the management service as the other way', () => {
     const page = renderLanding(fonts, 'condos', contact(''))
 
-    expect(sectionIds(page)).toEqual(['for-whom', 'assistant', 'whatsapp', 'on-your-phone', 'how-to-hire', 'faq'])
+    expect(sectionIds(page)).toEqual(['for-whom', 'assistant', 'whatsapp', 'panel-tour', 'on-your-phone', 'compare', 'how-to-hire', 'faq'])
     expect(section(page, 'for-whom')).toMatch(/Síndico morador[\s\S]*Conselho[\s\S]*Administração/)
     expect(section(page, 'how-to-hire')).toMatch(/A ferramenta para o seu prédio[\s\S]*A ferramenta com síndico profissional[\s\S]*href="\/sindicatura"/)
     expect(section(page, 'faq')).toContain('Precisamos trocar de síndico para usar?')
+  })
+
+  it('the pages that offer the tool show the panel by its screens and what changes with the product', () => {
+    for (const id of ['home', 'companies', 'condos'] as const) {
+      const page = renderLanding(fonts, id, contact(''))
+      expect(section(page, 'panel-tour')).toMatch(/id="landing-panel-tour"[\s\S]*Chamados[\s\S]*Conversas[\s\S]*Prazos[\s\S]*dados fictícios/)
+      const table = text(section(page, 'compare') ?? '')
+      expect(table).toMatch(/Situação\s+Sem o Síndico\s+Com o Síndico/)
+      expect(table).toMatch(/Pergunta que os moradores repetem\s+Cai no celular do síndico, a qualquer hora\s+A assistente responde pela convenção/)
+      expect(table).not.toMatch(/Avisos|Reservas/)
+      expect(table.includes('Vários prédios')).toBe(id === 'companies')
+    }
+    const service = renderLanding(fonts, 'management', contact(''))
+    expect(sectionIds(service)).not.toContain('panel-tour')
+    expect(sectionIds(service)).not.toContain('compare')
   })
 
   it('the page of the management service points at the tool alone in its footer', () => {
