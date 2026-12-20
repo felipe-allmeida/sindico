@@ -173,7 +173,7 @@ public static class EmailAddress
         if (string.IsNullOrWhiteSpace(email) || email.Length > MaxTypedLength || !IsWellFormed(email)) return false;
         var e = Normalize(email);
         var at = e.IndexOf('@');
-        return e.Length <= 254 && at > 0 && at == e.LastIndexOf('@') && at < e.Length - 3
+        return e.Length <= 254 && at > 0 && at == e.LastIndexOf('@')
                && e.IndexOf('.', at) > at + 1 && !e.EndsWith('.') && !e.Any(char.IsWhiteSpace);
     }
 

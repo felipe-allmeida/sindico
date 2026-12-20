@@ -31,6 +31,16 @@ public class EmailAddressTests
     }
 
     [Fact]
+    public void A_letter_outside_the_basic_plane_is_folded_as_a_pair_not_refused_as_a_lone_surrogate()
+    {
+        // U+1D41A (mathematical bold small a) is a surrogate pair that folds to a plain a.
+        Assert.Equal("aula@predio.test", EmailAddress.Normalize("\U0001D41Aula@predio.test"));
+        Assert.True(EmailAddress.LooksValid("\U0001D41Aula@predio.test"));
+        // A high surrogate at the very end has no partner and is still refused.
+        Assert.False(EmailAddress.LooksValid("paula@predio.test\uD835"));
+    }
+
+    [Fact]
     public void Text_that_is_not_valid_unicode_is_not_an_address_and_does_not_throw()
     {
         var broken = "a\uD800b@exemplo.test";
