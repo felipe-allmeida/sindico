@@ -28,6 +28,8 @@ try {
     const file = landingPaths[page] === '/' ? 'dist/index.html' : `dist${landingPaths[page]}.html`
     writeFileSync(file, landing.renderLanding({ ...fonts, faq: `/app/${faq}` }, page))
   }
+  // What nginx answers when an address does not exist.
+  writeFileSync('dist/404.html', landing.renderNotFound(fonts))
   // For search engines and AI assistants: what to read, and the service in plain Markdown.
   writeFileSync('dist/robots.txt', landing.renderRobots())
   writeFileSync('dist/sitemap.xml', landing.renderSitemap())
@@ -37,4 +39,4 @@ try {
 } finally {
   await vite.close()
 }
-console.log('landing pages written to dist/, with robots.txt, sitemap.xml, llms.txt and the icons')
+console.log('landing pages written to dist/, with 404.html, robots.txt, sitemap.xml, llms.txt and the icons')
