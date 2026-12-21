@@ -22,6 +22,9 @@ const sourceText: Record<string, () => string> = {
   system: () => t('automatic'),
 }
 
+/** Where something came from, in words. */
+export const sourceLabel = (source: string): string => sourceText[source]?.() ?? plain(source)
+
 const resourceText: Record<string, () => string> = {
   condo: () => t('Condo'),
   member: () => t('Person'),
@@ -35,7 +38,7 @@ const fieldText: Record<string, () => string> = {
 }
 
 /** A name the server gave in code, such as move_out, made readable when there is no text for it. */
-const plain = (code: string) => code.replace(/_/g, ' ')
+export const plain = (code: string) => code.replace(/_/g, ' ')
 
 /**
  * The words of one read. Names come from the people of the building; the administrator of the service, who is not
@@ -52,14 +55,17 @@ export function describeAccess(entry: AccessLogEntry, names: ReadonlyMap<string,
     id: entry.id,
     when: t('{{date}} at {{time}}', { date: fullDate(todayISO(new Date(entry.at))), time: timeOfDay(entry.at) }),
     who,
-    source: sourceText[entry.source]?.() ?? plain(entry.source),
+    source: sourceLabel(entry.source),
     what: item ? `${kind} · ${item}` : kind,
     fields: fields.map((field) => fieldText[field]?.() ?? plain(field)).join(', '),
   }
 }
 
-/** Whether a read matches what was typed in the search, ignoring case and accents. */
-export function matches(row: AccessRow, query: string): boolean {
+/** Whether what was typed in a search is in one of the texts, ignoring case and accents. */
+export function containsText(texts: string[], query: string): boolean {
   const fold = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
-  return fold([row.who, row.source, row.what, row.fields].join(' ')).includes(fold(query.trim()))
+  return fold(texts.join(' ')).includes(fold(query.trim()))
 }
+
+/** Whether a read matches what was typed in the search. */
+export const matches = (row: AccessRow, query: string): boolean => containsText([row.who, row.source, row.what, row.fields], query)

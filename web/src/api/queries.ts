@@ -1,7 +1,7 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { session } from '../app/session/session'
 import { api, upload, submitForm } from './client'
-import type { AccessLogEntry, RememberedDevice } from './types'
+import type { AccessLogEntry, RecordedChange, RememberedDevice } from './types'
 import type { Brand, BuildingInfo, BuildingProfile, CatalogItem, Draw, Reservation, TakenSlot, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Poll, PollCounting, PollTurnout, Entry, EntryCategory, FinancePanel, FindingVerdict, ImportRecord, MonthSummary, Procurement, Statement, StatementImport, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Roster, RosterEntry, RosterOutcome, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
 
 // The panel reloads data every minute; there are no live updates.
@@ -865,10 +865,17 @@ export function useStatements(months: readonly string[], enabled = true) {
   })
 }
 
-/** The reads of personal data, newest first, one page at a time; pages start at 1. */
-export function useAccessLog(page: number, pageSize: number, enabled = true) {
+/** What was created, changed and removed, newest first, one page at a time; an empty kind lists every kind of thing. */
+export function useChanges(page: number, pageSize: number, kind: string) {
   return useQuery({
-    enabled,
+    queryKey: ['audit', 'changes', page, pageSize, kind],
+    queryFn: () => api<RecordedChange[]>(`/audit/changes?page=${page}&pageSize=${pageSize}${kind ? `&entity=${encodeURIComponent(kind)}` : ''}`),
+  })
+}
+
+/** The reads of personal data, newest first, one page at a time; pages start at 1. */
+export function useAccessLog(page: number, pageSize: number) {
+  return useQuery({
     queryKey: ['audit', 'access-log', page, pageSize],
     queryFn: () => api<AccessLogEntry[]>(`/audit/access-log?page=${page}&pageSize=${pageSize}`),
   })

@@ -14,6 +14,7 @@ internal sealed class ChangeLogConfiguration : IEntityTypeConfiguration<ChangeLo
         b.Property(x => x.EntityId).HasMaxLength(64);
         b.Property(x => x.Action).HasMaxLength(20);
         b.HasIndex(x => new { x.CondoId, x.Entity, x.EntityId, x.At });
+        b.HasIndex(x => new { x.CondoId, x.At });
     }
 }
 

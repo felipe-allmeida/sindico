@@ -744,6 +744,38 @@ export interface SurveyComment {
   comment: string
 }
 
+/** The kinds of thing whose changes the audit shows, by the names the server gives them. */
+export type ChangedKind =
+  | 'BuildingInfo' | 'BuildingProfile' | 'CommitmentMark' | 'CommonArea' | 'Condo' | 'CustomCommitment' | 'Document' | 'DrawDate'
+  | 'FindingReview' | 'LedgerEntry' | 'Membership' | 'Notice' | 'Obligation' | 'ObligationCompletion' | 'Occupancy' | 'Poll'
+  | 'Procurement' | 'Quote' | 'Reservation' | 'ServiceBrand' | 'ServiceContract' | 'StatementImport' | 'StoredFile' | 'Survey'
+  | 'Ticket' | 'Unit' | 'User' | 'Visit' | 'VisitPhoto'
+
+/** One value that changed; null is a value that was not there. */
+export interface FieldChange {
+  field: string
+  before: string | number | boolean | null
+  after: string | number | boolean | null
+}
+
+/** One thing created, changed or removed: who did it, from where, and what changed in it. */
+export interface RecordedChange {
+  id: string
+  /** Null when the system itself made the change. */
+  actorUserId: string | null
+  actorName: string | null
+  source: string
+  entity: ChangedKind
+  action: 'Added' | 'Modified' | 'Deleted'
+  /** The name the thing had after the change, or null when it has none. */
+  subject: string | null
+  /** The person the change is about, or null when it is about nobody. */
+  personName: string | null
+  /** Each value changed by an edit; for what was created or removed, only the main ones. */
+  fields: FieldChange[]
+  at: string
+}
+
 /** One read of personal data: who opened which fields of which resource, and from where. */
 export interface AccessLogEntry {
   id: string
