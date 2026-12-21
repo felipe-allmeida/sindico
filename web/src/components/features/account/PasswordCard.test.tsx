@@ -59,9 +59,9 @@ describe('the password on My account', () => {
     expect(sent(calls)).toEqual([{ current: 'segredo-velho', password: 'segredo-novo' }])
   })
 
-  it('reloads only the person after saving, not the rest of the screen', async () => {
+  it('reloads only the person and the remembered devices after saving, not the rest of the screen', async () => {
     const calls = account(true, { 'PUT /me/password': () => ({ status: 204 }) })
-    const reads = (me: boolean) => calls.filter((c) => c.method === 'GET' && (c.path === '/me') === me).length
+    const reads = (me: boolean) => calls.filter((c) => c.method === 'GET' && ['/me', '/me/devices'].includes(c.path) === me).length
     const user = userEvent.setup()
     renderAt('/account')
 

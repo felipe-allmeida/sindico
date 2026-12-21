@@ -7,6 +7,8 @@ namespace Sindico.UnitTests.Conversation;
 
 public class RosterReaderTests
 {
+    private readonly RecordingMeter _meter = new();
+
     [Fact]
     public void An_answer_in_the_expected_shape_is_read_line_by_line()
     {
@@ -46,7 +48,7 @@ public class RosterReaderTests
     [Fact]
     public async Task Without_a_key_the_reader_is_off_and_reads_nothing()
     {
-        var reader = new ClaudeRosterReader(Options.Create(new AnthropicOptions()), NullLogger<ClaudeRosterReader>.Instance);
+        var reader = new ClaudeRosterReader(new ClaudeConnection(Options.Create(new AnthropicOptions())), _meter, NullLogger<ClaudeRosterReader>.Instance);
 
         Assert.False(reader.IsConfigured);
         Assert.Null(await reader.ReadTextAsync("101 Ana", default));

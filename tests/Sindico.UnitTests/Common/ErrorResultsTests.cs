@@ -17,6 +17,7 @@ public class ErrorResultsTests
     [InlineData(ErrorKind.Forbidden, 403)]
     [InlineData(ErrorKind.NotFound, 404)]
     [InlineData(ErrorKind.Conflict, 409)]
+    [InlineData(ErrorKind.TooManyRequests, 429)]
     public void Each_kind_of_error_has_its_status(ErrorKind kind, int status) =>
         Assert.Equal(status, ErrorResults.StatusOf(kind));
 

@@ -7,6 +7,7 @@ using Sindico.Common.Site;
 using Sindico.Common.Tenancy;
 using Sindico.Identity.Contracts;
 using Sindico.Persistence;
+using Sindico.Persistence.Jobs;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 
@@ -23,6 +24,7 @@ public static class Core
         services.AddSingleton(sp => new ErrorLocalizer(
             sp.GetRequiredService<IStringLocalizerFactory>(), [typeof(Error).Assembly, .. Modules.Assemblies]));
         services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<Sindico.Common.Security.AttemptLimiter>();
         services.AddSingleton(new ModelAssemblies(Modules.Assemblies));
 
         services.AddScoped<TenantContext>();
@@ -35,8 +37,18 @@ public static class Core
         services.AddScoped<Sindico.Common.Security.IUnitCensus, Sindico.Units.Infrastructure.UnitCensus>();
         services.AddScoped<Sindico.Common.Security.IUnitDirectory, Sindico.Units.Infrastructure.UnitDirectory>();
         services.AddScoped<Sindico.Common.Import.IResidentRegistry, Sindico.Identity.Infrastructure.ResidentRegistry>();
-        services.AddSingleton<Sindico.Common.Import.IRosterReader, Sindico.Conversation.Infrastructure.ClaudeRosterReader>();
+        services.AddScoped<Sindico.Common.Import.IRosterReader, Sindico.Conversation.Infrastructure.ClaudeRosterReader>();
         services.AddScoped<Sindico.Units.Infrastructure.RosterDesk>();
+        // Who leaves the condo or changes e-mail: one desk does it, and every module that keeps something of the
+        // person is told, in the same save. A unit with history in any module is kept.
+        services.AddScoped<Sindico.Identity.Infrastructure.MemberDesk>();
+        services.AddScoped<Sindico.Identity.Infrastructure.SharedAccounts>();
+        services.AddScoped<Sindico.Common.Security.IMembershipObserver, Sindico.Units.Infrastructure.UnitDepartures>();
+        services.AddScoped<Sindico.Common.Security.IMembershipObserver, Sindico.Identity.Infrastructure.RememberedDeviceDepartures>();
+        services.AddScoped<Sindico.Common.Security.IMembershipObserver, Sindico.Identity.Infrastructure.PasswordDepartures>();
+        services.AddScoped<Sindico.Common.Security.IUnitHistory, Sindico.Tickets.Infrastructure.TicketUnitHistory>();
+        services.AddScoped<Sindico.Common.Security.IUnitHistory, Sindico.Building.Infrastructure.BuildingUnitHistory>();
+        services.AddScoped<Sindico.Common.Security.IUnitHistory, Sindico.Finance.Infrastructure.PaymentUnitHistory>();
 
         services.AddScoped<Sindico.Common.Service.IServiceTerms, Sindico.Service.Infrastructure.ServiceTermsReader>();
 
@@ -67,34 +79,34 @@ public static class Core
         }
 
         services.AddScoped<Sindico.Common.Security.IPhoneDirectory, Sindico.Identity.Infrastructure.PhoneDirectory>();
+        services.AddScoped<Sindico.Common.Security.ITeamDirectory, Sindico.Identity.Infrastructure.TeamDirectory>();
+        services.AddScoped<Sindico.Tickets.Infrastructure.UrgentAlert>();
         services.AddScoped<Sindico.Common.Conversation.IRequestDesk, Sindico.Tickets.Infrastructure.RequestDesk>();
         services.AddScoped<Sindico.Common.Conversation.INoticeBoard, Sindico.Building.Infrastructure.NoticeBoard>();
         services.AddScoped<Sindico.Common.Knowledge.IBuildingKnowledge, Sindico.Building.Infrastructure.BuildingKnowledge>();
         services.AddScoped<Sindico.Building.Infrastructure.BookingDesk>();
         services.AddScoped<Sindico.Building.Infrastructure.PollDesk>();
+        services.AddScoped<Sindico.Common.Conversation.IBallotBox, Sindico.Building.Infrastructure.BallotBox>();
         services.AddScoped<Sindico.Common.Conversation.IBookingDesk>(sp => sp.GetRequiredService<Sindico.Building.Infrastructure.BookingDesk>());
-        services.AddSingleton<Sindico.Building.Infrastructure.DocumentReadingQueue>();
-        services.AddSingleton<Sindico.Common.Knowledge.IDocumentReadingQueue>(sp => sp.GetRequiredService<Sindico.Building.Infrastructure.DocumentReadingQueue>());
-        services.AddHostedService<Sindico.Building.Infrastructure.DocumentReadingWorker>();
         services.AddScoped<Sindico.Building.Infrastructure.DocumentReader>();
-        services.AddSingleton<Sindico.Common.Knowledge.IDocumentTranscriber, Sindico.Conversation.Infrastructure.ClaudeTranscriber>();
-        services.AddSingleton<Sindico.Conversation.Infrastructure.IQuestionAnswerer, Sindico.Conversation.Infrastructure.ClaudeAnswerer>();
+        services.AddScoped<Sindico.Common.Knowledge.IDocumentTranscriber, Sindico.Conversation.Infrastructure.ClaudeTranscriber>();
+        services.AddScoped<Sindico.Conversation.Infrastructure.IQuestionAnswerer, Sindico.Conversation.Infrastructure.ClaudeAnswerer>();
+        services.AddJob<Sindico.Common.Knowledge.DocumentToRead, Sindico.Building.Infrastructure.DocumentReader>();
+        services.AddJob<Sindico.Building.Infrastructure.ObligationReminder, Sindico.Building.Infrastructure.ObligationReminderSender>();
         services.Configure<Sindico.Conversation.Infrastructure.MetaOptions>(config.GetSection("Meta"));
         services.AddHttpClient<Sindico.Conversation.Infrastructure.IChatSender, Sindico.Conversation.Infrastructure.MetaSender>();
         services.AddSingleton<Sindico.Conversation.Infrastructure.MetaMediaCache>();
-        services.AddSingleton<Sindico.Conversation.Infrastructure.AnnouncementQueue>();
-        services.AddSingleton<Sindico.Common.Conversation.INoticeAnnouncer>(sp => sp.GetRequiredService<Sindico.Conversation.Infrastructure.AnnouncementQueue>());
-        services.AddHostedService<Sindico.Conversation.Infrastructure.AnnouncementWorker>();
-        services.AddScoped<Sindico.Conversation.Infrastructure.NoticeBroadcast>();
-        services.AddSingleton<Sindico.Conversation.Infrastructure.RequestUpdateQueue>();
-        services.AddSingleton<Sindico.Common.Conversation.IRequestUpdates>(sp => sp.GetRequiredService<Sindico.Conversation.Infrastructure.RequestUpdateQueue>());
-        services.AddSingleton<Sindico.Common.Conversation.IBookingUpdates>(sp => sp.GetRequiredService<Sindico.Conversation.Infrastructure.RequestUpdateQueue>());
-        services.AddHostedService<Sindico.Conversation.Infrastructure.RequestUpdateWorker>();
-        services.AddScoped<Sindico.Conversation.Infrastructure.RequestUpdateSender>();
+        services.AddJob<Sindico.Common.Conversation.NoticeAnnouncement, Sindico.Conversation.Infrastructure.NoticeBroadcast>();
+        services.AddJob<Sindico.Common.Conversation.RequestUpdate, Sindico.Conversation.Infrastructure.RequestUpdateSender>();
+        services.AddJob<Sindico.Common.Conversation.BookingUpdate, Sindico.Conversation.Infrastructure.RequestUpdateSender>();
         services.AddScoped<Sindico.Common.Conversation.IAnnouncementLog, Sindico.Conversation.Infrastructure.AnnouncementLog>();
         services.AddHttpClient<Sindico.Conversation.Infrastructure.IChatMedia, Sindico.Conversation.Infrastructure.MetaMedia>();
         services.Configure<Sindico.Conversation.Infrastructure.AnthropicOptions>(config.GetSection("Anthropic"));
-        services.AddSingleton<Sindico.Conversation.Infrastructure.IMessageInterpreter, Sindico.Conversation.Infrastructure.ClaudeInterpreter>();
+        // The callers of the model are scoped: each records what it spent for the condo of its scope.
+        services.AddSingleton<Sindico.Conversation.Infrastructure.ClaudeConnection>();
+        services.AddScoped<Sindico.Conversation.Infrastructure.IModelMeter, Sindico.Conversation.Infrastructure.ModelMeter>();
+        services.AddScoped<Sindico.Common.Conversation.IModelSpend, Sindico.Conversation.Infrastructure.ModelSpending>();
+        services.AddScoped<Sindico.Conversation.Infrastructure.IMessageInterpreter, Sindico.Conversation.Infrastructure.ClaudeInterpreter>();
         services.AddScoped<Sindico.Conversation.Infrastructure.ConversationEngine>();
         services.AddSingleton<Sindico.Common.Conversation.IConversation, Sindico.Conversation.Infrastructure.ConversationGateway>();
 

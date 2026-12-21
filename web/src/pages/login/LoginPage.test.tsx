@@ -544,3 +544,43 @@ describe('a person of more than one building', () => {
     expect(await screen.findByLabelText('Senha')).toBeInTheDocument()
   })
 })
+
+describe('too many attempts', () => {
+  const tooMany = { status: 429, body: { title: 'Muitas tentativas. Espere alguns minutos e tente de novo.', error_code: 'auth.too_many_attempts' } }
+
+  it('asking for a code too often shows the message of the server and stays on the e-mail', async () => {
+    fakeApi({
+      'GET /auth/options': { googleClientId: null, emailCode: true },
+      'POST /auth/request-code': () => tooMany,
+    })
+    const user = userEvent.setup()
+    renderAt('/login')
+
+    await user.click(await screen.findByRole('button', { name: 'Receber um código por e-mail' }))
+    await user.type(screen.getByLabelText('E-mail'), 'paula@predio.com')
+    await user.click(screen.getByRole('button', { name: 'Receber código' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Muitas tentativas. Espere alguns minutos e tente de novo.')
+    expect(screen.getByLabelText('E-mail')).toBeInTheDocument()
+    expect(session.token()).toBeNull()
+  })
+
+  it('typing codes too often shows the message of the server and does not sign in', async () => {
+    fakeApi({
+      'GET /auth/options': { googleClientId: null, emailCode: true },
+      'POST /auth/request-code': () => ({ status: 202 }),
+      'POST /auth/verify-code': () => tooMany,
+    })
+    const user = userEvent.setup()
+    renderAt('/login')
+
+    await user.click(await screen.findByRole('button', { name: 'Receber um código por e-mail' }))
+    await user.type(screen.getByLabelText('E-mail'), 'paula@predio.com')
+    await user.click(screen.getByRole('button', { name: 'Receber código' }))
+    await user.type(await screen.findByLabelText('Código'), '123456')
+    await user.click(screen.getByRole('button', { name: 'Entrar' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Muitas tentativas. Espere alguns minutos e tente de novo.')
+    expect(session.token()).toBeNull()
+  })
+})

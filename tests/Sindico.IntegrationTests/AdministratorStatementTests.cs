@@ -17,8 +17,8 @@ public class AdministratorStatementTests(ApiFixture api)
     /// <summary>
     ///     The first day of last month in the Brasília calendar, so no line is ever in the future.
     /// </summary>
-    private static readonly DateOnly Month = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-3)).AddDays(1 - DateTime.UtcNow.AddHours(-3).Day).AddMonths(-1);
-    private static readonly DateOnly Before = Month.AddMonths(-1);
+    private DateOnly Month => api.Today.AddDays(1 - api.Today.Day).AddMonths(-1);
+    private DateOnly Before => Month.AddMonths(-1);
 
     private static string Text(DateOnly month) => month.ToString("yyyy-MM");
     private static string Mail(string prefix) => $"{prefix}-{Guid.NewGuid():N}@exemplo.test";

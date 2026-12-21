@@ -10,14 +10,16 @@ import { useProof, type CondoChoice } from './login'
 const widest = 380
 
 type GoogleStepProps = {
+  /** Whether the person chose to remember this device. */
+  remember: boolean
   clientId: string
   onChoose: (choice: CondoChoice) => void
 }
 
 /** The official button of Google, as wide as the form. Google returns an ID token, which the server checks before opening the session. */
-export function GoogleStep({ clientId, onChoose }: GoogleStepProps): ReactElement {
+export function GoogleStep({ clientId, remember, onChoose }: GoogleStepProps): ReactElement {
   const { t } = useTranslation()
-  const { failure, setFailure, prove } = useProof(onChoose)
+  const { failure, setFailure, prove } = useProof(onChoose, remember)
   const holder = useRef<HTMLDivElement>(null)
 
   useEffect(() => {

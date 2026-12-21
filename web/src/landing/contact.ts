@@ -6,6 +6,9 @@ import { t } from '../i18n'
  */
 export const salesWhatsApp = '5551991635191'
 
+/** The company that provides the service, as search engines and AI assistants read it. */
+export const provider = { name: 'PampaDevs', url: 'https://pampadevs.com/', taxId: '61.102.377/0001-46' } as const
+
 /** The address that opens a WhatsApp conversation with the number, with the first message already written. */
 export function salesContactUrl(number: string): string | null {
   if (number === '') return null

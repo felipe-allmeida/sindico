@@ -14,7 +14,19 @@ internal sealed class ObligationConfiguration : IEntityTypeConfiguration<Obligat
         b.Property(x => x.Category).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.Notes).HasMaxLength(Obligation.NotesMaxLength);
         b.Property(x => x.CancelReason).HasMaxLength(Obligation.ReasonMaxLength);
+        b.Property(x => x.CatalogKey).HasMaxLength(Obligation.CatalogKeyMaxLength);
         b.HasIndex(x => new { x.CondoId, x.DueDate });
+        // An item of the catalog is open at most once in a condo, even when two people add it at the same time.
+        b.HasIndex(x => new { x.CondoId, x.CatalogKey }).IsUnique().HasFilter("catalog_key IS NOT NULL AND closed_at IS NULL");
+    }
+}
+
+internal sealed class BuildingProfileConfiguration : IEntityTypeConfiguration<BuildingProfile>
+{
+    public void Configure(EntityTypeBuilder<BuildingProfile> b)
+    {
+        b.ToTable("building_profiles");
+        b.HasIndex(x => x.CondoId).IsUnique();
     }
 }
 

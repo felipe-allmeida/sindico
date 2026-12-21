@@ -1,5 +1,6 @@
 using Sindico.Common.Email;
 using Sindico.Common.Endpoints;
+using Sindico.Common.Security;
 using Sindico.Common.Site;
 using Sindico.Identity.Contracts;
 using Sindico.Identity.Domain;
@@ -34,8 +35,13 @@ public sealed class RequestPasswordLink : IEndpoint
     public const string EmailBody = "To create or change your password, open this link:\n\n{0}\n\n" +
         "It is valid for {1} minutes and works once. If you did not request it, ignore this e-mail.";
 
+    /// <summary>
+    ///     How many links one client address may ask for, whatever the e-mails.
+    /// </summary>
+    public static readonly AttemptLimit PerAddress = new("password-link:address", 20, TimeSpan.FromMinutes(15));
+
     public void Map(IEndpointRouteBuilder app) =>
-        app.MapPost("/auth/password-link", Handle).AllowAnonymous().WithTags("Auth");
+        app.MapPost("/auth/password-link", Handle).AllowAnonymous().WithTags("Auth").LimitAttemptsByAddress(PerAddress);
 
     /// <summary>
     ///     Sends a link to create or change the password to the given e-mail, if it belongs to a person of a condo.
@@ -51,7 +57,8 @@ public sealed class RequestPasswordLink : IEndpoint
     ///     failed send removes the reserved link, leaves the older link working and takes no slot; a client that leaves
     ///     during the send keeps the reservation, because the e-mail may have gone out. A server without an
     ///     e-mail provider, or without the absolute address of the site to put in the link, refuses every request
-    ///     before looking the e-mail up.
+    ///     before looking the e-mail up. Beyond <see cref="PerAddress" /> the request is refused with 429 and nothing is
+    ///     stored or sent.
     /// </remarks>
     private static async Task<IResult> Handle(
         RequestPasswordLinkRequest request, AppDbContext db, IEmailSender email, TimeProvider clock,

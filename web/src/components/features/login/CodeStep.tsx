@@ -18,14 +18,16 @@ import { stepSx, useProof, type CondoChoice } from './login'
 const smallLink = { typography: 'body2', textUnderlineOffset: 4 } as const
 
 type CodeStepProps = {
+  /** Whether the person chose to remember this device. */
+  remember: boolean
   email: string
   onBack: () => void
   onChoose: (choice: CondoChoice) => void
 }
 
-export function CodeStep({ email, onBack, onChoose }: CodeStepProps): ReactElement {
+export function CodeStep({ email, remember, onBack, onChoose }: CodeStepProps): ReactElement {
   const { t } = useTranslation()
-  const { failure, setFailure, prove } = useProof(onChoose)
+  const { failure, setFailure, prove } = useProof(onChoose, remember)
   const [resent, setResent] = useState(false)
   const form = useForm<CodeForm>({ resolver: zodResolver(codeSchema), defaultValues: { code: '' } })
   const error = form.formState.errors.code?.message

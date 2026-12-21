@@ -1,13 +1,15 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { session } from '../app/session/session'
 import { api, upload, submitForm } from './client'
-import type { AccessLogEntry } from './types'
-import type { BuildingInfo, Draw, Reservation, TakenSlot, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Entry, EntryCategory, FinancePanel, FindingVerdict, ImportRecord, MonthSummary, Procurement, Statement, StatementImport, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Roster, RosterEntry, RosterOutcome, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
+import type { AccessLogEntry, RememberedDevice } from './types'
+import type { Brand, BuildingInfo, BuildingProfile, CatalogItem, Draw, Reservation, TakenSlot, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Poll, PollCounting, PollTurnout, Entry, EntryCategory, FinancePanel, FindingVerdict, ImportRecord, MonthSummary, Procurement, Statement, StatementImport, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Roster, RosterEntry, RosterOutcome, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
 
 // The panel reloads data every minute; there are no live updates.
 const everyMinute = 60_000
 
 export const keys = {
   me: ['me'] as const,
+  devices: ['me', 'devices'] as const,
   dashboard: ['dashboard'] as const,
   units: ['units'] as const,
   myUnits: ['my-units'] as const,
@@ -86,7 +88,25 @@ export function useChangePassword() {
   const client = useQueryClient()
   return useMutation({
     mutationFn: (body: { current?: string; password: string }) => api<void>('/me/password', { method: 'PUT', body }),
-    onSuccess: () => client.invalidateQueries({ queryKey: keys.me }),
+    onSuccess: () => {
+      // The server ends every device remembered before the new password, this one too; the list of them is read again with the person.
+      session.forget()
+      return client.invalidateQueries({ queryKey: keys.me })
+    },
+  })
+}
+
+/** The devices on which the person stays signed in to this building. */
+export function useDevices() {
+  return useQuery({ queryKey: keys.devices, queryFn: () => api<RememberedDevice[]>('/me/devices') })
+}
+
+/** Ends a remembered device, which then asks to sign in again. */
+export function useEndDevice() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => api<void>(`/me/devices/${id}`, { method: 'DELETE' }),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.devices }),
   })
 }
 
@@ -163,6 +183,51 @@ export function useRemoveResident() {
   })
 }
 
+/** Corrects the part, the block and the number of a unit. */
+export function useEditUnit() {
+  const onSuccess = useRefresh()
+  return useMutation({
+    mutationFn: ({ unitId, ...body }: { unitId: string; part: string; block: string; number: string }) =>
+      api<void>(`/units/${unitId}`, { method: 'PUT', body }),
+    onSuccess,
+  })
+}
+
+/** Deletes a unit with no history, with the links of its people. */
+export function useDeleteUnit() {
+  const onSuccess = useRefresh()
+  return useMutation({
+    mutationFn: (unitId: string) => api<void>(`/units/${unitId}`, { method: 'DELETE' }),
+    onSuccess,
+  })
+}
+
+/** Takes a person out of the building, with the links to its units; their requests stay. */
+export function useRemoveMember() {
+  const onSuccess = useRefresh()
+  return useMutation({
+    mutationFn: (userId: string) => api<void>(`/members/${userId}`, { method: 'DELETE' }),
+    onSuccess,
+  })
+}
+
+export function useChangeRole() {
+  const onSuccess = useRefresh()
+  return useMutation({
+    mutationFn: ({ userId, role }: { userId: string; role: Role }) => api<void>(`/members/${userId}/role`, { method: 'PUT', body: { role } }),
+    onSuccess,
+  })
+}
+
+/** Changes the e-mail a person signs in with. */
+export function useChangeEmail() {
+  const onSuccess = useRefresh()
+  return useMutation({
+    mutationFn: ({ userId, email }: { userId: string; email: string }) => api<void>(`/members/${userId}/email`, { method: 'PUT', body: { email } }),
+    onSuccess,
+  })
+}
+
 export function useAddMember() {
   const onSuccess = useRefresh()
   return useMutation({
@@ -218,6 +283,12 @@ export function usePostMessage(id: string) {
 export function useResolveTicket(id: string) {
   const onSuccess = useRefreshTickets()
   return useMutation({ mutationFn: () => api<Ticket>(`/tickets/${id}/resolve`, { method: 'PUT' }), onSuccess })
+}
+
+/** Marks or unmarks a request as urgent, by the team. */
+export function useMarkUrgent(id: string) {
+  const onSuccess = useRefreshTickets()
+  return useMutation({ mutationFn: (urgent: boolean) => api<Ticket>(`/tickets/${id}/urgent`, { method: 'PUT', body: { urgent } }), onSuccess })
 }
 
 export function useStatement(month: string, enabled = true) {
@@ -351,6 +422,57 @@ export function useDocuments() {
   })
 }
 
+export function usePolls(enabled = true) {
+  return useQuery({ queryKey: [...keys.building, 'polls'], queryFn: () => api<Poll[]>('/building/polls'), enabled, refetchInterval: everyMinute })
+}
+
+/** Who voted in a poll and who did not, without what anybody chose. Only the team reads it. */
+export function usePollTurnout(id: string, enabled: boolean) {
+  return useQuery({ queryKey: [...keys.building, 'polls', id, 'turnout'], queryFn: () => api<PollTurnout>(`/building/polls/${id}/turnout`), enabled })
+}
+
+/** A poll as the team writes it. */
+export interface NewPoll {
+  question: string
+  explanation: string
+  options: string[]
+  counting: PollCounting
+  ownersOnly: boolean
+  lastDay: string
+}
+
+/** Every change to a poll reloads the polls and who voted in them. */
+function useRefreshPolls() {
+  const client = useQueryClient()
+  return () => void client.invalidateQueries({ queryKey: [...keys.building, 'polls'] })
+}
+
+export function useOpenPoll() {
+  const onSuccess = useRefreshPolls()
+  return useMutation({ mutationFn: (body: NewPoll) => api<Poll>('/building/polls', { method: 'POST', body }), onSuccess })
+}
+
+export function useVoteInPoll() {
+  const onSuccess = useRefreshPolls()
+  return useMutation({
+    mutationFn: ({ id, optionId }: { id: string; optionId: string }) => api<Poll>(`/building/polls/${id}/vote`, { method: 'PUT', body: { optionId } }),
+    onSuccess,
+  })
+}
+
+export function useChangePollLastDay() {
+  const onSuccess = useRefreshPolls()
+  return useMutation({
+    mutationFn: ({ id, lastDay }: { id: string; lastDay: string }) => api<Poll>(`/building/polls/${id}/last-day`, { method: 'PUT', body: { lastDay } }),
+    onSuccess,
+  })
+}
+
+export function useClosePoll() {
+  const onSuccess = useRefreshPolls()
+  return useMutation({ mutationFn: (id: string) => api<Poll>(`/building/polls/${id}/close`, { method: 'PUT' }), onSuccess })
+}
+
 /** Every change to obligations, notices or documents invalidates the three lists. */
 function useRefreshBuilding() {
   const client = useQueryClient()
@@ -360,8 +482,45 @@ function useRefreshBuilding() {
 export function useCreateObligation() {
   const onSuccess = useRefreshBuilding()
   return useMutation({
-    mutationFn: (body: { title: string; category: ObligationCategory; dueDate: string; recurrenceMonths: number; notes: string }) =>
+    mutationFn: (body: { title: string; category: ObligationCategory; dueDate: string; recurrenceMonths: number; notes: string; leadDays: number }) =>
       api<Obligation>('/building/obligations', { method: 'POST', body }),
+    onSuccess,
+  })
+}
+
+/** Dates an obligation of the catalog that was never done. */
+export function useSetObligationDueDate() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({
+    mutationFn: ({ id, dueDate }: { id: string; dueDate: string }) =>
+      api<Obligation>(`/building/obligations/${id}/due-date`, { method: 'PUT', body: { dueDate } }),
+    onSuccess,
+  })
+}
+
+/** The obligation catalog, with what applies to the building and what is already in its agenda; for the team only. */
+export function useObligationCatalog() {
+  return useQuery({ queryKey: [...keys.building, 'obligations', 'catalog'], queryFn: () => api<CatalogItem[]>('/building/obligations/catalog') })
+}
+
+/** Adds items of the catalog to the agenda, with no due date yet. */
+export function useAddFromCatalog() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({
+    mutationFn: (keys: string[]) => api<Obligation[]>('/building/obligations/catalog', { method: 'POST', body: { keys } }),
+    onSuccess,
+  })
+}
+
+/** What the building has: elevator, piped gas, generator, pool and employees of its own. */
+export function useBuildingProfile() {
+  return useQuery({ queryKey: [...keys.building, 'profile'], queryFn: () => api<BuildingProfile>('/building/profile') })
+}
+
+export function useSaveBuildingProfile() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({
+    mutationFn: (profile: BuildingProfile) => api<BuildingProfile>('/building/profile', { method: 'PUT', body: profile }),
     onSuccess,
   })
 }
@@ -571,6 +730,23 @@ export function useChangeContract() {
     onSuccess: () => void client.invalidateQueries(),
   })
 }
+
+/** The address of a stored logo. A new logo has a new address, so a cached one is never shown in its place. */
+export const logoPath = (id: string) => `/service/brand/logo/${id}`
+
+export function useBrand() {
+  return useQuery({ queryKey: [...keys.service, 'brand'], queryFn: () => api<Brand>('/service/brand') })
+}
+
+/** Each change answers the whole brand, which takes the place of the one read. */
+function useBrandChange<T>(mutationFn: (input: T) => Promise<Brand>) {
+  const client = useQueryClient()
+  return useMutation({ mutationFn, onSuccess: (brand) => client.setQueryData([...keys.service, 'brand'], brand) })
+}
+
+export const useRenameBrand = () => useBrandChange((name: string) => api<Brand>('/service/brand', { method: 'PUT', body: { name } }))
+export const useUploadLogo = () => useBrandChange((file: File) => upload<Brand>('/service/brand/logo', file))
+export const useRemoveLogo = () => useBrandChange(() => api<Brand>('/service/brand/logo', { method: 'DELETE' }))
 
 export function useVisits(month: string, enabled = true) {
   return useQuery({

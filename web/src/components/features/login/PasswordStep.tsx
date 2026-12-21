@@ -14,6 +14,8 @@ import { passwordSignInSchema, type PasswordSignInForm } from '../../../lib/sche
 import { stepSx, useProof, type CondoChoice } from './login'
 
 type PasswordStepProps = {
+  /** Whether the person chose to remember this device. */
+  remember: boolean
   onChoose: (choice: CondoChoice) => void
   /** Opens the request of a link to create or change the password, with the e-mail typed so far. Absent where the server sends no e-mail. */
   onForgot?: (email: string) => void
@@ -25,9 +27,9 @@ type PasswordStepProps = {
  * @remarks Create or change the password is always there, but works only where the server sends e-mail; elsewhere it
  * says it is coming soon.
  */
-export function PasswordStep({ onChoose, onForgot, autoFocus }: PasswordStepProps): ReactElement {
+export function PasswordStep({ remember, onChoose, onForgot, autoFocus }: PasswordStepProps): ReactElement {
   const { t } = useTranslation()
-  const { failure, prove } = useProof(onChoose)
+  const { failure, prove } = useProof(onChoose, remember)
   const form = useForm<PasswordSignInForm>({ resolver: zodResolver(passwordSignInSchema), defaultValues: { email: '', password: '' } })
   const errors = form.formState.errors
 

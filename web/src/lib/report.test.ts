@@ -8,7 +8,7 @@ const contract: Contract = contractTerms()
 const summary: TicketSummary = { month, targetHours: 4, opened: 12, onTime: 9, late: 0, running: 2, overdue: 1, onTimePercent: 90 }
 const visits: Visits = { month, weeks: [], kept: 3, missed: 0, keptPercent: 100, required: 1, period: 'Week', monthVisits: 3, items: [] }
 const statement: Statement = { month, incomeCents: 0, expenseCents: 0, resultCents: 0, expenses: 4, withReceipt: 3, receiptPercent: 75, accounts: [], entries: [] }
-const obligations: Obligations = { open: 5, overdue: 0, dueSoon: 1, items: [] }
+const obligations: Obligations = { open: 5, overdue: 0, dueSoon: 1, pending: 0, items: [] }
 const quote = (id: string) => ({ id, supplier: id, amountCents: 100, notes: '', fileId: null, addedAt: '2026-12-01T12:00:00Z' })
 
 function hiring(id: string, quotes: number, decidedAt: string | null): Procurement {
@@ -25,6 +25,12 @@ const row = (key: string, over: Partial<Parameters<typeof reportRows>[0]> = {}) 
 describe('service report', () => {
   it('has one row for each promise, in a fixed order', () => {
     expect(rows().map((r) => r.key)).toEqual(['response', 'visits', 'receipts', 'quotes', 'obligations'])
+  })
+
+  it('without the visits read, counts none and judges no week', () => {
+    expect(row('visits', { visits: undefined })).toMatchObject({ result: 'Nenhuma semana foi avaliada ainda.', state: 'none' })
+    expect(row('visits', { visits: undefined, contract: contractTerms({ visitsPeriod: 'Month', visitsCount: 2 }) }))
+      .toMatchObject({ result: '0 de 2 visitas feitas no mês.' })
   })
 
   it('says what was promised with the numbers of the contract', () => {
@@ -49,7 +55,7 @@ describe('service report', () => {
   it('a promise with nothing to measure is neither kept nor broken', () => {
     const empty = rows({
       summary: { ...summary, onTime: 0, late: 0, overdue: 0, onTimePercent: null }, visits: { ...visits, kept: 0, missed: 0, keptPercent: null },
-      statement: { ...statement, expenses: 0, withReceipt: 0, receiptPercent: null }, obligations: { open: 0, overdue: 0, dueSoon: 0, items: [] },
+      statement: { ...statement, expenses: 0, withReceipt: 0, receiptPercent: null }, obligations: { open: 0, overdue: 0, dueSoon: 0, pending: 0, items: [] },
     })
     expect(empty.map((r) => r.state)).toEqual(['none', 'none', 'none', 'none', 'none'])
     expect(empty.map((r) => r.result)).toEqual([

@@ -17,16 +17,21 @@ type UnitsTableProps = {
   /** Whether the screen is wide: a table there, one line per unit on a phone. */
   wide: boolean
   onLink: (unit: Unit) => void
+  onEdit: (unit: Unit) => void
 }
 
 /** The units of a page of the list: a table on a wide screen, and on a phone one line per unit with its people under the number. */
-export function UnitsTable({ units, names, canWrite, wide, onLink }: UnitsTableProps): ReactElement {
+export function UnitsTable({ units, names, canWrite, wide, onLink, onEdit }: UnitsTableProps): ReactElement {
   const { t } = useTranslation()
   const placeOf = (unit: Unit) => [unit.part ? partLabel(unit.part) : '', unit.block ? t('Block {{block}}', { block: unit.block }) : ''].filter(Boolean).join(' · ')
   const hasPlace = units.some((u) => u.part || u.block)
-  const linkButton = (unit: Unit) => canWrite && (
-    <Button variant="outlined" color="inherit" size="small" onClick={() => onLink(unit)}
-      aria-label={t('Link a person to unit {{unit}}', { unit: unitLabel(unit) })}>{t('Link person')}</Button>
+  const unitActions = (unit: Unit) => canWrite && (
+    <Box sx={{ display: 'inline-flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 1 }}>
+      <Button variant="outlined" color="inherit" size="small" onClick={() => onLink(unit)}
+        aria-label={t('Link a person to unit {{unit}}', { unit: unitLabel(unit) })}>{t('Link person')}</Button>
+      <Button variant="outlined" color="inherit" size="small" onClick={() => onEdit(unit)}
+        aria-label={t('Correct unit {{unit}}', { unit: unitLabel(unit) })}>{t('Correct')}</Button>
+    </Box>
   )
 
   if (wide) {
@@ -35,7 +40,7 @@ export function UnitsTable({ units, names, canWrite, wide, onLink }: UnitsTableP
         { id: 'number', header: t('Unit'), rowHeader: true, renderCell: (u) => <Box component="b" sx={{ fontWeight: 600 }}>{u.number}</Box> },
         ...(hasPlace ? [{ id: 'place', header: t('Block'), renderCell: (u: Unit) => placeOf(u) }] : []),
         { id: 'people', header: t('People'), renderCell: (u) => <UnitPeople unit={u} names={names} canWrite={canWrite} /> },
-        ...(canWrite ? [{ id: 'link', header: '', align: 'right' as const, renderCell: (u: Unit) => linkButton(u) }] : []),
+        ...(canWrite ? [{ id: 'link', header: '', align: 'right' as const, renderCell: (u: Unit) => unitActions(u) }] : []),
       ]} />
     )
   }
@@ -51,7 +56,7 @@ export function UnitsTable({ units, names, canWrite, wide, onLink }: UnitsTableP
             </Box>
             <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, minWidth: 0 }}>
               <UnitPeople unit={unit} names={names} canWrite={canWrite} />
-              {linkButton(unit)}
+              {unitActions(unit)}
             </Box>
           </Box>
         </ListItem>

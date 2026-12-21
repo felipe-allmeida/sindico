@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup, configure } from '@testing-library/react'
-import { afterEach, beforeEach, expect } from 'vitest'
+import { afterEach, beforeEach, expect, vi } from 'vitest'
 import { features } from '../app/features'
 import i18n from '../i18n'
 
@@ -28,7 +28,20 @@ i18n.on('missingKey', (_languages, _namespace, key) => missing.push(key))
 const allOn = () => { for (const key of Object.keys(features) as (keyof typeof features)[]) features[key] = true }
 beforeEach(allOn)
 
+// Every test starts at the same instant, in UTC: a Wednesday at midday in Brasília, far from midnight and from the turn
+// of the month, so "3 hours ago" never becomes "yesterday" because of when the suite runs. Only Date is faked, and it
+// stands still, so a date a suite works out once at the top of the file is the same when its tests run; the timers
+// stay real, and a test that needs them fakes them itself. The clock is set before the suite is loaded too.
+const NOW = new Date('2026-12-16T15:00:00Z')
+const fixClock = () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(NOW)
+}
+fixClock()
+beforeEach(fixClock)
+
 afterEach(() => {
+  vi.useRealTimers()
   if (browser) {
     cleanup()
     sessionStorage.clear()

@@ -212,9 +212,9 @@ public class IdentityFlowTests(ApiFixture api)
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             scope.ServiceProvider.GetRequiredService<TenantContext>().Set(condoId);
-            var resident = new User(residentEmail, "Ju", DateTimeOffset.UtcNow);
+            var resident = new User(residentEmail, "Ju", api.Clock.GetUtcNow());
             db.Add(resident);
-            db.Add(new Membership(condoId, resident.Id, Role.Resident, DateTimeOffset.UtcNow));
+            db.Add(new Membership(condoId, resident.Id, Role.Resident, api.Clock.GetUtcNow()));
             await db.SaveChangesAsync();
             await scope.ServiceProvider.GetRequiredService<IAccessLog>().RecordAsync("member", Guid.NewGuid(), ["report"], default);
         }

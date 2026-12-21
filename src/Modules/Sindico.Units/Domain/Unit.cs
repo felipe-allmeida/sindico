@@ -37,12 +37,38 @@ public sealed class Unit : ITenantOwned, IChangeTracked
 
     public static Result<Unit> Create(string? block, string? number, DateTimeOffset now, string? part = null)
     {
+        var (p, b, n, error) = Labels(part, block, number);
+        if (error is not null) return error;
+        return new Unit(p, b, n, now);
+    }
+
+    /// <summary>
+    ///     Changes the part, the block and the number of the unit.
+    /// </summary>
+    /// <param name="part">The new part, or an empty text in a building that is a single condo.</param>
+    /// <param name="block">The new block, or an empty text when the part has a single building.</param>
+    /// <param name="number">The new number.</param>
+    /// <returns>The error when the number is empty or a label is too long; otherwise <see langword="null" />.</returns>
+    /// <remarks>
+    ///     The labels are normalized as on creation. Whether another unit of the condo already has them is checked by
+    ///     whoever saves, because the unit does not see the others.
+    /// </remarks>
+    public Error? Edit(string? part, string? block, string? number)
+    {
+        var (p, b, n, error) = Labels(part, block, number);
+        if (error is not null) return error;
+        (Part, Block, Number) = (p, b, n);
+        return null;
+    }
+
+    private static (string Part, string Block, string Number, Error? Error) Labels(string? part, string? block, string? number)
+    {
         var p = PartLabel.Normalize(part);
         var b = UnitLabel.Normalize(block);
         var n = UnitLabel.Normalize(number);
-        if (n.Length == 0) return UnitErrors.NumberRequired;
-        if (b.Length > LabelMaxLength || n.Length > LabelMaxLength || p.Length > PartLabel.MaxLength) return UnitErrors.LabelTooLong;
-        return new Unit(p, b, n, now);
+        if (n.Length == 0) return (p, b, n, UnitErrors.NumberRequired);
+        if (b.Length > LabelMaxLength || n.Length > LabelMaxLength || p.Length > PartLabel.MaxLength) return (p, b, n, UnitErrors.LabelTooLong);
+        return (p, b, n, null);
     }
 }
 

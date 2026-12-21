@@ -26,7 +26,7 @@ public enum ObligationCategory
 public enum ObligationState
 {
     /// <summary>
-    ///     Due in more than <see cref="Obligation.DueSoonDays" /> days.
+    ///     Due in more than the <see cref="Obligation.LeadDays" /> of the obligation.
     /// </summary>
     Ok = 1,
     DueSoon = 2,
@@ -35,6 +35,10 @@ public enum ObligationState
     ///     Done and not repeating, or cancelled.
     /// </summary>
     Closed = 4,
+    /// <summary>
+    ///     Open with no due date yet: the building has still to say when it was last done.
+    /// </summary>
+    Pending = 5,
 }
 
 /// <summary>
@@ -50,7 +54,9 @@ public sealed class Obligation : ITenantOwned, IChangeTracked
     public const int TitleMaxLength = 120;
     public const int NotesMaxLength = 1000;
     public const int ReasonMaxLength = 500;
-    public const int DueSoonDays = 30;
+    public const int DefaultLeadDays = 30;
+    public const int MaxLeadDays = 180;
+    public const int CatalogKeyMaxLength = 40;
     public static readonly DateOnly EarliestDate = new(2000, 1, 1);
     public static readonly DateOnly LatestDate = new(2100, 12, 31);
 
@@ -65,8 +71,21 @@ public sealed class Obligation : ITenantOwned, IChangeTracked
     public Guid CondoId { get; private set; }
     public string Title { get; private set; } = "";
     public ObligationCategory Category { get; private set; }
-    public DateOnly DueDate { get; private set; }
+    /// <summary>
+    ///     Gets the date the obligation is due, or <see langword="null" /> while it is pending.
+    /// </summary>
+    public DateOnly? DueDate { get; private set; }
     public int RecurrenceMonths { get; private set; }
+
+    /// <summary>
+    ///     Gets how many days before the due date the obligation becomes due soon and the team is reminded.
+    /// </summary>
+    public int LeadDays { get; private set; } = DefaultLeadDays;
+
+    /// <summary>
+    ///     Gets the key of the item of the obligation catalog the obligation came from, if any.
+    /// </summary>
+    public string? CatalogKey { get; private set; }
     public string Notes { get; private set; } = "";
     public Guid CreatedByUserId { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
@@ -77,7 +96,8 @@ public sealed class Obligation : ITenantOwned, IChangeTracked
     public bool IsClosed => ClosedAt is not null;
 
     public static Result<Obligation> Create(
-        string? title, string? category, DateOnly? dueDate, int recurrenceMonths, string? notes, Guid createdBy, DateTimeOffset now)
+        string? title, string? category, DateOnly? dueDate, int recurrenceMonths, string? notes, Guid createdBy, DateTimeOffset now,
+        int leadDays = DefaultLeadDays)
     {
         var t = (title ?? "").Trim();
         if (t.Length == 0) return BuildingErrors.TitleRequired;
@@ -88,19 +108,62 @@ public sealed class Obligation : ITenantOwned, IChangeTracked
         if (!Recurrences.Contains(recurrenceMonths)) return BuildingErrors.InvalidRecurrence;
         var n = (notes ?? "").Trim();
         if (n.Length > NotesMaxLength) return BuildingErrors.NotesTooLong;
+        if (leadDays is < 0 or > MaxLeadDays) return BuildingErrors.InvalidLeadDays;
 
         return new Obligation
         {
             Id = Guid.CreateVersion7(), Title = t, Category = c, DueDate = due, RecurrenceMonths = recurrenceMonths,
-            Notes = n, CreatedByUserId = createdBy, CreatedAt = now,
+            LeadDays = leadDays, Notes = n, CreatedByUserId = createdBy, CreatedAt = now,
         };
     }
+
+    /// <summary>
+    ///     Creates an obligation of the catalog with no due date, to be dated when the building says when it was last
+    ///     done.
+    /// </summary>
+    /// <param name="title">The title, already in the language of the building.</param>
+    /// <param name="category">The category.</param>
+    /// <param name="recurrenceMonths">One of <see cref="Recurrences" />.</param>
+    /// <param name="leadDays">The days of notice, from 0 to <see cref="MaxLeadDays" />.</param>
+    /// <param name="catalogKey">The key of the item of the catalog.</param>
+    /// <param name="createdBy">The person adding it.</param>
+    /// <param name="now">The current instant.</param>
+    /// <returns>The pending obligation.</returns>
+    /// <remarks>
+    ///     The values come from the obligation catalog, which a test keeps within the limits of <see cref="Create" />,
+    ///     so they are not checked again here.
+    /// </remarks>
+    public static Obligation Pending(
+        string title, ObligationCategory category, int recurrenceMonths, int leadDays, string catalogKey, Guid createdBy, DateTimeOffset now) =>
+        new()
+        {
+            Id = Guid.CreateVersion7(), Title = title, Category = category, RecurrenceMonths = recurrenceMonths, LeadDays = leadDays,
+            CatalogKey = catalogKey, CreatedByUserId = createdBy, CreatedAt = now,
+        };
 
     public ObligationState StateAt(DateOnly today)
     {
         if (IsClosed) return ObligationState.Closed;
-        if (DueDate < today) return ObligationState.Overdue;
-        return DueDate <= today.AddDays(DueSoonDays) ? ObligationState.DueSoon : ObligationState.Ok;
+        if (DueDate is not { } due) return ObligationState.Pending;
+        if (due < today) return ObligationState.Overdue;
+        return due <= today.AddDays(LeadDays) ? ObligationState.DueSoon : ObligationState.Ok;
+    }
+
+    /// <summary>
+    ///     Dates a pending obligation that was never done.
+    /// </summary>
+    /// <param name="dueDate">The date it must be done by.</param>
+    /// <returns>The error that prevents it, or <see langword="null" />.</returns>
+    /// <remarks>
+    ///     Only a pending obligation takes a date this way; once dated, the due date moves only by doing it.
+    /// </remarks>
+    public Error? SetDueDate(DateOnly? dueDate)
+    {
+        if (IsClosed) return BuildingErrors.ObligationClosed;
+        if (DueDate is not null) return BuildingErrors.ObligationNotPending;
+        if (dueDate is not { } due || due < EarliestDate || due > LatestDate) return BuildingErrors.InvalidDate;
+        DueDate = due;
+        return null;
     }
 
     /// <summary>
@@ -154,7 +217,7 @@ public sealed class ObligationCompletion : ITenantOwned, IChangeTracked
 {
     private ObligationCompletion() { }
 
-    internal ObligationCompletion(Guid obligationId, DateOnly doneOn, DateOnly dueDate, string note, Guid? documentId, Guid by, DateTimeOffset now)
+    internal ObligationCompletion(Guid obligationId, DateOnly doneOn, DateOnly? dueDate, string note, Guid? documentId, Guid by, DateTimeOffset now)
     {
         Id = Guid.CreateVersion7();
         ObligationId = obligationId;
@@ -172,15 +235,18 @@ public sealed class ObligationCompletion : ITenantOwned, IChangeTracked
     public DateOnly DoneOn { get; private set; }
 
     /// <summary>
-    ///     Gets the date the obligation was due when it was done.
+    ///     Gets the date the obligation was due when it was done, or <see langword="null" /> when it was pending.
     /// </summary>
-    public DateOnly DueDate { get; private set; }
+    public DateOnly? DueDate { get; private set; }
     public string Note { get; private set; } = "";
     public Guid? DocumentId { get; private set; }
     public Guid RecordedByUserId { get; private set; }
     public DateTimeOffset RecordedAt { get; private set; }
 
-    public bool OnTime => DoneOn <= DueDate;
+    /// <summary>
+    ///     Gets whether it was done by the due date, or <see langword="null" /> when it had no due date.
+    /// </summary>
+    public bool? OnTime => DueDate is { } due ? DoneOn <= due : null;
 }
 
 /// <summary>
@@ -188,12 +254,13 @@ public sealed class ObligationCompletion : ITenantOwned, IChangeTracked
 /// </summary>
 /// <param name="Open">The number of obligations not closed.</param>
 /// <param name="Overdue">The number past the due date.</param>
-/// <param name="DueSoon">The number due within <see cref="Obligation.DueSoonDays" /> days.</param>
-public sealed record ObligationSummary(int Open, int Overdue, int DueSoon)
+/// <param name="DueSoon">The number due within their <see cref="Obligation.LeadDays" />.</param>
+/// <param name="Pending">The number with no due date yet.</param>
+public sealed record ObligationSummary(int Open, int Overdue, int DueSoon, int Pending)
 {
     public static ObligationSummary Of(IEnumerable<Obligation> obligations, DateOnly today)
     {
-        int open = 0, overdue = 0, soon = 0;
+        int open = 0, overdue = 0, soon = 0, pending = 0;
         foreach (var o in obligations)
         {
             var state = o.StateAt(today);
@@ -201,8 +268,9 @@ public sealed record ObligationSummary(int Open, int Overdue, int DueSoon)
             open++;
             if (state == ObligationState.Overdue) overdue++;
             if (state == ObligationState.DueSoon) soon++;
+            if (state == ObligationState.Pending) pending++;
         }
 
-        return new ObligationSummary(open, overdue, soon);
+        return new ObligationSummary(open, overdue, soon, pending);
     }
 }

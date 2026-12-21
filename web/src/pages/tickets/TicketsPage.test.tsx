@@ -11,7 +11,7 @@ const iso = (offset: number) => new Date(Date.now() + offset).toISOString()
 function ticket(overrides: Partial<Ticket> = {}): Ticket {
   return {
     id: 't1', number: 41, subject: 'Vazamento na garagem', category: 'Maintenance', status: 'Open', openedByUserId: 'u2',
-    openedAt: iso(-hour), responseDueAt: iso(3 * hour), firstResponseAt: null, resolvedAt: null, responseState: 'Running', ...overrides,
+    openedAt: iso(-hour), responseDueAt: iso(3 * hour), firstResponseAt: null, resolvedAt: null, responseState: 'Running', urgent: false, alertedAt: null, ...overrides,
   }
 }
 
@@ -52,7 +52,7 @@ describe('requests', () => {
     expect(row).not.toHaveTextContent('Aguardando a equipe')
     expect(screen.getByText('Respondido · 101 · Taxas e cobranças')).toBeInTheDocument()
     expect(row).not.toHaveTextContent('Marina Dias')
-    expect(within(row).getByText(/^(há 1 hora|ontem)$/)).toBeInTheDocument()
+    expect(within(row).getByText('há 1 hora')).toBeInTheDocument()
     expect(within(row).getByText('sem resposta')).toBeInTheDocument()
     expect(within(screen.getByText('Portão').closest('a')!).getByText('atrasado')).toBeInTheDocument()
     expect(screen.getAllByText(/^(sem resposta|atrasado)$/)).toHaveLength(2)
@@ -273,6 +273,47 @@ describe('one request', () => {
     await waitFor(() => expect(calls.some((c) => c.method === 'PUT' && c.path === '/tickets/t1/resolve')).toBe(true))
   })
 
+  it('the team marks a request as urgent and takes the urgency away, and the time of the alert is shown', async () => {
+    signIn()
+    let urgent = false
+    const alertedAt = iso(-hour)
+    const calls = fakeApi({
+      'GET /me': me('Staff'), 'GET /members': members, 'GET /units': units,
+      'GET /tickets/t1': () => ({ body: { ticket: ticket({ urgent, alertedAt }), messages: [firstMessage] } }),
+      'PUT /tickets/t1/urgent': (body) => {
+        urgent = (body as { urgent: boolean }).urgent
+        return { body: ticket({ urgent, alertedAt }) }
+      },
+    })
+    const user = userEvent.setup()
+    renderAt('/tickets/t1')
+
+    expect(await screen.findByText('Tem água pingando na vaga 12.')).toBeInTheDocument()
+    expect(screen.queryByText('Urgente')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Mais ações' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Marcar como urgente' }))
+
+    expect(await screen.findByText('Urgente')).toBeInTheDocument()
+    expect(screen.getByText(/^Equipe avisada por e-mail (hoje|ontem) às \d\d:\d\d$/)).toBeInTheDocument()
+    expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ urgent: true })
+
+    await user.click(screen.getByRole('button', { name: 'Mais ações' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Tirar a urgência' }))
+    await waitFor(() => expect(screen.queryByText('Urgente')).not.toBeInTheDocument())
+    expect(calls.filter((c) => c.method === 'PUT').map((c) => c.body)).toEqual([{ urgent: true }, { urgent: false }])
+  })
+
+  it('a resident cannot mark a request as urgent', async () => {
+    signIn()
+    fakeApi({ 'GET /me': me('Resident'), 'GET /tickets/t1': { ticket: ticket({ openedByUserId: 'u1', urgent: true }), messages: [{ ...firstMessage, mine: true }] } })
+    const user = userEvent.setup()
+    renderAt('/tickets/t1')
+
+    expect(await screen.findByText('Urgente')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Mais ações' }))
+    expect(screen.queryByRole('menuitem', { name: /urgen/ })).not.toBeInTheDocument()
+  })
+
   it('going back from the confirmation closes nothing', async () => {
     signIn()
     const calls = fakeApi({ 'GET /me': me('Resident'), 'GET /tickets/t1': { ticket: ticket({ openedByUserId: 'u1' }), messages: [{ ...firstMessage, mine: true }] } })
@@ -304,7 +345,7 @@ describe('one request', () => {
     expect(screen.getByPlaceholderText('Escrever para o síndico')).toBeInTheDocument()
     expect(screen.getByText('Enviar uma mensagem reabre o chamado.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Mais ações' })).not.toBeInTheDocument()
-    expect(screen.getByText(/^Encerrado (há 1 hora|ontem)$/)).toBeInTheDocument()
+    expect(screen.getByText('Encerrado há 1 hora')).toBeInTheDocument()
     expect(screen.getByText('Você', { selector: 'dd' })).toBeInTheDocument()
   })
 

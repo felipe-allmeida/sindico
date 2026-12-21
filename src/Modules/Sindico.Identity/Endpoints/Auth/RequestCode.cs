@@ -1,5 +1,6 @@
 using Sindico.Common.Email;
 using Sindico.Common.Endpoints;
+using Sindico.Common.Security;
 using Sindico.Identity.Contracts;
 using Sindico.Identity.Domain;
 using Sindico.Identity.Infrastructure;
@@ -31,26 +32,41 @@ public sealed class RequestCode : IEndpoint
     /// </remarks>
     public const string EmailBody = "Your code is {0}. It is valid for {1} minutes. If you did not request it, ignore this e-mail.";
 
+    /// <summary>
+    ///     How many codes one e-mail may ask for.
+    /// </summary>
+    public static readonly AttemptLimit PerEmail = new("request-code:email", 5, TimeSpan.FromMinutes(15));
+
+    /// <summary>
+    ///     How many codes one client address may ask for, whatever the e-mails.
+    /// </summary>
+    public static readonly AttemptLimit PerAddress = new("request-code:address", 20, TimeSpan.FromMinutes(15));
+
     public void Map(IEndpointRouteBuilder app) =>
-        app.MapPost("/auth/request-code", Handle).AllowAnonymous().WithTags("Auth");
+        app.MapPost("/auth/request-code", Handle).AllowAnonymous().WithTags("Auth").LimitAttemptsByAddress(PerAddress);
 
     /// <summary>
     ///     Sends a sign-in code to the given e-mail if it belongs to a user.
     /// </summary>
     /// <remarks>
-    ///     Always answers 202 Accepted, whether the e-mail exists or not and whether the e-mail went out or not, so the
-    ///     endpoint does not reveal who has an account. Among the codes created within <see cref="LoginCode.Window" />,
-    ///     an e-mail that already has <see cref="LoginCode.MaxUnusedPerWindow" /> not yet used, or
-    ///     <see cref="LoginCode.MaxPerWindow" /> of any kind, is sent nothing. The code is saved before the e-mail goes
-    ///     out, with the row of the person held while their codes are counted (<see cref="UserRows" />), so requests
-    ///     sent at the same time wait their turn and never pass the limits together. A failed send removes the code,
-    ///     leaves the earlier one working and takes no slot. A client that leaves during the send keeps the new code,
-    ///     because the e-mail may have gone out, and the earlier code then stops working: the code is checked against
-    ///     the newest one of the e-mail. A server without an e-mail provider refuses the request instead of storing a
-    ///     code nobody gets.
+    ///     <para>
+    ///         Always answers 202 Accepted, whether the e-mail exists or not and whether the e-mail went out or not, so
+    ///         the endpoint does not reveal who has an account. A server without an e-mail provider refuses the request
+    ///         instead of storing a code nobody gets.
+    ///     </para>
+    ///     <para>
+    ///         Beyond <see cref="PerEmail" /> or <see cref="PerAddress" /> the request is refused with 429 and nothing
+    ///         is stored or sent. The limit of an e-mail counts every request for it, with or without an account, so
+    ///         the refusal does not reveal who has one either.
+    ///     </para>
+    ///     <para>
+    ///         The code is saved before the e-mail goes out. A failed send removes it and leaves the earlier one
+    ///         working. A client that leaves during the send keeps the new code, because the e-mail may have gone out,
+    ///         and the earlier code then stops working: the code is checked against the newest one of the e-mail.
+    ///     </para>
     /// </remarks>
     private static async Task<IResult> Handle(
-        RequestCodeRequest request, AppDbContext db, IEmailSender email, TimeProvider clock,
+        RequestCodeRequest request, AppDbContext db, IEmailSender email, TimeProvider clock, AttemptLimiter limiter,
         IStringLocalizer<RequestCode> text, IOptions<AdminOptions> admins, ILogger<RequestCode> logger, HttpContext http,
         CancellationToken ct)
     {
@@ -59,6 +75,7 @@ public sealed class RequestCode : IEndpoint
             return IdentityErrors.InvalidEmail.ToProblem(http);
 
         var address = EmailAddress.Normalize(request.Email!);
+        if (limiter.Refusal(PerEmail, address, http) is { } refusal) return refusal;
         if (await IssueAsync(db, address, admins.Value, clock, ct) is not (var issued, var code, var to)) return Results.Accepted();
 
         try
@@ -76,12 +93,12 @@ public sealed class RequestCode : IEndpoint
     }
 
     /// <summary>
-    ///     Saves a new code for an e-mail, unless it belongs to nobody or reached the limit.
+    ///     Saves a new code for an e-mail, unless it belongs to nobody.
     /// </summary>
     /// <remarks>
-    ///     Runs in a transaction of its own that holds the row of the person (<see cref="UserRows" />) from before the
-    ///     codes are counted until the new one is saved. An administrator is named in the configuration, so the first
-    ///     sign-in creates the user, inside the same transaction. The database compares e-mails without regard to width,
+    ///     An administrator is named in the configuration, so the first sign-in creates the user. The transaction holds
+    ///     the row of the person, or the place where it would be (<see cref="UserRows" />), so two first requests sent
+    ///     at the same time do not both create it. The database compares e-mails without regard to width,
     ///     so a typed address can find a row stored in another form (one saved before addresses were folded): the code
     ///     is sent to the address exactly as the person's row stores it, never to the one typed or to its folded form.
     ///     The code row itself keeps the folded form, which the code is checked against.
@@ -108,11 +125,6 @@ public sealed class RequestCode : IEndpoint
             db.Add(new User(address, address[..address.IndexOf('@')], now));
             stored = address;
         }
-
-        var since = now - LoginCode.Window;
-        var recent = db.Set<LoginCode>().Where(c => c.Email == stored && c.CreatedAt > since);
-        if (await recent.CountAsync(c => c.ConsumedAt == null, ct) >= LoginCode.MaxUnusedPerWindow) return null;
-        if (await recent.CountAsync(ct) >= LoginCode.MaxPerWindow) return null;
 
         var code = LoginCode.NewCode();
         var issued = LoginCode.Issue(stored, code, now);

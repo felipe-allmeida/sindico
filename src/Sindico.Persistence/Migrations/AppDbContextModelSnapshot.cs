@@ -243,6 +243,51 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("building_info");
             });
 
+        modelBuilder.Entity("Sindico.Building.Domain.BuildingProfile", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("CondoId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("condo_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("created_at");
+
+                b.Property<bool>("HasElevator")
+                    .HasColumnType("bit")
+                    .HasColumnName("has_elevator");
+
+                b.Property<bool>("HasGenerator")
+                    .HasColumnType("bit")
+                    .HasColumnName("has_generator");
+
+                b.Property<bool>("HasOwnStaff")
+                    .HasColumnType("bit")
+                    .HasColumnName("has_own_staff");
+
+                b.Property<bool>("HasPipedGas")
+                    .HasColumnType("bit")
+                    .HasColumnName("has_piped_gas");
+
+                b.Property<bool>("HasPool")
+                    .HasColumnType("bit")
+                    .HasColumnName("has_pool");
+
+                b.HasKey("Id")
+                    .HasName("pk_building_profiles");
+
+                b.HasIndex("CondoId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_building_profiles_condo_id");
+
+                b.ToTable("building_profiles");
+            });
+
         modelBuilder.Entity("Sindico.Building.Domain.CommonArea", b =>
             {
                 b.Property<Guid>("Id")
@@ -583,6 +628,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(500)")
                     .HasColumnName("cancel_reason");
 
+                b.Property<string>("CatalogKey")
+                    .HasMaxLength(40)
+                    .HasColumnType("nvarchar(40)")
+                    .HasColumnName("catalog_key");
+
                 b.Property<string>("Category")
                     .IsRequired()
                     .HasMaxLength(20)
@@ -605,13 +655,17 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uniqueidentifier")
                     .HasColumnName("created_by_user_id");
 
-                b.Property<DateOnly>("DueDate")
+                b.Property<DateOnly?>("DueDate")
                     .HasColumnType("date")
                     .HasColumnName("due_date");
 
                 b.Property<DateOnly?>("LastDoneOn")
                     .HasColumnType("date")
                     .HasColumnName("last_done_on");
+
+                b.Property<int>("LeadDays")
+                    .HasColumnType("int")
+                    .HasColumnName("lead_days");
 
                 b.Property<string>("Notes")
                     .IsRequired()
@@ -634,6 +688,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("CondoId")
                     .HasDatabaseName("ix_obligations_condo_id");
+
+                b.HasIndex("CondoId", "CatalogKey")
+                    .IsUnique()
+                    .HasDatabaseName("ix_obligations_condo_id_catalog_key")
+                    .HasFilter("catalog_key IS NOT NULL AND closed_at IS NULL");
 
                 b.HasIndex("CondoId", "DueDate")
                     .HasDatabaseName("ix_obligations_condo_id_due_date");
@@ -660,7 +719,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("date")
                     .HasColumnName("done_on");
 
-                b.Property<DateOnly>("DueDate")
+                b.Property<DateOnly?>("DueDate")
                     .HasColumnType("date")
                     .HasColumnName("due_date");
 
@@ -1091,6 +1150,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(15)")
                     .HasColumnName("phone_key");
 
+                b.Property<Guid?>("PollId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("poll_id");
+
                 b.Property<string>("Step")
                     .IsRequired()
                     .HasMaxLength(30)
@@ -1175,6 +1238,110 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasName("pk_chat_inbound_messages");
 
                 b.ToTable("chat_inbound_messages");
+            });
+
+        modelBuilder.Entity("Sindico.Conversation.Domain.ModelCall", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("At")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("at");
+
+                b.Property<long>("CacheReadTokens")
+                    .HasColumnType("bigint")
+                    .HasColumnName("cache_read_tokens");
+
+                b.Property<long>("CacheWriteTokens")
+                    .HasColumnType("bigint")
+                    .HasColumnName("cache_write_tokens");
+
+                b.Property<Guid>("CondoId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("condo_id");
+
+                b.Property<decimal>("Cost")
+                    .HasPrecision(18, 6)
+                    .HasColumnType("decimal(18,6)")
+                    .HasColumnName("cost");
+
+                b.Property<long>("InputTokens")
+                    .HasColumnType("bigint")
+                    .HasColumnName("input_tokens");
+
+                b.Property<string>("Model")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("nvarchar(80)")
+                    .HasColumnName("model");
+
+                b.Property<long>("OutputTokens")
+                    .HasColumnType("bigint")
+                    .HasColumnName("output_tokens");
+
+                b.Property<string>("Task")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)")
+                    .HasColumnName("task");
+
+                b.HasKey("Id")
+                    .HasName("pk_model_calls");
+
+                b.HasIndex("CondoId")
+                    .HasDatabaseName("ix_model_calls_condo_id");
+
+                b.HasIndex("CondoId", "At")
+                    .HasDatabaseName("ix_model_calls_condo_id_at");
+
+                b.ToTable("model_calls");
+            });
+
+        modelBuilder.Entity("Sindico.Conversation.Domain.NoticeDelivery", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("CondoId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("condo_id");
+
+                b.Property<Guid>("NoticeId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("notice_id");
+
+                b.Property<string>("Outcome")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)")
+                    .HasColumnName("outcome");
+
+                b.Property<string>("PhoneKey")
+                    .IsRequired()
+                    .HasMaxLength(15)
+                    .HasColumnType("nvarchar(15)")
+                    .HasColumnName("phone_key");
+
+                b.Property<DateTimeOffset>("StartedAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("started_at");
+
+                b.HasKey("Id")
+                    .HasName("pk_chat_notice_deliveries");
+
+                b.HasIndex("CondoId")
+                    .HasDatabaseName("ix_chat_notice_deliveries_condo_id");
+
+                b.HasIndex("CondoId", "NoticeId", "PhoneKey")
+                    .IsUnique()
+                    .HasDatabaseName("ix_chat_notice_deliveries_condo_id_notice_id_phone_key");
+
+                b.ToTable("chat_notice_deliveries");
             });
 
         modelBuilder.Entity("Sindico.Conversation.Domain.PendingNotice", b =>
@@ -1877,6 +2044,71 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("password_locks");
             });
 
+        modelBuilder.Entity("Sindico.Identity.Domain.RememberedDevice", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("CondoId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("condo_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("Email")
+                    .IsRequired()
+                    .HasMaxLength(254)
+                    .HasColumnType("nvarchar(254)")
+                    .HasColumnName("email");
+
+                b.Property<DateTimeOffset?>("EndedAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("ended_at");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("expires_at");
+
+                b.Property<DateTimeOffset>("LastUsedAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("last_used_at");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
+                    .HasColumnName("name");
+
+                b.Property<string>("TokenHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("nvarchar(64)")
+                    .HasColumnName("token_hash");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("user_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_remembered_devices");
+
+                b.HasIndex("CondoId")
+                    .HasDatabaseName("ix_remembered_devices_condo_id");
+
+                b.HasIndex("TokenHash")
+                    .IsUnique()
+                    .HasDatabaseName("ix_remembered_devices_token_hash");
+
+                b.HasIndex("CondoId", "UserId")
+                    .HasDatabaseName("ix_remembered_devices_condo_id_user_id");
+
+                b.ToTable("remembered_devices");
+            });
+
         modelBuilder.Entity("Sindico.Identity.Domain.User", b =>
             {
                 b.Property<Guid>("Id")
@@ -1908,6 +2140,109 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_users_email");
 
                 b.ToTable("users");
+            });
+
+        modelBuilder.Entity("Sindico.Persistence.Jobs.JobDelivery", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("At")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("at");
+
+                b.Property<Guid>("CondoId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("condo_id");
+
+                b.Property<Guid>("JobId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("job_id");
+
+                b.Property<string>("Recipient")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("nvarchar(64)")
+                    .HasColumnName("recipient");
+
+                b.HasKey("Id")
+                    .HasName("pk_queued_job_deliveries");
+
+                b.HasIndex("CondoId")
+                    .HasDatabaseName("ix_queued_job_deliveries_condo_id");
+
+                b.HasIndex("JobId", "Recipient")
+                    .IsUnique()
+                    .HasDatabaseName("ix_queued_job_deliveries_job_id_recipient");
+
+                b.ToTable("queued_job_deliveries");
+            });
+
+        modelBuilder.Entity("Sindico.Persistence.Jobs.QueuedJob", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("id");
+
+                b.Property<int>("Attempts")
+                    .IsConcurrencyToken()
+                    .HasColumnType("int")
+                    .HasColumnName("attempts");
+
+                b.Property<Guid>("CondoId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("condo_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset?>("DoneAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("done_at");
+
+                b.Property<DateTimeOffset?>("GaveUpAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("gave_up_at");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasColumnName("kind");
+
+                b.Property<string>("LastError")
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)")
+                    .HasColumnName("last_error");
+
+                b.Property<DateTimeOffset?>("LockedUntil")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("locked_until");
+
+                b.Property<DateTimeOffset>("NextAttemptAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("next_attempt_at");
+
+                b.Property<string>("Payload")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)")
+                    .HasColumnName("payload");
+
+                b.HasKey("Id")
+                    .HasName("pk_queued_jobs");
+
+                b.HasIndex("CondoId")
+                    .HasDatabaseName("ix_queued_jobs_condo_id");
+
+                b.HasIndex("Kind", "NextAttemptAt")
+                    .HasDatabaseName("ix_queued_jobs_kind_next_attempt_at")
+                    .HasFilter("done_at IS NULL AND gave_up_at IS NULL");
+
+                b.ToTable("queued_jobs");
             });
 
         modelBuilder.Entity("Sindico.Service.Domain.CommitmentMark", b =>
@@ -1990,6 +2325,58 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_service_commitments_condo_id");
 
                 b.ToTable("service_commitments");
+            });
+
+        modelBuilder.Entity("Sindico.Service.Domain.ServiceBrand", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("CondoId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("condo_id");
+
+                b.Property<string>("LogoContentType")
+                    .HasMaxLength(40)
+                    .HasColumnType("nvarchar(40)")
+                    .HasColumnName("logo_content_type");
+
+                b.Property<string>("LogoFileName")
+                    .HasMaxLength(120)
+                    .HasColumnType("nvarchar(120)")
+                    .HasColumnName("logo_file_name");
+
+                b.Property<Guid?>("LogoId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("logo_id");
+
+                b.Property<long?>("LogoSize")
+                    .HasColumnType("bigint")
+                    .HasColumnName("logo_size");
+
+                b.Property<string>("Name")
+                    .HasMaxLength(120)
+                    .HasColumnType("nvarchar(120)")
+                    .HasColumnName("name");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid>("UpdatedByUserId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("updated_by_user_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_service_brands");
+
+                b.HasIndex("CondoId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_service_brands_condo_id");
+
+                b.ToTable("service_brands");
             });
 
         modelBuilder.Entity("Sindico.Service.Domain.ServiceContract", b =>
@@ -2248,6 +2635,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uniqueidentifier")
                     .HasColumnName("id");
 
+                b.Property<DateTimeOffset?>("AlertedAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("alerted_at");
+
                 b.Property<string>("Category")
                     .IsRequired()
                     .HasMaxLength(20)
@@ -2300,6 +2691,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(120)
                     .HasColumnType("nvarchar(120)")
                     .HasColumnName("subject");
+
+                b.Property<bool>("Urgent")
+                    .HasColumnType("bit")
+                    .HasColumnName("urgent");
 
                 b.HasKey("Id")
                     .HasName("pk_tickets");
@@ -2614,6 +3009,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_quotes_procurements_procurement_id");
+            });
+
+        modelBuilder.Entity("Sindico.Persistence.Jobs.JobDelivery", b =>
+            {
+                b.HasOne("Sindico.Persistence.Jobs.QueuedJob", null)
+                    .WithMany()
+                    .HasForeignKey("JobId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_queued_job_deliveries_queued_job_job_id");
             });
 
         modelBuilder.Entity("Sindico.Service.Domain.CommitmentMark", b =>

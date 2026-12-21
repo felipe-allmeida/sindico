@@ -39,4 +39,10 @@ public static class ServiceErrors
     public static readonly Error InvalidScore = new("service.invalid_score", "Choose a score from 1 to 5.");
     public static readonly Error CommentTooLong = new("service.comment_too_long", "The comment is too long.");
     public static readonly Error TeamDoesNotAnswer = new("service.team_does_not_answer", "The management team does not answer its own survey.", ErrorKind.Forbidden);
+
+    public static readonly Error BrandNameTooLong = new("service.brand_name_too_long", "The name is too long.");
+    public static readonly Error LogoRequired = new("service.logo_required", "Choose a logo.");
+    public static readonly Error LogoTooLarge = new("service.logo_too_large", "The logo is larger than 10 MB.");
+    public static readonly Error LogoTypeNotAllowed = new("service.logo_type_not_allowed", "Send a JPG, PNG or WebP image.");
+    public static readonly Error LogoNotFound = new("service.logo_not_found", "Logo not found.", ErrorKind.NotFound);
 }

@@ -20,6 +20,14 @@ public enum ChatStep
     ///     The conversation offered to open a request for the team to answer a question.
     /// </summary>
     Offering = 5,
+    /// <summary>
+    ///     The conversation listed the open polls and waits for the number of one.
+    /// </summary>
+    ChoosingPoll = 6,
+    /// <summary>
+    ///     The conversation showed the options of the poll in <see cref="ChatSession.PollId" /> and waits for one.
+    /// </summary>
+    Voting = 7,
 }
 
 /// <summary>
@@ -27,7 +35,7 @@ public enum ChatStep
 /// </summary>
 /// <remarks>
 ///     It belongs to no condo, because it exists before the person chooses one. It holds the step, the condo
-///     chosen and the category of the request being written. The only message text it holds is the draft of a
+///     chosen, the category of the request being written and the poll being voted. The only message text it holds is the draft of a
 ///     request the person has not finished describing, which is erased when the request is opened, when the
 ///     person goes back to the options and after the idle limit.
 /// </remarks>
@@ -97,17 +105,26 @@ public sealed class ChatSession
     /// </summary>
     public Guid? LastRequestId { get; private set; }
 
-    public void ToMenu() => (Step, Category, Draft) = (ChatStep.Menu, null, null);
+    /// <summary>
+    ///     Gets the poll whose options were just shown, while the conversation waits for the vote.
+    /// </summary>
+    public Guid? PollId { get; private set; }
+
+    public void ToMenu() => (Step, Category, Draft, PollId) = (ChatStep.Menu, null, null, null);
+
+    public void AskPoll() => (Step, Category, Draft, PollId) = (ChatStep.ChoosingPoll, null, null, null);
+
+    public void AskVote(Guid pollId) => (Step, Category, Draft, PollId) = (ChatStep.Voting, null, null, pollId);
 
     /// <summary>
     ///     Keeps what the person wrote and waits for the missing detail.
     /// </summary>
-    public void Clarify(string draft) => (Step, Category, Draft) = (ChatStep.Clarifying, null, Cut(draft));
+    public void Clarify(string draft) => (Step, Category, Draft, PollId) = (ChatStep.Clarifying, null, Cut(draft), null);
 
     /// <summary>
     ///     Keeps the question of the person and waits for them to accept a request about it.
     /// </summary>
-    public void Offer(string draft) => (Step, Category, Draft) = (ChatStep.Offering, null, Cut(draft));
+    public void Offer(string draft) => (Step, Category, Draft, PollId) = (ChatStep.Offering, null, Cut(draft), null);
 
     public void Remember(Guid requestId) => LastRequestId = requestId;
 
@@ -121,11 +138,11 @@ public sealed class ChatSession
 
     private static string Cut(string text) => text.Length <= DraftMaxLength ? text : text[..DraftMaxLength];
 
-    public void AskCondo() => (Step, Category, CondoId) = (ChatStep.ChoosingCondo, null, null);
+    public void AskCondo() => (Step, Category, CondoId, PollId) = (ChatStep.ChoosingCondo, null, null, null);
 
-    public void ChooseCondo(Guid condoId) => (Step, Category, CondoId) = (ChatStep.Menu, null, condoId);
+    public void ChooseCondo(Guid condoId) => (Step, Category, CondoId, PollId) = (ChatStep.Menu, null, condoId, null);
 
-    public void AskCategory() => (Step, Category) = (ChatStep.ChoosingCategory, null);
+    public void AskCategory() => (Step, Category, PollId) = (ChatStep.ChoosingCategory, null, null);
 
     public void ChooseCategory(string category) => (Step, Category) = (ChatStep.WritingRequest, category);
 }
@@ -176,6 +193,60 @@ public sealed class Announcement : Sindico.Common.Tenancy.ITenantOwned
     public int Failed { get; private set; }
     public int NoPhone { get; private set; }
     public DateTimeOffset FinishedAt { get; private set; }
+}
+
+/// <summary>
+///     Represents how the sending of a notice to one phone ended.
+/// </summary>
+public enum NoticeOutcome
+{
+    /// <summary>
+    ///     The sending started and did not finish, because the server stopped. It is not tried again.
+    /// </summary>
+    Sending,
+
+    /// <summary>
+    ///     The notice reached the conversation of the person.
+    /// </summary>
+    Sent,
+
+    /// <summary>
+    ///     The notice waits for the person's next message, with the template sent when there is one.
+    /// </summary>
+    Waiting,
+
+    /// <summary>
+    ///     The channel refused both the notice and the template.
+    /// </summary>
+    Failed,
+}
+
+/// <summary>
+///     Represents one phone a notice is being sent to, while the sending lasts.
+/// </summary>
+/// <remarks>
+///     It is saved before anything leaves for that phone, so a sending taken again after a stop skips it and never
+///     sends the notice twice. The rows of a notice are deleted when its <see cref="Announcement" /> is written, so
+///     once the sending ends only the counts remain.
+/// </remarks>
+public sealed class NoticeDelivery : Sindico.Common.Tenancy.ITenantOwned
+{
+    private NoticeDelivery() { }
+
+    public NoticeDelivery(Guid noticeId, string phoneKey, DateTimeOffset now)
+    {
+        Id = Guid.CreateVersion7();
+        (NoticeId, PhoneKey, StartedAt) = (noticeId, phoneKey, now);
+    }
+
+    public Guid Id { get; private set; }
+    public Guid CondoId { get; private set; }
+    public Guid NoticeId { get; private set; }
+    public string PhoneKey { get; private set; } = "";
+    public NoticeOutcome Outcome { get; private set; }
+    public DateTimeOffset StartedAt { get; private set; }
+
+    public void Finish(NoticeOutcome outcome) => Outcome = outcome;
 }
 
 /// <summary>
@@ -236,7 +307,23 @@ public sealed class PendingNotice : Sindico.Common.Tenancy.ITenantOwned
 /// </remarks>
 public sealed class DraftFile : Sindico.Common.Tenancy.ITenantOwned
 {
+    /// <summary>
+    ///     How long an expired draft is kept before it is deleted, past any conversation still finishing with it.
+    /// </summary>
+    public static readonly TimeSpan Grace = TimeSpan.FromDays(1);
+
     private DraftFile() { }
+
+    /// <summary>
+    ///     Returns the moment before which a draft is abandoned: it waited longer than <see cref="ChatSession.IdleLimit" />
+    ///     and the <see cref="Grace" /> after it.
+    /// </summary>
+    public static DateTimeOffset AbandonedBefore(DateTimeOffset now) => now - ChatSession.IdleLimit - Grace;
+
+    /// <summary>
+    ///     Determines whether a draft still waits for its request.
+    /// </summary>
+    public bool IsWaiting(DateTimeOffset now) => At >= now - ChatSession.IdleLimit;
 
     public DraftFile(Guid id, string phoneKey, string fileName, string contentType, long size, DateTimeOffset now)
     {

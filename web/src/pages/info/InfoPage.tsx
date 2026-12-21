@@ -14,6 +14,7 @@ import { Page } from '../../components/design-system/page/Page'
 import { infoTopics } from '../../lib/infoTopics'
 import { InfoGroupCard } from '../../components/features/info/InfoGroupCard'
 import { OwnInfoCard } from '../../components/features/info/OwnInfoCard'
+import { BrandCard } from '../../components/features/info/BrandCard'
 
 const groups = [...new Set(infoTopics.map((topic) => topic.group))]
 
@@ -34,6 +35,8 @@ export function InfoPage() {
   return (
     <Page>
       <PageHeader title={t('Building information')} description={t('What residents ask most about the building. The WhatsApp assistant answers from what is written here.')} />
+
+      {me.can(Permission.ContractWrite) && <BrandCard />}
 
       {info.isPending && <Loading />}
       {info.isError && <ErrorNote>{errorMessage(info.error)}</ErrorNote>}

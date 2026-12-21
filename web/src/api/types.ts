@@ -94,6 +94,18 @@ export interface Session {
   /** Absent in the session of an administrator, which belongs to no building. */
   condoId: string | null
   role: string
+  /** The device remembered on this sign-in, with the token that renews the session; given only once. */
+  device?: { id: string; token: string } | null
+}
+
+/** A device on which the person stays signed in to the building, as the list of the account shows it. */
+export interface RememberedDevice {
+  id: string
+  /** The browser and system, such as "Chrome · Android"; empty when the browser said nothing known. */
+  name: string
+  createdAt: string
+  lastUsedAt: string
+  expiresAt: string
 }
 
 /** One building in the list of the administrator. */
@@ -104,6 +116,10 @@ export interface AdminCondo {
   managers: string[]
   people: number
   units: number
+  /** What the model cost the building this month, in reais. */
+  aiSpentThisMonth: number
+  /** What the conversation cost per question answered this month, in reais; null when none was answered. */
+  aiCostPerAnswer: number | null
 }
 
 export interface Dashboard {
@@ -159,6 +175,10 @@ export interface Ticket {
   firstResponseAt: string | null
   resolvedAt: string | null
   responseState: ResponseState
+  /** Reports something that cannot wait; the team marks and unmarks it. */
+  urgent: boolean
+  /** When the team was alerted by e-mail that the request is urgent, by the server clock. */
+  alertedAt: string | null
 }
 
 export interface TicketMessage {
@@ -375,13 +395,16 @@ export interface StoredFile {
 }
 
 export type ObligationCategory = 'License' | 'Inspection' | 'Insurance' | 'Maintenance' | 'Assembly' | 'Other'
-export type ObligationState = 'Ok' | 'DueSoon' | 'Overdue' | 'Closed'
+export type ObligationState = 'Ok' | 'DueSoon' | 'Overdue' | 'Closed' | 'Pending'
+/** Where the demand for an item of the obligation catalog comes from: a law, a technical standard or a market practice. */
+export type CatalogSource = 'Law' | 'Standard' | 'Practice'
 
 export interface Completion {
   id: string
   doneOn: string
-  dueDate: string
-  onTime: boolean
+  /** The due date when it was done; null when the obligation had none yet. */
+  dueDate: string | null
+  onTime: boolean | null
   note: string
   documentId: string | null
 }
@@ -390,12 +413,20 @@ export interface Obligation {
   id: string
   title: string
   category: ObligationCategory
-  dueDate: string
+  /** Null while the obligation is still to be dated. */
+  dueDate: string | null
   recurrenceMonths: number
+  /** How many days before the due date it counts as due soon and the team is reminded. */
+  leadDays: number
   notes: string
   state: ObligationState
   lastDoneOn: string | null
   cancelReason: string | null
+  /** The key of the item of the catalog it came from. */
+  catalogKey: string | null
+  source: CatalogSource | null
+  /** The law or standard behind it, when it came from the catalog. */
+  basis: string | null
   completions: Completion[]
 }
 
@@ -403,7 +434,42 @@ export interface Obligations {
   open: number
   overdue: number
   dueSoon: number
+  /** The open obligations still to be dated. */
+  pending: number
   items: Obligation[]
+}
+
+/** What a building has that decides which items of the obligation catalog apply to it. */
+export type Equipment = 'Elevator' | 'PipedGas' | 'Generator' | 'Pool' | 'OwnStaff'
+
+/** An item of the obligation catalog as the building sees it. */
+export interface CatalogItem {
+  key: string
+  title: string
+  category: ObligationCategory
+  /** Zero for an item done once, when a new building starts. */
+  recurrenceMonths: number
+  leadDays: number
+  source: CatalogSource
+  basis: string
+  stage: 'Recurring' | 'Setup'
+  requires: Equipment[]
+  /** Whether the building has what the item needs. */
+  applies: boolean
+  chosenByDefault: boolean
+  /** Whether the building already has it open in its agenda. */
+  inAgenda: boolean
+  /** Why it was last cancelled, while it is not in the agenda. */
+  cancelReason: string | null
+}
+
+export interface BuildingProfile {
+  hasElevator: boolean
+  hasPipedGas: boolean
+  hasGenerator: boolean
+  hasPool: boolean
+  /** Whether the condo hires employees of its own, which brings the labour programs. */
+  hasOwnStaff: boolean
 }
 
 export interface Notice {
@@ -606,6 +672,14 @@ export interface Contract {
   updatedAt: string | null
 }
 
+/** Who provides the management service, as the report of the month shows it. */
+export interface Brand {
+  /** The name of the company or of the professional manager; null when there is none. */
+  name: string | null
+  /** The logo, a JPEG, PNG or WebP image; null when there is none. */
+  logo: { id: string; fileName: string; contentType: string; size: number } | null
+}
+
 export type WeekState = 'Kept' | 'Missed' | 'Running' | 'Upcoming' | 'NotCounted'
 
 export interface VisitPhoto {
@@ -683,4 +757,61 @@ export interface AccessLogEntry {
   /** The fields read, separated by commas, such as admin_entry or email,phone. */
   fields: string
   at: string
+}
+
+/** What a vote of a poll stands for: one per unit, or one per person. */
+export type PollCounting = 'Unit' | 'Person'
+
+export interface PollOption {
+  id: string
+  text: string
+}
+
+/** The count of a poll that can be shown: only with at least five people behind it. */
+export interface PollResult {
+  /** Whether the poll is still open, so the latest votes may not be in the count yet. */
+  partial: boolean
+  votes: number
+  /** The votes of each option, in the order of the options. */
+  counts: number[]
+}
+
+/** A vote the reader can give: for one of their units, or their own. */
+export interface MyVote {
+  voterId: string
+  voted: boolean
+  /** The option, only when the reader is who chose it: people of the same unit do not see each other's vote. */
+  optionId: string | null
+}
+
+/** A question of the team to the whole building, as one person sees it. */
+export interface Poll {
+  id: string
+  question: string
+  explanation: string
+  counting: PollCounting
+  ownersOnly: boolean
+  openedAt: string
+  /** The last day of the vote, as YYYY-MM-DD; it closes at 20:00 of this day in Brasília. */
+  lastDay: string
+  endsAt: string
+  isOpen: boolean
+  closedAt: string | null
+  options: PollOption[]
+  /** How many units or people voted, as the poll counts. */
+  voted: number
+  /** How many units or people can vote, the ones that voted included. */
+  voters: number
+  /** Null while fewer than five people are behind the count. */
+  result: PollResult | null
+  /** Empty when the reader cannot vote in this poll. */
+  mine: MyVote[]
+}
+
+/** Who voted and who did not, as units or people, without what anybody chose. */
+export interface PollTurnout {
+  voted: string[]
+  missing: string[]
+  /** The units nobody can vote for yet. */
+  unitsWithoutVoter: string[]
 }

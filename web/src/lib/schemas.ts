@@ -52,6 +52,24 @@ export const newUnitsSchema = z.object({
     .refine((text) => parseUnitNumbers(text).length <= 500, { error: () => t('Create at most 500 units at a time.') }),
 })
 
+/** A unit as it is corrected: the number is required, the part and the block are not. */
+export const editUnitSchema = z.object({
+  part: z.string().trim().max(20, { error: () => t('The part is too long.') }),
+  block: z.string().trim().max(20, { error: () => t('The block is too long.') }),
+  number: z.string().trim()
+    .min(1, { error: () => t('Enter the number of the unit.') })
+    .max(20, { error: () => t('A unit number is too long.') }),
+})
+export type EditUnitForm = z.infer<typeof editUnitSchema>
+
+/** The e-mail another person signs in with, as the team corrects it. */
+export const personEmailSchema = z.object({
+  email: z.string().trim()
+    .min(1, { error: () => t('Enter the e-mail.') })
+    .pipe(z.email({ error: () => t('Enter a valid e-mail.') })),
+})
+export type PersonEmailForm = z.infer<typeof personEmailSchema>
+
 /** A phone is optional; when typed it needs the area code, so at least ten digits. */
 const phone = z.string().trim()
   .refine((value) => value === '' || isPhone(value), { error: () => t('Enter the phone with the area code, such as (51) 99999-0000.') })
@@ -155,8 +173,13 @@ export const newObligationSchema = z.object({
   category: z.string(),
   dueDate: date,
   recurrenceMonths: z.string(),
+  leadDays: z.string().trim().regex(/^\d{1,3}$/, { error: () => t('The notice is a number of days from 0 to 180.') })
+    .refine((value) => Number(value) <= 180, { error: () => t('The notice is a number of days from 0 to 180.') }),
   notes: z.string().trim().max(1000, { error: () => t('The notes are too long.') }),
 })
+
+/** The date an obligation never done must be done by. */
+export const dueDateSchema = z.object({ dueDate: date })
 
 export const completionSchema = z.object({
   doneOn: date,
@@ -172,8 +195,37 @@ export const newNoticeSchema = z.object({
 
 export const newDocumentSchema = z.object({ title, category: z.string() })
 
+/** The limits of a poll, the same the API checks: an option fits a row of a WhatsApp list. */
+export const pollLimits = { question: 120, explanation: 300, option: 24, minOptions: 2, maxOptions: 10 } as const
+
+export const newPollSchema = z.object({
+  question: z.string().trim()
+    .min(1, { error: () => t('Write the question.') })
+    .max(pollLimits.question, { error: () => t('The question is too long.') }),
+  explanation: z.string().trim().max(pollLimits.explanation, { error: () => t('The explanation is too long.') }),
+  options: z.array(z.object({
+    text: z.string().trim()
+      .min(1, { error: () => t('Write the option or remove it.') })
+      .max(pollLimits.option, { error: () => t('Up to {{max}} letters.', { max: pollLimits.option }) }),
+  })).refine((options) => {
+    const written = options.map((o) => o.text.trim().toLocaleLowerCase()).filter((text) => text !== '');
+    return new Set(written).size === written.length;
+  }, {
+    error: () => t('Two options are the same.'),
+  }),
+  counting: z.enum(['Unit', 'Person']),
+  ownersOnly: z.boolean(),
+  lastDay: date,
+})
+
+export const lastDaySchema = z.object({ lastDay: date })
+
+export type NewPollForm = z.infer<typeof newPollSchema>
+export type LastDayForm = z.infer<typeof lastDaySchema>
+
 export type NewObligationForm = z.infer<typeof newObligationSchema>
 export type CompletionForm = z.infer<typeof completionSchema>
+export type DueDateForm = z.infer<typeof dueDateSchema>
 export type NewNoticeForm = z.infer<typeof newNoticeSchema>
 export type NewDocumentForm = z.infer<typeof newDocumentSchema>
 export type NewEntryForm = z.infer<typeof newEntrySchema>

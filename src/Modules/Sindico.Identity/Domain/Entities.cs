@@ -56,6 +56,22 @@ public sealed class User : ISharedChangeTracked
         Name = n;
         return null;
     }
+
+    /// <summary>
+    ///     Changes the e-mail the person signs in with.
+    /// </summary>
+    /// <param name="email">The new e-mail; it is kept normalized.</param>
+    /// <returns>The error when the text is not an e-mail address; otherwise <see langword="null" />.</returns>
+    /// <remarks>
+    ///     Whether another person already uses the address is checked by whoever saves, because the person does not
+    ///     see the others.
+    /// </remarks>
+    public Error? ChangeEmail(string? email)
+    {
+        if (!EmailAddress.LooksValid(email)) return IdentityErrors.InvalidEmail;
+        Email = EmailAddress.Normalize(email!);
+        return null;
+    }
 }
 
 public sealed class Membership : ITenantOwned, IChangeTracked

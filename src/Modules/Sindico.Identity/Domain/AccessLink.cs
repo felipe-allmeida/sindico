@@ -79,6 +79,12 @@ public sealed class AccessLink : ISharedChangeTracked
         link => link.UsedAt == null && link.RevokedAt == null && now < link.ExpiresAt;
 
     /// <summary>
+    ///     Revokes the link, so it can no longer be used.
+    /// </summary>
+    /// <param name="now">The time of the change.</param>
+    public void Revoke(DateTimeOffset now) => RevokedAt ??= now;
+
+    /// <summary>
     ///     Tells whether the link can still be used at a given time.
     /// </summary>
     /// <remarks>

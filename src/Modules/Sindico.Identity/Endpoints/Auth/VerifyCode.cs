@@ -1,4 +1,5 @@
 using Sindico.Common.Endpoints;
+using Sindico.Common.Security;
 using Sindico.Identity.Contracts;
 using Sindico.Identity.Domain;
 using Sindico.Persistence;
@@ -10,19 +11,27 @@ using Microsoft.Extensions.Options;
 
 namespace Sindico.Identity.Endpoints.Auth;
 
-public sealed record VerifyCodeRequest(string? Email, string? Code, Guid? CondoId);
+/// <param name="Remember">Whether to remember the device of the sign-in for <see cref="RememberedDevice.Lifetime" />.</param>
+/// <param name="DeviceName">How the site describes the device to remember.</param>
+public sealed record VerifyCodeRequest(string? Email, string? Code, Guid? CondoId, bool Remember = false, string? DeviceName = null);
 
 public sealed class VerifyCode : IEndpoint
 {
+    /// <summary>
+    ///     How many codes one client address may try, whatever the e-mails.
+    /// </summary>
+    public static readonly AttemptLimit PerAddress = new("verify-code:address", 30, TimeSpan.FromMinutes(15));
+
     public void Map(IEndpointRouteBuilder app) =>
-        app.MapPost("/auth/verify-code", Handle).AllowAnonymous().WithTags("Auth");
+        app.MapPost("/auth/verify-code", Handle).AllowAnonymous().WithTags("Auth").LimitAttemptsByAddress(PerAddress);
 
     /// <summary>
     ///     Starts the session of a person who typed the code sent to their e-mail.
     /// </summary>
     /// <remarks>
     ///     A person of several condos is asked to choose one and sends the same code again with the choice, so the
-    ///     code is only spent when the sign-in ends.
+    ///     code is only spent when the sign-in ends. Beyond <see cref="PerAddress" /> the attempt is refused with 429
+    ///     before the code is looked at.
     /// </remarks>
     private static async Task<IResult> Handle(
         VerifyCodeRequest request, AppDbContext db, ITokenIssuer tokens, IOptions<AdminOptions> admins, TimeProvider clock,
@@ -49,7 +58,8 @@ public sealed class VerifyCode : IEndpoint
         }
 
         var user = await db.Set<User>().FirstAsync(u => u.Email == address, ct);
-        var (response, mustChoose) = await SessionStart.ForAsync(user, request.CondoId, db, tokens, admins.Value, http, ct);
+        var remember = request.Remember ? new DeviceToRemember(request.DeviceName, now) : null;
+        var (response, mustChoose) = await SessionStart.ForAsync(user, request.CondoId, db, tokens, admins.Value, http, ct, remember: remember);
         if (!mustChoose) await db.SaveChangesAsync(ct);
         return response;
     }

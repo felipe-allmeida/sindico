@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, beforeEach, vi } from 'vitest'
-import type { Notice, Obligation, Obligations, Reservation, Statement, Survey, Ticket, TicketOverview } from '../../api/types'
+import type { Notice, Obligation, Obligations, Poll, Reservation, Statement, Survey, Ticket, TicketOverview } from '../../api/types'
 import { features } from '../../app/features'
 import { currentMonth, shiftMonth, todayISO } from '../../lib/dates'
 import { contractTerms, fakeApi, me, renderAt, signIn } from '../../test/server'
@@ -16,12 +16,12 @@ const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toI
 function obligation(overrides: Partial<Obligation> = {}): Obligation {
   return {
     id: 'o1', title: 'Laudo do elevador', category: 'Inspection', dueDate: shift(-10), recurrenceMonths: 12, notes: '', state: 'Overdue',
-    lastDoneOn: null, cancelReason: null, completions: [], ...overrides,
+    leadDays: 30, lastDoneOn: null, cancelReason: null, catalogKey: null, source: null, basis: null, completions: [], ...overrides,
   }
 }
 
 function obligations(items: Obligation[], counts: Partial<Obligations> = {}): Obligations {
-  return { open: items.filter((o) => o.state !== 'Closed').length, overdue: 1, dueSoon: 1, items, ...counts }
+  return { open: items.filter((o) => o.state !== 'Closed').length, overdue: 1, dueSoon: 1, pending: 0, items, ...counts }
 }
 
 const notice = (id: string, title: string, body = 'Quinta, das 9h às 12h.'): Notice => ({ id, title, body, publishedAt: new Date().toISOString() })
@@ -33,7 +33,7 @@ function survey(overrides: Partial<Survey> = {}): Survey {
 function ticket(overrides: Partial<Ticket> = {}): Ticket {
   return {
     id: 't1', number: 101, subject: 'Vazamento na garagem', category: 'Maintenance', status: 'Open', openedByUserId: 'u2',
-    openedAt: hoursAgo(30), responseDueAt: hoursAgo(26), firstResponseAt: null, resolvedAt: null, responseState: 'Overdue', ...overrides,
+    openedAt: hoursAgo(30), responseDueAt: hoursAgo(26), firstResponseAt: null, resolvedAt: null, responseState: 'Overdue', urgent: false, alertedAt: null, ...overrides,
   }
 }
 
@@ -85,6 +85,26 @@ function teamApi(extra: Record<string, object> = {}) {
 }
 
 describe('home of the team', () => {
+  it('puts an urgent request at the very top of what waits for the team, answered or not, until it is resolved', async () => {
+    signIn()
+    teamApi({
+      'GET /tickets': [
+        ticket(),
+        ticket({ id: 't5', number: 105, subject: 'Cheiro de gás no hall', status: 'Answered', responseState: 'OnTime', firstResponseAt: hoursAgo(1), urgent: true, alertedAt: hoursAgo(2) }),
+        ticket({ id: 't6', number: 106, subject: 'Elevador parado', status: 'Resolved', responseState: 'OnTime', resolvedAt: hoursAgo(1), urgent: true }),
+      ],
+    })
+    renderAt('/')
+
+    const list = await screen.findByRole('list', { name: 'Para resolver' })
+    await within(list).findByText('Cheiro de gás no hall')
+    const rows = within(list).getAllByRole('link')
+    expect(rows[0]).toHaveTextContent('Cheiro de gás no hall')
+    expect(rows[0]).toHaveTextContent('Chamado urgente · Respondido')
+    expect(rows[1]).toHaveTextContent('Vazamento na garagem')
+    expect(within(list).queryByText('Elevador parado')).not.toBeInTheDocument()
+  })
+
   it('opens with what waits for the team, the late first, each leading to where it is handled', async () => {
     signIn()
     teamApi()
@@ -226,6 +246,29 @@ describe('home of a resident', () => {
     expect(screen.getByText('Você não está vinculado a uma unidade deste condomínio.')).toBeInTheDocument()
   })
 
+  it('the team does not count the obligations to be dated as up to date', async () => {
+    signIn()
+    teamApi({ 'GET /building/obligations': obligations([obligation({ dueDate: null, state: 'Pending' })], { open: 4, overdue: 0, dueSoon: 1, pending: 2 }) })
+    renderAt('/')
+
+    const tile = await screen.findByRole('link', { name: /Obrigações em dia/ })
+    expect(tile).toHaveTextContent('1 de 4')
+    expect(tile).toHaveTextContent('3 pedem atenção')
+  })
+
+  it('counts the obligations still to be dated apart, neither overdue nor up to date', async () => {
+    signIn()
+    fakeApi({
+      'GET /me': me('Resident'), 'GET /my/units': [], 'GET /building/notices': [],
+      'GET /building/obligations': obligations([obligation({ dueDate: null, state: 'Pending' })], { open: 4, overdue: 0, dueSoon: 0, pending: 3 }),
+    })
+    renderAt('/')
+
+    expect(await screen.findByText('Nada vencido entre 4 obrigações.')).toBeInTheDocument()
+    expect(screen.getByText('3 a informar.')).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Para resolver' })).not.toBeInTheDocument()
+  })
+
   it('shows no notices card when there is none', async () => {
     signIn()
     fakeApi({ 'GET /me': me('Resident'), 'GET /my/units': [], 'GET /building/notices': [], 'GET /building/obligations': obligations([], { overdue: 0, dueSoon: 0 }) })
@@ -259,6 +302,54 @@ describe('survey on the home screen', () => {
     await screen.findByRole('heading', { level: 1, name: 'Início' })
     expect(screen.queryByText('Pesquisa de satisfação aberta')).not.toBeInTheDocument()
     expect(calls.some((c) => c.path === '/service/surveys')).toBe(false)
+  })
+})
+
+describe('polls on the home screen', () => {
+  function poll(overrides: Partial<Poll> = {}): Poll {
+    return {
+      id: 'p1', question: 'Reformar o jardim este ano?', explanation: '', counting: 'Unit', ownersOnly: false, openedAt: '2026-12-10T12:00:00Z',
+      lastDay: '2026-12-20', endsAt: '2026-12-20T23:00:00Z', isOpen: true, closedAt: null, options: [{ id: 'yes', text: 'Sim' }, { id: 'no', text: 'Não' }],
+      voted: 3, voters: 12, result: null, mine: [{ voterId: 'unit-101', voted: false, optionId: null }], ...overrides,
+    }
+  }
+
+  it('asks a resident for the vote still missing and leads to the polls', async () => {
+    signIn()
+    fakeApi({
+      'GET /me': me('Resident'), 'GET /my/units': [],
+      'GET /building/polls': [
+        poll(),
+        poll({ id: 'p2', question: 'Mudar o horário da piscina?', lastDay: '2026-12-22', mine: [{ voterId: 'unit-101', voted: true, optionId: 'no' }] }),
+        poll({ id: 'p3', question: 'Pintar a fachada?', mine: [] }),
+        poll({ id: 'p0', question: 'Trocar a portaria?', isOpen: false, closedAt: '2026-12-05T15:00:00Z' }),
+      ],
+    })
+    renderAt('/')
+
+    const card = within((await screen.findByRole('heading', { name: 'Enquetes abertas' })).closest('section')!)
+    expect(card.getAllByRole('listitem').map((i) => i.textContent)).toEqual([
+      'Reformar o jardim este ano?Encerra em 20/12/2026 às 20h · Esperando o seu voto',
+      'Mudar o horário da piscina?Encerra em 22/12/2026 às 20h · Você votou',
+      'Pintar a fachada?Encerra em 20/12/2026 às 20h',
+    ])
+    expect(card.getByRole('link', { name: 'Votar' })).toHaveAttribute('href', '/polls')
+  })
+
+  it('shows the team how many voted, and nothing while no poll is open', async () => {
+    signIn()
+    teamApi({ 'GET /building/polls': [poll({ mine: [] })] })
+    const first = renderAt('/')
+    const card = within((await screen.findByRole('heading', { name: 'Enquete aberta' })).closest('section')!)
+    expect(card.getByText('Encerra em 20/12/2026 às 20h · Unidades que votaram: 3 de 12')).toBeInTheDocument()
+    expect(card.getByRole('link', { name: 'Ver enquetes' })).toHaveAttribute('href', '/polls')
+    first.unmount()
+
+    signIn()
+    fakeApi({ 'GET /me': me('Resident'), 'GET /my/units': [], 'GET /building/polls': [poll({ isOpen: false, closedAt: '2026-12-05T15:00:00Z' })] })
+    renderAt('/')
+    await screen.findByText('Você não está vinculado a uma unidade deste condomínio.')
+    expect(screen.queryByRole('heading', { name: /Enquetes? abertas?/ })).not.toBeInTheDocument()
   })
 })
 

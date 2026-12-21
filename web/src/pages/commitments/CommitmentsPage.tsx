@@ -34,7 +34,7 @@ export function CommitmentsPage() {
   const late = rows.filter((row) => !row.loading && row.tone === 'bad').length
   const near = rows.filter((row) => !row.loading && row.tone === 'wait').length
   const count = (value: number, bad: boolean): TabCount => ({ value, tone: bad ? 'bad' : 'wait', label: t('{{count}} need attention', { count: value }) })
-  const deadlinesCount = obligations && count(obligations.overdue + obligations.dueSoon, obligations.overdue > 0)
+  const deadlinesCount = obligations && count(obligations.overdue + obligations.dueSoon + obligations.pending, obligations.overdue > 0)
   const contractCount = count(late + near, late > 0)
 
   return (

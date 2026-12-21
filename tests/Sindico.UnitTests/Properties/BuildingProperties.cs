@@ -1,3 +1,4 @@
+using Sindico.Common.Time;
 using Sindico.Building.Domain;
 using FsCheck.Xunit;
 
@@ -21,10 +22,25 @@ public class BuildingProperties
     public bool The_state_is_decided_by_the_days_to_the_due_date(ushort due, ushort today)
     {
         var o = New(due, 0);
-        var days = o.DueDate.DayNumber - Day(today).DayNumber;
+        var days = o.DueDate!.Value.DayNumber - Day(today).DayNumber;
 
-        var expected = days < 0 ? ObligationState.Overdue : days <= Obligation.DueSoonDays ? ObligationState.DueSoon : ObligationState.Ok;
+        var expected = days < 0 ? ObligationState.Overdue : days <= o.LeadDays ? ObligationState.DueSoon : ObligationState.Ok;
         return o.StateAt(Day(today)) == expected;
+    }
+
+    /// <summary>
+    ///     Verifies that an obligation becomes due soon exactly its own number of lead days before the due date.
+    /// </summary>
+    [Property]
+    public bool Due_soon_starts_exactly_lead_days_before(ushort due, byte lead)
+    {
+        var leadDays = lead % (Obligation.MaxLeadDays + 1);
+        var dueDate = Day(due).AddDays(200);
+        var o = Obligation.Create("x", "Other", dueDate, 12, null, Staff, Now, leadDays).Value!;
+
+        return o.StateAt(dueDate.AddDays(-leadDays - 1)) == ObligationState.Ok
+               && o.StateAt(dueDate.AddDays(-leadDays)) == ObligationState.DueSoon
+               && o.StateAt(dueDate.AddDays(1)) == ObligationState.Overdue;
     }
 
     /// <summary>
@@ -66,5 +82,29 @@ public class BuildingProperties
         var s = ObligationSummary.Of(obligations, Day(today));
 
         return s.Open == obligations.Count(o => !o.IsClosed) && s.Overdue >= 0 && s.DueSoon >= 0 && s.Overdue + s.DueSoon <= s.Open;
+    }
+
+    /// <summary>
+    ///     Verifies that the reminders of a due date never go before now, come once per stage, give nothing for a past
+    ///     due date, and that the one of the day goes at 8 in the morning, or now when that moment passed.
+    /// </summary>
+    [Property]
+    public bool Reminders_never_go_before_now_nor_twice_nor_for_a_past_due_date(ushort due, ushort day, ushort minute, byte lead)
+    {
+        var dueDate = Day(due);
+        var leadDays = lead % (Obligation.MaxLeadDays + 1);
+        var now = CondoCalendar.StartOf(Day(day)) + TimeSpan.FromMinutes(minute % 1440);
+        var today = CondoCalendar.DateOf(now);
+        var schedule = ReminderSchedule.For(dueDate, leadDays, now);
+
+        if (dueDate < today) return schedule.Count == 0;
+        var eight = CondoCalendar.StartOf(dueDate) + ReminderSchedule.Hour.ToTimeSpan();
+        var dueAt = schedule.Single(s => s.Stage == ReminderStage.Due).At;
+        var ahead = schedule.Where(s => s.Stage == ReminderStage.Ahead).ToList();
+        return schedule.All(s => s.At >= now)
+            && schedule.Count == 1 + ahead.Count
+            && dueAt == (eight > now ? eight : now)
+            && ahead.Count == (leadDays > 0 && dueDate > today ? 1 : 0)
+            && ahead.All(a => a.At <= dueAt);
     }
 }

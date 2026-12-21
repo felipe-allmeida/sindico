@@ -16,7 +16,7 @@ import { Card } from '../../design-system/card/Card'
 import { StatusTag } from '../../design-system/status-tag/StatusTag'
 import { FileLink } from '../files/FileLink'
 import { fullDate } from '../../../lib/dates'
-import { needsRenewal, obligationCategoryLabel, obligationLabel, obligationTone, recurrenceLabel } from '../../../lib/labels'
+import { needsRenewal, obligationCategoryLabel, obligationLabel, obligationTone, recurrenceLabel, sourceLabel } from '../../../lib/labels'
 import { CancelForm } from './CancelForm'
 import { DoneForm } from './DoneForm'
 
@@ -76,7 +76,9 @@ function DeadlineRow({ obligation, writes, columns }: DeadlineRowProps): ReactEl
       <TableRow>
         <TableCell component="th" scope="row">
           <Box component="b" sx={{ display: 'block', fontWeight: 600 }}>{obligation.title}</Box>
-          <Typography component="span" variant="caption" sx={{ display: 'block', color: 'text.secondary' }}>{obligationCategoryLabel(obligation.category)}</Typography>
+          <Typography component="span" variant="caption" sx={{ display: 'block', color: 'text.secondary' }}>
+            {[obligation.source && sourceLabel(obligation.source), obligationCategoryLabel(obligation.category), obligation.basis].filter(Boolean).join(' · ')}
+          </Typography>
           {obligation.notes && <Typography component="span" variant="caption" sx={{ display: 'block', whiteSpace: 'pre-wrap', color: 'text.secondary' }}>{obligation.notes}</Typography>}
         </TableCell>
         <TableCell>{recurrenceLabel(obligation.recurrenceMonths)}</TableCell>
@@ -88,7 +90,7 @@ function DeadlineRow({ obligation, writes, columns }: DeadlineRowProps): ReactEl
             </Box>
           ) : '—'}
         </TableCell>
-        <TableCell sx={dateSx}>{fullDate(obligation.dueDate)}</TableCell>
+        <TableCell sx={dateSx}>{obligation.dueDate ? fullDate(obligation.dueDate) : '—'}</TableCell>
         <TableCell><StatusTag tone={obligationTone(obligation.state)}>{obligation.state === 'Ok' ? t('Up to date') : obligationLabel(obligation)}</StatusTag></TableCell>
         {writes && (
           <TableCell align="right">

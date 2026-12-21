@@ -1,5 +1,5 @@
 using System.Text;
-using System.Threading.Channels;
+using Sindico.Common.Jobs;
 using Sindico.Building.Domain;
 using Sindico.Common.Audit;
 using Sindico.Common.Files;
@@ -7,29 +7,11 @@ using Sindico.Common.Knowledge;
 using Sindico.Common.Tenancy;
 using Sindico.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using UglyToad.PdfPig;
 using UglyToad.PdfPig.Writer;
 
 namespace Sindico.Building.Infrastructure;
-
-/// <summary>
-///     Holds the documents waiting to have their text read.
-/// </summary>
-/// <remarks>
-///     The line lives in memory. A document queued right before the server stops stays marked as waiting, and
-///     asking to read it again puts it back in the line.
-/// </remarks>
-public sealed class DocumentReadingQueue : IDocumentReadingQueue
-{
-    private readonly Channel<(Guid CondoId, Guid DocumentId)> _line = Channel.CreateUnbounded<(Guid, Guid)>();
-
-    public ChannelReader<(Guid CondoId, Guid DocumentId)> Reader => _line.Reader;
-
-    public void Enqueue(Guid condoId, Guid documentId) => _line.Writer.TryWrite((condoId, documentId));
-}
 
 /// <summary>
 ///     Reads the text of one document and stores it beside the document.
@@ -40,12 +22,13 @@ public sealed class DocumentReadingQueue : IDocumentReadingQueue
 ///         paper goes to the transcriber, a few pages at a time, so a long scanned document never travels whole.
 ///     </para>
 ///     <para>
-///         One instance handles one document, in its own scope, because it sets the condo of that scope.
+///         It runs as a queued job (<see cref="DocumentToRead" />), in the scope of the condo of the document. A
+///         document already read, or removed, is left as it is, so a job taken again reads nothing twice.
 ///     </para>
 /// </remarks>
 public sealed class DocumentReader(
     AppDbContext db, IFileStore store, IDocumentTranscriber transcriber, TenantContext tenant, AuditContext audit,
-    ILogger<DocumentReader> logger)
+    ILogger<DocumentReader> logger) : IJobHandler<DocumentToRead>
 {
     /// <summary>
     ///     The number of letters and digits from which a page counts as carrying its own text.
@@ -56,6 +39,8 @@ public sealed class DocumentReader(
     ///     The number of scanned pages sent to the transcriber in one call.
     /// </summary>
     public const int PagesPerCall = 4;
+
+    public Task HandleAsync(DocumentToRead job, CancellationToken ct) => ReadAsync(tenant.CondoId!.Value, job.DocumentId, ct);
 
     public async Task ReadAsync(Guid condoId, Guid documentId, CancellationToken ct)
     {
@@ -130,35 +115,12 @@ public sealed class DocumentReader(
 }
 
 /// <summary>
-///     Reads the documents of the line, one at a time, while the server runs.
-/// </summary>
-public sealed class DocumentReadingWorker(DocumentReadingQueue queue, IServiceScopeFactory scopes, ILogger<DocumentReadingWorker> logger)
-    : BackgroundService
-{
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        await foreach (var (condoId, documentId) in queue.Reader.ReadAllAsync(stoppingToken))
-        {
-            try
-            {
-                await using var scope = scopes.CreateAsyncScope();
-                await scope.ServiceProvider.GetRequiredService<DocumentReader>().ReadAsync(condoId, documentId, stoppingToken);
-            }
-            catch (Exception e) when (e is not OperationCanceledException)
-            {
-                logger.LogError("Reading a document failed: {Kind}.", e.GetType().Name);
-            }
-        }
-    }
-}
-
-/// <summary>
 ///     Gives the conversation the texts of the documents marked to answer questions.
 /// </summary>
 public sealed class BuildingKnowledge(AppDbContext db) : IBuildingKnowledge
 {
     public async Task<IReadOnlyList<KnowledgeText>> InfoAsync(CancellationToken ct) =>
-        await db.Set<BuildingInfo>().AsNoTracking().Where(i => i.RemovedAt == null).OrderBy(i => i.Title)
+        await db.Set<BuildingInfo>().AsNoTracking().Where(i => i.RemovedAt == null).OrderBy(i => i.Title).ThenBy(i => i.Id)
             .Select(i => new KnowledgeText(i.Title, i.Text)).ToListAsync(ct);
 
     /// <summary>
@@ -172,7 +134,7 @@ public sealed class BuildingKnowledge(AppDbContext db) : IBuildingKnowledge
 
     public async Task<IReadOnlyList<AreaLine>> AreasAsync(CancellationToken ct)
     {
-        var areas = await db.Set<CommonArea>().AsNoTracking().Where(a => a.RemovedAt == null).OrderBy(a => a.Name).ToListAsync(ct);
+        var areas = await db.Set<CommonArea>().AsNoTracking().Where(a => a.RemovedAt == null).OrderBy(a => a.Name).ThenBy(a => a.Id).ToListAsync(ct);
         var photos = (await db.Set<AreaPhoto>().AsNoTracking().OrderBy(p => p.AddedAt).ThenBy(p => p.Id).ToListAsync(ct)).ToLookup(p => p.AreaId);
         return [.. areas.Select(a => new AreaLine(a.Id, a.Name, a.Hours, a.Capacity, a.NeedsBooking, a.Rules,
             [.. photos[a.Id].Select(p => new Sindico.Common.Conversation.ChatFile(Sindico.Common.Files.FileRules.StorageKey(p.CondoId, p.Id), p.FileName, p.ContentType))],
@@ -190,7 +152,7 @@ public sealed class BuildingKnowledge(AppDbContext db) : IBuildingKnowledge
             from d in db.Set<Document>().AsNoTracking()
             join t in db.Set<DocumentText>().AsNoTracking() on d.Id equals t.DocumentId
             where d.RemovedAt == null && d.UseInAnswers && d.Reading == DocumentReading.Ready
-            orderby d.UploadedAt
+            orderby d.UploadedAt, d.Id
             select new { d.Title, t.Text }).ToListAsync(ct);
 
         List<KnowledgeText> texts = [];

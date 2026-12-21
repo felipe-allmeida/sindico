@@ -1,4 +1,5 @@
 using Sindico.Common.Endpoints;
+using Sindico.Common.Security;
 using Sindico.Identity.Contracts;
 using Sindico.Identity.Domain;
 using Sindico.Persistence;
@@ -10,12 +11,19 @@ using Microsoft.Extensions.Options;
 
 namespace Sindico.Identity.Endpoints.Auth;
 
-public sealed record GoogleSignInRequest(string? IdToken, Guid? CondoId);
+/// <param name="Remember">Whether to remember the device of the sign-in for <see cref="RememberedDevice.Lifetime" />.</param>
+/// <param name="DeviceName">How the site describes the device to remember.</param>
+public sealed record GoogleSignInRequest(string? IdToken, Guid? CondoId, bool Remember = false, string? DeviceName = null);
 
 public sealed class GoogleSignIn : IEndpoint
 {
+    /// <summary>
+    ///     How many Google sign-ins one client address may try.
+    /// </summary>
+    public static readonly AttemptLimit PerAddress = new("google:address", 30, TimeSpan.FromMinutes(15));
+
     public void Map(IEndpointRouteBuilder app) =>
-        app.MapPost("/auth/google", Handle).AllowAnonymous().WithTags("Auth");
+        app.MapPost("/auth/google", Handle).AllowAnonymous().WithTags("Auth").LimitAttemptsByAddress(PerAddress);
 
     /// <summary>
     ///     Starts the session of a person who signed in with a Google account.
@@ -51,6 +59,7 @@ public sealed class GoogleSignIn : IEndpoint
             await db.SaveChangesAsync(ct);
         }
 
-        return (await SessionStart.ForAsync(user, request.CondoId, db, tokens, admins.Value, http, ct)).Response;
+        var remember = request.Remember ? new DeviceToRemember(request.DeviceName, clock.GetUtcNow()) : null;
+        return (await SessionStart.ForAsync(user, request.CondoId, db, tokens, admins.Value, http, ct, remember: remember)).Response;
     }
 }

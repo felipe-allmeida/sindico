@@ -65,11 +65,16 @@ export function buildingSummary(sources: SummarySources): SummaryLine[] {
 
   const obligations = sources.obligations
   if (obligations && obligations.open > 0) {
+    const toDate = obligations.pending > 0 ? t('{{count}} to be dated', { count: obligations.pending }) : null
+    const line = (tone: Tone, title: string, detail: string): SummaryLine => ({ key: 'obligations', to: '/commitments?tab=deadlines', tone, title, detail })
     lines.push(obligations.overdue > 0
-      ? { key: 'obligations', to: '/commitments?tab=deadlines', tone: 'bad', title: t('{{count}} obligations overdue.', { count: obligations.overdue }), detail: obligations.dueSoon > 0 ? t('{{count}} more due soon', { count: obligations.dueSoon }) : t('No other due soon') }
+      ? line('bad', t('{{count}} obligations overdue.', { count: obligations.overdue }),
+        [obligations.dueSoon > 0 ? t('{{count}} more due soon', { count: obligations.dueSoon }) : t('No other due soon'), toDate].filter(Boolean).join(' · '))
       : obligations.dueSoon > 0
-        ? { key: 'obligations', to: '/commitments?tab=deadlines', tone: 'wait', title: t('{{count}} obligations due soon', { count: obligations.dueSoon }), detail: t('None overdue') }
-        : { key: 'obligations', to: '/commitments?tab=deadlines', tone: 'good', title: t('Obligations up to date'), detail: t('None overdue') })
+        ? line('wait', t('{{count}} obligations due soon', { count: obligations.dueSoon }), toDate ?? t('None overdue'))
+        : obligations.pending > 0
+          ? line('wait', t('{{count}} obligations to be dated', { count: obligations.pending }), t('None overdue'))
+          : line('good', t('Obligations up to date'), t('None overdue')))
   }
 
   const { statement, previousStatement: before } = sources

@@ -29,13 +29,8 @@ below. Do **not** give it your opinion of the change. Ask it to return findings 
 ### Checklist
 
 1. **Condo on every table.** A new entity implements `ITenantOwned`, or is in `GlobalEntities` of the
-   architecture test with a reason. `IgnoreQueryFilters()` only where no condo is chosen yet, as AGENTS.md rule 2
-   says and the architecture test enforces: `Identity/Endpoints/Auth/SessionStart.cs` (the start of the session,
-   shared by every sign-in: code, Google, password, access link, Apple and Facebook; the switch of condo; `/me`;
-   and whether the password link goes to the e-mail), `Identity/Infrastructure/PhoneDirectory.cs` (the start of a
-   conversation, by phone), and the administrator counts in `Identity/Endpoints/Admin/ListCondos.cs` and
-   `Units/Infrastructure/UnitCensus.cs`. Anywhere else is a finding. A query by id still goes through the filter:
-   an id of another condo answers 404, never the row.
+   architecture test with a reason. No `IgnoreQueryFilters()` outside the files the architecture test allows (rule 2 of `AGENTS.md`). A query by id still goes
+   through the filter: an id of another condo answers 404, never the row.
 2. **A resident does not see the neighbours.** Name, e-mail and phone leave only through `/members`, which asks
    `members:read`. Watch for them riding along in other responses (who opened a request, who answered a survey,
    who lives in a unit) and in lists a resident can read.

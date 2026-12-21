@@ -12,6 +12,8 @@ import { useProof, type CondoChoice } from './login'
 const givenUp = ['popup_closed_by_user', 'user_cancelled_authorize']
 
 type ProviderProps = {
+  /** Whether the person chose to remember this device. */
+  remember: boolean
   onChoose: (choice: CondoChoice) => void
 }
 
@@ -19,9 +21,9 @@ type ProviderProps = {
  * The button of Apple. The script of Apple loads with the screen, so the popup opens on the click itself, which the
  * browser only allows during the click.
  */
-function AppleStep({ clientId, onChoose }: ProviderProps & { clientId: string }): ReactElement {
+function AppleStep({ clientId, remember, onChoose }: ProviderProps & { clientId: string }): ReactElement {
   const { t } = useTranslation()
-  const { failure, setFailure, prove } = useProof(onChoose)
+  const { failure, setFailure, prove } = useProof(onChoose, remember)
   const [apple, setApple] = useState<AppleId | null>(null)
 
   useEffect(() => {
@@ -62,9 +64,9 @@ function AppleStep({ clientId, onChoose }: ProviderProps & { clientId: string })
  * The button of Facebook. The SDK loads with the screen, so the popup opens on the click itself, which the browser
  * only allows during the click. A person who closes the popup is left as they were.
  */
-function FacebookStep({ appId, onChoose }: ProviderProps & { appId: string }): ReactElement {
+function FacebookStep({ appId, remember, onChoose }: ProviderProps & { appId: string }): ReactElement {
   const { t } = useTranslation()
-  const { failure, setFailure, prove } = useProof(onChoose)
+  const { failure, setFailure, prove } = useProof(onChoose, remember)
   const [facebook, setFacebook] = useState<FacebookSdk | null>(null)
 
   useEffect(() => {
@@ -104,12 +106,12 @@ type ProviderStepsProps = ProviderProps & {
 }
 
 /** The buttons of the providers the server has, one under the other: Google, Apple and Facebook. */
-export function ProviderSteps({ googleClientId, appleClientId, facebookAppId, onChoose }: ProviderStepsProps): ReactElement {
+export function ProviderSteps({ googleClientId, appleClientId, facebookAppId, remember, onChoose }: ProviderStepsProps): ReactElement {
   return (
     <Box sx={{ mt: 2.5, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-      {googleClientId && <GoogleStep clientId={googleClientId} onChoose={onChoose} />}
-      {appleClientId && <AppleStep clientId={appleClientId} onChoose={onChoose} />}
-      {facebookAppId && <FacebookStep appId={facebookAppId} onChoose={onChoose} />}
+      {googleClientId && <GoogleStep clientId={googleClientId} remember={remember} onChoose={onChoose} />}
+      {appleClientId && <AppleStep clientId={appleClientId} remember={remember} onChoose={onChoose} />}
+      {facebookAppId && <FacebookStep appId={facebookAppId} remember={remember} onChoose={onChoose} />}
     </Box>
   )
 }

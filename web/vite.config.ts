@@ -46,6 +46,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // The tests run in UTC, as CI does, whatever the zone of the machine; the clock itself is fixed in setup.ts.
+    env: { TZ: 'UTC' },
     // Suites sit beside the code they cover, named after it; checks over the whole site live in src/test.
     include: ['src/**/*.test.{ts,tsx}'],
     // A Stryker run that fails leaves its sandboxes behind; their tests are copies.

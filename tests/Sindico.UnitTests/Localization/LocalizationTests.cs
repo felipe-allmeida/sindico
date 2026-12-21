@@ -103,6 +103,22 @@ public sealed class LocalizationTests
             "Ele vale por 60 minutos e funciona uma vez. Se não foi você, ignore este e-mail.", body.Value);
     }
 
+    [Fact]
+    public void The_alert_of_an_urgent_request_is_written_in_Portuguese()
+    {
+        var text = Factory.Create(typeof(Sindico.Tickets.Infrastructure.UrgentAlert));
+
+        var (subject, body) = InCulture("pt-BR", () =>
+            (text[Sindico.Tickets.Infrastructure.UrgentAlert.Subject, 42, "Edifício Aurora"],
+             text[Sindico.Tickets.Infrastructure.UrgentAlert.Body, 42, "Cheiro de gás", "Cheiro forte no hall.", "Edifício Aurora"]));
+
+        Assert.False(subject.ResourceNotFound);
+        Assert.False(body.ResourceNotFound);
+        Assert.Equal("Chamado urgente 42 no Edifício Aurora", subject.Value);
+        Assert.StartsWith("Um chamado urgente foi aberto no Edifício Aurora.\n\nProtocolo 42: Cheiro de gás\n\nCheiro forte no hall.\n\n", body.Value.ReplaceLineEndings("\n"));
+        Assert.EndsWith("193 (bombeiros) e 190 (polícia).", body.Value);
+    }
+
     private static T InCulture<T>(string culture, Func<T> action)
     {
         var previous = CultureInfo.CurrentUICulture;

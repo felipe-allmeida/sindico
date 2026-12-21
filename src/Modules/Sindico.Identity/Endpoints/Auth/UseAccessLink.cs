@@ -1,5 +1,6 @@
 using System.Data.Common;
 using Sindico.Common.Endpoints;
+using Sindico.Common.Security;
 using Sindico.Identity.Contracts;
 using Sindico.Identity.Domain;
 using Sindico.Identity.Infrastructure;
@@ -22,8 +23,13 @@ public sealed record UseAccessLinkRequest(string? Token, string? Password, Guid?
 
 public sealed class UseAccessLink : IEndpoint
 {
+    /// <summary>
+    ///     How many access links one client address may try.
+    /// </summary>
+    public static readonly AttemptLimit PerAddress = new("access-link:address", 30, TimeSpan.FromMinutes(15));
+
     public void Map(IEndpointRouteBuilder app) =>
-        app.MapPost("/auth/access-link", Handle).AllowAnonymous().WithTags("Auth");
+        app.MapPost("/auth/access-link", Handle).AllowAnonymous().WithTags("Auth").LimitAttemptsByAddress(PerAddress);
 
     /// <summary>
     ///     Sets the password of the person of an access link and starts their session.
@@ -38,6 +44,7 @@ public sealed class UseAccessLink : IEndpoint
     ///     The link is spent by a single conditional update in the same transaction that saves the password, so of
     ///     several uses of one link at the same time only one gets the session and sets its password; the others get
     ///     the answer of a used link and change nothing. The session is never the administrator's.
+    ///     Beyond <see cref="PerAddress" /> the attempt is refused with 429 before anything is checked.
     /// </remarks>
     private static async Task<IResult> Handle(
         UseAccessLinkRequest request, AppDbContext db, ITokenIssuer tokens, IOptions<AdminOptions> admins, TimeProvider clock,

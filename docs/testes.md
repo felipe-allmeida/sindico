@@ -5,7 +5,7 @@
 | Unidade | `tests/Sindico.UnitTests` | Uma regra com exemplos escolhidos | Todo envio |
 | Por propriedade (FsCheck) | `tests/Sindico.UnitTests/Properties` | Uma regra para qualquer entrada gerada ao acaso | Todo envio |
 | Arquitetura | `tests/Sindico.ArchitectureTests` | Condomínio em toda tabela, módulos isolados, relógio só pelo `TimeProvider`, texto do código em inglês, campo `[Sensitive]` fora de log e de mensagem de erro, resumo XML que descreve em vez de mandar | Todo envio |
-| Integração | `tests/Sindico.IntegrationTests` | API real com Postgres em contêiner | Todo envio (precisa de Docker) |
+| Integração | `tests/Sindico.IntegrationTests` | API real com SQL Server e Azurite em contêiner; a varredura de isolamento (`TenantIsolation/`) chama toda rota da API com a sessão de um prédio e os ids de outro | Todo envio (precisa de Docker) |
 | Site (Vitest) | `web/src/**/*.test.ts(x)`, ao lado do arquivo que cobrem; o que percorre o site inteiro fica em `web/src/test/` | Telas com API falsa, regras de formatação; propriedades com fast-check; texto do código em inglês; telas montadas com os componentes compartilhados (`design.test.ts`) | Todo envio que mexe em `web/` |
 | Pacotes com falha de segurança | `scripts/api-dependency-audit.sh`, `pnpm audit --audit-level high` | Nenhum pacote NuGet com falha conhecida; nenhum pacote do site com falha alta ou crítica | Todo envio |
 | Mutação na API (Stryker.NET) | `stryker-config.json` | Se os testes percebem trocas no código de regra | Envio: só o que o envio mudou (mudança fora do código da API ou só de tradução, `.resx`, não conta). Segunda-feira: completo |
@@ -17,6 +17,7 @@
 - Ninguém dá a outra pessoa um papel com mais permissões que o seu.
 - Um código de acesso diferente do emitido nunca é aceito; um vencido nunca é aceito.
 - Qualquer sequência de tentativas respeita: aceito no máximo uma vez, travado depois de 5 erros.
+- Em qualquer ritmo de pedidos, nenhuma janela do freio de tentativas admite mais que o limite, e um pedido só é recusado com a janela cheia.
 - Para quaisquer dados de dois condomínios, um não lê nem grava linha do outro.
 - Normalizar o bloco ou o número de uma unidade duas vezes dá o mesmo que uma; o resultado não tem minúscula nem espaço sobrando.
 - Uma unidade criada sempre tem número e nunca passa do tamanho máximo.
@@ -34,9 +35,10 @@
 - Acrescentar lançamentos cancelados não muda nenhum total.
 - Uma decisão sem justificativa só é aceita com três orçamentos ou mais e para um orçamento que nenhum outro bate em preço.
 - Um nome de arquivo limpo nunca tem pasta nem caractere de controle e cabe no limite; uma chave aceita pela guarda de arquivos nunca sai da pasta raiz.
-- A situação de uma obrigação depende só dos dias até o vencimento: vencida antes de hoje, a vencer até 30 dias, em dia depois disso.
+- A situação de uma obrigação depende só dos dias até o vencimento: vencida antes de hoje, a vencer dentro da antecedência dela (30 dias se não for dita, até 180), em dia depois disso; sem vencimento, ela está a informar e não conta como vencida nem a vencer.
+- O aviso de vencimento vai às 8h de Brasília no primeiro dia da antecedência e no dia do vencimento, uma vez por pessoa, e não vai se a obrigação foi concluída, encerrada ou mudou de vencimento antes.
 - Marcar uma obrigação como feita agenda a próxima para o dia em que foi feita mais a repetição, ou a encerra se acontece uma vez só.
-- No resumo, cada obrigação aberta é contada no máximo uma vez entre vencidas e a vencer.
+- No resumo, cada obrigação aberta é contada no máximo uma vez entre vencidas, a vencer e a informar.
 - Só o nome exato de um valor é aceito como categoria, papel ou situação; número em texto nunca.
 - As semanas de um mês são inteiras, de segunda a domingo, seguidas, e o mês seguinte começa onde este acaba.
 - Uma semana é visitada exatamente quando tem visita; semana que ainda não acabou nunca conta como sem visita; o percentual, quando existe, fica entre 0 e 100.
@@ -52,15 +54,9 @@
 - No site: para qualquer instante, o texto do prazo sempre diz a hora.
 - No site: para qualquer texto digitado, a lista de unidades sai sem vazios e sem repetidos; um intervalo dentro do limite gera todos os números do início ao fim.
 
-## Medições
+## Cobertura
 
-Em 20/12/2026, com a entrada por senha, pelo link no e-mail, pela Apple e pelo Facebook, e o limite de códigos e links por hora valendo também para pedidos ao mesmo tempo: 1.167 testes de unidade e por propriedade, 10 de arquitetura, 247 de integração e 658 do site, todos passando.
-
-Em 15/12/2026, com a API das enquetes: 1.049 testes de unidade e por propriedade, 10 de arquitetura e 149 de integração, todos passando.
-
-Em 09/12/2026, com a reserva, o cancelamento e o envio de documento pela conversa do WhatsApp: 744 testes de unidade e por propriedade, 10 de arquitetura, 112 de integração e 282 do site, todos passando. O modelo da Anthropic é trocado por um roteiro nos testes; a leitura de verdade só é exercitada com a chave configurada.
-
-A mutação completa da API rodou no CI em 08/12/2026 e deu nota 90,63 (698 trocas testadas), acima da meta de 85. A cobertura da API é conferida a cada envio por `scripts/api-coverage.sh`, com mínimo de 95% de linhas e 90% de ramos; o número exato sai no resumo do CI e não está copiado aqui. Se um mínimo não fechar, escreve-se o teste que falta em vez de baixar o mínimo.
+A cobertura da API é conferida a cada envio por `scripts/api-coverage.sh`, com mínimo de 95% de linhas e 90% de ramos; a do site, por `pnpm coverage`. O número de cada envio sai no resumo do CI e não é copiado para este arquivo. Se um mínimo não fechar, escreve-se o teste que falta em vez de baixar o mínimo.
 
 ## Mutação
 
@@ -69,3 +65,9 @@ Roda só nas regras (`Domain`, `Sindico.Common`, guarda do condomínio, registro
 No site a mutação roda na lógica (`src/lib`, `src/api`, sessão). As telas ficam de fora: as trocas nelas são quase todas classes de CSS e textos, e elas já são cobertas pelos testes de tela.
 
 Num envio, `web/scripts/mutation-changed.mjs` separa as linhas de lógica que mudaram e só elas são testadas; o resultado das outras vem do cache, então a nota continua sendo a da lógica inteira. Se nenhuma linha de lógica mudou, não há nada a testar. Ficam de fora os textos de `infoTopics.ts` e, em `schemas.ts`, o que é montado quando o arquivo carrega: o Stryker só liga a troca depois disso, então os testes quase nunca a veem. Para rodar aqui: `node scripts/mutation-changed.mjs origin/main`, dentro de `web/`.
+
+## Varredura de isolamento entre prédios
+
+`tests/Sindico.IntegrationTests/TenantIsolation` monta dois prédios com dados em todos os módulos e, com a sessão do prédio B, chama cada rota da API com os ids do prédio A. A resposta tem de ser a mesma que para ids que não existem em lugar nenhum (em geral 404), não pode trazer nenhum id nem texto do prédio A, e nenhuma linha ou arquivo do prédio A pode mudar.
+
+As rotas vêm do `EndpointDataSource`: rota nova faz o teste falhar até ganhar uma sonda em `Probes.All` ou um motivo em `Probes.Excused` (só as anônimas e as do administrador ficam de fora). Se a varredura achar um vazamento, corrige-se a rota, nunca a sonda.

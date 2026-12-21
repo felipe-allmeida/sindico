@@ -1,3 +1,4 @@
+using Sindico.Common.Security;
 using Sindico.Identity.Contracts;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -14,8 +15,7 @@ namespace Sindico.Identity.Infrastructure;
 /// </summary>
 /// <remarks>
 ///     The keys are fetched from Apple's OpenID configuration and cached by the configuration manager. Only RS256
-///     is accepted, as Apple signs. The expiry is checked by the token handler with its own clock, not through
-///     <see cref="TimeProvider" />.
+///     is accepted, as Apple signs. The expiry is checked by the clock of the server (<see cref="TokenLifetime" />).
 /// </remarks>
 public sealed class AppleTokenValidator : IAppleTokenValidator
 {
@@ -23,14 +23,15 @@ public sealed class AppleTokenValidator : IAppleTokenValidator
 
     private readonly string _clientId;
     private readonly ILogger<AppleTokenValidator> _logger;
+    private readonly TimeProvider _clock;
     private readonly IConfigurationManager<OpenIdConnectConfiguration> _configuration;
     private readonly JsonWebTokenHandler _handler = new();
 
     /// <summary>
     ///     Creates the validator that asks Apple for its keys.
     /// </summary>
-    public AppleTokenValidator(IOptions<AppleOptions> options, ILogger<AppleTokenValidator> logger)
-        : this(options, logger, new ConfigurationManager<OpenIdConnectConfiguration>(
+    public AppleTokenValidator(IOptions<AppleOptions> options, ILogger<AppleTokenValidator> logger, TimeProvider clock)
+        : this(options, logger, clock, new ConfigurationManager<OpenIdConnectConfiguration>(
             Issuer + "/.well-known/openid-configuration", new OpenIdConnectConfigurationRetriever()))
     {
     }
@@ -39,10 +40,12 @@ public sealed class AppleTokenValidator : IAppleTokenValidator
     ///     Creates the validator with the given source of Apple's keys.
     /// </summary>
     internal AppleTokenValidator(
-        IOptions<AppleOptions> options, ILogger<AppleTokenValidator> logger, IConfigurationManager<OpenIdConnectConfiguration> configuration)
+        IOptions<AppleOptions> options, ILogger<AppleTokenValidator> logger, TimeProvider clock,
+        IConfigurationManager<OpenIdConnectConfiguration> configuration)
     {
         _clientId = options.Value.ClientId.Trim();
         _logger = logger;
+        _clock = clock;
         _configuration = configuration;
     }
 
@@ -63,6 +66,8 @@ public sealed class AppleTokenValidator : IAppleTokenValidator
                 ValidateIssuer = true,
                 ValidateAudience = true,
                 ValidateLifetime = true,
+                LifetimeValidator = (notBefore, expires, _, parameters) =>
+                    TokenLifetime.IsCurrent(notBefore, expires, _clock.GetUtcNow(), parameters.ClockSkew),
                 ValidateIssuerSigningKey = true,
             });
             if (!result.IsValid)

@@ -57,4 +57,10 @@
   <data name="units.import_has_problems" xml:space="preserve">
     <value>Ainda há linhas para corrigir ou tirar antes de gravar.</value>
   </data>
+  <data name="units.already_exists" xml:space="preserve">
+    <value>Já existe outra unidade com esta parte, bloco e número.</value>
+  </data>
+  <data name="units.has_history" xml:space="preserve">
+    <value>Esta unidade tem chamados, reservas, votos ou pagamentos e por isso fica. Corrija o bloco ou o número, ou tire antes as pessoas ligadas a ela por engano.</value>
+  </data>
 </root>

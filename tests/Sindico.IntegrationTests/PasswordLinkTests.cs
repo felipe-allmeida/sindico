@@ -139,7 +139,7 @@ public partial class PasswordLinkTests(ApiFixture api)
         var read = await Read(token);
         Assert.Equal(HttpStatusCode.OK, read.StatusCode);
         Assert.Equal(resident, (await Body(read)).GetProperty("email").GetString());
-        Assert.True((await LinkOf(token)).ExpiresAt < DateTimeOffset.UtcNow.AddMinutes(61));
+        Assert.True((await LinkOf(token)).ExpiresAt < api.Clock.GetUtcNow().AddMinutes(61));
     }
 
     [Fact]
@@ -309,7 +309,7 @@ public partial class PasswordLinkTests(ApiFixture api)
     [Fact]
     public async Task The_link_of_a_person_who_no_longer_exists_is_invalid()
     {
-        var (link, token) = AccessLink.Issue(Guid.NewGuid(), DateTimeOffset.UtcNow);
+        var (link, token) = AccessLink.Issue(Guid.NewGuid(), api.Clock.GetUtcNow());
         await using (var scope = api.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -482,7 +482,7 @@ public partial class PasswordLinkTests(ApiFixture api)
     {
         var (condoId, _) = await CondoWithResidentAsync();
         await api.AddMemberAsync(condoId, ApiFixture.AdminEmail, Role.Resident);
-        var (link, token) = AccessLink.Issue(await UserIdOf(ApiFixture.AdminEmail), DateTimeOffset.UtcNow);
+        var (link, token) = AccessLink.Issue(await UserIdOf(ApiFixture.AdminEmail), api.Clock.GetUtcNow());
         await using (var scope = api.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -513,7 +513,7 @@ public partial class PasswordLinkTests(ApiFixture api)
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var link = await db.Set<AccessLink>().SingleAsync(l => l.TokenHash == AccessLink.HashOf(token));
-            db.Entry(link).Property(l => l.ExpiresAt).CurrentValue = DateTimeOffset.UtcNow.AddMinutes(-1);
+            db.Entry(link).Property(l => l.ExpiresAt).CurrentValue = api.Clock.GetUtcNow().AddMinutes(-1);
             await db.SaveChangesAsync();
         }
 

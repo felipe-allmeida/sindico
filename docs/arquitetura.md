@@ -1,6 +1,6 @@
 # Arquitetura
 
-Estado em 07/12/2026: as cinco etapas do primeiro corte estão prontas (base, chamados, contas, prédio, compromissos), mais as partes do prédio e a visão de administrador.
+Estado em 17/12/2026: as seis etapas do primeiro corte estão prontas (base, chamados, contas, prédio, compromissos, áreas e reservas), mais as partes do prédio, a visão de administrador, a conversa pelo WhatsApp, as enquetes e a importação do extrato e do cadastro. Roda em produção no Azure ([deploy-azure.md](deploy-azure.md)).
 
 Este documento tem duas metades. A primeira descreve o que existe no código hoje. A segunda, a partir de "Para onde vai", descreve o que foi decidido e ainda não foi construído.
 
@@ -13,8 +13,8 @@ flowchart LR
     subgraph sindico["Sindico"]
         web["Site<br/>React, Vite, Material UI"]
         api["API<br/>.NET 11, um arquivo por caso de uso"]
-        worker["Worker<br/>mesmo programa, --worker<br/>(sem tarefas ainda)"]
-        db[("PostgreSQL 17<br/>dados de todos os condomínios")]
+        worker["Worker<br/>mesmo programa, --worker<br/>filas de tarefas e limpeza de arquivos"]
+        db[("SQL Server<br/>dados de todos os condomínios")]
     end
     email["E-mail<br/>Resend"]
 
@@ -26,7 +26,20 @@ flowchart LR
     api -. "código de login e link da senha" .-> email
 ```
 
-API e Worker são o mesmo programa (`src/Sindico.Api`) em modos diferentes: `--worker` sobe o Worker e `--migrate` só atualiza o banco e sai. Em desenvolvimento o Vite repassa `/api` para a API na porta 5081 e o Postgres sobe pelo `docker-compose.yml`.
+API e Worker são o mesmo programa (`src/Sindico.Api`) em modos diferentes: `--worker` sobe o Worker e `--migrate` só atualiza o banco e sai. Em desenvolvimento o Vite repassa `/api` para a API na porta 5081 e o SQL Server sobe pelo `docker-compose.yml`.
+
+## Tarefas em segundo plano
+
+- O que uma ação manda fazer depois (enviar um aviso pelo WhatsApp, contar a quem pediu o que a equipe fez num chamado ou numa reserva, ler o texto de um documento) vira uma linha de `queued_jobs`, gravada na mesma transação da ação: `IJobQueue.Enqueue` (em `Sindico.Common.Jobs`) só junta a tarefa ao que a ação vai salvar. Se a ação falha, a tarefa some com ela; se o servidor para logo depois, a tarefa continua na tabela.
+- Cada tipo de tarefa tem quem a faça (`IJobHandler<T>`, registrado com `AddJob` em `Startup/Core.cs`). O `JobRunner` (em `Sindico.Persistence/Jobs`) tem uma fila por tipo: olha a tabela ao subir, o que retoma o que ficou pendente, quando uma tarefa é salva no mesmo processo e a cada 5 segundos (`Jobs:PollInterval`).
+- Antes de fazer uma tarefa, o executor a reserva por 15 minutos (`Jobs:Lease`); de dois executores que leiam a mesma tarefa, só o primeiro fica com ela. A tarefa que falha espera 30 segundos, depois o dobro a cada falha, até 1 hora, e é abandonada depois de 8 tentativas, com o tipo do último erro em `last_error`. O servidor que para no meio devolve a tarefa para ser feita logo que um executor subir, sem a espera de uma falha; a tentativa conta mesmo assim, para que uma tarefa que derruba o servidor seja abandonada no fim.
+- Nada sai duas vezes para a mesma pessoa. Quem envia grava a pessoa antes de enviar: o aviso em `chat_notice_deliveries` (apagadas quando o envio termina, ficando só as contagens), o retorno de chamado e de reserva em `queued_job_deliveries` (por `ISendOnce`). Uma tarefa retomada pula quem já foi gravado; se o servidor parou entre a gravação e o envio, essa pessoa fica sem a mensagem na hora, mas o aviso continua no site e na conversa. A leitura de documento não lê de novo o documento já lido.
+- O Worker (`--worker`) sempre faz as tarefas. A API também faz, a menos que `Jobs:RunInApi` seja `false`, o que se usa onde um Worker roda ao lado dela; onde só a API roda, como hoje no Azure App Service, ela continua fazendo. Os dois podem rodar juntos.
+- Achar as tarefas que venceram é a única leitura do executor sem condomínio, e lê só o id e o condomínio de cada tarefa; cada uma é reservada e feita num escopo com o condomínio dela.
+- A reserva não é renovada. Uma tarefa que passa de 15 minutos (um documento longo escaneado, um aviso para muitos celulares) pode ser pega por um segundo executor; o aviso e os retornos continuam sem sair duas vezes (o aviso cujas contagens já foram gravadas não é enviado de novo), mas o documento pode ser lido duas vezes.
+- A leitura de documento que falha (o transcritor fora do ar, por exemplo) não volta sozinha: o documento fica `Failed` na hora, como antes, e a equipe pede de novo por `PUT /building/documents/{id}/answers`. A espera crescente vale para a falha da tarefa em si, como o banco fora do ar.
+- Uma tarefa pode ser agendada para uma hora: `Enqueue(job, notBefore)` grava `next_attempt_at` com essa hora, e o executor só a pega depois dela. Uma hora já passada vale como agora. É assim que saem os lembretes de prazo das obrigações, sem uma varredura diária que leia todos os prédios.
+- Uma tarefa nova usa a mesma fila: um registro `IJob` com um `Kind` próprio, um `IJobHandler` e `ISendOnce` para cada destinatário.
 
 ## Módulos
 
@@ -37,7 +50,7 @@ flowchart TB
     units["Sindico.Units<br/>unidades e vínculos<br/>/units /my/units /dashboard"]
     tickets["Sindico.Tickets<br/>chamados e prazo de resposta<br/>/tickets /tickets/summary"]
     finance["Sindico.Finance<br/>contas, comprovantes, contratações<br/>/finance/statement /finance/entries<br/>/finance/procurements /finance/files"]
-    building["Sindico.Building<br/>obrigações, avisos, documentos,<br/>áreas comuns, informações, reservas e enquetes<br/>/building/obligations /building/notices<br/>/building/documents /building/areas<br/>/building/info /building/reservations<br/>/building/polls"]
+    building["Sindico.Building<br/>obrigações, avisos, documentos,<br/>áreas comuns, informações, reservas e enquetes<br/>/building/obligations /building/notices<br/>/building/documents /building/areas<br/>/building/info /building/reservations<br/>/building/polls /building/profile"]
     service["Sindico.Service<br/>visitas, pesquisa de satisfação,<br/>contrato e compromissos do serviço<br/>/service/visits /service/surveys"]
     conversation["Sindico.Conversation<br/>conversa pelo WhatsApp e histórico<br/>/webhooks/meta /conversations /admin/chat"]
     audit["Sindico.Audit<br/>registro de alterações e de leitura<br/>/audit/access-log"]
@@ -56,21 +69,20 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 - Toda entidade de condomínio implementa `ITenantOwned`.
 - Na leitura, um filtro automático devolve só as linhas do condomínio da sessão. Sem condomínio, nenhuma linha.
 - Na gravação, a guarda carimba o condomínio em linha nova e recusa gravar linha de outro.
-- O filtro só é desligado onde ainda não há prédio escolhido ou onde quem pergunta está acima dos prédios, em quatro arquivos conferidos por teste de arquitetura:
-  - `Sindico.Identity/Endpoints/Auth/SessionStart.cs`: no início da sessão, para listar os condomínios da própria pessoa (na entrada, na troca de condomínio e em `/me`) e para dizer se ela é de algum (decide se o link da senha vai ao e-mail dela);
-  - `Sindico.Identity/Infrastructure/PhoneDirectory.cs`: no início de uma conversa pelo WhatsApp, para achar a pessoa pelo celular;
-  - `Sindico.Identity/Endpoints/Admin/ListCondos.cs` e `Sindico.Units/Infrastructure/UnitCensus.cs`: na lista de prédios do administrador e na contagem de unidades por prédio.
+- O filtro só é desligado nos lugares da regra 2 do [AGENTS.md](../AGENTS.md), conferidos por teste de arquitetura: no início da sessão, no início de uma conversa, nas contagens do administrador, na busca das tarefas que venceram e na pergunta "esta pessoa está em outro condomínio?".
 
 ## Login e papéis
 
 - E-mail: todo e-mail que entra (cadastro do prédio, pessoa adicionada, planilha de moradores, toda forma de entrar e o pedido do link) e a lista `Admin:Emails` passam por `EmailAddress.Normalize` (`Sindico.Identity/Domain/Entities.cs`), que dobra as formas de compatibilidade do Unicode (NFKC: `ａdmin@x.test` vira `admin@x.test`), tira os espaços das pontas e passa para minúsculas; letra acentuada continua como é. Texto com mais de 1024 caracteres é recusado antes da dobra. E-mail confirmado por Google, Apple ou Facebook que a dobra mudaria é recusado. Quem é administrador, e o e-mail que vai no token de administrador, sai sempre do e-mail guardado da pessoa, nunca do digitado, e só quando esse e-mail guardado já está dobrado: uma linha antiga com um parecido de administrador não dá a sessão de administrador.
-- Login por código de 6 números enviado ao e-mail (`POST /auth/request-code`), válido por 10 minutos, de uso único, travado após 5 erros. Entre os códigos criados na última hora, cada e-mail tem no máximo 3 ainda não usados (quem entra pode pedir o próximo; quem não tem a caixa de e-mail não acumula códigos) e no máximo 10 de qualquer tipo (para a cota de envio não se gastar num endereço só); passou de um dos dois, a resposta é a mesma e nada é enviado. Código travado ou vencido que nunca foi usado conta como não usado. Se quem pediu sai no meio do envio, o código novo fica, e o anterior deixa de valer, porque a conferência é sempre contra o mais novo. O código é guardado antes do envio, com a linha da pessoa presa enquanto os códigos dela são contados, então pedidos ao mesmo tempo esperam a vez e não passam do limite juntos. Envio que falha responde o mesmo, apaga o código e não gasta vaga; o registro do servidor guarda só o tipo da falha, sem endereço, texto ou código.
+- Login por código de 6 números enviado ao e-mail (`POST /auth/request-code`), válido por 10 minutos, de uso único, travado após 5 erros. Cada e-mail pede no máximo 5 códigos em 15 minutos, cadastrado ou não; passou disso, a resposta é 429 e diz para esperar. Se quem pediu sai no meio do envio, o código novo fica, e o anterior deixa de valer, porque a conferência é sempre contra o mais novo. O código é guardado antes do envio. Envio que falha responde o mesmo e apaga o código; o registro do servidor guarda só o tipo da falha, sem endereço, texto ou código.
 - Login com Google (`POST /auth/google`): o botão do Google devolve um comprovante (ID token) à página, e a API confere com a biblioteca do Google a assinatura, a validade e se ele foi emitido para o nosso Client ID (`Google:ClientId`). Só vale e-mail confirmado pelo Google. Não há senha nem segredo do Google guardado no sistema.
 - Login com Apple (`POST /auth/apple`): a janela da Apple devolve um ID token, e a API confere a assinatura com as chaves que a Apple publica, o emissor, a validade e se ele foi emitido para o nosso Services ID (`Apple:ClientId`). Só vale e-mail confirmado pela Apple; o e-mail escondido (`@privaterelay.appleid.com`) é recusado com a orientação de parar de usar Entrar com a Apple neste app nos ajustes do ID Apple e entrar de novo (a Apple guarda a escolha de esconder o e-mail por app), ou de entrar de outra forma. Não há chave privada da Apple no sistema.
 - Login com Facebook (`POST /auth/facebook`): a janela do Facebook devolve um token de acesso, e a API pergunta ao Facebook (`debug_token`, com `Facebook:AppId` e `Facebook:AppSecret`) se ele vale e foi emitido para o nosso app, e depois lê o e-mail da conta. Conta sem e-mail é recusada. O segredo do app só vai nessa consulta e nunca aparece no registro nem no site.
 - Login com senha (`POST /auth/password`): a senha tem de 8 a 128 caracteres, sem regra de composição, e é guardada como digitada (nunca aparada), só o hash, em `password_credentials`. Uma por pessoa, a mesma em todos os prédios dela. E-mail desconhecido, pessoa sem senha, senha errada e e-mail bloqueado recebem a mesma resposta ("E-mail ou senha incorretos.").
 - Bloqueio (`password_locks`): 5 senhas erradas seguidas bloqueiam o e-mail por 15 minutos, até para a senha certa; a certa zera a contagem. A contagem é por e-mail, cadastrado ou não, para a resposta não revelar quem tem conta. Cada tentativa é contada antes de a senha ser conferida, com a linha do e-mail criada se faltar e presa até gravar: tentativas mandadas ao mesmo tempo esperam a vez, nenhuma se perde e no máximo 5 são conferidas. A pessoa e a senha são lidas numa consulta só, e um hash é conferido exista o e-mail ou não. A senha atual errada em Minha conta conta no mesmo bloqueio.
 - Criar ou trocar a senha: em Minha conta (`PUT /me/password`, que pede a senha atual quando já existe uma) ou pelo link no e-mail. Na entrada, "Criar ou trocar a senha" pede o e-mail (`POST /auth/password-link`) e responde sempre o mesmo, exista o e-mail ou não. Só recebe quem é de algum prédio; e-mail de administrador nunca recebe. O link e o código vão sempre para o e-mail guardado da pessoa, nunca para o digitado: o banco compara e-mails sem olhar a largura das letras, e uma linha antiga guardada em outra forma ainda seria achada. O link (`access_links`) vale 1 hora e uma vez, um novo revoga os anteriores, cada pessoa recebe no máximo 3 por hora e só o SHA-256 do token é guardado. O link é reservado antes do envio, com a linha da pessoa presa enquanto os links dela são contados (pedidos ao mesmo tempo esperam a vez e não passam do limite juntos); quando o provedor aceita o e-mail, os anteriores não usados são revogados, e envio que falha apaga a reserva, deixa o link anterior valendo e não gasta vaga. Usar o link gasta-o numa atualização condicional, na mesma transação que grava a senha: de vários usos ao mesmo tempo, só um abre a sessão. O endereço é `{Site:BaseUrl}access#<token>`: o token vai depois do `#`, que não chega ao registro do servidor. A tela `/access` mostra o e-mail, pede a senha duas vezes e abre a sessão, com a escolha do prédio para quem é de mais de um. Usar o link zera o bloqueio do e-mail.
+- Freio por endereço: cada entrada sem sessão conta os pedidos de cada endereço em 15 minutos (senha, Apple, Facebook e link do e-mail, 30 cada; pedido do link da senha, 20) e responde 429 acima disso. É a mesma peça das outras entradas (`AttemptLimiter`), e vale além do bloqueio por e-mail.
+- Quando o síndico corrige o e-mail de uma pessoa, a senha que ela tinha e os links ainda não usados deixam de valer (`PasswordDepartures`): quem ficou com o e-mail antigo não entra mais. A senha nova sai pelo link, mandado ao e-mail novo; até lá a pessoa entra por código ou pela conta Google, Apple ou Facebook desse e-mail.
 - Todos os caminhos terminam no mesmo lugar (`Endpoints/Auth/SessionStart.cs`): só entra e-mail cadastrado em um prédio ou na lista de administradores. Ninguém é criado por entrar: uma conta Google, Apple ou Facebook desconhecida não cria ninguém.
 - A sessão de administrador (sem prédio) só sai pelo código no e-mail e pelo Google. Senha, link por e-mail, Apple e Facebook nunca dão essa sessão: o administrador que entra por eles recebe só a sessão de um prédio do qual seja membro, como qualquer pessoa.
 - Quem está em mais de um condomínio escolhe em qual entrar logo depois de provar o e-mail (por qualquer caminho), e troca depois pelo nome do condomínio no topo do menu ou em Minha conta (`POST /auth/switch-condo`). A sessão nova traz o papel da pessoa naquele condomínio e termina na mesma hora da anterior.
@@ -101,6 +113,7 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 | `password_credentials` | A senha de uma pessoa (só o hash) e quando foi definida. Uma por pessoa, a mesma em todos os prédios dela; não pertence a um condomínio |
 | `password_locks` | Senhas erradas seguidas de um e-mail, cadastrado ou não, e até quando ele está bloqueado. Não pertence a um condomínio |
 | `access_links` | Link para criar ou trocar a senha, mandado ao e-mail da pessoa: o SHA-256 do token, quando vence, quando foi usado e, se trocado por um novo, quando foi revogado. É da pessoa, não de um condomínio |
+| `remembered_devices` | Aparelho que a pessoa pediu para lembrar no prédio: o nome, o e-mail com que entrou, o hash do token de renovação, quando foi lembrado, usado pela última vez, vence e foi encerrado |
 | `units` | Unidade: parte do prédio (quando há mais de um condomínio no mesmo prédio), bloco e número, únicos no condomínio |
 | `occupancies` | Vínculo pessoa–unidade: proprietário, inquilino ou morador |
 | `tickets` | Chamado: assunto, categoria, situação, quem abriu, prazo de resposta e hora da primeira resposta |
@@ -110,8 +123,9 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 | `procurements` | Contratação: título, situação, orçamento escolhido e justificativa |
 | `quotes` | A proposta de preço de um fornecedor para uma contratação (na tela, "orçamento"). Não é a previsão orçamentária do condomínio, que o sistema não tem |
 | `finance_files` | Nome, tipo e tamanho de cada arquivo enviado; os bytes ficam na guarda de arquivos |
-| `obligations` | Obrigação do prédio: título, categoria, vencimento, repetição em meses e, se encerrada, quando e por quê |
+| `obligations` | Obrigação do prédio: título, categoria, vencimento (vazio enquanto está a informar), repetição em meses, antecedência do aviso em dias, item do catálogo de onde veio e, se encerrada, quando e por quê |
 | `obligation_completions` | Cada vez em que uma obrigação foi feita: o dia, o vencimento que ela cumpriu, observação e documento de comprovação |
+| `building_profiles` | O que o prédio tem (elevador, gás encanado, gerador, piscina, funcionários próprios), que decide quais itens do catálogo de obrigações valem para ele; um por condomínio |
 | `notices` | Aviso: título, texto, quem publicou, quando e, se retirado, quando |
 | `notice_attachments` | Arquivo publicado junto com um aviso |
 | `documents` | Documento do prédio: título, categoria, nome, tipo e tamanho do arquivo e, se removido, quando |
@@ -134,7 +148,10 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 | `chat_sessions` | Em que passo está a conversa de um número no WhatsApp. Não pertence a um condomínio, porque existe antes de a pessoa escolher um |
 | `chat_inbound_messages` | O identificador de cada mensagem recebida do WhatsApp, para não responder duas vezes à mesma entrega |
 | `chat_messages` | Histórico da conversa de uma pessoa com a assistente: o que ela escreveu e o que foi respondido, com o arquivo enviado, se houver. Não guarda o telefone e não é apagado com o tempo |
-| `chat_draft_files` | Arquivo que a pessoa mandou antes de o chamado existir, à espera por até 30 minutos |
+| `chat_draft_files` | Arquivo que a pessoa mandou antes de o chamado existir, à espera por até 30 minutos. Um dia depois de vencer, a limpeza diária apaga a linha e o arquivo |
+| `chat_notice_deliveries` | Cada celular a que um aviso está sendo enviado, gravado antes do envio para não mandar duas vezes. Apagado quando o envio termina |
+| `queued_jobs` | Tarefa em segundo plano de um condomínio: o tipo, a tarefa em JSON, as tentativas, até quando está reservada, quando foi feita ou abandonada e o tipo do último erro |
+| `queued_job_deliveries` | Quem uma tarefa já alcançou, para uma tarefa retomada não alcançar duas vezes |
 | `chat_announcements` | Como foi o envio de um aviso pelo WhatsApp, só em contagens |
 | `chat_pending_notices` | Aviso que uma pessoa ainda não recebeu, entregue quando ela escrever |
 | `chat_pending_updates` | Retorno de chamado ou de reserva que uma pessoa ainda não recebeu, entregue quando ela escrever |
@@ -162,14 +179,15 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 ## Obrigações, avisos e documentos
 
 - Uma obrigação tem vencimento e repetição: uma vez só, ou a cada 1, 2, 3, 6, 12, 24, 36 ou 60 meses.
-- A situação é calculada na hora da leitura, com o dia de hoje no horário de Brasília: vencida (o vencimento passou), a vencer (faltam até 30 dias), em dia, ou encerrada. Ninguém grava a situação.
+- A situação é calculada na hora da leitura, com o dia de hoje no horário de Brasília: a informar (ainda sem vencimento), vencida (o vencimento passou), a vencer (dentro da antecedência da obrigação, de 0 a 180 dias, 30 se não for dita), em dia, ou encerrada. Ninguém grava a situação.
 - Marcar como feita registra o dia, a observação e, se houver, o documento de comprovação. O dia não pode ser futuro. O próximo vencimento é o dia em que foi feita mais a repetição; a que acontece uma vez só é encerrada. O registro guarda o vencimento que cumpriu, e daí sai "no prazo" ou "com atraso".
 - Obrigação não é apagada. A que deixa de valer é encerrada com motivo, que todos leem.
 - Aviso não é editado depois de publicado, só retirado. A hora da publicação é a do servidor. O retirado some da lista e continua no banco.
 - Documento removido some da lista e o arquivo deixa de ser baixado; a linha continua no banco.
 - O comprovante de uma obrigação é um documento do prédio (categoria alvarás e laudos), então também aparece na tela de documentos.
 - Todo papel lê obrigações, avisos e documentos (`building:read`). Só equipe e síndico alteram (`building:write`).
-- Não há envio de e-mail nem de mensagem: o aviso e o vencimento aparecem no site, na tela inicial.
+- O vencimento aparece no site, na tela inicial, e é avisado por e-mail à equipe e ao síndico às 8h de Brasília no primeiro dia da antecedência e no dia do vencimento (tarefas da fila agendadas para a hora, uma vez por pessoa). Sem serviço de e-mail configurado, o aviso não sai. O aviso publicado aparece no site e sai também pelo WhatsApp (ver "Aviso enviado pelo WhatsApp").
+- O catálogo de obrigações é uma lista no código, com o que a lei e as normas pedem em Porto Alegre e no Rio Grande do Sul. O que o prédio tem (`building_profiles`) decide o que vale para ele; a equipe escolhe o que vai para a agenda, e cada item entra a informar até alguém dizer quando foi feito pela última vez ou até quando deve ser feito. Só a equipe vê o catálogo.
 
 ## Áreas comuns, informações do prédio e reservas
 
@@ -183,7 +201,7 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 
 ## Enquetes
 
-Só a API existe por enquanto. As telas e a conversa pelo WhatsApp ainda não usam as enquetes.
+A tela fica em `/polls` (menu Enquetes), com um cartão no Início enquanto há enquete aberta. Pelo WhatsApp o morador lista as enquetes abertas em que pode votar e vota pelo número da opção (ou escrevendo a opção); o modelo só reconhece que a pessoa quer as enquetes, nunca escolhe a opção. A conversa pede ao módulo do prédio por `IBallotBox`, que usa as mesmas regras do site.
 
 - A equipe faz uma pergunta ao prédio inteiro, com 2 a 10 opções de até 24 letras (o que cabe numa lista do WhatsApp). Cada um escolhe uma. É consulta de opinião, sem valor legal: não substitui a votação da assembleia.
 - Ao criar, a equipe define se o voto é por unidade ou por pessoa e se é só para proprietários. Isso, a pergunta e as opções não mudam depois.
@@ -231,11 +249,12 @@ O contrato é uma lista por prédio, com dois tipos de compromisso.
 - Chamados e contratações leem os números pela interface `IServiceTerms`, declarada em `Sindico.Common`, sem referenciar o módulo Service. Prédio que desligou o compromisso de orçamentos pede um orçamento só.
 - A mudança não é retroativa para chamados: cada um guarda o prazo carimbado na abertura. Contratações e visitas usam o contrato em vigor na hora da consulta, então mudar o número de visitas muda também a leitura dos meses passados.
 - Visitas por mês: o mês é cumprido assim que tem as visitas, e não cumprido quando termina sem elas. Visitas por semana: a semana precisa ter o número prometido.
-- O painel (`/commitments`) e o relatório do mês (`/report`, feito para imprimir) mostram só o que o contrato do prédio promete. Nenhum dos dois tem rota própria na API.
+- O painel (`/commitments`) e o relatório do mês (`/report`, feito para imprimir) mostram só o que o contrato do prédio promete. Nenhum dos dois tem rota própria na API: chamam as rotas de cada módulo, e o relatório lê também a marca (abaixo).
+- **Marca no relatório** (`ServiceBrand`, uma por prédio). O síndico cadastra em Informações do prédio o nome da empresa ou do síndico profissional e um logotipo (JPEG, PNG ou WebP, reconhecido pelos primeiros bytes, até 10 MB, guardado em `IFileStore`). O relatório do mês mostra os dois no topo do cabeçalho, também na impressão; sem marca, começa pelo título. Todos leem (`GET /service/brand` e `GET /service/brand/logo/{id}`); só o síndico altera (`PUT /service/brand`, `POST` e `DELETE /service/brand/logo`), com `contract:write`. Logotipo novo ganha id novo; o substituído ou retirado deixa de ser lido.
 
 ## Partes desligadas no piloto
 
-Contas, contratações, visitas e pesquisa de satisfação estão desligadas no site, por uma chave única em `web/src/app/features.ts`. Documentos ficam ligados, porque a assistente do WhatsApp responde com a convenção e o regimento guardados ali.
+Contratações, visitas e pesquisa de satisfação estão desligadas no site, por uma chave única em `web/src/app/features.ts`. Contas foram religadas a pedido do síndico do piloto, para a importação do extrato. Documentos ficam ligados, porque a assistente do WhatsApp responde com a convenção e o regimento guardados ali.
 
 - Uma parte desligada perde a entrada no menu, as telas (o endereço volta para o início), os cartões nas outras telas e os compromissos medidos com ela: comprovante em toda despesa depende de contas, número de orçamentos depende de contratações e visita semanal depende de visitas.
 - O contrato gravado não muda. O editor esconde esses compromissos e, ao salvar, mantém o que o contrato tinha.
@@ -265,15 +284,16 @@ O administrador é quem opera o serviço, acima de todos os prédios. Não é um
 - Quem é administrador está na configuração do servidor (`Admin:Emails`), nunca no banco. Ninguém vira administrador pelo sistema. Tirar o e-mail da lista corta o acesso na hora, porque a lista é lida a cada pedido.
 - A sessão de administrador sai só pelo código no e-mail ou pelo Google; por senha, link por e-mail, Apple ou Facebook o administrador entra só como membro de um prédio, como qualquer pessoa. A sessão do administrador não pertence a nenhum prédio e não tem nenhuma permissão de prédio: só abre `/admin/condos`.
 - Ele lista os prédios (síndico, pessoas, unidades), cria um prédio com o síndico dele e entra em um prédio.
-- Entrar em um prédio troca a sessão por uma de síndico daquele prédio. O administrador não vira membro: a lista de pessoas do prédio fica como estava. Cada entrada grava uma linha no registro de acessos do prédio (`condo` / `admin_entry`), que o síndico lê em `/audit/access-log`. Ainda não há tela para esse registro.
-- O filtro por condomínio só é desligado onde ainda não há prédio escolhido ou onde quem pergunta está acima dos prédios, conferido por teste de arquitetura: no início da sessão (`SessionStart`), no início de uma conversa (`PhoneDirectory`), na lista de prédios do administrador (`ListCondos`) e na contagem de unidades por prédio (`UnitCensus`). A lista com o que cada um lê está em "Separação por condomínio".
+- Entrar em um prédio troca a sessão por uma de síndico daquele prédio. O administrador não vira membro: a lista de pessoas do prédio fica como estava. Cada entrada grava uma linha no registro de acessos do prédio (`condo` / `admin_entry`), que o síndico lê em `/audit/access-log` e na tela de auditoria (`/audit`).
+- O filtro por condomínio só é desligado nestes lugares, conferidos por teste de arquitetura: no início da sessão (`SessionStart`), na lista de prédios do administrador (`ListCondos`), na contagem de unidades por prédio (`UnitCensus`), no gasto da IA por prédio (`ModelSpending`), na busca pelo celular no início de uma conversa (`PhoneDirectory`), na pergunta se a pessoa está em outro condomínio (`SharedAccounts`) e na busca das tarefas em segundo plano que venceram (`JobRunner`).
 - No site, a tela fica em `/admin`. Dentro de um prédio aparece uma faixa com "Voltar aos prédios".
 - Em desenvolvimento o administrador é `admin@exemplo.test`.
 
 ## Guarda de arquivos
 
 - `IFileStore` (em `Sindico.Common`) guarda os bytes; as tabelas `finance_files`, `documents` e `visit_photos` guardam o que cada arquivo é. A chave é `<condomínio>/<arquivo>`. As regras comuns (tipos aceitos, tamanho, nome limpo, chave) ficam em `FileRules`, em `Sindico.Common`.
-- Hoje a guarda é uma pasta do disco (`DiskFileStore`), configurada em `Files:Root`. Em desenvolvimento, sem configuração, usa `src/Sindico.Api/var/files`, fora do git. Fora de desenvolvimento a API não sobe sem `Files:Root`. Para produção, a pasta precisa de cópia de segurança, ou troca-se a implementação por um serviço de armazenamento.
+- Uma vez por dia (`Jobs:SweepInterval`) e ao subir, o `FileSweep` percorre a guarda, condomínio por condomínio. Arquivo vencido (`IExpiringFiles`: hoje, o rascunho da conversa abandonado há mais de um dia) é apagado da guarda e depois da tabela. Arquivo com mais de um dia que nenhum módulo reconhece (`IFileOwner`, um por módulo que guarda arquivos) vai para o registro do servidor, com o condomínio e a chave, e não é apagado: um módulo esquecido na conferência perderia os arquivos.
+- Com `Files:BlobContainer` (o endereço de um contêiner do Azure Blob Storage) a guarda é o Blob (`BlobFileStore`), como em produção, onde as versões e os apagados ficam guardados. Sem ele, é uma pasta do disco (`DiskFileStore`), configurada em `Files:Root`; em desenvolvimento, sem configuração, usa `src/Sindico.Api/var/files`, fora do git. Fora de desenvolvimento a API não sobe sem um dos dois.
 - Só PDF, JPEG, PNG e WebP, até 10 MB. O tipo é reconhecido pelos primeiros bytes do arquivo, não pelo que o navegador declara, e o download manda `X-Content-Type-Options: nosniff`.
 - O download exige login e a permissão de leitura do módulo (`finance:read`, `building:read` ou `service:read`), e a linha do arquivo passa pelo filtro do condomínio: um prédio não lê arquivo de outro, nem vincula arquivo de outro a um lançamento.
 
@@ -299,16 +319,16 @@ flowchart LR
     morador["Morador e proprietário<br/>WhatsApp"]
     gestao["Síndico, equipe, conselho<br/>e administrador<br/>navegador"]
     meta["Meta<br/>API do WhatsApp"]
-    subgraph azure["Azure, região Brazil South"]
-        web["Site<br/>Static Web Apps"]
+    subgraph azure["Azure, região West US 3 (Brazil South quando houver cota)"]
+        web["Site<br/>App Service"]
         api["API<br/>App Service"]
         conversa["Motor de conversa<br/>módulo novo da API"]
         worker["Worker<br/>notificações a enviar"]
-        db[("PostgreSQL<br/>Flexible Server")]
+        db[("Azure SQL")]
         arquivos[("Arquivos<br/>Blob Storage")]
     end
-    ia["Modelo de IA<br/>Claude Haiku 5.5"]
-    email["E-mail<br/>Communication Services"]
+    ia["Modelo de IA<br/>Claude Haiku 5.5 e Sonnet 5.5"]
+    email["E-mail<br/>(a escolher)"]
 
     morador <--> meta
     meta -- "mensagem recebida" --> conversa
@@ -329,7 +349,7 @@ flowchart LR
 - É um módulo novo, independente do canal: recebe uma mensagem de um número, descobre a pessoa, entende o pedido, chama os mesmos casos de uso que o site chama e devolve a resposta.
 - A pessoa é reconhecida pelo celular, que passa a fazer parte do cadastro. Número desconhecido não vê nada do prédio.
 - As regras de quem vê o quê não mudam: o morador lê a conta geral e a da própria parte, e só os próprios chamados.
-- Texto livre é entendido por um modelo de IA, com menu de opções como reserva quando ele não entender. Esta escolha ainda espera confirmação.
+- Texto livre é entendido por um modelo de IA, com menu de opções como reserva quando ele não entender.
 - O modelo só chama ferramentas com as permissões da pessoa que escreveu. Ele não decide permissão.
 - Um simulador de conversa no site do administrador permite testar tudo sem conta na Meta.
 
@@ -345,55 +365,60 @@ flowchart LR
 - **Documento pela conversa.** Quem pede um documento (a convenção, o regimento, uma ata) recebe o arquivo na conversa. São os mesmos documentos que a pessoa baixa no site, marcados ou não para respostas. O modelo escolhe entre os títulos cadastrados; sem título claro, a assistente lista os que tem.
 - **Resposta sem oferta de chamado.** A resposta a uma pergunta não termina mais oferecendo chamado. Se a pessoa disser que não entendeu, que está errado ou que não era isso, a assistente abre o chamado com a pergunta e manda o protocolo.
 - **Foto e documento no chamado.** Imagem e documento recebidos pelo WhatsApp são baixados da Meta, conferidos pelas mesmas regras de qualquer arquivo (PDF, JPEG, PNG ou WebP, até 10 MB) e guardados como `TicketAttachment` (até 10 por chamado). Arquivo que chega antes do pedido espera como rascunho (`chat_draft_files`) por até 30 minutos; arquivo que chega logo depois de um chamado aberto na conversa entra nele. Só a equipe e quem abriu o chamado leem os arquivos. Áudio e vídeo recebem um pedido para escrever.
-- **Perigo imediato.** Quando o modelo marca a mensagem como emergência, a resposta começa com os telefones 193 e 190. O chamado é aberto normalmente; ainda não existe chamado urgente nem aviso imediato para a equipe.
+- **Perigo imediato.** Quando o modelo marca a mensagem como emergência, a resposta começa com os telefones 193 e 190 e o chamado abre como urgente (`Ticket.Urgent`). Logo depois de salvo, sai um e-mail (`UrgentAlert`, no módulo de chamados) para cada pessoa que atende chamados naquele prédio, a equipe e o síndico, achadas por `ITeamDirectory` (declarada em `Sindico.Common`, feita no módulo de identidade, que lê só o prédio da conversa). A hora do primeiro aviso que saiu fica em `Ticket.AlertedAt`, pelo relógio do servidor. Falha de e-mail não desfaz o chamado: fica no registro, sem o endereço. A equipe marca e desmarca a urgência no site (`PUT /tickets/{id}/urgent`), o que não manda e-mail nem muda o prazo ou a hora do aviso. Ainda não há aviso por SMS: o serviço não foi escolhido.
 - **O que fica guardado.** O passo da conversa por número (`chat_sessions`), o identificador de cada mensagem recebida (`chat_inbound_messages`) e o histórico da conversa de cada pessoa já reconhecida em um prédio (`chat_messages`): o que ela escreveu e o que foi respondido. O histórico é o registro do atendimento: a equipe lê em Conversas e ele não é apagado com o tempo. O telefone não fica no histórico, e o texto das mensagens não é escrito no registro do servidor. Mensagem de número desconhecido não é guardada. O rascunho de um pedido que a pessoa ainda não terminou de descrever fica por até 30 minutos em `chat_sessions.draft`. Uma conversa parada por 30 minutos volta ao começo.
-- **Retorno pelo WhatsApp.** Quando a equipe responde ou conclui um chamado, ou confirma, recusa ou cancela uma reserva, quem pediu é avisado. Quem escreveu no último dia recebe na hora; os demais recebem na próxima mensagem que mandarem (`chat_pending_updates`). A fila vive em memória, com o mesmo limite da fila de avisos.
+- **Retorno pelo WhatsApp.** Quando a equipe responde ou conclui um chamado, ou confirma, recusa ou cancela uma reserva, quem pediu é avisado. Quem escreveu no último dia recebe na hora; os demais recebem na próxima mensagem que mandarem (`chat_pending_updates`). O retorno entra na fila de tarefas na mesma transação da resposta, da conclusão ou da decisão (ver "Tarefas em segundo plano").
 - **Webhook da Meta** (`/webhooks/meta`). O `GET` responde à verificação da Meta com o token de verificação. O `POST` só é aceito com a assinatura `X-Hub-Signature-256` feita com a chave secreta do app; sem a chave configurada, tudo é recusado. Cada mensagem roda no próprio escopo, com o prédio da pessoa. Foto, áudio e outros tipos chegam como texto vazio; o toque num botão de modelo chega como o texto do botão.
 - **Envio.** `MetaSender` chama a Graph API com o token de acesso. Sem configuração, não envia e avisa no registro.
 - **Simulador.** Na tela do administrador (`POST /admin/chat`), conversa como um celular cadastrado, sem a Meta. O que ele faz é de verdade.
 - **Aviso com arquivos.** Um aviso leva até 5 arquivos (PDF, JPEG, PNG ou WebP), guardados como `NoticeAttachment` e lidos por quem lê avisos, enquanto o aviso não for retirado.
-- **Aviso enviado pelo WhatsApp.** Ao publicar, o aviso entra numa fila em memória (`AnnouncementQueue`) e um serviço em segundo plano manda para cada pessoa do prédio com celular cadastrado e permissão de ler avisos. Quem escreveu nas últimas 23 horas recebe na hora o texto e os arquivos. Quem não escreveu fica com o aviso em espera (`chat_pending_notices`) e recebe o modelo aprovado pela Meta, se `Meta:NoticeTemplate` estiver preenchido; o aviso em si chega quando a pessoa escrever de novo. Aviso retirado antes disso não é entregue. O resultado fica só em contagens (`chat_announcements`): recebeu, em espera, falhou e sem celular; a tela de avisos mostra isso para a equipe.
-- **Limite conhecido da fila.** Ela vive em memória: um aviso publicado segundos antes de o servidor parar pode não ser enviado. Ele continua no site e na opção de avisos da conversa.
+- **Aviso enviado pelo WhatsApp.** Ao publicar, o aviso entra na fila de tarefas na mesma transação (`NoticeAnnouncement`) e o executor manda para cada pessoa do prédio com celular cadastrado e permissão de ler avisos. Quem escreveu nas últimas 23 horas recebe na hora o texto e os arquivos. Quem não escreveu fica com o aviso em espera (`chat_pending_notices`) e recebe o modelo aprovado pela Meta, se `Meta:NoticeTemplate` estiver preenchido; o aviso em si chega quando a pessoa escrever de novo. Aviso retirado antes disso não é entregue. O resultado fica só em contagens (`chat_announcements`): recebeu, em espera, falhou e sem celular; a tela de avisos mostra isso para a equipe.
+- **Limite conhecido da fila.** A fila é uma tabela e sobrevive a um deploy: o que foi publicado ou respondido com o servidor parando sai quando ele volta. O limite que sobra é o do envio interrompido: se o servidor parar entre gravar uma pessoa e mandar para ela, essa pessoa não recebe na hora (nunca recebe duas vezes) e o aviso conta como falha; ele continua no site e na opção de avisos da conversa. Com o Worker parado e a API sem `Jobs:RunInApi`, nada sai até um dos dois voltar.
 - **Recusa da Meta** vai para o registro com o código de erro (por exemplo 131005), sem o texto nem o número.
-- **Ainda falta:** pedir reserva pela conversa; envio de arquivo no chamado pelo site; áudio; consulta de contas; pesquisa. Arquivo de rascunho abandonado fica na guarda de arquivos sem dono.
+- **Ainda falta:** envio de arquivo no chamado pelo site; áudio; consulta de contas; pesquisa.
 
 ### Notificações
 
 - Aviso novo, resposta e mudança de situação de chamado, pesquisa aberta e lembrete de obrigação que afeta o prédio.
 - Mensagem que o sistema inicia só sai com modelo aprovado pela Meta e é cobrada por mensagem. Resposta dentro de 24 horas depois que o morador escreveu sai sem modelo; desde outubro de 2026 também é cobrada depois das 1.000 primeiras do mês.
-- O Worker, que hoje não tem tarefa, passa a enviar a fila de notificações.
+- O Worker já cuida da fila de tarefas (avisos, retornos e leitura de documentos) e da limpeza de arquivos; as notificações novas entram nessa fila.
 
 ### Login do site
 
-- Hoje: código de 6 números por e-mail, Google, Apple, Facebook e senha (com bloqueio de 5 tentativas e link por e-mail para criar ou trocar). A sessão dura 8 horas e morre com a aba. Detalhes em "Login e papéis".
-- Vai para: lembrar o aparelho por 30 dias e chave de acesso (digital, rosto ou PIN do aparelho). O código por e-mail fica como reserva para aparelho novo.
+- A sessão dura 8 horas e vive só na aba (`sessionStorage`). Entra-se com e-mail e senha, Google, Apple, Facebook ou código de 6 números por e-mail. Detalhes em "Login e papéis".
+- Na entrada, por qualquer um desses caminhos, a pessoa pode marcar "lembrar este aparelho por 30 dias". O link do e-mail, que cria a senha, não lembra aparelho. O servidor grava o aparelho lembrado (`RememberedDevice`, que pertence ao prédio da sessão) com validade de 30 dias contada pelo `TimeProvider`, e entrega uma vez um token de renovação, do qual guarda só o hash. O site guarda o token no `localStorage`; ao abrir o painel sem sessão, troca o token por uma sessão nova de 8 horas em `POST /auth/renew`, sem provar o e-mail de novo.
+- O token de renovação só serve para isso e só no prédio em que foi emitido: o pedido diz o prédio, o servidor o fixa antes de ler qualquer coisa e o filtro do condomínio continua ligado, então um token de outro prédio não acha aparelho. Como as outras entradas, `POST /auth/renew` tem freio de tentativas por endereço (30 em 15 minutos); a recusa por excesso responde 429 antes de ler o token, e o site guarda o aparelho para a próxima vez. Renovar não estende os 30 dias e dá o papel que a pessoa tem agora. Não renova se o aparelho foi encerrado, se venceu, se a pessoa saiu do prédio, se o e-mail dela mudou ou se ela criou ou trocou a senha depois de lembrar o aparelho (em qualquer prédio, para que uma senha nova tire quem entrou com a antiga). A sessão do administrador não lembra aparelho.
+- Em "Minha conta" a pessoa vê os aparelhos lembrados no prédio e encerra qualquer um; sair da conta encerra o aparelho em que ela está. `RememberedDevices.EndAllOfAsync` (em `Sindico.Identity/Infrastructure`) é o ponto único que encerra todos os aparelhos de uma pessoa no prédio. `RememberedDeviceDepartures` o chama quando a pessoa sai do prédio ou troca de e-mail, na mesma gravação da mudança (`MemberDesk`).
+- Limite conhecido: o token fica no `localStorage`, ao alcance de um script que rode no site. É o mesmo risco do token da sessão, que já vive no navegador; quem não quer isso não marca a opção, e o aparelho se encerra pela conta.
+- Vai para: chave de acesso (digital, rosto ou PIN do aparelho). O código por e-mail fica como reserva para aparelho novo.
 - O e-mail sai pelo Resend, ligado pelas variáveis `Resend__ApiKey` e `Resend__From`. Sem ele, ficam Google, Apple, Facebook e a senha de quem já tem uma; o código e o link da senha dependem do e-mail. Microsoft é possível e depende de criar a credencial.
 - A regra de quem entra não muda: só e-mail cadastrado em um prédio ou na lista de administradores.
 
 ### Hospedagem
 
-- Primeiro: o servidor da Hetzner que já hospeda o pd-crm, com Portainer e Nginx Proxy Manager, imagens publicadas no GHCR pelo GitHub Actions e entrada pelo Google. O passo a passo está em [deploy-hetzner.md](deploy-hetzner.md). Os arquivos ficam em volume do servidor.
-- Depois do piloto: Azure, região Brazil South, para os dados dos moradores ficarem no Brasil.
-- API e Worker em App Service, banco em PostgreSQL Flexible Server, arquivos em Blob Storage (troca a implementação de `IFileStore`), site em Static Web Apps, e-mail por Communication Services.
+- Hoje: Azure, região West US 3, desde 10/12/2026. Site e API em App Service, no mesmo plano; a API também faz as tarefas em segundo plano; banco em Azure SQL; arquivos em Blob Storage. Imagens publicadas no GHCR pelo GitHub Actions. O passo a passo está em [deploy-azure.md](deploy-azure.md).
+- Depois: Brazil South, para os dados dos moradores ficarem no Brasil, quando a assinatura tiver cota de App Service lá.
+- Ainda sem serviço de e-mail: em produção a entrada é só pelo Google.
 - A estimativa de custo está em [custos.md](custos.md).
 
 ### Ordem de construção
 
-1. Login sem código.
-2. Corrigir cadastro (editar e apagar unidade, remover pessoa, trocar e-mail) e importar planilha de unidades e pessoas.
-3. Celular no cadastro, motor de conversa e simulador. Feito na primeira versão, por menu.
-4. Varredura automática de isolamento entre prédios e freio de tentativas no login.
-5. Subir no Azure: servidor, banco, cópia de segurança, e-mail, repositório no GitHub.
+1. Login sem código. Entrar com Google e lembrar o aparelho por 30 dias feitos; falta a chave de acesso.
+2. Corrigir cadastro (editar e apagar unidade, remover pessoa, trocar e-mail) e importar planilha de unidades e pessoas. Feito.
+3. Celular no cadastro, motor de conversa e simulador. Feito, com texto livre lido pela IA.
+4. Varredura automática de isolamento entre prédios e freio de tentativas no login. Feito.
+5. Subir no Azure: servidor, banco, cópia de segurança, repositório no GitHub. Feito, em West US 3 e sem e-mail.
 6. Ligar o WhatsApp de verdade e, depois, hóspedes de temporada e visitantes pela conversa.
+
+O que vem depois e em que ordem está em [roadmap.md](roadmap.md).
 
 ## Fora por enquanto
 
-Boletos e cobrança, controle de portaria, importação do balancete da administradora (secundária) e o servidor MCP do síndico (fase 2).
+Boletos e cobrança, controle de portaria e o servidor MCP do síndico (fase 2).
 
 ## Decisões em aberto
 
 - Se o morador terá o site além do WhatsApp.
-- Texto livre com IA ou menu de opções na conversa.
 - Como é a portaria do primeiro prédio, que define a lista de hóspedes e visitantes.
 - Quem além da equipe lê todas as contas de um prédio com partes (o conselheiro hoje vê como morador).
 - Se a meta de visita é mesmo semanal e se a pesquisa deve ter mais perguntas (depende da conversa com o primeiro prédio).

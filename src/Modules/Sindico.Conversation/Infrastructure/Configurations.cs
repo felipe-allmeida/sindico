@@ -63,6 +63,17 @@ internal sealed class AnnouncementConfiguration : IEntityTypeConfiguration<Annou
     }
 }
 
+internal sealed class NoticeDeliveryConfiguration : IEntityTypeConfiguration<NoticeDelivery>
+{
+    public void Configure(EntityTypeBuilder<NoticeDelivery> b)
+    {
+        b.ToTable("chat_notice_deliveries");
+        b.Property(x => x.PhoneKey).HasMaxLength(15);
+        b.Property(x => x.Outcome).HasConversion<string>().HasMaxLength(20);
+        b.HasIndex(x => new { x.CondoId, x.NoticeId, x.PhoneKey }).IsUnique();
+    }
+}
+
 internal sealed class PendingNoticeConfiguration : IEntityTypeConfiguration<PendingNotice>
 {
     public void Configure(EntityTypeBuilder<PendingNotice> b)
@@ -82,5 +93,17 @@ internal sealed class DraftFileConfiguration : IEntityTypeConfiguration<DraftFil
         b.Property(x => x.FileName).HasMaxLength(Sindico.Common.Files.FileRules.NameMaxLength);
         b.Property(x => x.ContentType).HasMaxLength(100);
         b.HasIndex(x => new { x.CondoId, x.PhoneKey });
+    }
+}
+
+internal sealed class ModelCallConfiguration : IEntityTypeConfiguration<ModelCall>
+{
+    public void Configure(EntityTypeBuilder<ModelCall> b)
+    {
+        b.ToTable("model_calls");
+        b.Property(x => x.Model).HasMaxLength(ModelCall.ModelMaxLength);
+        b.Property(x => x.Task).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Cost).HasPrecision(18, 6);
+        b.HasIndex(x => new { x.CondoId, x.At });
     }
 }

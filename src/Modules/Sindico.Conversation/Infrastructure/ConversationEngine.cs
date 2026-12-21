@@ -30,7 +30,7 @@ public sealed class ConversationEngine(
     AppDbContext db, IPhoneDirectory phones, IRequestDesk desk, INoticeBoard board, TenantContext tenant,
     AuditContext audit, TimeProvider clock, IStringLocalizerFactory localization, ErrorLocalizer errors,
     IMessageInterpreter interpreter, Sindico.Common.Files.IFileStore store,
-    Sindico.Common.Knowledge.IBuildingKnowledge knowledge, IQuestionAnswerer answerer, IBookingDesk bookings)
+    Sindico.Common.Knowledge.IBuildingKnowledge knowledge, IQuestionAnswerer answerer, IBookingDesk bookings, IBallotBox ballots)
 {
     // The files that came with this message and have not joined a request yet.
     private readonly List<StoredFile> _incoming = [];
@@ -198,10 +198,11 @@ public sealed class ConversationEngine(
     /// </summary>
     private async Task<int> AttachFilesAsync(PhonePerson person, string key, Guid requestId, CancellationToken ct)
     {
-        var limit = clock.GetUtcNow() - ChatSession.IdleLimit;
-        var drafts = await db.Set<DraftFile>().Where(d => d.PhoneKey == key).ToListAsync(ct);
+        var now = clock.GetUtcNow();
+        // An expired draft is left to the daily check of the file store, which deletes its bytes with it.
+        var drafts = (await db.Set<DraftFile>().Where(d => d.PhoneKey == key).ToListAsync(ct)).Where(d => d.IsWaiting(now)).ToList();
         db.RemoveRange(drafts);
-        List<StoredFile> files = [.. drafts.Where(d => d.At >= limit).Select(d => new StoredFile(d.Id, d.FileName, d.ContentType, d.Size)), .. _incoming];
+        List<StoredFile> files = [.. drafts.Select(d => new StoredFile(d.Id, d.FileName, d.ContentType, d.Size)), .. _incoming];
         _incoming.Clear();
         if (files.Count == 0) return 0;
         return (await desk.AttachAsync(person.UserId, requestId, files, ct)).IsSuccess ? files.Count : 0;
@@ -249,7 +250,7 @@ public sealed class ConversationEngine(
             case Intent.OpenRequest:
                 if (!person.Permissions.Contains(Permissions.TicketsOpen)) return [T(Replies.NotAllowed)];
                 var subject = read.Subject.Length > 0 ? read.Subject : Subject(full);
-                var opened = await desk.OpenAsync(person.UserId, subject, read.Category, Shorten(full, 4000), ct);
+                var opened = await desk.OpenAsync(person.UserId, subject, read.Category, Shorten(full, 4000), read.Emergency, ct);
                 if (!opened.IsSuccess) return [.. replies, errors.Localize(opened.Error!)];
                 var went = await AttachFilesAsync(person, key, opened.Value!.Id, ct);
                 session.ToMenu();
@@ -274,6 +275,10 @@ public sealed class ConversationEngine(
             case Intent.Notices:
                 session.ToMenu();
                 return person.Permissions.Contains(Permissions.BuildingRead) ? [.. replies, .. await NoticesAsync(ct)] : [T(Replies.NotAllowed)];
+
+            case Intent.Polls:
+                session.ToMenu();
+                return person.Permissions.Contains(Permissions.BuildingRead) ? [.. replies, await PollsAsync(session, person, ct)] : [T(Replies.NotAllowed)];
 
             case Intent.AskDetails:
                 session.Clarify(full);
@@ -368,6 +373,28 @@ public sealed class ConversationEngine(
 
                 return await NaturalAsync(session, person, people, input, key, ct);
 
+            case ChatStep.ChoosingPoll or ChatStep.Voting when input == "0":
+                session.ToMenu();
+                return [Menu(person, many)];
+
+            case ChatStep.ChoosingPoll or ChatStep.Voting when !person.Permissions.Contains(Permissions.BuildingRead):
+                session.ToMenu();
+                return [T(Replies.NotAllowed)];
+
+            case ChatStep.ChoosingPoll:
+                var open = await ballots.OpenAsync(person.UserId, ct);
+                if (Choice(input, open.Count) is { } poll)
+                {
+                    session.AskVote(open[poll - 1].Id);
+                    _outcome = ChatOutcome.Answered;
+                    return [BallotText(open[poll - 1])];
+                }
+
+                return await ElsewhereAsync(session, person, people, input, key, ct) ?? [await PollsAsync(session, person, ct)];
+
+            case ChatStep.Voting:
+                return await VoteAsync(session, person, people, input, key, ct);
+
             case ChatStep.ChoosingCategory:
                 if (input == "0")
                 {
@@ -398,7 +425,7 @@ public sealed class ConversationEngine(
 
                 // A file without a caption waits for the description that comes next.
                 if (input.Length == 0 && _incoming.Count > 0) return [T(Replies.DescribeRequest)];
-                var written = await desk.OpenAsync(person.UserId, Subject(input), session.Category, input, ct);
+                var written = await desk.OpenAsync(person.UserId, Subject(input), session.Category, input, urgent: false, ct);
                 if (!written.IsSuccess) return [errors.Localize(written.Error!), T(Replies.DescribeRequest)];
                 var joined = await AttachFilesAsync(person, key, written.Value!.Id, ct);
                 session.ToMenu();
@@ -419,6 +446,9 @@ public sealed class ConversationEngine(
                     case "3":
                         if (!person.Permissions.Contains(Permissions.BuildingRead)) return [T(Replies.NotAllowed)];
                         return await NoticesAsync(ct);
+                    case "4":
+                        if (!person.Permissions.Contains(Permissions.BuildingRead)) return [T(Replies.NotAllowed)];
+                        return [await PollsAsync(session, person, ct)];
                     case "9" when many:
                         session.AskCondo();
                         return [CondoList(people)];
@@ -589,6 +619,85 @@ public sealed class ConversationEngine(
     }
 
     /// <summary>
+    ///     Lists the open polls the person can vote in, or shows the options of the only one, and waits for a choice.
+    /// </summary>
+    private async Task<ChatReply> PollsAsync(ChatSession session, PhonePerson person, CancellationToken ct)
+    {
+        var open = await ballots.OpenAsync(person.UserId, ct);
+        _outcome = ChatOutcome.Answered;
+        switch (open.Count)
+        {
+            case 0:
+                session.ToMenu();
+                return string.Join("\n", [T(Replies.NoPolls), .. Hint()]);
+            case 1:
+                session.AskVote(open[0].Id);
+                return BallotText(open[0]);
+            default:
+                session.AskPoll();
+                return string.Join("\n", [
+                    T(Replies.PollsHeader),
+                    .. open.Select((b, i) => T(b.MyOptionId is null ? Replies.PollLine : Replies.PollLineVoted, i + 1, b.Question, Local(b.EndsAt))),
+                    T(Replies.PollsChoose), .. Hint(),
+                ]);
+        }
+    }
+
+    /// <summary>
+    ///     Returns a poll as the conversation shows it: the question, until when it takes votes, and the options by number.
+    /// </summary>
+    private string BallotText(Ballot ballot) => string.Join("\n", [
+        $"*{ballot.Question}*",
+        .. ballot.Explanation.Length > 0 ? [Shorten(ballot.Explanation, NoticeBodyLength)] : Array.Empty<string>(),
+        T(Replies.BallotUntil, Local(ballot.EndsAt)),
+        "",
+        .. ballot.Options.Select((o, i) => T(Replies.BallotOption, i + 1, o.Text)),
+        "",
+        ballot.Options.FirstOrDefault(o => o.Id == ballot.MyOptionId) is { } mine ? T(Replies.BallotCurrent, mine.Text) : T(Replies.BallotChoose),
+        .. Hint(),
+    ]);
+
+    /// <summary>
+    ///     Records the option the person chose, by its number or by its text, in the poll whose options were shown.
+    /// </summary>
+    /// <remarks>
+    ///     Anything else is read as a new message when the model reads messages, and shows the options again otherwise.
+    /// </remarks>
+    private async Task<IReadOnlyList<ChatReply>> VoteAsync(
+        ChatSession session, PhonePerson person, IReadOnlyList<PhonePerson> people, string input, string key, CancellationToken ct)
+    {
+        var ballot = session.PollId is { } pollId ? await ballots.FindAsync(person.UserId, pollId, ct) : null;
+        if (ballot is null)
+        {
+            session.ToMenu();
+            return [string.Join("\n", [T(Replies.PollGone), .. Hint()])];
+        }
+
+        var option = Choice(input, ballot.Options.Count) is { } number
+            ? ballot.Options[number - 1]
+            : ballot.Options.FirstOrDefault(o => string.Equals(o.Text, input, StringComparison.CurrentCultureIgnoreCase));
+        if (option is null) return await ElsewhereAsync(session, person, people, input, key, ct) ?? [BallotText(ballot)];
+
+        session.ToMenu();
+        _outcome = ChatOutcome.Answered;
+        return await ballots.VoteAsync(person.UserId, ballot.Id, option.Id, ct) is { } error
+            ? [string.Join("\n", [T(Replies.PollRefused, errors.Localize(error)), .. Hint()])]
+            : [string.Join("\n", [T(Replies.PollVoted, option.Text, Local(ballot.EndsAt)), .. Hint()])];
+    }
+
+    /// <summary>
+    ///     Reads a message that is not the choice the conversation waited for as a new message, when the model reads
+    ///     messages; returns <see langword="null" /> otherwise, so the step asks again.
+    /// </summary>
+    private async Task<IReadOnlyList<ChatReply>?> ElsewhereAsync(
+        ChatSession session, PhonePerson person, IReadOnlyList<PhonePerson> people, string input, string key, CancellationToken ct)
+    {
+        if (!interpreter.IsConfigured || (input.Length == 0 && _incoming.Count == 0)) return null;
+        session.ToMenu();
+        return await NaturalAsync(session, person, people, input, key, ct);
+    }
+
+    /// <summary>
     ///     Returns what a question is answered from: the common areas registered by the team, written out as one
     ///     text, followed by the documents marked for answers.
     /// </summary>
@@ -633,7 +742,7 @@ public sealed class ConversationEngine(
         List<string> lines =
         [
             T(Replies.Greeting, FirstName(person.UserName), person.CondoName), T(Replies.MenuIntro),
-            T(Replies.MenuOpen), T(Replies.MenuMine), T(Replies.MenuNotices),
+            T(Replies.MenuOpen), T(Replies.MenuMine), T(Replies.MenuNotices), T(Replies.MenuPolls),
         ];
         if (many) lines.Add(T(Replies.MenuChange));
         return string.Join("\n", lines);

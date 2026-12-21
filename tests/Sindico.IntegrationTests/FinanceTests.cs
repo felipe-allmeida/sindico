@@ -14,7 +14,7 @@ public class FinanceTests(ApiFixture api)
     private static readonly byte[] Pdf = Encoding.ASCII.GetBytes("%PDF-1.7\nfake receipt for tests\n%%EOF");
 
     private static string Mail(string prefix) => $"{prefix}-{Guid.NewGuid():N}@exemplo.test";
-    private static string Today => DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-3)).ToString("yyyy-MM-dd");
+    private string Today => api.Today.ToString("yyyy-MM-dd");
 
     private async Task<(HttpClient Manager, HttpClient Resident, HttpClient Counselor)> NewCondoAsync()
     {

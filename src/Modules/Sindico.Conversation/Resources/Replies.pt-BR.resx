@@ -303,4 +303,40 @@
   <data name="I could not cancel *{0}* on {1:dddd, dd/MM}: {2}" xml:space="preserve">
     <value>Não consegui cancelar *{0}* em {1:dddd, dd/MM}: {2}</value>
   </data>
+  <data name="4. Polls" xml:space="preserve">
+    <value>4. Enquetes</value>
+  </data>
+  <data name="There is no open poll for you to vote in." xml:space="preserve">
+    <value>Não há enquete aberta para você votar.</value>
+  </data>
+  <data name="Open polls:" xml:space="preserve">
+    <value>Enquetes abertas:</value>
+  </data>
+  <data name="{0}. {1} (until {2:dd/MM})" xml:space="preserve">
+    <value>{0}. {1} (até {2:dd/MM})</value>
+  </data>
+  <data name="{0}. {1} (until {2:dd/MM}, you already voted)" xml:space="preserve">
+    <value>{0}. {1} (até {2:dd/MM}, você já votou)</value>
+  </data>
+  <data name="Reply with the number of the poll." xml:space="preserve">
+    <value>Responda com o número da enquete.</value>
+  </data>
+  <data name="Votes until {0:dd/MM} at {0:HH:mm}. The vote is secret: the team sees who voted, never what you chose." xml:space="preserve">
+    <value>Votação até {0:dd/MM} às {0:HH:mm}. O voto é secreto: a equipe vê quem votou, nunca o que você escolheu.</value>
+  </data>
+  <data name="Reply with the number of your option." xml:space="preserve">
+    <value>Responda com o número da sua opção.</value>
+  </data>
+  <data name="Your vote now: *{0}*. Reply with another number to change it." xml:space="preserve">
+    <value>Seu voto agora: *{0}*. Responda com outro número para mudar.</value>
+  </data>
+  <data name="Vote recorded: *{0}*. You can change it until {1:dd/MM} at {1:HH:mm}." xml:space="preserve">
+    <value>Voto registrado: *{0}*. Você pode mudar até {1:dd/MM} às {1:HH:mm}.</value>
+  </data>
+  <data name="I could not record the vote: {0}" xml:space="preserve">
+    <value>Não consegui registrar o voto: {0}</value>
+  </data>
+  <data name="This poll is no longer open." xml:space="preserve">
+    <value>Esta enquete não está mais aberta.</value>
+  </data>
 </root>

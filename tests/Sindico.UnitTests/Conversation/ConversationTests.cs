@@ -7,6 +7,7 @@ using Sindico.Conversation.Infrastructure;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Sindico.UnitTests.Conversation;
 
@@ -147,6 +148,108 @@ public class ConversationTests
         session.AskCondo();
 
         Assert.Equal((ChatStep.ChoosingCondo, null, null), (session.Step, session.CondoId, session.Category));
+    }
+
+    [Fact]
+    public void The_poll_shown_is_kept_only_while_the_conversation_waits_for_the_vote()
+    {
+        var poll = Guid.NewGuid();
+        var condo = Guid.NewGuid();
+        var session = new ChatSession("555199990000", DateTimeOffset.UnixEpoch);
+        session.ChooseCondo(condo);
+
+        session.AskPoll();
+        Assert.Equal((ChatStep.ChoosingPoll, (Guid?)null, condo), (session.Step, session.PollId, session.CondoId));
+        session.AskVote(poll);
+        Assert.Equal((ChatStep.Voting, poll, condo), (session.Step, session.PollId, session.CondoId));
+
+        // Every other step forgets it, so a later number is never read as a vote.
+        foreach (var leave in new Action[]
+        {
+            session.ToMenu, session.AskPoll, session.AskCategory, session.AskCondo, () => session.ChooseCondo(condo),
+            () => session.Clarify("x"), () => session.Offer("x"),
+        })
+        {
+            session.AskVote(poll);
+            leave();
+            Assert.NotEqual(ChatStep.Voting, session.Step);
+            Assert.Null(session.PollId);
+        }
+
+        session.AskVote(poll);
+        session.Touch(DateTimeOffset.UnixEpoch + ChatSession.IdleLimit + TimeSpan.FromSeconds(1));
+        Assert.Equal((ChatStep.Menu, (Guid?)null), (session.Step, session.PollId));
+    }
+
+    [Fact]
+    public void Only_a_number_of_1_to_15_digits_is_kept_as_the_address_to_answer()
+    {
+        var session = new ChatSession("555199990000", DateTimeOffset.UnixEpoch);
+        Assert.Null(session.Address);
+
+        session.Touch(DateTimeOffset.UnixEpoch, "5");
+        Assert.Equal("5", session.Address);
+        session.Touch(DateTimeOffset.UnixEpoch, new string('1', 15));
+        Assert.Equal(new string('1', 15), session.Address);
+
+        foreach (var ignored in new[] { null, "", new string('2', 16) })
+        {
+            session.Touch(DateTimeOffset.UnixEpoch, ignored);
+            Assert.Equal(new string('1', 15), session.Address);
+        }
+    }
+
+    [Fact]
+    public void A_free_message_goes_only_to_a_known_address_inside_the_reply_window()
+    {
+        var start = DateTimeOffset.UnixEpoch;
+        var session = new ChatSession("555199990000", start);
+        Assert.False(session.CanBeWrittenTo(start));
+
+        session.Touch(start, "5551999990000");
+
+        Assert.True(session.CanBeWrittenTo(start));
+        Assert.True(session.CanBeWrittenTo(start + ChatSession.ReplyWindow - TimeSpan.FromSeconds(1)));
+        Assert.False(session.CanBeWrittenTo(start + ChatSession.ReplyWindow));
+        Assert.False(session.CanBeWrittenTo(start + ChatSession.ReplyWindow + TimeSpan.FromSeconds(1)));
+    }
+
+    [Fact]
+    public void A_draft_and_a_pending_update_are_cut_to_their_limit()
+    {
+        var session = new ChatSession("555199990000", DateTimeOffset.UnixEpoch);
+        var fits = new string('a', ChatSession.DraftMaxLength);
+
+        session.Clarify(fits);
+        Assert.Equal(fits, session.Draft);
+        session.Offer(fits + "b");
+        Assert.Equal(fits, session.Draft);
+
+        var text = new string('c', PendingUpdate.TextMaxLength);
+        Assert.Equal(text, new PendingUpdate("555199990000", text, DateTimeOffset.UnixEpoch).Text);
+        Assert.Equal(text, new PendingUpdate("555199990000", text + "d", DateTimeOffset.UnixEpoch).Text);
+    }
+
+    [Fact]
+    public void The_records_of_the_conversation_keep_what_they_were_given()
+    {
+        var now = new DateTimeOffset(2026, 12, 16, 15, 0, 0, TimeSpan.Zero);
+        var (id, notice) = (Guid.NewGuid(), Guid.NewGuid());
+
+        var inbound = new InboundMessage("wamid.1", now);
+        var announcement = new Announcement(notice, 1, 2, 3, 4, now);
+        var update = new PendingUpdate("555199990000", "Chamado resolvido.", now);
+        var pending = new PendingNotice("555199990000", notice, now);
+        var file = new DraftFile(id, "555199990000", "foto.jpg", "image/jpeg", 512, now);
+
+        Assert.Equal(("wamid.1", now), (inbound.MessageId, inbound.ReceivedAt));
+        Assert.Equal((notice, 1, 2, 3, 4, now), (announcement.NoticeId, announcement.Sent, announcement.Waiting, announcement.Failed, announcement.NoPhone, announcement.FinishedAt));
+        Assert.NotEqual(Guid.Empty, announcement.Id);
+        Assert.Equal(("555199990000", "Chamado resolvido.", now), (update.PhoneKey, update.Text, update.CreatedAt));
+        Assert.NotEqual(Guid.Empty, update.Id);
+        Assert.Equal(("555199990000", notice, now), (pending.PhoneKey, pending.NoticeId, pending.CreatedAt));
+        Assert.NotEqual(Guid.Empty, pending.Id);
+        Assert.Equal((id, "555199990000", "foto.jpg", "image/jpeg", 512L, now), (file.Id, file.PhoneKey, file.FileName, file.ContentType, file.Size, file.At));
     }
 }
 
@@ -318,7 +421,7 @@ public class MetaTests
     }
 
     private static MetaSender Sender(HttpClient http, MetaOptions options, Sindico.Common.Files.IFileStore? files = null) =>
-        new(http, Options.Create(options), files ?? new NoFiles(), new MetaMediaCache(), TimeProvider.System, NullLogger<MetaSender>.Instance);
+        new(http, Options.Create(options), files ?? new NoFiles(), new MetaMediaCache(), new FakeTimeProvider(new DateTimeOffset(2026, 12, 16, 15, 0, 0, TimeSpan.Zero)), NullLogger<MetaSender>.Instance);
 
     [Fact]
     public async Task A_picture_is_uploaded_once_and_sent_by_its_identifier()
@@ -380,12 +483,16 @@ public class MetaTests
     {
         public Task SaveAsync(string key, Stream content, CancellationToken ct) => Task.CompletedTask;
         public Stream? OpenRead(string key) => null;
+        public Task DeleteAsync(string key, CancellationToken ct) => Task.CompletedTask;
+        public IAsyncEnumerable<Sindico.Common.Files.StoredKey> ListAsync(CancellationToken ct) => AsyncEnumerable.Empty<Sindico.Common.Files.StoredKey>();
     }
 
     private sealed class OneFile : Sindico.Common.Files.IFileStore
     {
         public Task SaveAsync(string key, Stream content, CancellationToken ct) => Task.CompletedTask;
         public Stream? OpenRead(string key) => new MemoryStream([1, 2, 3]);
+        public Task DeleteAsync(string key, CancellationToken ct) => Task.CompletedTask;
+        public IAsyncEnumerable<Sindico.Common.Files.StoredKey> ListAsync(CancellationToken ct) => AsyncEnumerable.Empty<Sindico.Common.Files.StoredKey>();
     }
 
     private sealed class Refusing : HttpMessageHandler

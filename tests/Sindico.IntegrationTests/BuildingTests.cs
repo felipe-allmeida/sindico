@@ -14,7 +14,7 @@ public class BuildingTests(ApiFixture api)
     private static readonly byte[] Pdf = Encoding.ASCII.GetBytes("%PDF-1.7\nfake document for tests\n%%EOF");
 
     private static string Mail(string prefix) => $"{prefix}-{Guid.NewGuid():N}@exemplo.test";
-    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-3));
+    private DateOnly Today => api.Today;
     private static string Iso(DateOnly date) => date.ToString("yyyy-MM-dd");
 
     private async Task<(HttpClient Manager, HttpClient Resident)> NewCondoAsync()

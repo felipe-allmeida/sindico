@@ -15,4 +15,4 @@
 - Toda leitura pede `service:read`, que todos os papéis têm. Registrar visita e abrir ou encerrar pesquisa pede `service:write` (equipe e síndico).
 - O painel de compromissos é uma tela do site que chama as rotas de cada módulo; este módulo não lê chamados, contas nem obrigações.
 
-**Arquivos-chave.** `Domain/Visit.cs` (inclui `VisitSummary`), `Domain/Survey.cs` (inclui `SurveyResult`), `Endpoints/ServiceResponses.cs`, `Endpoints/{Visits,Surveys}/*`, `web/src/pages/{VisitsPage,SurveyPage,CommitmentsPage}.tsx`.
+**Arquivos-chave.** `Domain/Visit.cs` (inclui `VisitSummary`), `Domain/Survey.cs` (inclui `SurveyResult`), `Domain/ServiceBrand.cs`, `Endpoints/ServiceResponses.cs`, `Endpoints/{Visits,Surveys,Brand}/*`, `web/src/pages/{visits/VisitsPage,survey/SurveyPage,commitments/CommitmentsPage}.tsx`.

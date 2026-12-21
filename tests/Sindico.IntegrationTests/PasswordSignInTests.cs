@@ -136,7 +136,7 @@ public class PasswordSignInTests(ApiFixture api)
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var row = await db.Set<PasswordLock>().SingleAsync(l => l.Email == EmailAddress.Normalize(person));
-            db.Entry(row).Property(l => l.LockedUntil).CurrentValue = DateTimeOffset.UtcNow.AddMinutes(-1);
+            db.Entry(row).Property(l => l.LockedUntil).CurrentValue = api.Clock.GetUtcNow().AddMinutes(-1);
             await db.SaveChangesAsync();
         }
 

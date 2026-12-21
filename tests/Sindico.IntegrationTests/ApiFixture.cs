@@ -9,10 +9,12 @@ using Sindico.Identity.Domain;
 using Sindico.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
 using Testcontainers.MsSql;
 
 namespace Sindico.IntegrationTests;
@@ -77,6 +79,24 @@ public sealed class ApiFixture : IAsyncLifetime
     /// </summary>
     public ScriptedRosterReader Roster { get; } = new();
 
+    /// <summary>
+    ///     The clock of the test server: a Wednesday at midday in Brasília (15:00 UTC), far from midnight and from the
+    ///     turn of the month.
+    /// </summary>
+    /// <remarks>
+    ///     It moves a millisecond on every reading, so that two records never share the same instant. A test that needs
+    ///     "today" reads it here, never from the machine clock, so it passes at any hour.
+    /// </remarks>
+    public FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 12, 16, 15, 0, 0, TimeSpan.Zero))
+    {
+        AutoAdvanceAmount = TimeSpan.FromMilliseconds(1),
+    };
+
+    /// <summary>
+    ///     Gets today in the condo time zone, by the clock of the test server.
+    /// </summary>
+    public DateOnly Today => Sindico.Common.Time.CondoCalendar.Today(Clock);
+
     public async Task InitializeAsync()
     {
         await _database.StartAsync();
@@ -102,6 +122,8 @@ public sealed class ApiFixture : IAsyncLifetime
             host.UseSetting("Meta:PhoneNumberId", CapturingChatSender.PhoneNumberId);
             host.ConfigureServices(services =>
             {
+                services.RemoveAll<TimeProvider>();
+                services.AddSingleton<TimeProvider>(Clock);
                 services.RemoveAll<IEmailSender>();
                 services.AddSingleton<IEmailSender>(Emails);
                 services.RemoveAll<IGoogleTokenValidator>();
@@ -122,6 +144,8 @@ public sealed class ApiFixture : IAsyncLifetime
                 services.AddSingleton<Sindico.Common.Import.IRosterReader>(Roster);
                 services.RemoveAll<Sindico.Conversation.Infrastructure.IChatMedia>();
                 services.AddSingleton<Sindico.Conversation.Infrastructure.IChatMedia>(Media);
+                services.AddSingleton<IStartupFilter, ClientAddressFromHeader>();
+                Sindico.Persistence.Jobs.JobRegistration.AddJob<LaterJob, LaterJobHandler>(services);
             });
         });
 
@@ -136,8 +160,75 @@ public sealed class ApiFixture : IAsyncLifetime
         if (Directory.Exists(_files)) Directory.Delete(_files, recursive: true);
     }
 
-    public HttpClient Anonymous() => _factory.CreateClient();
+    /// <summary>
+    ///     Returns a client without a session, coming from an address no other client uses.
+    /// </summary>
+    /// <remarks>
+    ///     The server limits the attempts of each address, and every test shares one server: a fresh address keeps
+    ///     the sign-ins of one test from counting against another.
+    /// </remarks>
+    public HttpClient Anonymous() => Anonymous(ClientAddressFromHeader.NewAddress());
+
+    /// <summary>
+    ///     Returns a client without a session, coming from the given address.
+    /// </summary>
+    public HttpClient Anonymous(string address)
+    {
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Add(ClientAddressFromHeader.Header, address);
+        return client;
+    }
+
+    /// <summary>
+    ///     Returns the same server with some services replaced, on the same database, clock and stand-ins.
+    /// </summary>
+    /// <remarks>
+    ///     The caller disposes it. Used to run a real caller of the model against a stub of the API.
+    /// </remarks>
+    public WebApplicationFactory<Program> With(Action<IServiceCollection> replace) =>
+        _factory.WithWebHostBuilder(host => host.ConfigureTestServices(replace));
+
     public IServiceProvider Services => _factory.Services;
+
+    /// <summary>
+    ///     The folder of the file store of the test server.
+    /// </summary>
+    public string FilesRoot => _files;
+
+    /// <summary>
+    ///     The runner of the background jobs of the test server, which a test may stop and start again as a deploy would.
+    /// </summary>
+    public Sindico.Persistence.Jobs.JobRunner Runner =>
+        Services.GetServices<Microsoft.Extensions.Hosting.IHostedService>().OfType<Sindico.Persistence.Jobs.JobRunner>().Single();
+
+    /// <summary>
+    ///     Waits until every background job of a condo is done or given up.
+    /// </summary>
+    /// <remarks>
+    ///     Each check wakes the runner as a save would. A runner that was reading the jobs when a test moved the fake
+    ///     clock goes back to sleep counting from the new time, and the fake clock does not move again by itself.
+    /// </remarks>
+    public async Task JobsDoneAsync(Guid condoId)
+    {
+        for (var i = 0; i < 200; i++)
+        {
+            Services.GetRequiredService<Sindico.Persistence.Jobs.JobSignal>().Notify();
+            await using var scope = Services.CreateAsyncScope();
+            scope.ServiceProvider.GetRequiredService<TenantContext>().Set(condoId);
+            var pending = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Set<Sindico.Persistence.Jobs.QueuedJob>()
+                .AnyAsync(j => j.DoneAt == null && j.GaveUpAt == null);
+            if (!pending) return;
+            await Task.Delay(50);
+        }
+
+        throw new TimeoutException("The background jobs were not done.");
+    }
+
+    /// <summary>
+    ///     The daily check of the file store of the test server.
+    /// </summary>
+    public Sindico.Persistence.Jobs.FileSweep Sweep =>
+        Services.GetServices<Microsoft.Extensions.Hosting.IHostedService>().OfType<Sindico.Persistence.Jobs.FileSweep>().Single();
 
     public async Task<(Guid CondoId, Guid ManagerId)> RegisterCondoAsync(string condo, string managerEmail)
     {
@@ -145,23 +236,6 @@ public sealed class ApiFixture : IAsyncLifetime
         response.EnsureSuccessStatusCode();
         var body = await response.Content.ReadFromJsonAsync<Registered>();
         return (body!.CondoId, body.ManagerUserId);
-    }
-
-    /// <summary>
-    ///     Moves every sign-in code of an e-mail back in time, as if it had been issued that long ago.
-    /// </summary>
-    /// <param name="email">The normalized e-mail.</param>
-    /// <param name="age">How far back to move the codes.</param>
-    public async Task AgeLoginCodesAsync(string email, TimeSpan age)
-    {
-        await using var scope = Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        foreach (var code in await db.Set<LoginCode>().Where(c => c.Email == email).ToListAsync())
-        {
-            db.Entry(code).Property(c => c.CreatedAt).CurrentValue = code.CreatedAt - age;
-            db.Entry(code).Property(c => c.ExpiresAt).CurrentValue = code.ExpiresAt - age;
-        }
-        await db.SaveChangesAsync();
     }
 
     public async Task<HttpClient> LoginAsync(string email, Guid? condoId = null)
@@ -190,10 +264,10 @@ public sealed class ApiFixture : IAsyncLifetime
         var user = await db.Set<User>().FirstOrDefaultAsync(u => u.Email == email);
         if (user is null)
         {
-            user = new User(email, role.ToString(), DateTimeOffset.UtcNow);
+            user = new User(email, role.ToString(), Clock.GetUtcNow());
             db.Add(user);
         }
-        db.Add(new Membership(condoId, user.Id, role, DateTimeOffset.UtcNow));
+        db.Add(new Membership(condoId, user.Id, role, Clock.GetUtcNow()));
         await db.SaveChangesAsync();
     }
 
@@ -211,11 +285,11 @@ public sealed class ApiFixture : IAsyncLifetime
         var user = await db.Set<User>().FirstOrDefaultAsync(u => u.Email == address);
         if (user is null)
         {
-            user = new User(address, address[..address.IndexOf('@')], DateTimeOffset.UtcNow);
+            user = new User(address, address[..address.IndexOf('@')], Clock.GetUtcNow());
             db.Add(user);
         }
         var hash = new Microsoft.AspNetCore.Identity.PasswordHasher<object>().HashPassword(null!, password);
-        db.Add(new PasswordCredential(user.Id, hash, DateTimeOffset.UtcNow));
+        db.Add(new PasswordCredential(user.Id, hash, Clock.GetUtcNow()));
         await db.SaveChangesAsync();
     }
 
@@ -262,8 +336,24 @@ public sealed partial class FakeEmail : IEmailSender
     /// </summary>
     public IReadOnlyList<SentEmail> SentTo(string email) => [.. _sent.Where(m => m.To == email)];
 
+    /// <summary>
+    ///     Every e-mail the server sent, in order.
+    /// </summary>
+    public IReadOnlyList<SentEmail> Sent => [.. _sent];
+
+    /// <summary>
+    ///     Returns how many e-mails were sent to an address.
+    /// </summary>
+    public int CountFor(string email) => _sent.Count(m => m.To == email);
+
     public bool Received(string email) => _sent.Any(m => m.To == email);
-    public string LastBodyFor(string email) => SentTo(email)[^1].Body;
+    /// <summary>
+    ///     Returns the text of the last e-mail sent to an address.
+    /// </summary>
+    /// <exception cref="KeyNotFoundException">The address got no e-mail.</exception>
+    public string LastBodyFor(string email) =>
+        SentTo(email) is [.., var last] ? last.Body : throw new KeyNotFoundException($"No e-mail was sent to {email}.");
+
     public string LastCodeFor(string email) => SixDigits().Match(LastBodyFor(email)).Value;
 
     [GeneratedRegex(@"\d{6}")]

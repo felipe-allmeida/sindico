@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="{0} is due on {1:dd/MM/yyyy} in {2}" xml:space="preserve">
+    <value>{0} vence em {1:dd/MM/yyyy} no {2}</value>
+  </data>
+  <data name="{0} is due today in {1}" xml:space="preserve">
+    <value>{0} vence hoje no {1}</value>
+  </data>
+  <data name="{0}&#xA;&#xA;Due date: {1:dd/MM/yyyy}.&#xA;&#xA;Record it in Deadlines when it is done." xml:space="preserve">
+    <value>{0}
+
+Vencimento: {1:dd/MM/yyyy}.
+
+Registre em Prazos quando for feito.</value>
+  </data>
+  <data name="{0}&#xA;&#xA;Due date: {1:dd/MM/yyyy}.&#xA;Basis: {2}&#xA;&#xA;Record it in Deadlines when it is done." xml:space="preserve">
+    <value>{0}
+
+Vencimento: {1:dd/MM/yyyy}.
+Base: {2}
+
+Registre em Prazos quando for feito.</value>
+  </data>
+</root>
