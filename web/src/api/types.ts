@@ -1,6 +1,9 @@
 // API contract. Hand-written until the API publishes an OpenAPI description.
 
-export type Role = 'Resident' | 'Counselor' | 'Staff' | 'Manager'
+export type Role = 'Resident' | 'Counselor' | 'DeputyManager' | 'Staff' | 'Manager'
+
+export const employeeFunctions = ['Caretaker', 'Cleaning', 'Doorman'] as const
+export type EmployeeFunction = (typeof employeeFunctions)[number]
 export type ResidentKind = 'Owner' | 'Tenant' | 'Dweller' | 'Operator'
 
 /** What was found wrong or doubtful in a line of an imported roster; the first four keep the roster from being saved. */
@@ -135,6 +138,19 @@ export interface Member {
   role: Role
   /** The phone that recognizes the person on WhatsApp, as digits with the country code, or null. */
   phone: string | null
+}
+
+export interface EmployeeContact {
+  id: string
+  name: string
+  phone: string | null
+  jobFunction: EmployeeFunction
+}
+
+export interface EmployeeDetails extends EmployeeContact {
+  email: string
+  unitId: string | null
+  showContact: boolean
 }
 
 export interface UnitResident {
@@ -747,7 +763,7 @@ export interface SurveyComment {
 /** The kinds of thing whose changes the audit shows, by the names the server gives them. */
 export type ChangedKind =
   | 'BuildingInfo' | 'BuildingProfile' | 'CommitmentMark' | 'CommonArea' | 'Condo' | 'CustomCommitment' | 'Document' | 'DrawDate'
-  | 'FindingReview' | 'LedgerEntry' | 'Membership' | 'Notice' | 'Obligation' | 'ObligationCompletion' | 'Occupancy' | 'Poll'
+  | 'Employee' | 'FindingReview' | 'LedgerEntry' | 'Membership' | 'Notice' | 'Obligation' | 'ObligationCompletion' | 'Occupancy' | 'Poll'
   | 'Procurement' | 'Quote' | 'Reservation' | 'ServiceBrand' | 'ServiceContract' | 'StatementImport' | 'StoredFile' | 'Survey'
   | 'Ticket' | 'Unit' | 'User' | 'Visit' | 'VisitPhoto'
 

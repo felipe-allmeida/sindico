@@ -1,4 +1,4 @@
-import type { ResidentKind, ResponseState, Role, Ticket, TicketCategory, TicketStatus, Unit, EntryCategory, ExpenseCategory, IncomeCategory, Procurement, DocumentCategory, Obligation, ObligationCategory, CatalogSource, SurveyResult, VisitWeek, WeekState } from '../api/types'
+import type { EmployeeFunction, ResidentKind, ResponseState, Role, Ticket, TicketCategory, TicketStatus, Unit, EntryCategory, ExpenseCategory, IncomeCategory, Procurement, DocumentCategory, Obligation, ObligationCategory, CatalogSource, SurveyResult, VisitWeek, WeekState } from '../api/types'
 import { t } from '../i18n'
 import i18n from '../i18n'
 import { fullDate, relativeDay, shortDate, whenLabel } from './dates'
@@ -6,6 +6,7 @@ import { fullDate, relativeDay, shortDate, whenLabel } from './dates'
 const roleText: Record<Role, () => string> = {
   Resident: () => t('Resident'),
   Counselor: () => t('Board member'),
+  DeputyManager: () => t('Deputy manager'),
   Staff: () => t('Management team'),
   Manager: () => t('Building manager'),
 }
@@ -28,9 +29,19 @@ export const kinds = Object.keys(kindText) as ResidentKind[]
 /** The roles a person can give, mirroring the server rule: only the manager gives the team and manager roles. */
 export function grantableRoles(actor: string): Role[] {
   if (actor === 'Manager') return roles
-  if (actor === 'Staff') return ['Resident', 'Counselor']
+  if (actor === 'Staff' || actor === 'DeputyManager') return ['Resident', 'Counselor']
   return []
 }
+
+export const grantableResidentRoles = (actor: string): Role[] => grantableRoles(actor).filter((role) => role !== 'Staff')
+
+const employeeFunctionText: Record<EmployeeFunction, () => string> = {
+  Caretaker: () => t('Caretaker'),
+  Cleaning: () => t('Cleaning'),
+  Doorman: () => t('Doorman'),
+}
+
+export const employeeFunctionLabel = (job: EmployeeFunction): string => employeeFunctionText[job]()
 
 /** A part of the building as people write it: "RESIDENCIAL" becomes "Residencial". */
 export const partLabel = (part: string): string =>

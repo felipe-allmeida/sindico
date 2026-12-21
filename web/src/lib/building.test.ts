@@ -46,7 +46,11 @@ describe('building labels', () => {
   })
 
   it('for any size, the text is a number followed by kB or MB', () => {
-    fc.assert(fc.property(fc.integer({ min: 1, max: 10 * 1024 * 1024 }), (bytes) => /^\d{1,3}(,\d)? (kB|MB)$/.test(fileSize(bytes))))
+    const sizeLabel = /^\d{1,3}(?:\.\d{3})*(?:,\d)? (?:kB|MB)$/
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 10 * 1024 * 1024 }), (bytes) => sizeLabel.test(fileSize(bytes))),
+      { examples: [[999_500]] },
+    )
   })
 })
 

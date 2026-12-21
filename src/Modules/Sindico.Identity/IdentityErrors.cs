@@ -7,6 +7,10 @@ public static class IdentityErrors
     public static readonly Error InvalidEmail = new("identity.invalid_email", "Enter a valid e-mail address.");
     public static readonly Error NameRequired = new("identity.name_required", "Enter the name.");
     public static readonly Error NameTooLong = new("identity.name_too_long", "The name takes at most 200 characters.");
+    public static readonly Error InvalidEmployeeFunction = new("employees.invalid_function", "Choose a job function.");
+    public static readonly Error EmployeeNotFound = new("employees.not_found", "This employee is not registered in the condo.", ErrorKind.NotFound);
+    public static readonly Error EmployeeUnitNotFound = new("employees.unit_not_found", "This unit is not registered in the condo.", ErrorKind.NotFound);
+    public static readonly Error EmployeeEmailTaken = new("employees.email_taken", "Another employee already uses this e-mail in the condo.", ErrorKind.Conflict);
     public static readonly Error PasswordTooShort = new("identity.password_too_short", "The password takes at least 8 characters.");
     public static readonly Error PasswordTooLong = new("identity.password_too_long", "The password takes at most 128 characters.");
     public static readonly Error InvalidPassword = new("auth.invalid_password", "Wrong e-mail or password.", ErrorKind.Unauthorized);

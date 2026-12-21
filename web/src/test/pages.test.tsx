@@ -236,6 +236,7 @@ describe('people', () => {
     renderAt('/people')
 
     expect(await screen.findByText('2 pessoas')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Pessoas' })).toHaveAttribute('href', '/people')
     const line = await within(screen.getByRole('list', { name: 'Pessoas' })).findByRole('button', { name: /^Marina Dias101 · Inquilino/ })
     expect(screen.queryByText('marina@predio.com')).not.toBeInTheDocument()
     await userEvent.setup().click(line)
@@ -281,7 +282,7 @@ describe('people', () => {
       'GET /me': me('Manager'), 'GET /units': units, 'GET /members': members,
       'POST /members': () => refuse
         ? { status: 403, body: { title: 'Só o síndico dá este papel.', error_code: 'members.role_not_allowed' } }
-        : { body: { userId: 'u3', role: 'Staff' } },
+        : { body: { userId: 'u3', role: 'DeputyManager' } },
     })
     const user = userEvent.setup()
     renderAt('/people')
@@ -289,7 +290,7 @@ describe('people', () => {
     await user.click(await screen.findByRole('button', { name: 'Adicionar pessoa' }))
     await user.type(screen.getByLabelText('Nome'), 'Lia')
     await user.type(screen.getByLabelText('E-mail'), 'lia@predio.com')
-    await choose(user, 'Papel', 'Equipe do síndico')
+    await choose(user, 'Papel', 'Subsíndico')
     await user.click(screen.getByRole('button', { name: 'Cadastrar' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Só o síndico dá este papel.')
     expect(screen.getByLabelText('Nome')).toBeInTheDocument()
@@ -298,7 +299,7 @@ describe('people', () => {
     await user.click(screen.getByRole('button', { name: 'Cadastrar' }))
     expect(await screen.findByRole('status')).toHaveTextContent('Cadastro de Lia feito.')
     expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(0)
-    expect(calls.filter((c) => c.method === 'POST').at(-1)?.body).toEqual({ name: 'Lia', email: 'lia@predio.com', role: 'Staff' })
+    expect(calls.filter((c) => c.method === 'POST').at(-1)?.body).toEqual({ name: 'Lia', email: 'lia@predio.com', role: 'DeputyManager' })
   })
 
   it('the form takes the screen, says how the person gets in and goes back to the list', async () => {

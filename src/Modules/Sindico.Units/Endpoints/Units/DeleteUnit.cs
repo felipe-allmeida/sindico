@@ -36,7 +36,14 @@ public sealed class DeleteUnit : IEndpoint
 
         db.RemoveRange(links);
         db.Remove(unit);
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException e) when (e.IsConstraintViolation())
+        {
+            return UnitErrors.HasHistory.ToProblem(http);
+        }
         return Results.NoContent();
     }
 }

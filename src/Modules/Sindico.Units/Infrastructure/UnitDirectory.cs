@@ -7,6 +7,8 @@ namespace Sindico.Units.Infrastructure;
 
 public sealed class UnitDirectory(AppDbContext db) : IUnitDirectory
 {
+    public Task<bool> ExistsAsync(Guid unitId, CancellationToken ct) => db.Set<Unit>().AnyAsync(u => u.Id == unitId, ct);
+
     public async Task<IReadOnlyList<UnitPeople>> AllAsync(CancellationToken ct)
     {
         var units = await db.Set<Unit>().AsNoTracking().OrderBy(u => u.CreatedAt).ThenBy(u => u.Id).Select(u => new { u.Id, u.Part }).ToListAsync(ct);

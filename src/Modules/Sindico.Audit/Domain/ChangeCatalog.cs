@@ -28,6 +28,7 @@ public static class ChangeCatalog
         ["CustomCommitment"] = new(["Text"]),
         ["Document"] = new(["Title"]),
         ["DrawDate"] = new(["Title"], "CommonArea", "AreaId"),
+        ["Employee"] = new(["Name"]),
         ["FindingReview"] = new([]),
         ["LedgerEntry"] = new(["Description"]),
         ["Membership"] = new([], PersonKey: "UserId"),
@@ -66,7 +67,7 @@ public static class ChangeCatalog
     /// </summary>
     public static readonly IReadOnlySet<string> AtAGlance = new HashSet<string>
     {
-        "Role", "Kind", "Category", "AmountCents", "Date", "DueDate", "DoneOn", "Month", "Kept", "Verdict",
+        "Role", "Kind", "JobFunction", "Category", "AmountCents", "Date", "DueDate", "DoneOn", "Month", "Kept", "Verdict",
     };
 
     /// <summary>

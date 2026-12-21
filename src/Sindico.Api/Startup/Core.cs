@@ -25,7 +25,7 @@ public static class Core
             sp.GetRequiredService<IStringLocalizerFactory>(), [typeof(Error).Assembly, .. Modules.Assemblies]));
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<Sindico.Common.Security.AttemptLimiter>();
-        services.AddSingleton(new ModelAssemblies(Modules.Assemblies));
+        services.AddSingleton(Modules.EntityMappings);
 
         services.AddScoped<TenantContext>();
         services.AddScoped<ITenantContext>(sp => sp.GetRequiredService<TenantContext>());
@@ -43,6 +43,7 @@ public static class Core
         // Who leaves the condo or changes e-mail: one desk does it, and every module that keeps something of the
         // person is told, in the same save. A unit with history in any module is kept.
         services.AddScoped<Sindico.Identity.Infrastructure.MemberDesk>();
+        services.AddScoped<Sindico.Identity.Infrastructure.EmployeeDesk>();
         services.AddScoped<Sindico.Identity.Infrastructure.SharedAccounts>();
         services.AddScoped<Sindico.Common.Security.IMembershipObserver, Sindico.Units.Infrastructure.UnitDepartures>();
         services.AddScoped<Sindico.Common.Security.IMembershipObserver, Sindico.Identity.Infrastructure.RememberedDeviceDepartures>();
@@ -50,6 +51,7 @@ public static class Core
         services.AddScoped<Sindico.Common.Security.IUnitHistory, Sindico.Tickets.Infrastructure.TicketUnitHistory>();
         services.AddScoped<Sindico.Common.Security.IUnitHistory, Sindico.Building.Infrastructure.BuildingUnitHistory>();
         services.AddScoped<Sindico.Common.Security.IUnitHistory, Sindico.Finance.Infrastructure.PaymentUnitHistory>();
+        services.AddScoped<Sindico.Common.Security.IUnitHistory, Sindico.Identity.Infrastructure.EmployeeUnitHistory>();
 
         services.AddScoped<Sindico.Common.Service.IServiceTerms, Sindico.Service.Infrastructure.ServiceTermsReader>();
 
