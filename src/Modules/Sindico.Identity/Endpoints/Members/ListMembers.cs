@@ -9,6 +9,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Sindico.Identity.Endpoints.Members;
 
+/// <summary>
+///     Represents a person of the condo of the session.
+/// </summary>
 public sealed record MemberResponse(Guid UserId, string Name, string Email, string Role, string? Phone);
 
 public sealed class ListMembers : IEndpoint

@@ -45,7 +45,7 @@ public class ObligationReminderTests(ApiFixture api)
         return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
     }
 
-    private List<(string To, string Subject, string Body)> Reminders(string title) =>
+    private List<SentEmail> Reminders(string title) =>
         [.. api.Emails.Sent.Where(m => m.Subject.StartsWith(title, StringComparison.Ordinal))];
 
     /// <summary>

@@ -50,6 +50,37 @@ internal sealed class LoginCodeConfiguration : IEntityTypeConfiguration<LoginCod
     }
 }
 
+internal sealed class PasswordCredentialConfiguration : IEntityTypeConfiguration<PasswordCredential>
+{
+    public void Configure(EntityTypeBuilder<PasswordCredential> b)
+    {
+        b.ToTable("password_credentials");
+        b.Property(x => x.Hash).HasMaxLength(512);
+        b.HasIndex(x => x.UserId).IsUnique();
+    }
+}
+
+internal sealed class PasswordLockConfiguration : IEntityTypeConfiguration<PasswordLock>
+{
+    public void Configure(EntityTypeBuilder<PasswordLock> b)
+    {
+        b.ToTable("password_locks");
+        b.HasKey(x => x.Email);
+        b.Property(x => x.Email).HasMaxLength(254);
+    }
+}
+
+internal sealed class AccessLinkConfiguration : IEntityTypeConfiguration<AccessLink>
+{
+    public void Configure(EntityTypeBuilder<AccessLink> b)
+    {
+        b.ToTable("access_links");
+        b.Property(x => x.TokenHash).HasMaxLength(64);
+        b.HasIndex(x => x.TokenHash).IsUnique();
+        b.HasIndex(x => x.UserId);
+    }
+}
+
 internal sealed class RememberedDeviceConfiguration : IEntityTypeConfiguration<RememberedDevice>
 {
     public void Configure(EntityTypeBuilder<RememberedDevice> b)

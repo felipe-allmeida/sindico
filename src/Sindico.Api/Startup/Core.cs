@@ -1,7 +1,9 @@
 using Sindico.Audit.Infrastructure;
 using Sindico.Common.Audit;
+using Sindico.Api.Email;
 using Sindico.Common.Email;
 using Sindico.Common.Results;
+using Sindico.Common.Site;
 using Sindico.Common.Tenancy;
 using Sindico.Identity.Contracts;
 using Sindico.Persistence;
@@ -43,6 +45,7 @@ public static class Core
         services.AddScoped<Sindico.Identity.Infrastructure.SharedAccounts>();
         services.AddScoped<Sindico.Common.Security.IMembershipObserver, Sindico.Units.Infrastructure.UnitDepartures>();
         services.AddScoped<Sindico.Common.Security.IMembershipObserver, Sindico.Identity.Infrastructure.RememberedDeviceDepartures>();
+        services.AddScoped<Sindico.Common.Security.IMembershipObserver, Sindico.Identity.Infrastructure.PasswordDepartures>();
         services.AddScoped<Sindico.Common.Security.IUnitHistory, Sindico.Tickets.Infrastructure.TicketUnitHistory>();
         services.AddScoped<Sindico.Common.Security.IUnitHistory, Sindico.Building.Infrastructure.BuildingUnitHistory>();
         services.AddScoped<Sindico.Common.Security.IUnitHistory, Sindico.Finance.Infrastructure.PaymentUnitHistory>();
@@ -111,42 +114,26 @@ public static class Core
         services.Configure<AdminOptions>(config.GetSection("Admin"));
         services.Configure<GoogleOptions>(config.GetSection("Google"));
         services.AddSingleton<IGoogleTokenValidator, Sindico.Identity.Infrastructure.GoogleTokenValidator>();
+        services.Configure<AppleOptions>(config.GetSection("Apple"));
+        services.AddSingleton<IAppleTokenValidator, Sindico.Identity.Infrastructure.AppleTokenValidator>();
+        services.Configure<FacebookOptions>(config.GetSection("Facebook"));
+        services.AddHttpClient<IFacebookTokenValidator, Sindico.Identity.Infrastructure.FacebookTokenValidator>();
 
-        if (env.IsDevelopment())
+        services.Configure<SiteOptions>(config.GetSection("Site"));
+
+        // E-mail goes through Resend when its key and sender are both set; otherwise it is only logged in
+        // Development and refused elsewhere.
+        var resend = config.GetSection("Resend").Get<ResendOptions>() ?? new ResendOptions();
+        if (resend.IsConfigured)
+        {
+            services.Configure<ResendOptions>(config.GetSection("Resend"));
+            services.AddHttpClient<IEmailSender, ResendEmailSender>(http => http.Timeout = TimeSpan.FromSeconds(10));
+        }
+        else if (env.IsDevelopment())
             services.AddSingleton<IEmailSender, LogEmailSender>();
         else
             services.AddSingleton<IEmailSender, MissingEmailSender>();
 
         return services;
     }
-}
-
-/// <summary>
-///     An <see cref="IEmailSender" /> that writes the message to the log instead of sending it.
-/// </summary>
-/// <remarks>
-///     Registered only in the Development environment.
-/// </remarks>
-public sealed class LogEmailSender(ILogger<LogEmailSender> logger) : IEmailSender
-{
-    public Task SendAsync(string to, string subject, string body, CancellationToken ct)
-    {
-        logger.LogInformation("E-mail not sent (development environment) to {To}: {Subject} | {Body}", to, subject, body);
-        return Task.CompletedTask;
-    }
-}
-
-/// <summary>
-///     An <see cref="IEmailSender" /> that always throws because no e-mail provider is configured.
-/// </summary>
-/// <remarks>
-///     Registered outside Development until a real provider exists, so a missing configuration fails instead of
-///     silently dropping messages.
-/// </remarks>
-public sealed class MissingEmailSender : IEmailSender
-{
-    public bool IsConfigured => false;
-
-    public Task SendAsync(string to, string subject, string body, CancellationToken ct) =>
-        throw new InvalidOperationException("No e-mail provider is configured.");
 }

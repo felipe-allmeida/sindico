@@ -2,8 +2,9 @@
 add_header X-Content-Type-Options "nosniff" always;
 add_header Referrer-Policy "strict-origin-when-cross-origin" always;
 add_header X-Frame-Options "DENY" always;
-# Google's sign-in window reports back to the page that opened it.
+# The sign-in windows of Google, Apple and Facebook report back to the page that opened it.
 add_header Cross-Origin-Opener-Policy "same-origin-allow-popups" always;
-# The outside origins are Google's sign-in button (script, frame, style and its calls) and, where the API has an
+# The outside origins are the sign-ins of Google (script, frame, style and its calls), Apple (script) and Facebook
+# (script, the frames its window answers through, and its calls) and, where the API has an
 # address of its own, that address (API_PUBLIC, filled when the container starts; empty otherwise).
-add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; frame-src https://accounts.google.com/gsi/; connect-src 'self' ${API_PUBLIC} https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'" always;
+add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client https://appleid.cdn-apple.com/appleauth/ https://connect.facebook.net/; frame-src https://accounts.google.com/gsi/ https://www.facebook.com https://web.facebook.com https://staticxx.facebook.com; connect-src 'self' ${API_PUBLIC} https://accounts.google.com/gsi/ https://www.facebook.com https://graph.facebook.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'" always;

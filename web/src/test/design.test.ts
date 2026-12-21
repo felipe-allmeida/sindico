@@ -30,6 +30,12 @@ describe('the screens are built from the shared components and the MUI theme', (
     expect(offenders(/['"`]#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/)).toEqual([])
   })
 
+  it('a drawing uses no status colour: green, yellow and red keep their meaning', () => {
+    const drawings = sources('src').filter((path) => /Art\.tsx$/.test(path))
+    expect(drawings.length).toBeGreaterThan(0)
+    expect(drawings.filter((path) => /\b(success|warning|error)\./.test(readFileSync(path, 'utf8'))).map((path) => path.split(sep).join('/'))).toEqual([])
+  })
+
   it('no screen draws a field by hand: it uses Input, Select or Textarea', () => {
     expect(offenders(/<(input|select|textarea)[\s>]|@mui\/material\/(OutlinedInput|InputBase|NativeSelect|TextField)\b/)).toEqual([])
   })
@@ -41,7 +47,7 @@ describe('the screens are built from the shared components and the MUI theme', (
   })
 
   it('no screen writes its own title: it uses PageHeader', () => {
-    // The home greets the person and the report is laid out for print, so they keep their own header.
-    expect(offenders(/<h1[\s>]|component="h1"/).filter((path) => !/(HomePage|ReportPage|LoginPage|LandingPage|NotFoundPage)\.tsx$/.test(path))).toEqual([])
+    // The home greets the person, the report is laid out for print, and the sign-in and the access page sit in the frame of the sign-in, so they keep their own header.
+    expect(offenders(/<h1[\s>]|component="h1"/).filter((path) => !/(HomePage|ReportPage|LoginPage|AccessPage|LandingPage|NotFoundPage)\.tsx$/.test(path))).toEqual([])
   })
 })

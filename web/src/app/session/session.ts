@@ -79,7 +79,7 @@ export const session = {
     sessionStorage.removeItem(ADMIN_KEY)
     notify()
   },
-  /** Forgets the remembered device, so this browser asks for a code again. */
+  /** Forgets the remembered device, so this browser asks to sign in again. */
   forget() {
     localStorage.removeItem(DEVICE_KEY)
   },

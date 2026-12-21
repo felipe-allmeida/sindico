@@ -32,4 +32,10 @@ describe('Button', () => {
     button.click()
     expect(onClick).not.toHaveBeenCalled()
   })
+
+  it('is described by the text it points to, such as why it is off', () => {
+    render(<><Button disabled aria-describedby="why">Save</Button><p id="why">Nothing changed yet.</p></>)
+
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveAccessibleDescription('Nothing changed yet.')
+  })
 })

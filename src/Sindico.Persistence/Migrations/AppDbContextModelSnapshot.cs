@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217230949_ObligationCatalog";
+    public override string LastMigrationId => "20261218133214_AccessLinksByEmail";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1820,6 +1820,52 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("finance_files");
             });
 
+        modelBuilder.Entity("Sindico.Identity.Domain.AccessLink", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("expires_at");
+
+                b.Property<DateTimeOffset?>("RevokedAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("revoked_at");
+
+                b.Property<string>("TokenHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("nvarchar(64)")
+                    .HasColumnName("token_hash");
+
+                b.Property<DateTimeOffset?>("UsedAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("used_at");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("user_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_access_links");
+
+                b.HasIndex("TokenHash")
+                    .IsUnique()
+                    .HasDatabaseName("ix_access_links_token_hash");
+
+                b.HasIndex("UserId")
+                    .HasDatabaseName("ix_access_links_user_id");
+
+                b.ToTable("access_links");
+            });
+
         modelBuilder.Entity("Sindico.Identity.Domain.Condo", b =>
             {
                 b.Property<Guid>("Id")
@@ -1944,6 +1990,58 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_memberships_condo_id_user_id");
 
                 b.ToTable("memberships");
+            });
+
+        modelBuilder.Entity("Sindico.Identity.Domain.PasswordCredential", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("id");
+
+                b.Property<string>("Hash")
+                    .IsRequired()
+                    .HasMaxLength(512)
+                    .HasColumnType("nvarchar(512)")
+                    .HasColumnName("hash");
+
+                b.Property<DateTimeOffset>("SetAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("set_at");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("user_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_password_credentials");
+
+                b.HasIndex("UserId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_password_credentials_user_id");
+
+                b.ToTable("password_credentials");
+            });
+
+        modelBuilder.Entity("Sindico.Identity.Domain.PasswordLock", b =>
+            {
+                b.Property<string>("Email")
+                    .HasMaxLength(254)
+                    .HasColumnType("nvarchar(254)")
+                    .HasColumnName("email");
+
+                b.Property<int>("Failures")
+                    .HasColumnType("int")
+                    .HasColumnName("failures");
+
+                b.Property<DateTimeOffset?>("LockedUntil")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("locked_until");
+
+                b.HasKey("Email")
+                    .HasName("pk_password_locks");
+
+                b.ToTable("password_locks");
             });
 
         modelBuilder.Entity("Sindico.Identity.Domain.RememberedDevice", b =>

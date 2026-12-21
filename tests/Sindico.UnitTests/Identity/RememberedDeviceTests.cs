@@ -54,10 +54,10 @@ public class RememberedDeviceTests
         var (device, _) = Remember();
         var last = Now + RememberedDevice.Lifetime - TimeSpan.FromTicks(1);
 
-        Assert.True(device.TryRenew("ANA@condoa.com", last));
+        Assert.True(device.TryRenew("ANA@condoa.com", null, last));
         Assert.Equal(last, device.LastUsedAt);
         Assert.Equal(Now + RememberedDevice.Lifetime, device.ExpiresAt);
-        Assert.False(device.TryRenew("ana@condoa.com", Now + RememberedDevice.Lifetime));
+        Assert.False(device.TryRenew("ana@condoa.com", null, Now + RememberedDevice.Lifetime));
         Assert.False(device.IsActive(Now + RememberedDevice.Lifetime));
         Assert.Null(device.EndedAt);
     }
@@ -72,8 +72,30 @@ public class RememberedDeviceTests
 
         Assert.Equal(Now.AddDays(1), device.EndedAt);
         Assert.False(device.IsActive(Now.AddDays(1)));
-        Assert.False(device.TryRenew("ana@condoa.com", Now.AddDays(3)));
+        Assert.False(device.TryRenew("ana@condoa.com", null, Now.AddDays(3)));
         Assert.Equal(Now, device.LastUsedAt);
+    }
+
+    [Fact]
+    public void A_password_set_after_the_device_was_remembered_ends_it()
+    {
+        var (device, _) = Remember();
+
+        Assert.False(device.TryRenew("ana@condoa.com", Now + TimeSpan.FromTicks(1), Now.AddDays(1)));
+        Assert.Equal(Now.AddDays(1), device.EndedAt);
+        Assert.Equal(Now, device.LastUsedAt);
+        Assert.False(device.TryRenew("ana@condoa.com", null, Now.AddDays(2)));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void A_password_set_before_the_device_was_remembered_does_not_end_it(int days)
+    {
+        var (device, _) = Remember();
+
+        Assert.True(device.TryRenew("ana@condoa.com", Now.AddDays(days), Now.AddDays(1)));
+        Assert.Null(device.EndedAt);
     }
 
     [Fact]
@@ -81,9 +103,9 @@ public class RememberedDeviceTests
     {
         var (device, _) = Remember();
 
-        Assert.False(device.TryRenew("ana@outro.com", Now.AddDays(1)));
+        Assert.False(device.TryRenew("ana@outro.com", null, Now.AddDays(1)));
         Assert.Equal(Now.AddDays(1), device.EndedAt);
         Assert.Equal(Now, device.LastUsedAt);
-        Assert.False(device.TryRenew("ana@condoa.com", Now.AddDays(2)));
+        Assert.False(device.TryRenew("ana@condoa.com", null, Now.AddDays(2)));
     }
 }

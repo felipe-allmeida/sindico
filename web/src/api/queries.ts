@@ -1,4 +1,5 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { session } from '../app/session/session'
 import { api, upload, submitForm } from './client'
 import type { AccessLogEntry, RememberedDevice } from './types'
 import type { Brand, BuildingInfo, BuildingProfile, CatalogItem, Draw, Reservation, TakenSlot, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Poll, PollCounting, PollTurnout, Entry, EntryCategory, FinancePanel, FindingVerdict, ImportRecord, MonthSummary, Procurement, Statement, StatementImport, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Roster, RosterEntry, RosterOutcome, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
@@ -55,6 +56,14 @@ export function useSignInOptions() {
   return useQuery({ queryKey: ['sign-in-options'], queryFn: () => api<SignInOptions>('/auth/options'), staleTime: Infinity, retry: false })
 }
 
+/**
+ * Asks for a link to create or change the password, sent to the e-mail given.
+ * @remarks The server answers the same whether the e-mail is registered or not, so the answer says nothing about it.
+ */
+export function useRequestPasswordLink() {
+  return useMutation({ mutationFn: (email: string) => api<void>('/auth/password-link', { method: 'POST', body: { email } }) })
+}
+
 export function useMe(enabled = true) {
   return useQuery({ queryKey: keys.me, queryFn: () => api<Me>('/me'), enabled, staleTime: 5 * everyMinute })
 }
@@ -71,12 +80,28 @@ export function useUpdateMe() {
   })
 }
 
+/**
+ * Creates the password of the person signed in, or replaces the one they have.
+ * @remarks Who has a password sends the current one; who has none sends only the new one.
+ */
+export function useChangePassword() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { current?: string; password: string }) => api<void>('/me/password', { method: 'PUT', body }),
+    onSuccess: () => {
+      // The server ends every device remembered before the new password, this one too; the list of them is read again with the person.
+      session.forget()
+      return client.invalidateQueries({ queryKey: keys.me })
+    },
+  })
+}
+
 /** The devices on which the person stays signed in to this building. */
 export function useDevices() {
   return useQuery({ queryKey: keys.devices, queryFn: () => api<RememberedDevice[]>('/me/devices') })
 }
 
-/** Ends a remembered device, which then asks for a code again. */
+/** Ends a remembered device, which then asks to sign in again. */
 export function useEndDevice() {
   const client = useQueryClient()
   return useMutation({

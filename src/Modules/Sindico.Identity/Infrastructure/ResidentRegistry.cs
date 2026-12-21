@@ -25,7 +25,7 @@ public sealed class ResidentRegistry(AppDbContext db, ITenantContext tenant, Tim
             select new { u.Id, u.Email, m.PhoneKey }).ToListAsync(ct);
 
         return new KnownResidents(
-            people.ToDictionary(p => p.Email, p => p.Id),
+            ByAddress(people, p => p.Email, p => p.Id),
             people.Where(p => p.PhoneKey is not null).ToDictionary(p => p.PhoneKey!, p => p.Id));
     }
 
@@ -40,7 +40,7 @@ public sealed class ResidentRegistry(AppDbContext db, ITenantContext tenant, Tim
         var now = clock.GetUtcNow();
         var condoId = tenant.CondoId!.Value;
         var addresses = entries.Keys.ToList();
-        var users = await db.Set<User>().Where(u => addresses.Contains(u.Email)).ToDictionaryAsync(u => u.Email, ct);
+        var users = ByAddress(await db.Set<User>().Where(u => addresses.Contains(u.Email)).ToListAsync(ct), u => u.Email, u => u);
         var memberships = await db.Set<Membership>().ToListAsync(ct);
         var byUser = memberships.ToDictionary(m => m.UserId);
         var phones = memberships.Where(m => m.PhoneKey is not null).Select(m => m.PhoneKey!).ToHashSet();
@@ -68,5 +68,20 @@ public sealed class ResidentRegistry(AppDbContext db, ITenantContext tenant, Tim
         }
 
         return registered;
+    }
+
+    /// <summary>
+    ///     Returns the given items keyed by the normalized form of their stored e-mail.
+    /// </summary>
+    /// <remarks>
+    ///     Rows saved before addresses were folded may hold another form of an address; the database still finds them
+    ///     by the folded one, so the key is folded too, or the row would be missed and a second person added. When two
+    ///     rows fold to the same address, the first one is kept.
+    /// </remarks>
+    private static Dictionary<string, TValue> ByAddress<TItem, TValue>(IEnumerable<TItem> items, Func<TItem, string> email, Func<TItem, TValue> value)
+    {
+        Dictionary<string, TValue> byAddress = [];
+        foreach (var item in items) byAddress.TryAdd(EmailAddress.Normalize(email(item)), value(item));
+        return byAddress;
     }
 }

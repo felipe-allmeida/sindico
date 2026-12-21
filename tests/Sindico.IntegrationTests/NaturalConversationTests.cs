@@ -728,7 +728,7 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
             ? Understood(Intent.OpenRequest, "Maintenance", "Cheiro de gás no hall", emergency: true)
             : Understood(Intent.OpenRequest, "Maintenance", "Lâmpada queimada"));
         string[] everyone = [managerEmail, staffEmail, counselorEmail, residentEmail, otherManagerEmail, otherStaffEmail];
-        List<(string To, string Subject, string Body)> Alerts() =>
+        List<SentEmail> Alerts() =>
             [.. api.Emails.Sent.Where(m => everyone.Contains(m.To) && m.Subject.StartsWith("Chamado urgente", StringComparison.Ordinal))];
 
         await Say(phone, "a lâmpada do corredor queimou");

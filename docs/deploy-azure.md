@@ -130,7 +130,7 @@ No Google Cloud Console, em *APIs e serviços → Credenciais*, abra o Client ID
 ### 5. Primeiro acesso
 
 1. Abra o endereço do site, em `/app`, e entre com a conta de `-AdminEmail`. Ela cai na tela dos prédios.
-2. Crie o prédio e informe o nome e o e-mail do síndico. Esse e-mail precisa ser uma conta Google, porque esta hospedagem não envia o código por e-mail.
+2. Crie o prédio e informe o nome e o e-mail do síndico. Enquanto o Resend não estiver ligado, esse e-mail precisa ser uma conta Google, porque a hospedagem não envia o código nem o link da senha.
 3. O síndico entra com o Google e cadastra as pessoas do prédio.
 
 Quem não está cadastrado em nenhum prédio não entra, mesmo com conta Google válida.
@@ -241,6 +241,34 @@ O fluxo troca a API primeiro, espera ela responder já na versão nova (as migra
 
 Sem o GitHub, da sua máquina: `az webapp restart -g rg-sindico-prod -n sindico-api-xxxxxx` e o mesmo para o `web` baixam a `latest` de novo.
 
+### E-mail e outras entradas
+
+Cada linha guarda uma chave no app da API, que reinicia sozinho. As duas que são segredo o script pede na tela; nenhuma vai para o repositório. Troque o domínio pelo seu e deixe a barra no fim do endereço do painel.
+
+```powershell
+./set-secret.ps1 -Subscription "MINHA-ASSINATURA" -Name ResendApiKey
+./set-secret.ps1 -Subscription "MINHA-ASSINATURA" -Name ResendFrom -Value "Sindico <no-reply@dominio>"
+./set-secret.ps1 -Subscription "MINHA-ASSINATURA" -Name SiteBaseUrl -Value "https://dominio/app/"
+./set-secret.ps1 -Subscription "MINHA-ASSINATURA" -Name AppleClientId -Value "o-services-id"
+./set-secret.ps1 -Subscription "MINHA-ASSINATURA" -Name FacebookAppId -Value "o-id-do-app"
+./set-secret.ps1 -Subscription "MINHA-ASSINATURA" -Name FacebookAppSecret
+```
+
+O Resend só envia depois de o domínio do remetente ser verificado lá (SPF e DKIM no DNS). As três primeiras ligam o código por e-mail e "Criar ou trocar a senha"; as da Apple e do Facebook mostram os botões. O que cada uma faz está em "Login e papéis" em [arquitetura.md](arquitetura.md). O site só carrega scripts dos endereços listados em `web/security-headers.inc.template`; outra forma de entrar pede o endereço dela ali.
+
+### Uma vez: e-mails guardados antes da dobra
+
+A versão que dobra os e-mails (formas de compatibilidade do Unicode, como letras de largura cheia: `ａdmin@x.test` vira `admin@x.test`) só dobra o que entra dali em diante. Antes do primeiro push na `main` com essa mudança, liste no *Query editor* do banco, no portal do Azure, as pessoas cujo e-mail guardado pode precisar da dobra:
+
+```sql
+SELECT id, email
+FROM users
+WHERE email COLLATE Latin1_General_BIN2 LIKE N'%[^ -~]%'
+   OR email COLLATE Latin1_General_BIN2 <> LOWER(email) COLLATE Latin1_General_BIN2;
+```
+
+A lista pega a mais (todo e-mail com algo fora do ASCII visível, acentos inclusive, ou com letra maiúscula). Para cada linha, compare com o que `EmailAddress.Normalize` dá (`src/Modules/Sindico.Identity/Domain/Entities.cs`): se for igual, a linha está certa. Se for diferente, troque o e-mail pela forma dobrada só depois de confirmar com a pessoa que a caixa é dela. Um administrador cuja linha está guardada sem a dobra perde a sessão de administrador até a linha ser corrigida.
+
 ## Cópia de segurança
 
 | O quê | Como | Guarda |
@@ -263,7 +291,7 @@ A hora é em UTC (Brasília mais 3). O usuário da API vem junto na cópia. Depo
 
 ## O que esta hospedagem ainda não faz
 
-- **Não envia e-mail.** Fora de desenvolvimento a API usa `MissingEmailSender`, que recusa todo envio. A entrada é só pela conta Google, e o e-mail do chamado urgente não sai: a falha fica no registro da API e o chamado continua aberto como urgente.
+- **Não envia e-mail até o Resend ser ligado** (ver "E-mail e outras entradas"). Sem ele a API usa `MissingEmailSender`, que recusa todo envio: não há código nem link da senha, a entrada é pelas contas ligadas (Google, Apple, Facebook) e o e-mail do chamado urgente não sai: a falha fica no registro da API e o chamado continua aberto como urgente.
 - **A API é pública.** Ela precisa ser: o navegador e a Meta a chamam direto. Toda rota de dados exige sessão, e o recebimento da Meta confere a assinatura de cada mensagem. Dá para escondê-la atrás do site (um endereço só, com o nginx repassando `/api`) sem mudar o código.
 - **O servidor SQL aceita conexão de dentro do Azure inteiro**, não só do nosso app; o que protege é que ele só deixa entrar contas do nosso diretório (não há senha para adivinhar) e a conexão cifrada. Fechar numa rede privada é o próximo passo de segurança.
 - **Não tem cofre de segredos (Key Vault).** Os segredos ficam nas variáveis de ambiente do app da API. É mais simples; o custo é que quem abre o app no portal os lê, e não há registro de quem leu.

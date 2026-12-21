@@ -10,8 +10,8 @@ namespace Sindico.Identity.Domain;
 /// <remarks>
 ///     The device holds a renewal token that only buys a new session in the condo where it was given, and only for
 ///     <see cref="Lifetime" /> after the sign-in, counted by the server clock. Only a hash of the token is stored. The
-///     device stops working when it is ended, when the time runs out or when the e-mail of the person is no longer the
-///     one that signed in.
+///     device stops working when it is ended, when the time runs out, when the e-mail of the person is no longer the
+///     one that signed in or when the person sets a password after it was remembered.
 /// </remarks>
 public sealed class RememberedDevice : ITenantOwned
 {
@@ -94,17 +94,20 @@ public sealed class RememberedDevice : ITenantOwned
     ///     Uses the device to renew the session of the person.
     /// </summary>
     /// <param name="email">The e-mail the person has now.</param>
+    /// <param name="passwordSetAt">When the person last set their password, or <see langword="null" /> without one.</param>
     /// <param name="now">The current moment, by the server clock.</param>
     /// <returns><see langword="true" /> if the session may be renewed; otherwise, <see langword="false" />.</returns>
     /// <remarks>
-    ///     A device whose person changed e-mail is ended, because it was remembered for the e-mail that signed in.
+    ///     A device whose person changed e-mail is ended, because it was remembered for the e-mail that signed in. So is
+    ///     one remembered before the current password was set: whoever used a stolen password does not stay signed in
+    ///     after the person sets a new one.
     ///     Renewing does not extend <see cref="ExpiresAt" />: after <see cref="Lifetime" /> the person proves the
     ///     e-mail again.
     /// </remarks>
-    public bool TryRenew(string email, DateTimeOffset now)
+    public bool TryRenew(string email, DateTimeOffset? passwordSetAt, DateTimeOffset now)
     {
         if (!IsActive(now)) return false;
-        if (EmailAddress.Normalize(email) != Email)
+        if (EmailAddress.Normalize(email) != Email || CreatedAt < passwordSetAt)
         {
             End(now);
             return false;

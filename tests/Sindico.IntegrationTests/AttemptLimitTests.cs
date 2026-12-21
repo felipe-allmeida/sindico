@@ -122,6 +122,31 @@ public class AttemptLimitTests(ApiFixture api)
         await AssertTooManyAttempts(await client.PostAsJsonAsync("/auth/google", new { idToken = "falso" }));
     }
 
+    public static TheoryData<string, int, HttpStatusCode> PasswordAndProviderRoutes() => new()
+    {
+        { "/auth/password", PasswordSignIn.PerAddress.Attempts, HttpStatusCode.Unauthorized },
+        { "/auth/apple", AppleSignIn.PerAddress.Attempts, HttpStatusCode.Unauthorized },
+        { "/auth/facebook", FacebookSignIn.PerAddress.Attempts, HttpStatusCode.Unauthorized },
+        { "/auth/password-link", RequestPasswordLink.PerAddress.Attempts, HttpStatusCode.Accepted },
+        { "/auth/access-link", UseAccessLink.PerAddress.Attempts, HttpStatusCode.Unauthorized },
+        { "/auth/access-link/read", ReadAccessLink.PerAddress.Attempts, HttpStatusCode.Unauthorized },
+    };
+
+    [Theory]
+    [MemberData(nameof(PasswordAndProviderRoutes))]
+    public async Task Sign_ins_by_password_link_and_provider_from_one_address_stop_at_the_limit(string route, int attempts, HttpStatusCode admitted)
+    {
+        var address = ClientAddressFromHeader.NewAddress();
+        // Another e-mail on each try, so only the address is what repeats.
+        Task<HttpResponseMessage> Try(string from) => api.Anonymous(from).PostAsJsonAsync(route,
+            new { email = Mail("varios"), password = "segredo123", idToken = "falso", accessToken = "falso", token = "falso" });
+
+        for (var i = 0; i < attempts; i++) Assert.Equal(admitted, (await Try(address)).StatusCode);
+
+        await AssertTooManyAttempts(await Try(address));
+        Assert.Equal(admitted, (await Try(ClientAddressFromHeader.NewAddress())).StatusCode);
+    }
+
     [Fact]
     public async Task Renewals_from_one_address_stop_at_the_limit_and_the_device_still_renews_from_another()
     {

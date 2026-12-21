@@ -17,6 +17,7 @@ function signInAsAdmin() {
 describe('administrator', () => {
   it('the code of an administrator opens the list of buildings, not a building', async () => {
     fakeApi({
+      'GET /auth/options': { googleClientId: null, emailCode: true, appleClientId: null, facebookAppId: null },
       'POST /auth/request-code': () => ({ status: 202 }),
       'POST /auth/verify-code': () => ({ body: { token: 'adm', expiresAt: later(), condoId: null, role: 'Admin' } }),
       'GET /admin/condos': condos,
@@ -24,7 +25,8 @@ describe('administrator', () => {
     const user = userEvent.setup()
     renderAt('/units')
 
-    await user.type(await screen.findByLabelText('E-mail'), 'dona@servico.com')
+    await user.click(await screen.findByRole('button', { name: 'Receber um código por e-mail' }))
+    await user.type(screen.getByLabelText('E-mail'), 'dona@servico.test')
     await user.click(screen.getByRole('button', { name: 'Receber código' }))
     await user.type(await screen.findByLabelText('Código'), '123456')
     await user.click(screen.getByRole('button', { name: 'Entrar' }))

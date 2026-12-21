@@ -10,13 +10,16 @@ public enum LoginCodeOutcome { Accepted, Wrong, Expired, Locked, AlreadyUsed }
 /// </summary>
 /// <remarks>
 ///     The code has <see cref="Digits" /> digits, is valid for <see cref="Lifetime" />, can be used once and is
-///     locked after <see cref="MaxFailedAttempts" /> wrong attempts. Only a hash of the code is stored.
+///     locked after <see cref="MaxFailedAttempts" /> wrong attempts. Only a hash of the code is stored. A person gets
+///     at most <see cref="MaxPerWindow" /> within <see cref="Window" />, which bounds how many guesses a code allows.
 /// </remarks>
 public sealed class LoginCode
 {
     public const int Digits = 6;
     public const int MaxFailedAttempts = 5;
+    public const int MaxPerWindow = 10;
     public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(10);
+    public static readonly TimeSpan Window = TimeSpan.FromHours(1);
 
     private LoginCode() { }
 

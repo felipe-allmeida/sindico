@@ -33,6 +33,8 @@ public sealed class GoogleSignIn : IEndpoint
     ///     condo, added by the manager, or be named as administrator in the configuration: nobody is created by
     ///     signing in, except the administrator on the first time. An account whose e-mail Google did not confirm
     ///     is refused.
+    ///     An e-mail that folding would change, such as a full-width letter, is refused as an invalid token: mail
+    ///     servers do not fold, so it proves another mailbox (see <see cref="EmailAddress.IsFolded" />).
     /// </remarks>
     private static async Task<IResult> Handle(
         GoogleSignInRequest request, IGoogleTokenValidator google, AppDbContext db, ITokenIssuer tokens, IOptions<AdminOptions> admins,
@@ -42,7 +44,8 @@ public sealed class GoogleSignIn : IEndpoint
         if (string.IsNullOrWhiteSpace(request.IdToken)) return IdentityErrors.InvalidGoogleToken.ToProblem(http);
 
         var identity = await google.ValidateAsync(request.IdToken, ct);
-        if (identity is null || !EmailAddress.LooksValid(identity.Email)) return IdentityErrors.InvalidGoogleToken.ToProblem(http);
+        if (identity is null || !EmailAddress.LooksValid(identity.Email) || !EmailAddress.IsFolded(identity.Email))
+            return IdentityErrors.InvalidGoogleToken.ToProblem(http);
         if (!identity.EmailVerified) return IdentityErrors.GoogleEmailUnverified.ToProblem(http);
 
         var address = EmailAddress.Normalize(identity.Email);
@@ -57,6 +60,6 @@ public sealed class GoogleSignIn : IEndpoint
         }
 
         var remember = request.Remember ? new DeviceToRemember(request.DeviceName, clock.GetUtcNow()) : null;
-        return (await SessionStart.ForAsync(user, address, request.CondoId, db, tokens, admins.Value, http, ct, remember)).Response;
+        return (await SessionStart.ForAsync(user, request.CondoId, db, tokens, admins.Value, http, ct, remember: remember)).Response;
     }
 }

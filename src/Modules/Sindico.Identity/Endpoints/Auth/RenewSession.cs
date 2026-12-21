@@ -35,8 +35,8 @@ public sealed class RenewSession : IEndpoint
     ///     The condo of the request is set from the body before anything is read, so the condo filter stays on and a
     ///     token only finds its device in the condo where it was given. The session has the usual lifetime and the role
     ///     the person has now; the device keeps its end, so renewing never makes it last longer. A device that was
-    ///     ended, ran out of time, belongs to someone who left the condo or changed e-mail renews nothing, and every
-    ///     refusal answers the same. Beyond <see cref="PerAddress" /> the attempt is refused with 429 before the token
+    ///     ended, ran out of time, belongs to someone who left the condo or changed e-mail, or was remembered before the
+    ///     person set their current password renews nothing, and every refusal answers the same. Beyond <see cref="PerAddress" /> the attempt is refused with 429 before the token
     ///     is looked at.
     /// </remarks>
     private static async Task<IResult> Handle(
@@ -54,8 +54,10 @@ public sealed class RenewSession : IEndpoint
 
         var person = await db.Set<User>().Where(u => u.Id == device.UserId).Select(u => new { u.Email }).FirstOrDefaultAsync(ct);
         var membership = await db.Set<Membership>().FirstOrDefaultAsync(m => m.UserId == device.UserId, ct);
+        var passwordSetAt = await db.Set<PasswordCredential>()
+            .Where(c => c.UserId == device.UserId).Select(c => (DateTimeOffset?)c.SetAt).FirstOrDefaultAsync(ct);
         if (person is null || membership is null) device.End(now);
-        var renewed = person is not null && membership is not null && device.TryRenew(person.Email, now);
+        var renewed = person is not null && membership is not null && device.TryRenew(person.Email, passwordSetAt, now);
         await db.SaveChangesAsync(ct);
         if (!renewed) return IdentityErrors.DeviceNotRemembered.ToProblem(http);
 

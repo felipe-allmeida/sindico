@@ -16,14 +16,14 @@ flowchart LR
         worker["Worker<br/>mesmo programa, --worker<br/>filas de tarefas e limpeza de arquivos"]
         db[("SQL Server<br/>dados de todos os condomínios")]
     end
-    email["Serviço de e-mail<br/>(a escolher)"]
+    email["E-mail<br/>Resend"]
 
     morador --> web
     equipe --> web
     web -- "/api" --> api
     api --> db
     worker --> db
-    api -. "código de login" .-> email
+    api -. "código de login e link da senha" .-> email
 ```
 
 API e Worker são o mesmo programa (`src/Sindico.Api`) em modos diferentes: `--worker` sobe o Worker e `--migrate` só atualiza o banco e sai. Em desenvolvimento o Vite repassa `/api` para a API na porta 5081 e o SQL Server sobe pelo `docker-compose.yml`.
@@ -73,11 +73,32 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 
 ## Login e papéis
 
-- Login por código de 6 números enviado ao e-mail, válido por 10 minutos, de uso único, travado após 5 erros.
+- E-mail: todo e-mail que entra (cadastro do prédio, pessoa adicionada, planilha de moradores, toda forma de entrar e o pedido do link) e a lista `Admin:Emails` passam por `EmailAddress.Normalize` (`Sindico.Identity/Domain/Entities.cs`), que dobra as formas de compatibilidade do Unicode (NFKC: `ａdmin@x.test` vira `admin@x.test`), tira os espaços das pontas e passa para minúsculas; letra acentuada continua como é. Texto com mais de 1024 caracteres é recusado antes da dobra. E-mail confirmado por Google, Apple ou Facebook que a dobra mudaria é recusado. Quem é administrador, e o e-mail que vai no token de administrador, sai sempre do e-mail guardado da pessoa, nunca do digitado, e só quando esse e-mail guardado já está dobrado: uma linha antiga com um parecido de administrador não dá a sessão de administrador.
+- Login por código de 6 números enviado ao e-mail (`POST /auth/request-code`), válido por 10 minutos, de uso único, travado após 5 erros. Cada e-mail pede no máximo 5 códigos em 15 minutos, cadastrado ou não; passou disso, a resposta é 429 e diz para esperar. Além disso, cada pessoa recebe no máximo 10 códigos por hora, contados no banco pelo e-mail guardado (vale depois de reiniciar o servidor); passou disso, a resposta é a mesma e nada é enviado. Se quem pediu sai no meio do envio, o código novo fica, e o anterior deixa de valer, porque a conferência é sempre contra o mais novo. O código é guardado antes do envio. Envio que falha responde o mesmo e apaga o código; o registro do servidor guarda só o tipo da falha, sem endereço, texto ou código.
 - Login com Google (`POST /auth/google`): o botão do Google devolve um comprovante (ID token) à página, e a API confere com a biblioteca do Google a assinatura, a validade e se ele foi emitido para o nosso Client ID (`Google:ClientId`). Só vale e-mail confirmado pelo Google. Não há senha nem segredo do Google guardado no sistema.
-- Os dois caminhos terminam no mesmo lugar (`Endpoints/Auth/SessionStart.cs`): só entra e-mail cadastrado em um prédio ou na lista de administradores. Uma conta Google desconhecida não cria ninguém.
-- Quem está em mais de um condomínio escolhe em qual entrar logo depois do código ou do Google, e troca depois pelo nome do condomínio no topo do menu ou em Minha conta (`POST /auth/switch-condo`). A sessão nova traz o papel da pessoa naquele condomínio e termina na mesma hora da anterior.
-- O site pergunta à API quais entradas existem (`GET /auth/options`). Sem Client ID o botão do Google não aparece; sem serviço de e-mail configurado, a entrada por código fica desligada.
+- Login com Apple (`POST /auth/apple`): a janela da Apple devolve um ID token, e a API confere a assinatura com as chaves que a Apple publica, o emissor, a validade e se ele foi emitido para o nosso Services ID (`Apple:ClientId`). Só vale e-mail confirmado pela Apple; o e-mail escondido (`@privaterelay.appleid.com`) é recusado com a orientação de parar de usar Entrar com a Apple neste app nos ajustes do ID Apple e entrar de novo (a Apple guarda a escolha de esconder o e-mail por app), ou de entrar de outra forma. Não há chave privada da Apple no sistema.
+- Login com Facebook (`POST /auth/facebook`): a janela do Facebook devolve um token de acesso, e a API pergunta ao Facebook (`debug_token`, com `Facebook:AppId` e `Facebook:AppSecret`) se ele vale e foi emitido para o nosso app, e depois lê o e-mail da conta. Conta sem e-mail é recusada. O segredo do app só vai nessa consulta e nunca aparece no registro nem no site.
+- Login com senha (`POST /auth/password`): a senha tem de 8 a 128 caracteres, sem regra de composição, e é guardada como digitada (nunca aparada), só o hash, em `password_credentials`. Uma por pessoa, a mesma em todos os prédios dela. E-mail desconhecido, pessoa sem senha, senha errada e e-mail bloqueado recebem a mesma resposta ("E-mail ou senha incorretos.").
+- Bloqueio (`password_locks`): 5 senhas erradas seguidas bloqueiam o e-mail por 15 minutos, até para a senha certa; a certa zera a contagem. A contagem é por e-mail, cadastrado ou não, para a resposta não revelar quem tem conta. Cada tentativa é contada antes de a senha ser conferida, com a linha do e-mail criada se faltar e presa até gravar: tentativas mandadas ao mesmo tempo esperam a vez, nenhuma se perde e no máximo 5 são conferidas. A pessoa e a senha são lidas numa consulta só, e um hash é conferido exista o e-mail ou não. A senha atual errada em Minha conta conta no mesmo bloqueio.
+- Criar ou trocar a senha: em Minha conta (`PUT /me/password`, que pede a senha atual quando já existe uma) ou pelo link no e-mail. Na entrada, "Criar ou trocar a senha" pede o e-mail (`POST /auth/password-link`) e responde sempre o mesmo, exista o e-mail ou não. Só recebe quem é de algum prédio; e-mail de administrador nunca recebe. O link e o código vão sempre para o e-mail guardado da pessoa, nunca para o digitado: o banco compara e-mails sem olhar a largura das letras, e uma linha antiga guardada em outra forma ainda seria achada. O link (`access_links`) vale 1 hora e uma vez, um novo revoga os anteriores, cada pessoa recebe no máximo 3 por hora e só o SHA-256 do token é guardado. O link é reservado antes do envio, com a linha da pessoa presa enquanto os links dela são contados (pedidos ao mesmo tempo esperam a vez e não passam do limite juntos); quando o provedor aceita o e-mail, os anteriores não usados são revogados, e envio que falha apaga a reserva, deixa o link anterior valendo e não gasta vaga. Usar o link gasta-o numa atualização condicional, na mesma transação que grava a senha: de vários usos ao mesmo tempo, só um abre a sessão. O endereço é `{Site:BaseUrl}access#<token>`: o token vai depois do `#`, que não chega ao registro do servidor. A tela `/access` mostra o e-mail, pede a senha duas vezes e abre a sessão, com a escolha do prédio para quem é de mais de um. Usar o link zera o bloqueio do e-mail.
+- Freio por endereço: cada entrada sem sessão conta os pedidos de cada endereço em 15 minutos (senha, Apple, Facebook e link do e-mail, 30 cada; pedido do link da senha, 20) e responde 429 acima disso. É a mesma peça das outras entradas (`AttemptLimiter`), e vale além do bloqueio por e-mail.
+- Quando o síndico corrige o e-mail de uma pessoa, a senha que ela tinha e os links ainda não usados deixam de valer (`PasswordDepartures`): quem ficou com o e-mail antigo não entra mais. A senha nova sai pelo link, mandado ao e-mail novo, ou em Minha conta depois de entrar com o e-mail novo; uma sessão aberta antes da troca não cria senha.
+- Todos os caminhos terminam no mesmo lugar (`Endpoints/Auth/SessionStart.cs`): só entra e-mail cadastrado em um prédio ou na lista de administradores. Ninguém é criado por entrar: uma conta Google, Apple ou Facebook desconhecida não cria ninguém.
+- A sessão de administrador (sem prédio) só sai pelo código no e-mail e pelo Google. Senha, link por e-mail, Apple e Facebook nunca dão essa sessão: o administrador que entra por eles recebe só a sessão de um prédio do qual seja membro, como qualquer pessoa.
+- Quem está em mais de um condomínio escolhe em qual entrar logo depois de provar o e-mail (por qualquer caminho), e troca depois pelo nome do condomínio no topo do menu ou em Minha conta (`POST /auth/switch-condo`). A sessão nova traz o papel da pessoa naquele condomínio e termina na mesma hora da anterior.
+- O site pergunta à API quais entradas existem (`GET /auth/options`). Sem Client ID o botão do Google não aparece, e o mesmo vale para Apple e Facebook; sem serviço de e-mail configurado, a entrada por código fica desligada. "Criar ou trocar a senha" segue `passwordLink`, que pede o e-mail e também um `Site:BaseUrl` absoluto (http ou https); sem um dos dois, aparece desligado.
+- O e-mail sai pelo Resend (`ResendEmailSender`, em `Sindico.Api/Email`) quando a chave e o remetente estão configurados. Sem eles, em desenvolvimento o e-mail só vai para o registro do servidor; fora dele, nada é enviado e as entradas que dependem de e-mail ficam desligadas.
+- Variáveis de ambiente do servidor para o login (nenhuma fica no repositório):
+
+  | Variável | Para quê |
+  |---|---|
+  | `Resend__ApiKey` | Chave da conta no Resend. Segredo |
+  | `Resend__From` | Remetente, por exemplo `Sindico <no-reply@dominio>`, com o domínio verificado no Resend (SPF e DKIM) |
+  | `Site__BaseUrl` | Endereço absoluto do painel, com a barra no fim, por exemplo `https://dominio/app/`. Monta o link do e-mail; sem um endereço http ou https, todo pedido de link recebe `auth.email_unavailable` |
+  | `Google__ClientId` | Client ID do Google. Vazio desliga o Google |
+  | `Apple__ClientId` | Services ID da Apple. Vazio desliga a Apple |
+  | `Facebook__AppId`, `Facebook__AppSecret` | ID e segredo do app no Facebook. O Facebook só liga com os dois; o segredo é segredo |
+  | `Admin__Emails__0`, `Admin__Emails__1`… | E-mails dos administradores do serviço |
 - A sessão é um token JWT com o condomínio, o papel e as permissões (`recurso:ação`).
 - Papéis: morador, conselheiro, equipe do síndico e síndico. A tabela de quem pode o quê está em `Sindico.Identity/Domain/Role.cs`.
 
@@ -89,6 +110,9 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 | `users` | A pessoa (e-mail único, pode estar em mais de um condomínio) |
 | `memberships` | O vínculo de uma pessoa com um condomínio. Cada vínculo guarda o papel dela ali (`role`: morador, conselheiro, equipe ou síndico) |
 | `login_codes` | Códigos de login (só o hash) |
+| `password_credentials` | A senha de uma pessoa (só o hash) e quando foi definida. Uma por pessoa, a mesma em todos os prédios dela; não pertence a um condomínio |
+| `password_locks` | Senhas erradas seguidas de um e-mail, cadastrado ou não, e até quando ele está bloqueado. Não pertence a um condomínio |
+| `access_links` | Link para criar ou trocar a senha, mandado ao e-mail da pessoa: o SHA-256 do token, quando vence, quando foi usado e, se trocado por um novo, quando foi revogado. É da pessoa, não de um condomínio |
 | `remembered_devices` | Aparelho que a pessoa pediu para lembrar no prédio: o nome, o e-mail com que entrou, o hash do token de renovação, quando foi lembrado, usado pela última vez, vence e foi encerrado |
 | `units` | Unidade: parte do prédio (quando há mais de um condomínio no mesmo prédio), bloco e número, únicos no condomínio |
 | `occupancies` | Vínculo pessoa–unidade: proprietário, inquilino ou morador |
@@ -258,7 +282,7 @@ Contratações, visitas e pesquisa de satisfação estão desligadas no site, po
 O administrador é quem opera o serviço, acima de todos os prédios. Não é um papel dentro de um prédio.
 
 - Quem é administrador está na configuração do servidor (`Admin:Emails`), nunca no banco. Ninguém vira administrador pelo sistema. Tirar o e-mail da lista corta o acesso na hora, porque a lista é lida a cada pedido.
-- O login é o mesmo, por código no e-mail. A sessão do administrador não pertence a nenhum prédio e não tem nenhuma permissão de prédio: só abre `/admin/condos`.
+- A sessão de administrador sai só pelo código no e-mail ou pelo Google; por senha, link por e-mail, Apple ou Facebook o administrador entra só como membro de um prédio, como qualquer pessoa. A sessão do administrador não pertence a nenhum prédio e não tem nenhuma permissão de prédio: só abre `/admin/condos`.
 - Ele lista os prédios (síndico, pessoas, unidades), cria um prédio com o síndico dele e entra em um prédio.
 - Entrar em um prédio troca a sessão por uma de síndico daquele prédio. O administrador não vira membro: a lista de pessoas do prédio fica como estava. Cada entrada grava uma linha no registro de acessos do prédio (`condo` / `admin_entry`), que o síndico lê em `/audit/access-log` e na tela de auditoria (`/audit`).
 - O filtro por condomínio só é desligado nestes lugares, conferidos por teste de arquitetura: no início da sessão (`SessionStart`), na lista de prédios do administrador (`ListCondos`), na contagem de unidades por prédio (`UnitCensus`), no gasto da IA por prédio (`ModelSpending`), na busca pelo celular no início de uma conversa (`PhoneDirectory`), na pergunta se a pessoa está em outro condomínio (`SharedAccounts`) e na busca das tarefas em segundo plano que venceram (`JobRunner`).
@@ -361,20 +385,20 @@ flowchart LR
 
 ### Login do site
 
-- A sessão dura 8 horas e vive só na aba (`sessionStorage`). Entra-se com código de 6 números por e-mail ou com o Google.
-- Na entrada, a pessoa pode marcar "lembrar este aparelho por 30 dias". O servidor grava o aparelho lembrado (`RememberedDevice`, que pertence ao prédio da sessão) com validade de 30 dias contada pelo `TimeProvider`, e entrega uma vez um token de renovação, do qual guarda só o hash. O site guarda o token no `localStorage`; ao abrir o painel sem sessão, troca o token por uma sessão nova de 8 horas em `POST /auth/renew`, sem código.
-- O token de renovação só serve para isso e só no prédio em que foi emitido: o pedido diz o prédio, o servidor o fixa antes de ler qualquer coisa e o filtro do condomínio continua ligado, então um token de outro prédio não acha aparelho. Como as outras entradas, `POST /auth/renew` tem freio de tentativas por endereço (30 em 15 minutos); a recusa por excesso responde 429 antes de ler o token, e o site guarda o aparelho para a próxima vez. Renovar não estende os 30 dias e dá o papel que a pessoa tem agora. Não renova se o aparelho foi encerrado, se venceu, se a pessoa saiu do prédio ou se o e-mail dela mudou. A sessão do administrador não lembra aparelho.
+- A sessão dura 8 horas e vive só na aba (`sessionStorage`). Entra-se com e-mail e senha, Google, Apple, Facebook ou código de 6 números por e-mail. Detalhes em "Login e papéis".
+- Na entrada, por qualquer um desses caminhos, a pessoa pode marcar "lembrar este aparelho por 30 dias". O link do e-mail, que cria a senha, não lembra aparelho. O servidor grava o aparelho lembrado (`RememberedDevice`, que pertence ao prédio da sessão) com validade de 30 dias contada pelo `TimeProvider`, e entrega uma vez um token de renovação, do qual guarda só o hash. O site guarda o token no `localStorage`; ao abrir o painel sem sessão, troca o token por uma sessão nova de 8 horas em `POST /auth/renew`, sem provar o e-mail de novo.
+- O token de renovação só serve para isso e só no prédio em que foi emitido: o pedido diz o prédio, o servidor o fixa antes de ler qualquer coisa e o filtro do condomínio continua ligado, então um token de outro prédio não acha aparelho. Como as outras entradas, `POST /auth/renew` tem freio de tentativas por endereço (30 em 15 minutos); a recusa por excesso responde 429 antes de ler o token, e o site guarda o aparelho para a próxima vez. Renovar não estende os 30 dias e dá o papel que a pessoa tem agora. Não renova se o aparelho foi encerrado, se venceu, se a pessoa saiu do prédio, se o e-mail dela mudou ou se ela criou ou trocou a senha depois de lembrar o aparelho (em qualquer prédio, para que uma senha nova tire quem entrou com a antiga). A sessão do administrador não lembra aparelho.
 - Em "Minha conta" a pessoa vê os aparelhos lembrados no prédio e encerra qualquer um; sair da conta encerra o aparelho em que ela está. `RememberedDevices.EndAllOfAsync` (em `Sindico.Identity/Infrastructure`) é o ponto único que encerra todos os aparelhos de uma pessoa no prédio. `RememberedDeviceDepartures` o chama quando a pessoa sai do prédio ou troca de e-mail, na mesma gravação da mudança (`MemberDesk`).
 - Limite conhecido: o token fica no `localStorage`, ao alcance de um script que rode no site. É o mesmo risco do token da sessão, que já vive no navegador; quem não quer isso não marca a opção, e o aparelho se encerra pela conta.
 - Vai para: chave de acesso (digital, rosto ou PIN do aparelho). O código por e-mail fica como reserva para aparelho novo.
-- Entrar com Google já existe e é a entrada da primeira hospedagem, que ainda não envia e-mail. Microsoft é possível e depende de criar a credencial.
+- O e-mail sai pelo Resend, ligado pelas variáveis `Resend__ApiKey` e `Resend__From`. Sem ele, ficam Google, Apple, Facebook e a senha de quem já tem uma; o código e o link da senha dependem do e-mail. Microsoft é possível e depende de criar a credencial.
 - A regra de quem entra não muda: só e-mail cadastrado em um prédio ou na lista de administradores.
 
 ### Hospedagem
 
 - Hoje: Azure, região West US 3, desde 10/12/2026. Site e API em App Service, no mesmo plano; a API também faz as tarefas em segundo plano; banco em Azure SQL; arquivos em Blob Storage. Imagens publicadas no GHCR pelo GitHub Actions. O passo a passo está em [deploy-azure.md](deploy-azure.md).
 - Depois: Brazil South, para os dados dos moradores ficarem no Brasil, quando a assinatura tiver cota de App Service lá.
-- Ainda sem serviço de e-mail: em produção a entrada é só pelo Google.
+- O e-mail em produção depende de ligar o Resend (ver "Login do site"); até lá a entrada é só pelo Google.
 - A estimativa de custo está em [custos.md](custos.md).
 
 ### Ordem de construção

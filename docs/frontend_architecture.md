@@ -49,11 +49,16 @@ web/src/
     render.tsx
     landing.test.tsx
   layout/
+    AuthLayout.tsx
+    BuildingsArt.tsx
     Layout.tsx
     LayoutHeader.tsx
     LayoutNavigation.tsx
     PublicLayout.tsx
   pages/
+    access/
+      AccessPage.tsx
+      AccessPage.test.tsx
     design/
       DesignPage.tsx
     login/
@@ -116,7 +121,7 @@ web/src/
 | --- | --- |
 | `app/` | Composição da aplicação em `/app/`, rotas, sessão, flags do piloto e limite de erros de renderização. |
 | `landing/` | Página de apresentação servida em `/`, seu conteúdo e sua renderização estática. |
-| `layout/` | Layout autenticado do painel e layout público para login, página de apresentação e página não encontrada. |
+| `layout/` | Layout autenticado do painel, moldura do login (`/login` e `/access`) e layout público da página não encontrada. |
 | `pages/<page>/` | Uma pasta por página da aplicação, com a composição da tela, parâmetros de rota, filtros na URL, navegação e estados da tela. |
 | `components/design-system/<component>/` | Componentes que encapsulam o MUI e componentes compostos de uso geral, como `Confirm` e `DetailHeader`. |
 | `components/features/<domain>/` | Componentes específicos de uma funcionalidade, tela ou domínio, como a linha e o formulário de um chamado. |
@@ -171,7 +176,8 @@ Todo caminho sem rota correspondente deve exibir a página não encontrada (`pag
 ### Layouts da aplicação
 
 - `Layout` é o layout autenticado. Ele envolve as páginas protegidas do painel e oferece cabeçalho, navegação e área de conteúdo da rota.
-- `PublicLayout` é o layout público do painel. O roteador o usa para o login e a página não encontrada. A página de apresentação tem cabeçalho e rodapé próprios em `landing/LandingLayout.tsx`.
+- `AuthLayout` é a moldura dividida do login: o formulário de um lado e, do outro, o desenho dos prédios (`layout/BuildingsArt.tsx`, só com os tons do menu e da marca) com as dicas do painel. O roteador o usa em `/login` e em `/access` (onde a pessoa cria ou troca a senha pelo link recebido no e-mail) por meio de `SignInFrame`, em `app/routing/AppRoutes.tsx`, que monta as dicas com `signInTips` (`components/features/login/tips.ts`) e deixa de fora as de telas desligadas em `features.ts`.
+- `PublicLayout` é o layout público do painel. O roteador o usa para a página não encontrada. A página de apresentação tem cabeçalho e rodapé próprios em `landing/LandingLayout.tsx`.
 
 ### Componentes de layout
 

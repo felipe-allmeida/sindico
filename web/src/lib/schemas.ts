@@ -15,6 +15,30 @@ const email = z.string().trim()
 
 export const emailSchema = z.object({ email })
 
+// A password is never trimmed: spaces at the start and at the end are part of it.
+export const passwordSignInSchema = z.object({
+  email,
+  password: z.string().min(1, { error: () => t('Enter your password.') }),
+})
+
+// The new password: 8 to 128 characters, never trimmed, written twice.
+const newPassword = {
+  password: z.string().min(8, { error: () => t('The password must have 8 to 128 characters.') }).max(128, { error: () => t('The password must have 8 to 128 characters.') }),
+  repeat: z.string(),
+}
+const sameTwice = (form: { password: string; repeat: string }) => form.password === form.repeat
+const notSame = { path: ['repeat'], error: () => t('The passwords do not match.') }
+
+export const newPasswordSchema = z.object(newPassword).refine(sameTwice, notSame)
+export type NewPasswordForm = z.infer<typeof newPasswordSchema>
+
+/** The new password on My account, after the current one when the person has one; the current one is never trimmed either. */
+export const changePasswordSchema = (hasCurrent: boolean) => z.object({
+  current: hasCurrent ? z.string().min(1, { error: () => t('Enter your current password.') }) : z.string(),
+  ...newPassword,
+}).refine(sameTwice, notSame)
+export type ChangePasswordForm = z.infer<ReturnType<typeof changePasswordSchema>>
+
 export const codeSchema = z.object({
   code: z.string().trim().regex(/^\d{6}$/, { error: () => t('The code has 6 digits.') }),
 })
@@ -209,6 +233,7 @@ export type ReasonForm = z.infer<typeof reasonSchema>
 export type NewProcurementForm = z.infer<typeof newProcurementSchema>
 export type NewQuoteForm = z.infer<typeof newQuoteSchema>
 export type EmailForm = z.infer<typeof emailSchema>
+export type PasswordSignInForm = z.infer<typeof passwordSignInSchema>
 export type CodeForm = z.infer<typeof codeSchema>
 export type NewUnitsForm = z.infer<typeof newUnitsSchema>
 export type NewPersonForm = z.infer<typeof newPersonSchema>

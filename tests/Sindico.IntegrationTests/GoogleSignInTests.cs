@@ -25,6 +25,7 @@ public class GoogleSignInTests(ApiFixture api)
 
         Assert.Equal(FakeGoogle.ClientId, options.GetProperty("googleClientId").GetString());
         Assert.True(options.GetProperty("emailCode").GetBoolean());
+        Assert.Equal(FakeApple.ClientId, options.GetProperty("appleClientId").GetString());
     }
 
     [Fact]
@@ -138,7 +139,7 @@ public class GoogleSignInTests(ApiFixture api)
     [Fact]
     public void A_sender_can_send_unless_it_says_otherwise()
     {
-        Sindico.Common.Email.IEmailSender missing = new Sindico.Api.Startup.MissingEmailSender();
+        Sindico.Common.Email.IEmailSender missing = new Sindico.Api.Email.MissingEmailSender();
 
         Assert.False(missing.IsConfigured);
         Assert.True(((Sindico.Common.Email.IEmailSender)api.Emails).IsConfigured);

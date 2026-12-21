@@ -20,6 +20,7 @@ import { PageHeader } from '../../components/design-system/page-header/PageHeade
 import { Row } from '../../components/design-system/row/Row'
 import { StatusTag } from '../../components/design-system/status-tag/StatusTag'
 import { ThemePicker } from '../../components/design-system/theme-picker/ThemePicker'
+import { PasswordCard } from '../../components/features/account/PasswordCard'
 import { useGoToCondo } from '../../layout/useGoToCondo'
 import { useSignOut } from '../../layout/useSignOut'
 import { fullDate, todayISO } from '../../lib/dates'
@@ -115,7 +116,7 @@ function Devices(): ReactElement {
   return (
     <Card title={t('Remembered devices')}>
       <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1 }}>
-        {t('They open the panel without a code for 30 days after the sign-in.')}
+        {t('They open the panel without signing in again for 30 days. A new password ends them all.')}
       </Typography>
       {devices.isPending ? (
         <Typography role="status" variant="body2" sx={{ color: 'text.secondary' }}>{t('Loading…')}</Typography>
@@ -130,7 +131,7 @@ function Devices(): ReactElement {
             title={<>{name}{device.id === here && <Box component="span" sx={{ ml: 1 }}><StatusTag tone="good">{t('This device')}</StatusTag></Box>}</>}
             note={t('Since {{since}} · until {{until}}', { since: dayOf(device.createdAt), until: dayOf(device.expiresAt) })}
             end={<Confirm as="link" label={t('End')} name={t('End {{name}}', { name })} yes={t('Yes, end it')}
-              question={device.id === here ? t('This device will ask for a code.') : undefined}
+              question={device.id === here ? t('This device will ask you to sign in.') : undefined}
               pending={end.isPending} onConfirm={() => endDevice(device.id)} />} />
         )
       })}
@@ -140,7 +141,7 @@ function Devices(): ReactElement {
 }
 
 /**
- * The account of the person signed in: their data, the look of the site on this device, how they sign in and the buildings
+ * The account of the person signed in: their data, the look of the site on this device, how they sign in, their password, the remembered devices and the buildings
  * they belong to, with the way out at the foot.
  */
 export function AccountPage(): ReactElement {
@@ -163,12 +164,12 @@ export function AccountPage(): ReactElement {
         </Column>
         <Column md={6} sx={{ display: 'grid', gap: 2, alignContent: 'start' }}>
           <Card title={t('How I sign in')}>
-            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1 }}>{t('There is no password: you sign in with a code.')}</Typography>
             <Line title={t('Code by e-mail')} note={person.email} end={<StatusTag tone="good">{t('On')}</StatusTag>} />
             <Line title={t('WhatsApp assistant')}
               note={person.phone ? t('It knows you by the phone {{phone}}.', { phone: phoneLabel(person.phone) }) : t('Without a phone it does not know who is talking.')}
               end={person.phone ? <StatusTag tone="good">{t('On')}</StatusTag> : <StatusTag tone="off">{t('No phone')}</StatusTag>} />
           </Card>
+          <PasswordCard />
           <Devices />
           <Card title={t('My buildings')}>
             {condos.map(({ id, name, role }) => (

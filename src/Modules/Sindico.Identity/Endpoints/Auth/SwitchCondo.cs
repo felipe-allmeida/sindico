@@ -33,7 +33,7 @@ public sealed class SwitchCondo : IEndpoint
         if (condo is null) return IdentityErrors.CondoNotFound.ToProblem(http);
 
         var until = DateTimeOffset.FromUnixTimeSeconds(long.Parse(session.FindFirstValue("exp")!, CultureInfo.InvariantCulture));
-        var (token, expiresAt) = tokens.Issue(userId, condo.Id, Enum.Parse<Role>(condo.Role), until);
+        var (token, expiresAt) = tokens.Issue(userId, condo.Id, Enum.Parse<Role>(condo.Role), until, tokens.SignedInAt(session));
         return Results.Ok(new SessionResponse(token, expiresAt, condo.Id, condo.Role));
     }
 }

@@ -12,7 +12,7 @@ import { ErrorNote } from '../../design-system/error-note/ErrorNote'
 import { Field } from '../../design-system/field/Field'
 import { Input } from '../../design-system/input/Input'
 import { codeSchema, type CodeForm } from '../../../lib/schemas'
-import { rememberThisDevice, signInWith, stepSx, useEnter, type CondoChoice } from './login'
+import { stepSx, useProof, type CondoChoice } from './login'
 
 /** A small action under the form, underlined like a link. */
 const smallLink = { typography: 'body2', textUnderlineOffset: 4 } as const
@@ -27,22 +27,12 @@ type CodeStepProps = {
 
 export function CodeStep({ email, remember, onBack, onChoose }: CodeStepProps): ReactElement {
   const { t } = useTranslation()
-  const enter = useEnter()
-  const [failure, setFailure] = useState<string | null>(null)
+  const { failure, setFailure, prove } = useProof(onChoose, remember)
   const [resent, setResent] = useState(false)
   const form = useForm<CodeForm>({ resolver: zodResolver(codeSchema), defaultValues: { code: '' } })
   const error = form.formState.errors.code?.message
 
-  const submit = form.handleSubmit(async ({ code }) => {
-    setFailure(null)
-    try {
-      const result = await signInWith({ path: '/auth/verify-code', body: { email, code, ...rememberThisDevice(remember) } })
-      if ('condos' in result) onChoose(result)
-      else enter(result)
-    } catch (e) {
-      setFailure(errorMessage(e))
-    }
-  })
+  const submit = form.handleSubmit(({ code }) => prove({ path: '/auth/verify-code', body: { email, code } }))
 
   async function resend() {
     setFailure(null)

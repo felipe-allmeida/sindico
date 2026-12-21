@@ -30,6 +30,8 @@ import ShieldOutlined from '@mui/icons-material/ShieldOutlined'
 import ContrastOutlined from '@mui/icons-material/ContrastOutlined'
 import StarBorderOutlined from '@mui/icons-material/StarBorderOutlined'
 import UnfoldMoreOutlined from '@mui/icons-material/UnfoldMoreOutlined'
+import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined'
+import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined'
 import WhatsApp from '@mui/icons-material/WhatsApp'
 import type { ReactElement } from 'react'
 
@@ -51,6 +53,8 @@ const icons = {
   Chevron: ChevronRightOutlined,
   Close: CloseOutlined,
   DarkMode: DarkModeOutlined,
+  Eye: VisibilityOutlined,
+  EyeOff: VisibilityOffOutlined,
   Folder: FolderOutlined,
   Home: HomeOutlined,
   Info: InfoOutlined,

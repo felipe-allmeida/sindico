@@ -17,6 +17,7 @@ const members = [
 describe('login', () => {
   it('without a session any screen leads to login, and the code opens the screen asked for', async () => {
     const calls = fakeApi({
+      'GET /auth/options': { googleClientId: null, emailCode: true, appleClientId: null, facebookAppId: null },
       'POST /auth/request-code': () => ({ status: 202 }),
       'POST /auth/verify-code': () => ({ body: { token: 'novo', expiresAt: new Date(Date.now() + 3_600_000).toISOString(), condoId: 'c1', role: 'Manager' } }),
       'GET /me': me('Manager'),
@@ -26,25 +27,28 @@ describe('login', () => {
     const user = userEvent.setup()
     renderAt('/units')
 
-    await user.type(await screen.findByLabelText('E-mail'), 'paula@predio.com')
+    await user.click(await screen.findByRole('button', { name: 'Receber um código por e-mail' }))
+    await user.type(screen.getByLabelText('E-mail'), 'paula@predio.test')
     await user.click(screen.getByRole('button', { name: 'Receber código' }))
     await user.type(await screen.findByLabelText('Código'), '123456')
     await user.click(screen.getByRole('button', { name: 'Entrar' }))
 
-    expect(calls.find((c) => c.path === '/auth/verify-code')?.body).toEqual({ email: 'paula@predio.com', code: '123456' })
+    expect(calls.find((c) => c.path === '/auth/verify-code')?.body).toEqual({ email: 'paula@predio.test', code: '123456' })
     expect(session.token()).toBe('novo')
     expect(await screen.findByRole('heading', { name: 'Unidades' })).toBeInTheDocument()
   })
 
   it('an invalid e-mail does not call the API and a wrong code shows the server message', async () => {
     const calls = fakeApi({
+      'GET /auth/options': { googleClientId: null, emailCode: true, appleClientId: null, facebookAppId: null },
       'POST /auth/request-code': () => ({ status: 202 }),
       'POST /auth/verify-code': () => ({ status: 401, body: { title: 'Código inválido ou vencido. Peça um novo.', error_code: 'auth.invalid_code' } }),
     })
     const user = userEvent.setup()
     renderAt('/login')
 
-    await user.type(await screen.findByLabelText('E-mail'), 'paula')
+    await user.click(await screen.findByRole('button', { name: 'Receber um código por e-mail' }))
+    await user.type(screen.getByLabelText('E-mail'), 'paula')
     await user.click(screen.getByRole('button', { name: 'Receber código' }))
     expect(await screen.findByText('Informe um e-mail válido.')).toBeInTheDocument()
     expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0)
@@ -263,6 +267,9 @@ describe('people', () => {
     await user.click(screen.getByRole('button', { name: 'Cadastrar' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent('Cadastro de Jorge Lima feito.')
+    // Back on the list: the person signs in with the e-mail, so there is no link to hand out.
+    expect(screen.getByRole('heading', { name: 'Pessoas', level: 1 })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Gerar link de acesso' })).not.toBeInTheDocument()
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ name: 'Jorge Lima', email: 'jorge@predio.com', role: 'Resident' })
     expect(calls.find((c) => c.method === 'PUT')).toMatchObject({ path: '/units/un2/residents/u3', body: { kind: 'Tenant' } })
   })
@@ -303,6 +310,7 @@ describe('people', () => {
     await user.click(await screen.findByRole('button', { name: 'Adicionar pessoa' }))
     expect(screen.getByRole('heading', { name: 'Adicionar pessoa', level: 1 })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Como a pessoa entra' })).toBeInTheDocument()
+    expect(screen.getByText('Cada pessoa entra com este e-mail, com a senha que cria em Minha conta. Moradores não veem esta lista.')).toBeInTheDocument()
     expect(screen.queryByText('Marina Dias')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Voltar às pessoas' }))
     expect(await screen.findByText('Marina Dias')).toBeInTheDocument()
@@ -351,6 +359,9 @@ describe('people', () => {
       expect(within(screen.getByRole('region', { name: 'Paula Souza' })).queryByRole('button', { name: /Corrigir/ })).not.toBeInTheDocument()
       await user.click(within(row).getByRole('button', { name: /^Marina Dias/ }))
       expect(within(screen.getByRole('region', { name: 'Marina Dias' })).getByRole('button', { name: 'Corrigir Marina Dias' })).toBeInTheDocument()
+      // The person asks for their own link at the sign-in, so the team has no link to hand out.
+      expect(screen.queryByRole('button', { name: /Mais ações de/ })).not.toBeInTheDocument()
+      expect(screen.queryByText(/link de acesso/i)).not.toBeInTheDocument()
     } finally {
       window.matchMedia = phone
     }

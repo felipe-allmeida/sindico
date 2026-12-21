@@ -28,14 +28,17 @@ public sealed class ListDevices : IEndpoint
     ///     used last first.
     /// </summary>
     /// <remarks>
-    ///     Ended devices and devices whose time ran out are left out.
+    ///     Ended devices, devices whose time ran out and devices remembered before the person set their current password
+    ///     are left out, because none of them renews a session.
     /// </remarks>
     private static async Task<IResult> Handle(ClaimsPrincipal session, AppDbContext db, TimeProvider clock, CancellationToken ct)
     {
         if (!Guid.TryParse(session.FindFirstValue("sub"), out var userId)) return Results.Unauthorized();
         var now = clock.GetUtcNow();
+        var passwordSetAt = await db.Set<PasswordCredential>()
+            .Where(c => c.UserId == userId).Select(c => c.SetAt).FirstOrDefaultAsync(ct);
         var devices = await db.Set<RememberedDevice>()
-            .Where(d => d.UserId == userId && d.EndedAt == null && d.ExpiresAt > now)
+            .Where(d => d.UserId == userId && d.EndedAt == null && d.ExpiresAt > now && d.CreatedAt >= passwordSetAt)
             .OrderByDescending(d => d.LastUsedAt).ThenBy(d => d.Id)
             .Select(d => new DeviceResponse(d.Id, d.Name, d.CreatedAt, d.LastUsedAt, d.ExpiresAt))
             .ToListAsync(ct);

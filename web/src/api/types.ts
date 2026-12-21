@@ -63,6 +63,8 @@ export interface Me {
   phone: string | null
   /** Every building the person belongs to. The current one is not here when an administrator entered it. */
   condos: PersonCondo[]
+  /** Whether the person has a password to sign in with. */
+  hasPassword: boolean
 }
 
 /** A building the person belongs to, with their role in it. */
@@ -76,7 +78,14 @@ export interface PersonCondo {
 export interface SignInOptions {
   /** The public client ID of the application at Google, or null when signing in with Google is off. */
   googleClientId: string | null
+  /** Whether the server sends a code by e-mail. */
   emailCode: boolean
+  /** The Services ID the site gives to Apple, or null when signing in with Apple is off. */
+  appleClientId: string | null
+  /** The app ID the site gives to Facebook, or null when signing in with Facebook is off. */
+  facebookAppId: string | null
+  /** Whether the server sends a link to create or change the password, which needs e-mail and the address of the site. */
+  passwordLink: boolean
 }
 
 export interface Session {

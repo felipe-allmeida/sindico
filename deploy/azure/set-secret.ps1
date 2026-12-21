@@ -5,7 +5,7 @@
 .DESCRIPTION
     The value is typed here and not shown. It goes to the settings of the API app (environment variables,
     kept encrypted by App Service) through a temporary file, never on a command line.
-    With -Value the setting is not a secret (the id of the phone number, the name of the template).
+    With -Value the setting is not a secret (the id of the phone number, the name of the template, the sender of the e-mails).
 
 .EXAMPLE
     ./set-secret.ps1 -Subscription "Pay-As-You-Go" -Name MetaAccessToken
@@ -18,7 +18,8 @@ param(
     [Parameter(Mandatory)] [string] $Subscription,
     [Parameter(Mandatory)]
     [ValidateSet('MetaAccessToken', 'MetaAppSecret', 'MetaVerifyToken', 'AnthropicApiKey',
-        'MetaPhoneNumberId', 'MetaNoticeTemplate', 'MetaApiVersion')]
+        'MetaPhoneNumberId', 'MetaNoticeTemplate', 'MetaApiVersion',
+        'ResendApiKey', 'ResendFrom', 'SiteBaseUrl', 'AppleClientId', 'FacebookAppId', 'FacebookAppSecret')]
     [string] $Name,
     # Only for the settings that are not secrets.
     [string] $Value
@@ -28,15 +29,21 @@ param(
 $n = Get-SindicoNames -Subscription $Subscription
 
 $secrets = @{
-    MetaAccessToken = 'Meta__AccessToken'
-    MetaAppSecret   = 'Meta__AppSecret'
-    MetaVerifyToken = 'Meta__VerifyToken'
-    AnthropicApiKey = 'Anthropic__ApiKey'
+    MetaAccessToken   = 'Meta__AccessToken'
+    MetaAppSecret     = 'Meta__AppSecret'
+    MetaVerifyToken   = 'Meta__VerifyToken'
+    AnthropicApiKey   = 'Anthropic__ApiKey'
+    ResendApiKey      = 'Resend__ApiKey'
+    FacebookAppSecret = 'Facebook__AppSecret'
 }
 $plain = @{
     MetaPhoneNumberId  = 'Meta__PhoneNumberId'
     MetaNoticeTemplate = 'Meta__NoticeTemplate'
     MetaApiVersion     = 'Meta__ApiVersion'
+    ResendFrom         = 'Resend__From'
+    SiteBaseUrl        = 'Site__BaseUrl'
+    AppleClientId      = 'Apple__ClientId'
+    FacebookAppId      = 'Facebook__AppId'
 }
 
 if ($plain.ContainsKey($Name)) {

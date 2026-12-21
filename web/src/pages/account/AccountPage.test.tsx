@@ -11,7 +11,7 @@ it('shows the data of the person, how they sign in and their building', async ()
   renderAt('/account')
 
   const data = await screen.findByRole('heading', { name: 'Dados pessoais' }).then((h) => h.closest('section')!)
-  expect(within(data).getByText('paula@exemplo.com')).toBeInTheDocument()
+  expect(within(data).getByText('paula@exemplo.test')).toBeInTheDocument()
   expect(within(data).getByText('(51) 99999-0000')).toBeInTheDocument()
   expect(within(screen.getByRole('heading', { name: 'Como eu entro' }).closest('section')!).getByText('Reconhece você pelo celular (51) 99999-0000.')).toBeInTheDocument()
   expect(within(screen.getByRole('heading', { name: 'Meus condomínios' }).closest('section')!).getByText('Residencial Jacarandá')).toBeInTheDocument()
@@ -22,7 +22,7 @@ it('changes the name and sends the phone along, since an empty one would remove 
   signIn()
   const calls = fakeApi({
     'GET /me': { ...me('Manager'), phone: '5551999990000' }, ...empty,
-    'PUT /me': { name: 'Paula Souza Lima', email: 'paula@exemplo.com', phone: '5551999990000' },
+    'PUT /me': { name: 'Paula Souza Lima', email: 'paula@exemplo.test', phone: '5551999990000' },
   })
   renderAt('/account')
 

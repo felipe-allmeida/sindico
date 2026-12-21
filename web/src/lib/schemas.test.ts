@@ -1,18 +1,50 @@
 import { describe, expect, it } from 'vitest'
 import { t } from '../i18n'
 import {
-  answerSchema, codeSchema, completionSchema, contractSchema, emailSchema, messageSchema, newCondoSchema, newDocumentSchema, newEntrySchema,
+  answerSchema, changePasswordSchema, codeSchema, completionSchema, contractSchema, emailSchema, messageSchema, newCondoSchema, newDocumentSchema, newEntrySchema,
   newNoticeSchema, newObligationSchema, newPersonSchema, newProcurementSchema, newQuoteSchema, newSurveySchema, newTicketSchema,
-  newUnitsSchema, newVisitSchema, phoneSchema, reasonSchema,
+  newPasswordSchema, newUnitsSchema, newVisitSchema, passwordSignInSchema, phoneSchema, reasonSchema,
 } from './schemas'
 
 const first = (result: { error?: { issues: { message: string }[] } }) => result.error?.issues[0]?.message
 
 describe('forms', () => {
   it('validates the e-mail', () => {
-    expect(emailSchema.safeParse({ email: ' ana@predio.com ' }).data).toEqual({ email: 'ana@predio.com' })
+    expect(emailSchema.safeParse({ email: ' ana@predio.test ' }).data).toEqual({ email: 'ana@predio.test' })
     expect(first(emailSchema.safeParse({ email: '' }))).toBe('Informe seu e-mail.')
     expect(first(emailSchema.safeParse({ email: 'ana' }))).toBe('Informe um e-mail válido.')
+  })
+
+  it('signs in with the e-mail as written and the password exactly as typed', () => {
+    expect(passwordSignInSchema.safeParse({ email: ' ana@predio.test ', password: '  segredo  ' }).data).toEqual({ email: 'ana@predio.test', password: '  segredo  ' })
+    expect(passwordSignInSchema.safeParse({ email: 'ana@predio.test', password: ' ' }).success).toBe(true)
+    expect(first(passwordSignInSchema.safeParse({ email: 'ana@predio.test', password: '' }))).toBe('Informe sua senha.')
+    expect(first(passwordSignInSchema.safeParse({ email: 'ana', password: 'x' }))).toBe('Informe um e-mail válido.')
+  })
+
+  it('changes the password with the current one only when the person has one, never trimmed', () => {
+    const withCurrent = changePasswordSchema(true)
+    expect(withCurrent.safeParse({ current: ' velha ', password: ' segredo novo ', repeat: ' segredo novo ' }).data)
+      .toEqual({ current: ' velha ', password: ' segredo novo ', repeat: ' segredo novo ' })
+    expect(withCurrent.safeParse({ current: ' ', password: 'segredo-novo', repeat: 'segredo-novo' }).success).toBe(true)
+    expect(first(withCurrent.safeParse({ current: '', password: 'segredo-novo', repeat: 'segredo-novo' }))).toBe('Informe sua senha atual.')
+    expect(first(withCurrent.safeParse({ current: 'velha', password: '1234567', repeat: '1234567' }))).toBe('A senha deve ter de 8 a 128 caracteres.')
+    expect(first(withCurrent.safeParse({ current: 'velha', password: 'x'.repeat(129), repeat: 'x'.repeat(129) }))).toBe('A senha deve ter de 8 a 128 caracteres.')
+    expect(withCurrent.safeParse({ current: 'velha', password: 'x'.repeat(128), repeat: 'x'.repeat(128) }).success).toBe(true)
+    expect(withCurrent.safeParse({ current: 'velha', password: '12345678', repeat: '12345678' }).success).toBe(true)
+    expect(first(withCurrent.safeParse({ current: 'velha', password: 'segredo-novo', repeat: 'segredo-nova' }))).toBe('As senhas não são iguais.')
+
+    const without = changePasswordSchema(false)
+    expect(without.safeParse({ current: '', password: 'segredo-novo', repeat: 'segredo-novo' }).success).toBe(true)
+    expect(first(without.safeParse({ current: '', password: 'segredo-novo', repeat: 'segredo-nova' }))).toBe('As senhas não são iguais.')
+  })
+
+  it('shows two different new passwords under the repeated one', () => {
+    const different = [{ message: 'As senhas não são iguais.', path: ['repeat'] }]
+    expect(problem(newPasswordSchema, { password: 'segredo-novo', repeat: 'segredo-nova' })).toEqual(different)
+    expect(problem(changePasswordSchema(true), { current: 'velha', password: 'segredo-novo', repeat: 'segredo-nova' })).toEqual(different)
+    expect(problem(changePasswordSchema(false), { current: '', password: 'segredo-novo', repeat: 'segredo-nova' })).toEqual(different)
+    expect(newPasswordSchema.safeParse({ password: ' segredo novo ', repeat: ' segredo novo ' }).data).toEqual({ password: ' segredo novo ', repeat: ' segredo novo ' })
   })
 
   it('requires a 6-digit code', () => {
@@ -34,7 +66,7 @@ describe('forms', () => {
 
   it('validates a new person', () => {
     const base = { role: 'Resident', phone: '', unitId: '', kind: 'Owner' }
-    expect(newPersonSchema.safeParse({ ...base, name: ' Ana ', email: ' ana@predio.com ' }).data).toMatchObject({ name: 'Ana', email: 'ana@predio.com' })
+    expect(newPersonSchema.safeParse({ ...base, name: ' Ana ', email: ' ana@predio.test ' }).data).toMatchObject({ name: 'Ana', email: 'ana@predio.test' })
     const bad = newPersonSchema.safeParse({ ...base, name: '', email: '' })
     expect(bad.error?.issues.map((i) => i.message)).toEqual(['Informe o nome.', 'Informe o e-mail.'])
     expect(first(newPersonSchema.safeParse({ ...base, name: 'x'.repeat(121), email: 'a@b.co' }))).toBe('O nome está longo demais.')
@@ -51,8 +83,8 @@ type Schema = { safeParse: (value: unknown) => { success: boolean; data?: unknow
 interface TextField { schema: Schema; valid: Record<string, unknown>; field: string; max: number; tooLong: string; required?: string }
 
 const textFields: Record<string, TextField> = {
-  'name of the building': { schema: newCondoSchema, valid: { condoName: 'Ed. Aurora', managerName: 'Ana', managerEmail: 'ana@predio.com' }, field: 'condoName', max: 120, tooLong: 'The name is too long.', required: 'Enter the name of the building.' },
-  'name of the manager': { schema: newCondoSchema, valid: { condoName: 'Ed. Aurora', managerName: 'Ana', managerEmail: 'ana@predio.com' }, field: 'managerName', max: 120, tooLong: 'The name is too long.', required: 'Enter the name.' },
+  'name of the building': { schema: newCondoSchema, valid: { condoName: 'Ed. Aurora', managerName: 'Ana', managerEmail: 'ana@predio.test' }, field: 'condoName', max: 120, tooLong: 'The name is too long.', required: 'Enter the name of the building.' },
+  'name of the manager': { schema: newCondoSchema, valid: { condoName: 'Ed. Aurora', managerName: 'Ana', managerEmail: 'ana@predio.test' }, field: 'managerName', max: 120, tooLong: 'The name is too long.', required: 'Enter the name.' },
   'subject of a request': { schema: newTicketSchema, valid: { subject: 'Vazamento', category: 'Maintenance', body: 'Pinga no teto.' }, field: 'subject', max: 120, tooLong: 'The subject is too long.', required: 'Enter the subject.' },
   'text of a request': { schema: newTicketSchema, valid: { subject: 'Vazamento', category: 'Maintenance', body: 'Pinga no teto.' }, field: 'body', max: 4000, tooLong: 'The message is too long.', required: 'Write the message.' },
   'reply': { schema: messageSchema, valid: { body: 'Obrigado.' }, field: 'body', max: 4000, tooLong: 'The message is too long.', required: 'Write the message.' },
@@ -137,7 +169,7 @@ describe('the other fields of the forms', () => {
 
   it('requires the e-mail of the manager of a new building', () => {
     const valid = textFields['name of the building']!.valid
-    expect(newCondoSchema.safeParse({ ...valid, managerEmail: ' ana@predio.com ' }).data).toEqual(valid)
+    expect(newCondoSchema.safeParse({ ...valid, managerEmail: ' ana@predio.test ' }).data).toEqual(valid)
     expect(problem(newCondoSchema, { ...valid, managerEmail: ' ' })).toEqual([{ message: t('Enter the e-mail.'), path: ['managerEmail'] }])
     expect(problem(newCondoSchema, { ...valid, managerEmail: 'ana' })).toEqual([{ message: t('Enter a valid e-mail.'), path: ['managerEmail'] }])
   })

@@ -40,5 +40,5 @@ public static class AdminFilter
     public static bool IsAdmin(ClaimsPrincipal user, AdminOptions admins) =>
         user.FindFirstValue(IdentityClaims.Admin) == "true"
         && user.FindFirstValue(IdentityClaims.CondoId) is null
-        && admins.Includes(user.FindFirstValue(IdentityClaims.Email));
+        && admins.IncludesStored(user.FindFirstValue(IdentityClaims.Email));
 }

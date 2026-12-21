@@ -37,7 +37,20 @@ public sealed class ApiFixture : IAsyncLifetime
     /// </summary>
     public const string AdminEmail = "admin-da-casa@exemplo.test";
 
-    public CapturingEmailSender Emails { get; } = new();
+    /// <summary>
+    ///     A second administrator e-mail of the configuration, kept for one test: that administrator has never signed in.
+    /// </summary>
+    public const string UnseenAdminEmail = "admin-que-nunca-entrou@exemplo.test";
+
+    /// <summary>
+    ///     A third administrator e-mail of the configuration, kept for one test: its row is stored in an old, unfolded form.
+    /// </summary>
+    public const string OldRowAdminEmail = "admin-de-linha-antiga@exemplo.test";
+
+    /// <summary>
+    ///     The e-mails the server sent.
+    /// </summary>
+    public FakeEmail Emails { get; } = new();
 
     /// <summary>
     ///     The errors the server logged, to explain a 500.
@@ -97,7 +110,13 @@ public sealed class ApiFixture : IAsyncLifetime
             host.UseSetting("Onboarding:OpenRegistration", "true");
             host.UseSetting("Files:Root", _files);
             host.UseSetting("Admin:Emails:0", AdminEmail);
+            host.UseSetting("Admin:Emails:1", UnseenAdminEmail);
+            host.UseSetting("Admin:Emails:2", OldRowAdminEmail);
+            // Without the final slash, as an operator may write it.
+            host.UseSetting("Site:BaseUrl", "https://sindico.test/app");
             host.UseSetting("Google:ClientId", FakeGoogle.ClientId);
+            host.UseSetting("Apple:ClientId", FakeApple.ClientId);
+            host.UseSetting("Facebook:AppId", FakeFacebook.AppId);
             host.UseSetting("Meta:AppSecret", CapturingChatSender.AppSecret);
             host.UseSetting("Meta:VerifyToken", CapturingChatSender.VerifyToken);
             host.UseSetting("Meta:PhoneNumberId", CapturingChatSender.PhoneNumberId);
@@ -109,6 +128,10 @@ public sealed class ApiFixture : IAsyncLifetime
                 services.AddSingleton<IEmailSender>(Emails);
                 services.RemoveAll<IGoogleTokenValidator>();
                 services.AddSingleton<IGoogleTokenValidator>(new FakeGoogle());
+                services.RemoveAll<IAppleTokenValidator>();
+                services.AddSingleton<IAppleTokenValidator>(new FakeApple());
+                services.RemoveAll<IFacebookTokenValidator>();
+                services.AddSingleton<IFacebookTokenValidator>(new FakeFacebook());
                 services.RemoveAll<Sindico.Conversation.Infrastructure.IChatSender>();
                 services.AddSingleton<Sindico.Conversation.Infrastructure.IChatSender>(Chat);
                 services.RemoveAll<Sindico.Conversation.Infrastructure.IMessageInterpreter>();
@@ -248,34 +271,90 @@ public sealed class ApiFixture : IAsyncLifetime
         await db.SaveChangesAsync();
     }
 
+    /// <summary>
+    ///     Gives a person a password, as if they had set it, creating the person when they do not exist.
+    /// </summary>
+    /// <param name="email">The e-mail of the person.</param>
+    /// <param name="password">The password as typed.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task SetPasswordAsync(string email, string password)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var address = EmailAddress.Normalize(email);
+        var user = await db.Set<User>().FirstOrDefaultAsync(u => u.Email == address);
+        if (user is null)
+        {
+            user = new User(address, address[..address.IndexOf('@')], Clock.GetUtcNow());
+            db.Add(user);
+        }
+        var hash = new Microsoft.AspNetCore.Identity.PasswordHasher<object>().HashPassword(null!, password);
+        db.Add(new PasswordCredential(user.Id, hash, Clock.GetUtcNow()));
+        await db.SaveChangesAsync();
+    }
+
     private sealed record Registered(Guid CondoId, Guid ManagerUserId);
     private sealed record Session(string Token);
 }
 
-public sealed partial class CapturingEmailSender : IEmailSender
+/// <summary>
+///     Represents an e-mail the server sent: who to, the subject and the text.
+/// </summary>
+public sealed record SentEmail(string To, string Subject, string Body);
+
+/// <summary>
+///     Stands in for the e-mail provider: keeps every message instead of sending it.
+/// </summary>
+/// <remarks>
+///     It can send unless a test turns <see cref="IsConfigured" /> off.
+/// </remarks>
+public sealed partial class FakeEmail : IEmailSender
 {
-    private readonly ConcurrentDictionary<string, string> _lastBody = new();
+    private readonly ConcurrentQueue<SentEmail> _sent = new();
+
+    public bool IsConfigured { get; set; } = true;
+
+    /// <summary>
+    ///     The exception every sending throws while set, as when the provider refuses or does not answer.
+    /// </summary>
+    public Exception? Failure { get; set; }
+
+    /// <summary>
+    ///     How long every sending takes while set, as when the provider is slow: requests sent at once then overlap.
+    /// </summary>
+    public TimeSpan Delay { get; set; }
+
+    public async Task SendAsync(string to, string subject, string body, CancellationToken ct)
+    {
+        if (Delay > TimeSpan.Zero) await Task.Delay(Delay, ct);
+        if (Failure is { } failure) throw failure;
+        _sent.Enqueue(new SentEmail(to, subject, body));
+    }
+
+    /// <summary>
+    ///     Returns the e-mails sent to an address so far, oldest first.
+    /// </summary>
+    public IReadOnlyList<SentEmail> SentTo(string email) => [.. _sent.Where(m => m.To == email)];
 
     /// <summary>
     ///     Every e-mail the server sent, in order.
     /// </summary>
-    public ConcurrentQueue<(string To, string Subject, string Body)> Sent { get; } = new();
-
-    public Task SendAsync(string to, string subject, string body, CancellationToken ct)
-    {
-        _lastBody[to] = body;
-        Sent.Enqueue((to, subject, body));
-        return Task.CompletedTask;
-    }
+    public IReadOnlyList<SentEmail> Sent => [.. _sent];
 
     /// <summary>
     ///     Returns how many e-mails were sent to an address.
     /// </summary>
-    public int CountFor(string email) => Sent.Count(e => e.To == email);
+    public int CountFor(string email) => _sent.Count(m => m.To == email);
 
-    public bool Received(string email) => _lastBody.ContainsKey(email);
-    public string LastCodeFor(string email) => SixDigits().Match(_lastBody[email]).Value;
-    public string LastBodyFor(string email) => _lastBody[email];
+    public bool Received(string email) => _sent.Any(m => m.To == email);
+    /// <summary>
+    ///     Returns the text of the last e-mail sent to an address.
+    /// </summary>
+    /// <exception cref="KeyNotFoundException">The address got no e-mail.</exception>
+    public string LastBodyFor(string email) =>
+        SentTo(email) is [.., var last] ? last.Body : throw new KeyNotFoundException($"No e-mail was sent to {email}.");
+
+    public string LastCodeFor(string email) => SixDigits().Match(LastBodyFor(email)).Value;
 
     [GeneratedRegex(@"\d{6}")]
     private static partial Regex SixDigits();
@@ -371,6 +450,50 @@ public sealed class FakeGoogle : IGoogleTokenValidator
         {
             ["google", var email] => new GoogleIdentity(email, true),
             ["unverified", var email] => new GoogleIdentity(email, false),
+            _ => null,
+        });
+}
+
+/// <summary>
+///     Stands in for Apple: a token is the word <c>apple</c> or <c>unverified</c>, a colon and the e-mail.
+/// </summary>
+public sealed class FakeApple : IAppleTokenValidator
+{
+    public const string ClientId = "test.services.apple.test";
+
+    public static string Token(string email) => "apple:" + email;
+    public static string Unverified(string email) => "unverified:" + email;
+
+    public bool IsConfigured => true;
+
+    public Task<AppleIdentity?> ValidateAsync(string idToken, CancellationToken ct) =>
+        Task.FromResult(idToken.Split(':', 2) switch
+        {
+            ["apple", var email] => new AppleIdentity(email, true),
+            ["unverified", var email] => new AppleIdentity(email, false),
+            _ => null,
+        });
+}
+
+/// <summary>
+///     Stands in for Facebook: a token is the word <c>facebook</c>, a colon and the e-mail; the other tokens are
+///     <see cref="OtherApp" /> (issued to another app) and <see cref="NoEmail" /> (an account without e-mail).
+/// </summary>
+public sealed class FakeFacebook : IFacebookTokenValidator
+{
+    public const string AppId = "1234567890";
+    public const string OtherApp = "other-app";
+    public const string NoEmail = "no-email";
+
+    public static string Token(string email) => "facebook:" + email;
+
+    public bool IsConfigured => true;
+
+    public Task<FacebookIdentity?> ValidateAsync(string accessToken, CancellationToken ct) =>
+        Task.FromResult(accessToken.Split(':', 2) switch
+        {
+            ["facebook", var email] => new FacebookIdentity(email),
+            [NoEmail] => new FacebookIdentity(null),
             _ => null,
         });
 }

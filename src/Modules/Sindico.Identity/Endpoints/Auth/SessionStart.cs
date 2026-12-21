@@ -36,7 +36,8 @@ public sealed record DeviceToRemember(string? Name, DateTimeOffset Now);
 public sealed record CondoOfPerson(Guid Id, string Name, string Role);
 
 /// <summary>
-///     Starts the session of a person whose e-mail was already proven, by a code or by Google.
+///     Starts the session of a person whose e-mail was already proven, by a code, Google, Apple, Facebook, a password or
+///     the link to create or change the password sent to that e-mail (an access link).
 /// </summary>
 internal static class SessionStart
 {
@@ -44,24 +45,31 @@ internal static class SessionStart
     ///     Returns the session of the person in the condo asked for, or in the only one they belong to.
     /// </summary>
     /// <remarks>
-    ///     An administrator who did not ask for a condo gets the session that belongs to none. The condo filter is
+    ///     An administrator who did not ask for a condo gets the session that belongs to none, unless
+    ///     <paramref name="allowAdmin" /> is off: then the administrator is treated like any member. The condo filter is
     ///     switched off in this class, and only here, because there is no session yet and this is where the condo of the
     ///     person is found out.
     ///     A person of several condos who did not ask for one gets no session yet: the answer lists the condos to
     ///     choose from.
+    ///     The stored e-mail of the person decides whether they are an administrator and goes into the token, never
+    ///     the e-mail typed: the database compares addresses without minding width or case, so a typed address can
+    ///     find a row stored in another form. That stored e-mail must also be in its folded form already (see
+    ///     <see cref="AdminOptions.IncludesStored" />), so an old row holding a lookalike of an administrator never
+    ///     gets the administrator session.
     ///     A device is remembered only with a session in a condo, never with the one of an administrator, and it is
-    ///     saved here.
+    ///     saved here, for the stored e-mail of the person.
     /// </remarks>
-    /// <param name="address">The normalized e-mail of the person.</param>
+    /// <param name="user">The person, whose stored e-mail decides whether they are an administrator.</param>
+    /// <param name="allowAdmin">Whether an administrator e-mail may get the session that belongs to no condo.</param>
     /// <param name="remember">The device to remember, or <see langword="null" /> to remember none.</param>
     /// <returns>The response, and whether the person still has to choose a condo with the same proof.</returns>
     public static async Task<(IResult Response, bool MustChoose)> ForAsync(
-        User user, string address, Guid? condoId, AppDbContext db, ITokenIssuer tokens, AdminOptions admins, HttpContext http,
-        CancellationToken ct, DeviceToRemember? remember = null)
+        User user, Guid? condoId, AppDbContext db, ITokenIssuer tokens, AdminOptions admins, HttpContext http,
+        CancellationToken ct, bool allowAdmin = true, DeviceToRemember? remember = null)
     {
-        if (condoId is null && admins.Includes(address))
+        if (allowAdmin && condoId is null && admins.IncludesStored(user.Email))
         {
-            var admin = tokens.IssueAdmin(user.Id, address);
+            var admin = tokens.IssueAdmin(user.Id, user.Email);
             return (Results.Ok(new SessionResponse(admin.Token, admin.ExpiresAt, null, AdminOptions.RoleName)), false);
         }
 
@@ -76,7 +84,7 @@ internal static class SessionStart
         DeviceToken? kept = null;
         if (remember is not null)
         {
-            var (device, renewal) = RememberedDevice.Remember(condo.Id, user.Id, address, remember.Name, remember.Now);
+            var (device, renewal) = RememberedDevice.Remember(condo.Id, user.Id, user.Email, remember.Name, remember.Now);
             db.Add(device);
             await db.SaveChangesAsync(ct);
             kept = new DeviceToken(device.Id, renewal);
@@ -99,4 +107,14 @@ internal static class SessionStart
             where m.UserId == userId
             orderby c.Name, c.Id
             select new { c.Id, c.Name, m.Role }).ToListAsync(ct)).Select(c => new CondoOfPerson(c.Id, c.Name, c.Role.ToString()))];
+
+    /// <summary>
+    ///     Tells whether a person belongs to at least one condo.
+    /// </summary>
+    /// <remarks>
+    ///     The condo filter is switched off because no condo is chosen yet. The answer is not returned in the response:
+    ///     it only decides whether the link to create the password is sent to the person's own e-mail.
+    /// </remarks>
+    public static Task<bool> IsOfAnyCondoAsync(Guid userId, AppDbContext db, CancellationToken ct) =>
+        db.Set<Membership>().IgnoreQueryFilters().AnyAsync(m => m.UserId == userId, ct);
 }

@@ -71,7 +71,8 @@ describe('signing in on a remembered device', () => {
     const user = userEvent.setup()
     renderAt('/units')
 
-    await user.click(await screen.findByLabelText('Lembrar este aparelho por 30 dias'))
+    await user.click(await screen.findByRole('button', { name: 'Receber um código por e-mail' }))
+    await user.click(screen.getByLabelText('Lembrar este aparelho por 30 dias'))
     await user.type(screen.getByLabelText('E-mail'), 'paula@predio.test')
     await user.click(screen.getByRole('button', { name: 'Receber código' }))
     expect(screen.getByLabelText('Lembrar este aparelho por 30 dias')).toBeChecked()
@@ -95,7 +96,8 @@ describe('signing in on a remembered device', () => {
     const user = userEvent.setup()
     renderAt('/units')
 
-    expect(await screen.findByText('Você não vai precisar de código para voltar. Deixe desmarcado em computador compartilhado.')).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: 'Receber um código por e-mail' }))
+    expect(screen.getByText('Você não vai precisar entrar de novo para voltar. Deixe desmarcado em computador compartilhado.')).toBeInTheDocument()
     await user.type(screen.getByLabelText('E-mail'), 'paula@predio.test')
     await user.click(screen.getByRole('button', { name: 'Receber código' }))
     await user.type(await screen.findByLabelText('Código'), '123456')
@@ -104,6 +106,31 @@ describe('signing in on a remembered device', () => {
     expect(await screen.findByRole('heading', { name: 'Unidades' })).toBeInTheDocument()
     expect(calls.find((c) => c.path === '/auth/verify-code')?.body).toEqual({ email: 'paula@predio.test', code: '123456' })
     expect(session.device()).toBeNull()
+  })
+
+  it('sends the choice with the password too, and keeps it when the building is chosen', async () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(chrome)
+    const condos = [{ id: 'c1', name: 'Edifício Aurora', role: 'Manager' }, { id: 'c2', name: 'Edifício Norte', role: 'Resident' }]
+    const calls = fakeApi({
+      'GET /auth/options': { googleClientId: null, emailCode: false },
+      'POST /auth/password': (body) => (body as { condoId?: string }).condoId
+        ? { body: fresh({ id: 'd1', token: 'renovacao' }) }
+        : { status: 409, body: { title: 'Escolha um.', error_code: 'auth.condo_required', condos } },
+      ...panel,
+    })
+    const user = userEvent.setup()
+    renderAt('/units')
+
+    await user.type(await screen.findByLabelText('E-mail'), 'paula@predio.test')
+    await user.type(screen.getByLabelText('Senha'), 'segredo123')
+    await user.click(screen.getByLabelText('Lembrar este aparelho por 30 dias'))
+    await user.click(screen.getByRole('button', { name: 'Entrar' }))
+    await user.click(await screen.findByRole('button', { name: /Edifício Aurora/ }))
+
+    expect(await screen.findByRole('heading', { name: 'Unidades' })).toBeInTheDocument()
+    const sent = { email: 'paula@predio.test', password: 'segredo123', remember: true, deviceName: 'Chrome · Windows' }
+    expect(calls.filter((c) => c.path === '/auth/password').map((c) => c.body)).toEqual([sent, { ...sent, condoId: 'c1' }])
+    expect(session.device()).toEqual(kept)
   })
 })
 
@@ -190,10 +217,27 @@ describe('the remembered devices in the account', () => {
 
     const card = await screen.findByRole('heading', { name: 'Aparelhos lembrados' }).then((h) => h.closest('section')!)
     await user.click(await within(card).findByRole('button', { name: 'Encerrar Chrome · Windows' }))
-    expect(within(card).getByText('Este aparelho vai pedir código.')).toBeInTheDocument()
+    expect(within(card).getByText('Este aparelho vai pedir para entrar de novo.')).toBeInTheDocument()
     await user.click(within(card).getByRole('button', { name: 'Sim, encerrar' }))
 
     await waitFor(() => expect(session.device()).toBeNull())
+  })
+
+  it('a new password forgets this device and asks for the list again, because the server ended them all', async () => {
+    signIn()
+    localStorage.setItem('sindico.device', JSON.stringify(kept))
+    const calls = fakeApi({ ...account, 'GET /me/devices': devices, 'PUT /me/password': () => ({ status: 204 }) })
+    const user = userEvent.setup()
+    renderAt('/account')
+
+    await screen.findByText('Chrome · Windows')
+    await user.type(screen.getByLabelText('Nova senha'), 'segredo123')
+    await user.type(screen.getByLabelText('Repita a senha'), 'segredo123')
+    await user.click(screen.getByRole('button', { name: 'Salvar senha' }))
+
+    expect(await screen.findByText('Senha salva')).toBeInTheDocument()
+    expect(session.device()).toBeNull()
+    await waitFor(() => expect(calls.filter((c) => c.method === 'GET' && c.path === '/me/devices')).toHaveLength(2))
   })
 
   it('says when there is none', async () => {
