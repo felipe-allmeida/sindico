@@ -113,15 +113,11 @@ public sealed class MemberDesk(AppDbContext db, SharedAccounts shared, IEnumerab
         if (user.Email == address) return null;
         if (await db.Set<User>().AnyAsync(u => u.Email == address && u.Id != userId, ct)) return IdentityErrors.EmailTaken;
 
-        // Holding the row makes a link asked for at the same moment wait: it is seen and ended here, or it finds nobody.
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        await UserRows.HoldAsync(db, user.Email, ct);
         user.ChangeEmail(address);
         foreach (var observer in observers) await observer.EmailChangingAsync(userId, ct);
         try
         {
             await db.SaveChangesAsync(ct);
-            await transaction.CommitAsync(ct);
         }
         catch (DbUpdateException e) when (e.IsUniqueViolation())
         {

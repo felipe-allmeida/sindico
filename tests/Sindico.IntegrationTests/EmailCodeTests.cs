@@ -60,7 +60,7 @@ public class EmailCodeTests(ApiFixture api)
     private static Exception FailureOf(string kind) => kind switch
     {
         "refused" => new EmailNotSentException(403),
-        "timeout" => new TaskCanceledException("The provider did not answer in time."),
+        "timeout" => new EmailNotSentException(new TimeoutException()),
         _ => new HttpRequestException("The provider could not be reached."),
     };
 
