@@ -2,8 +2,10 @@ import AccountBalanceWalletOutlined from '@mui/icons-material/AccountBalanceWall
 import AddOutlined from '@mui/icons-material/AddOutlined'
 import ApartmentOutlined from '@mui/icons-material/ApartmentOutlined'
 import ArrowUpwardOutlined from '@mui/icons-material/ArrowUpwardOutlined'
+import AttachFileOutlined from '@mui/icons-material/AttachFileOutlined'
 import MoreHorizOutlined from '@mui/icons-material/MoreHorizOutlined'
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined'
+import CameraAltOutlined from '@mui/icons-material/CameraAltOutlined'
 import ChatBubbleOutlineOutlined from '@mui/icons-material/ChatBubbleOutlineOutlined'
 import ChatOutlined from '@mui/icons-material/ChatOutlined'
 import CheckOutlined from '@mui/icons-material/CheckOutlined'
@@ -26,6 +28,8 @@ import PollOutlined from '@mui/icons-material/PollOutlined'
 import RefreshOutlined from '@mui/icons-material/RefreshOutlined'
 import RequestQuoteOutlined from '@mui/icons-material/RequestQuoteOutlined'
 import SearchOutlined from '@mui/icons-material/SearchOutlined'
+import Send from '@mui/icons-material/Send'
+import SentimentSatisfiedAltOutlined from '@mui/icons-material/SentimentSatisfiedAltOutlined'
 import ShieldOutlined from '@mui/icons-material/ShieldOutlined'
 import ContrastOutlined from '@mui/icons-material/ContrastOutlined'
 import StarBorderOutlined from '@mui/icons-material/StarBorderOutlined'
@@ -42,10 +46,12 @@ import type { ReactElement } from 'react'
 const icons = {
   Add: AddOutlined,
   ArrowUp: ArrowUpwardOutlined,
+  Attachment: AttachFileOutlined,
   Back: ChevronLeftOutlined,
   Bell: NotificationsOutlined,
   Building: ApartmentOutlined,
   Calendar: CalendarMonthOutlined,
+  Camera: CameraAltOutlined,
   Chat: ChatOutlined,
   ChatBubble: ChatBubbleOutlineOutlined,
   Check: CheckOutlined,
@@ -55,6 +61,7 @@ const icons = {
   DarkMode: DarkModeOutlined,
   Eye: VisibilityOutlined,
   EyeOff: VisibilityOffOutlined,
+  Emoji: SentimentSatisfiedAltOutlined,
   Folder: FolderOutlined,
   Home: HomeOutlined,
   Info: InfoOutlined,
@@ -69,6 +76,7 @@ const icons = {
   Quotes: RequestQuoteOutlined,
   Refresh: RefreshOutlined,
   Search: SearchOutlined,
+  Send,
   Shield: ShieldOutlined,
   Star: StarBorderOutlined,
   Switch: UnfoldMoreOutlined,
