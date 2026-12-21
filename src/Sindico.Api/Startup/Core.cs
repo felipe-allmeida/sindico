@@ -97,6 +97,7 @@ public static class Core
         services.AddHttpClient<Sindico.Conversation.Infrastructure.IChatSender, Sindico.Conversation.Infrastructure.MetaSender>();
         services.AddSingleton<Sindico.Conversation.Infrastructure.MetaMediaCache>();
         services.AddJob<Sindico.Common.Conversation.NoticeAnnouncement, Sindico.Conversation.Infrastructure.NoticeBroadcast>();
+        services.AddJob<Sindico.Common.Conversation.PollAnnouncement, Sindico.Conversation.Infrastructure.PollBroadcast>();
         services.AddJob<Sindico.Common.Conversation.RequestUpdate, Sindico.Conversation.Infrastructure.RequestUpdateSender>();
         services.AddJob<Sindico.Common.Conversation.BookingUpdate, Sindico.Conversation.Infrastructure.RequestUpdateSender>();
         services.AddScoped<Sindico.Common.Conversation.IAnnouncementLog, Sindico.Conversation.Infrastructure.AnnouncementLog>();

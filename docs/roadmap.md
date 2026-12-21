@@ -98,7 +98,7 @@ Só começa quando os primeiros síndicos estiverem usando e disserem que pagari
 
 - [ ] Conta do cliente com a carteira dele: o síndico vê só os prédios dele e cria um prédio novo sozinho.
 - [ ] Cobrança automática da assinatura, por prédio.
-- [x] Enquete para os moradores: a equipe abre e encerra no site, o morador vota no site e pelo WhatsApp.
+- [x] Enquete para os moradores: a equipe abre e encerra no site, quem pode votar é avisado pelo WhatsApp, e o morador vota no site e pelo WhatsApp.
 
 **Pronto quando:** um síndico se cadastra, cria um prédio e paga a primeira mensalidade sem ninguém da equipe intervir.
 

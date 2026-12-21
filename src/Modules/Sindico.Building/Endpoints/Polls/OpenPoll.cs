@@ -1,7 +1,9 @@
 using System.Security.Claims;
 using Sindico.Building.Domain;
 using Sindico.Building.Infrastructure;
+using Sindico.Common.Conversation;
 using Sindico.Common.Endpoints;
+using Sindico.Common.Jobs;
 using Sindico.Common.Results;
 using Sindico.Common.Security;
 using Sindico.Persistence;
@@ -23,8 +25,13 @@ public sealed class OpenPoll : IEndpoint
     /// <summary>
     ///     Opens a poll for the whole building.
     /// </summary>
+    /// <remarks>
+    ///     Telling the people who can vote, outside the site, is queued in the same save as the poll and happens after
+    ///     it, without holding this call.
+    /// </remarks>
     private static async Task<IResult> Handle(
-        OpenPollRequest request, AppDbContext db, PollDesk desk, TimeProvider clock, ClaimsPrincipal session, HttpContext http, CancellationToken ct)
+        OpenPollRequest request, AppDbContext db, PollDesk desk, IJobQueue jobs, TimeProvider clock, ClaimsPrincipal session,
+        HttpContext http, CancellationToken ct)
     {
         if (!EnumName.TryParse<PollCounting>(request.Counting ?? nameof(PollCounting.Unit), out var counting))
             return BuildingErrors.PollCountingInvalid.ToProblem(http);
@@ -34,6 +41,7 @@ public sealed class OpenPoll : IEndpoint
         if (!opened.IsSuccess) return opened.Error!.ToProblem(http);
 
         db.Add(opened.Value!);
+        jobs.Enqueue(new PollAnnouncement(opened.Value!.Id));
         await db.SaveChangesAsync(ct);
         return Results.Created($"/building/polls/{opened.Value!.Id}", PollResponse.From(await desk.ViewAsync(opened.Value!, session.UserId(), ct), clock));
     }

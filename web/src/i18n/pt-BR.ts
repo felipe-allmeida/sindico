@@ -997,6 +997,7 @@ export const ptBR: Record<string, string> = {
   'Last day': 'Último dia',
   'The poll closes at 20:00 of this day. The team can move it or close the poll earlier.': 'A enquete encerra às 20h deste dia. A equipe pode mudar o dia ou encerrar antes.',
   'The question, the options and how votes count do not change after the poll opens. A poll asks for an opinion: it does not replace the vote of an assembly.': 'A pergunta, as opções e o jeito de contar os votos não mudam depois que a enquete abre. A enquete é uma consulta de opinião: não substitui a votação da assembleia.',
+  'Everyone who can vote and has a registered phone is told on WhatsApp when the poll opens: right away if they wrote in the last day, otherwise when they next write.': 'Quem pode votar e tem celular cadastrado é avisado pelo WhatsApp quando a enquete abre: na hora, se escreveu no último dia; senão, quando escrever de novo.',
   'Open poll': 'Abrir enquete',
   'Voting open': 'Aberta',
   'Voting closed': 'Encerrada',

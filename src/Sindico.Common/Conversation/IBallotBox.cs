@@ -16,6 +16,13 @@ public sealed record BallotOption(Guid Id, string Text);
 public sealed record Ballot(Guid Id, string Question, string Explanation, DateTimeOffset EndsAt, IReadOnlyList<BallotOption> Options, Guid? MyOptionId);
 
 /// <summary>
+///     Represents an open poll as it is announced to the people who can vote in it.
+/// </summary>
+/// <param name="EndsAt">When the poll closes by itself.</param>
+/// <param name="Voters">The people who can vote in it now.</param>
+public sealed record BallotCall(string Question, string Explanation, DateTimeOffset EndsAt, IReadOnlySet<Guid> Voters);
+
+/// <summary>
 ///     Reads the open polls of the condo of the current request and records votes, for channels other than the site.
 /// </summary>
 /// <remarks>
@@ -34,6 +41,11 @@ public interface IBallotBox
     ///     Returns a poll while it is open, whether or not the person can vote in it, or <see langword="null" />.
     /// </summary>
     Task<Ballot?> FindAsync(Guid userId, Guid pollId, CancellationToken ct);
+
+    /// <summary>
+    ///     Returns a poll with everybody who can vote in it, or <see langword="null" /> when it is not open.
+    /// </summary>
+    Task<BallotCall?> CallAsync(Guid pollId, CancellationToken ct);
 
     /// <summary>
     ///     Records the vote of the person, replacing the previous one, or returns why it is refused.

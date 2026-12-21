@@ -53,6 +53,12 @@ public sealed class ConversationEngine(
     public const int AnnouncedBodyLength = 3500;
     public const int SubjectLength = 120;
 
+    /// <summary>
+    ///     The longest text sent as one message. WhatsApp refuses more than 4096 letters, and the line that says who
+    ///     is talking still goes on top.
+    /// </summary>
+    public const int MessageLength = 3900;
+
     private readonly IStringLocalizer _texts = localization.Create(typeof(Replies));
 
     public async Task<IReadOnlyList<ChatReply>> HandleAsync(
@@ -101,11 +107,19 @@ public sealed class ConversationEngine(
             var updates = await db.Set<PendingUpdate>().Where(p => p.PhoneKey == key).OrderBy(p => p.CreatedAt).ToListAsync(ct);
             db.RemoveRange(updates);
             IReadOnlyList<ChatReply> waiting = [.. updates.Select(u => new ChatReply(u.Text)), .. await WaitingNoticesAsync(person, key, ct)];
+            var polls = await WaitingPollsAsync(person, key, ct);
             var refused = await StoreAsync(person.CondoId, files ?? [], ct);
-            var woke = waiting.Count > 0 && session.Step == ChatStep.Menu && _incoming.Count == 0;
-            replies = woke
-                ? (Numbered ? [.. waiting, T(Replies.BackHint)] : waiting)
-                : [.. waiting, .. await StepAsync(session, person, people, input, key, unreadable, refused, ct)];
+            var woke = waiting.Count + polls.Count > 0 && session.Step == ChatStep.Menu && _incoming.Count == 0;
+            replies = (woke, polls.Count) switch
+            {
+                (true, 0) => Numbered ? [.. waiting, T(Replies.BackHint)] : waiting,
+                // The polls come last, because the next number the person writes answers them.
+                (true, _) => [.. waiting, T(polls.Count == 1 ? Replies.PollAnnouncement : Replies.PollsAnnouncement, person.CondoName), await PollsAsync(session, person, ct)],
+                _ => [.. waiting, .. polls.Select(p => (ChatReply)Announced(_texts, person.CondoName, p.Question, p.Explanation, p.EndsAt, Numbered)),
+                    .. await StepAsync(session, person, people, input, key, unreadable, refused, ct)],
+            };
+            // The poll was told to them; they did not ask for it.
+            if (woke) _outcome = ChatOutcome.None;
 
             // A file that joined no request waits for the request the person is about to describe.
             db.AddRange(_incoming.Select(f => new DraftFile(f.Id, key, f.Name, f.ContentType, f.Size, now)));
@@ -135,11 +149,15 @@ public sealed class ConversationEngine(
     ///     Joins every text of an answer into a single message, so the person is never sent a burst of messages.
     ///     Files cannot ride in a text, so each one still follows as its own message.
     /// </summary>
+    /// <remarks>
+    ///     Texts that together pass <see cref="MessageLength" /> go apart, because the channel would refuse them all.
+    /// </remarks>
     public static IReadOnlyList<ChatReply> OneMessage(IReadOnlyList<ChatReply> replies)
     {
         var texts = replies.Where(r => r.File is null && r.Text.Length > 0).ToList();
         if (texts.Count <= 1) return replies;
         var joined = new ChatReply(string.Join("\n\n", texts.Select(r => r.Text)), Introduction: texts.Any(r => r.Introduction));
+        if (joined.Text.Length > MessageLength) return replies;
         return [joined, .. replies.Where(r => r.File is not null)];
     }
 
@@ -152,6 +170,33 @@ public sealed class ConversationEngine(
         var notices = await board.ByIdsAsync([.. pending.Select(p => p.NoticeId).Distinct()], ct);
         return [.. notices.SelectMany(n => Announced(_texts, person.CondoName, n))];
     }
+
+    /// <summary>
+    ///     Takes the polls that waited for the person and returns the ones they can still answer and did not.
+    /// </summary>
+    private async Task<IReadOnlyList<Ballot>> WaitingPollsAsync(PhonePerson person, string key, CancellationToken ct)
+    {
+        var pending = await db.Set<PendingPoll>().Where(p => p.PhoneKey == key).ToListAsync(ct);
+        if (pending.Count == 0) return [];
+        db.RemoveRange(pending);
+        if (!person.Permissions.Contains(Permissions.BuildingRead)) return [];
+        var ids = pending.Select(p => p.PollId).ToHashSet();
+        return [.. (await ballots.OpenAsync(person.UserId, ct)).Where(b => ids.Contains(b.Id) && b.MyOptionId is null)];
+    }
+
+    /// <summary>
+    ///     Returns a poll as it is told to a person who is not at its options: the question, until when it takes votes
+    ///     and how to get to the options.
+    /// </summary>
+    public static string Announced(
+        IStringLocalizer texts, string condoName, string question, string explanation, DateTimeOffset endsAt, bool numbered) => string.Join("\n", [
+        string.Format(CultureInfo.CurrentCulture, texts[Replies.PollAnnouncement].Value, condoName),
+        $"*{question}*",
+        .. explanation.Length > 0 ? [explanation] : Array.Empty<string>(),
+        string.Format(CultureInfo.CurrentCulture, texts[Replies.BallotUntil].Value, Local(endsAt)),
+        "",
+        texts[numbered ? Replies.PollHowNumbered : Replies.PollHowFree].Value,
+    ]);
 
     /// <summary>
     ///     Returns a notice as the messages sent to a person: the text, then one message for each file.

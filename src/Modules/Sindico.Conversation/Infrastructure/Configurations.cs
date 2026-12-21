@@ -84,6 +84,16 @@ internal sealed class PendingNoticeConfiguration : IEntityTypeConfiguration<Pend
     }
 }
 
+internal sealed class PendingPollConfiguration : IEntityTypeConfiguration<PendingPoll>
+{
+    public void Configure(EntityTypeBuilder<PendingPoll> b)
+    {
+        b.ToTable("chat_pending_polls");
+        b.Property(x => x.PhoneKey).HasMaxLength(15);
+        b.HasIndex(x => new { x.CondoId, x.PhoneKey });
+    }
+}
+
 internal sealed class DraftFileConfiguration : IEntityTypeConfiguration<DraftFile>
 {
     public void Configure(EntityTypeBuilder<DraftFile> b)

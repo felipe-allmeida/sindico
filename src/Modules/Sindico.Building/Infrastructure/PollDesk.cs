@@ -113,6 +113,17 @@ public sealed class PollDesk(AppDbContext db, IUnitDirectory units, TimeProvider
         return await db.Set<Poll>().FirstOrDefaultAsync(p => p.Id == pollId, ct);
     }
 
+    /// <summary>
+    ///     Returns a poll and the people who can vote in it, or <see langword="null" /> when it is not open.
+    /// </summary>
+    public async Task<(Poll Poll, IReadOnlySet<Guid> Voters)?> VotersAsync(Guid pollId, CancellationToken ct)
+    {
+        var poll = await db.Set<Poll>().AsNoTracking().FirstOrDefaultAsync(p => p.Id == pollId, ct);
+        if (poll is null || !poll.IsOpen(clock.GetUtcNow())) return null;
+        var roll = PollRoll.Of(poll.Counting, poll.OwnersOnly, await units.AllAsync(ct));
+        return (poll, roll.Voters.SelectMany(v => v.People).ToHashSet());
+    }
+
     public async Task<PollTurnout> TurnoutAsync(Poll poll, CancellationToken ct)
     {
         var roll = PollRoll.Of(poll.Counting, poll.OwnersOnly, await units.AllAsync(ct));

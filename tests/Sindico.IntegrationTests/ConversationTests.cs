@@ -419,7 +419,7 @@ public class ConversationTests(ApiFixture api)
     public async Task A_resident_lists_the_open_polls_and_votes_by_number_or_by_the_option_for_every_unit_of_theirs()
     {
         var managerEmail = Mail("sindico");
-        await api.RegisterCondoAsync("Edifício Enquete", managerEmail);
+        var (condoId, _) = await api.RegisterCondoAsync("Edifício Enquete", managerEmail);
         var manager = await api.LoginAsync(managerEmail);
         var phone = NewPhone();
         var added = await manager.PostAsJsonAsync("/members", new { name = "Rita Moradora", email = Mail("morador"), role = "Resident", phone = phone.Typed });
@@ -446,6 +446,8 @@ public class ConversationTests(ApiFixture api)
 
         var (painting, _) = await OpenAsync("Pintar a fachada?", "", late);
         var (floor, floorOptions) = await OpenAsync("Trocar o piso do hall?", "O orçamento é de R$ 20 mil.", soon);
+        // The person is told of both polls in the background; the replies below are counted after that.
+        await api.JobsDoneAsync(condoId);
         var listed = Assert.Single(await Say(phone.WhatsApp, "4"));
         var wrong = Assert.Single(await Say(phone.WhatsApp, "7"));
         var ballot = Assert.Single(await Say(phone.WhatsApp, "1"));
@@ -497,7 +499,7 @@ public class ConversationTests(ApiFixture api)
     public async Task Who_has_no_unit_is_not_offered_a_poll_and_a_refused_vote_is_explained()
     {
         var managerEmail = Mail("sindico");
-        await api.RegisterCondoAsync("Edifício Proprietários", managerEmail);
+        var (condoId, _) = await api.RegisterCondoAsync("Edifício Proprietários", managerEmail);
         var manager = await api.LoginAsync(managerEmail);
         var phone = NewPhone();
         var added = await manager.PostAsJsonAsync("/members", new { name = "Rita Moradora", email = Mail("morador"), role = "Resident", phone = phone.Typed });
@@ -510,6 +512,8 @@ public class ConversationTests(ApiFixture api)
             question = "Trocar a portaria?", options = new[] { "Sim", "Não" }, ownersOnly = false, lastDay = api.Today.AddDays(5).ToString("yyyy-MM-dd"),
         });
         Assert.Equal(HttpStatusCode.Created, opened.StatusCode);
+        // The poll is told to nobody while nobody has a unit.
+        await api.JobsDoneAsync(condoId);
 
         var withoutUnit = Assert.Single(await Say(phone.WhatsApp, "4"));
         (await manager.PutAsJsonAsync($"/units/{unit}/residents/{rita}", new { kind = "Tenant" })).EnsureSuccessStatusCode();

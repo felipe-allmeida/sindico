@@ -299,6 +299,30 @@ public sealed class PendingNotice : Sindico.Common.Tenancy.ITenantOwned
 }
 
 /// <summary>
+///     Represents a poll a person has not been told of yet, told when they next write.
+/// </summary>
+/// <remarks>
+///     It holds no text: the poll is read again when the person writes, and one that closed, that they can no longer
+///     vote in or that they already answered is dropped.
+/// </remarks>
+public sealed class PendingPoll : Sindico.Common.Tenancy.ITenantOwned
+{
+    private PendingPoll() { }
+
+    public PendingPoll(string phoneKey, Guid pollId, DateTimeOffset now)
+    {
+        Id = Guid.CreateVersion7();
+        (PhoneKey, PollId, CreatedAt) = (phoneKey, pollId, now);
+    }
+
+    public Guid Id { get; private set; }
+    public Guid CondoId { get; private set; }
+    public string PhoneKey { get; private set; } = "";
+    public Guid PollId { get; private set; }
+    public DateTimeOffset CreatedAt { get; private set; }
+}
+
+/// <summary>
 ///     Represents a file a person sent before the request it belongs to was open.
 /// </summary>
 /// <remarks>
