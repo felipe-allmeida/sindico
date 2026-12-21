@@ -2,7 +2,8 @@
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { landingPageAt, type LandingPageId } from './pages'
-import { brandFiles, renderLanding, renderLlms, renderRobots, renderSitemap, structuredData } from './render'
+import { productFeatures } from './product/features'
+import { brandFiles, renderLanding, renderLlms, renderNotFound, renderRobots, renderSitemap, structuredData } from './render'
 
 const fonts = { heading: '/app/assets/heading.woff2', body: '/app/assets/body.woff2', faq: '/app/assets/landing-faq.js' }
 /** How people reach the team in a test: a WhatsApp number and, when given, a meeting address. */
@@ -175,7 +176,9 @@ describe('what search engines and AI assistants read', () => {
     const data = structuredData('management', contact('')) as { '@graph': Record<string, unknown>[] }
     const [organization, website, service] = data['@graph']
 
-    expect(organization).toMatchObject({ '@id': 'https://pampadevs.com/#organization', name: 'Pampa Devs', taxID: '61.102.377/0001-46', logo: 'https://sindico.pampadevs.com/favicon.svg' })
+    expect(organization).toMatchObject({ '@id': 'https://pampadevs.com/#organization', name: 'Pampa Devs', taxID: '61.102.377/0001-46', logo: 'https://sindico.pampadevs.com/apple-touch-icon.png',
+      address: { '@type': 'PostalAddress', addressLocality: 'Porto Alegre', addressRegion: 'RS', addressCountry: 'BR' },
+    })
     expect(website).toMatchObject({ url: 'https://sindico.pampadevs.com/', inLanguage: 'pt-BR', publisher: { '@id': 'https://pampadevs.com/#organization' } })
     expect(service).toMatchObject({
       provider: { '@id': 'https://pampadevs.com/#organization' },
@@ -188,14 +191,17 @@ describe('what search engines and AI assistants read', () => {
     const page = management('')
 
     expect(page).toContain('<meta property="og:site_name" content="Pampa Devs - Gestão Inteligente" />')
-    expect(page).toContain('<meta property="og:image" content="https://sindico.pampadevs.com/og-image.png" />')
+    expect(page).toContain('<meta property="og:image" content="https://sindico.pampadevs.com/og-image-sindicatura.png" />')
     expect(page).toContain('<meta property="og:image:width" content="1200" />')
     expect(page).toContain('<meta property="og:image:height" content="630" />')
     expect(page).toContain('<meta name="twitter:card" content="summary_large_image" />')
     expect(page).toContain('<link rel="icon" href="/favicon.svg" type="image/svg+xml" />')
     expect(page).toContain('<link rel="apple-touch-icon" href="/apple-touch-icon.png" />')
     // The build copies these files to the root; each one exists in the public folder of the panel.
-    expect(brandFiles).toEqual(['favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'og-image.png'])
+    expect(brandFiles).toEqual([
+      'favicon.ico', 'favicon.svg', 'apple-touch-icon.png',
+      'og-image.png', 'og-image-para-empresas-de-sindico.png', 'og-image-para-condominios.png', 'og-image-sindicatura.png',
+    ])
     for (const name of brandFiles) expect(existsSync(`public/${name}`), name).toBe(true)
   })
 
@@ -258,6 +264,37 @@ describe('pages by audience', () => {
       'https://sindico.pampadevs.com/sindicatura',
     ])
     expect(new Set(drawn.map((page) => page.match(/<title>([^<]+)<\/title>/)?.[1])).size).toBe(4)
+    expect(new Set(drawn.map((page) => page.match(/<meta property="og:image" content="([^"]+)"/)?.[1])).size).toBe(4)
+  })
+
+  it('search results show the title and the description of each page without cutting them', () => {
+    for (const page of pages) {
+      const drawn = draw(page, contact(''))
+      const title = drawn.match(/<title>([^<]+)<\/title>/)?.[1] ?? ''
+      const description = drawn.match(/<meta name="description" content="([^"]+)"/)?.[1] ?? ''
+      expect(title.length, title).toBeLessThanOrEqual(65)
+      expect(description.length, description).toBeLessThanOrEqual(160)
+      expect(description.length, description).toBeGreaterThan(100)
+    }
+  })
+
+  it('the text of each window of the product is in the page, for whoever does not open it', () => {
+    const page = draw('home', contact(''))
+    for (const { lead, points, highlight } of productFeatures()) {
+      expect(text(page)).toContain(lead)
+      for (const point of points) expect(text(page)).toContain(point)
+      expect(text(page)).toContain(highlight.text)
+    }
+  })
+
+  it('an address the site does not have shows a page that leads to the others and that search engines do not keep', () => {
+    const page = renderNotFound({ heading: '/app/assets/heading.woff2', body: '/app/assets/body.woff2' }, contact(''))
+
+    expect(page).toContain('<meta name="robots" content="noindex" />')
+    expect(page).toContain('<title>Página não encontrada | Pampa Devs - Gestão Inteligente</title>')
+    expect(h1(page)).toBe('Esta página não existe')
+    for (const path of ['/', '/para-empresas-de-sindico', '/para-condominios', '/sindicatura']) expect(page).toContain(`href="${path}"`)
+    expect(page).not.toContain('<link rel="canonical"')
   })
 
   it('the main page leads each audience to its page', () => {
@@ -286,9 +323,9 @@ describe('pages by audience', () => {
     const offer = (page: (typeof pages)[number]) => (structuredData(page, contact('')) as { '@graph': { name?: string }[] })['@graph'][2]?.name
 
     expect(pages.map(title)).toEqual([
-      'Atendimento de condomínio pelo WhatsApp | Pampa Devs - Gestão Inteligente',
-      'Para Síndico: mais condomínios com a mesma equipe | Pampa Devs - Gestão Inteligente',
-      'Para Condomínio: atendimento no WhatsApp | Pampa Devs - Gestão Inteligente',
+      'Condomínio no WhatsApp | Pampa Devs - Gestão Inteligente',
+      'Para Síndico profissional | Pampa Devs - Gestão Inteligente',
+      'Para Condomínio pelo WhatsApp | Pampa Devs - Gestão Inteligente',
       'Síndico profissional em Porto Alegre e região | Pampa Devs',
     ])
     expect(pages.map(offer)).toEqual([

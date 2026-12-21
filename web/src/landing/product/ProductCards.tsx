@@ -32,7 +32,7 @@ export function ProductCards({ salesUrl }: { salesUrl: string | null }): ReactEl
 }
 
 /** One card. All of it opens the window; the button in the corner serves the keyboard and screen readers. */
-function FeatureCard({ feature: { id, title, text, wide }, onOpen }: { feature: ProductFeature; onOpen: () => void }): ReactElement {
+function FeatureCard({ feature: { id, title, text, wide, lead, points, highlight }, onOpen }: { feature: ProductFeature; onOpen: () => void }): ReactElement {
   const { t } = useTranslation()
 
   function openFromCard(event: MouseEvent<HTMLElement>): void {
@@ -65,6 +65,12 @@ function FeatureCard({ feature: { id, title, text, wide }, onOpen }: { feature: 
       }}>
         <Icon name="Expand" size={18} />
       </IconButton>
+      {/* What the window tells, kept in the page for search engines and AI assistants, which do not open it. */}
+      <Box hidden>
+        <p>{lead}</p>
+        <ul>{points.map((point) => <li key={point}>{point}</li>)}</ul>
+        <p>{highlight.value} {highlight.text}</p>
+      </Box>
       <Box sx={{ flex: 1, display: 'grid', alignItems: 'end', pt: 3.5, px: { xs: 2, md: 3.75 }, pb: { xs: 2.5, md: 4.25 } }}>
         <CardScene id={id} />
       </Box>
