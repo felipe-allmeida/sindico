@@ -61,6 +61,6 @@
     <value>Já existe outra unidade com esta parte, bloco e número.</value>
   </data>
   <data name="units.has_history" xml:space="preserve">
-    <value>Esta unidade tem chamados, reservas, votos ou pagamentos e por isso fica. Corrija o bloco ou o número, ou tire antes as pessoas ligadas a ela por engano.</value>
+    <value>Esta unidade tem chamados, reservas, votos, pagamentos ou cadastros de funcionários. Corrija o bloco ou o número, ou remova antes os vínculos incorretos.</value>
   </data>
 </root>

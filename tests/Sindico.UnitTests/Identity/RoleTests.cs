@@ -44,6 +44,12 @@ public class RoleTests
     }
 
     [Fact]
+    public void The_deputy_manager_has_the_same_permissions_as_staff()
+    {
+        Assert.True(RolePermissions.Of(Role.DeputyManager).SetEquals(RolePermissions.Of(Role.Staff)));
+    }
+
+    [Fact]
     public void Sensitive_permission_is_the_list_of_people_and_the_resident_does_not_have_it()
     {
         Assert.True(Permissions.Sensitive.SetEquals([Permissions.MembersRead]));
@@ -60,11 +66,18 @@ public class RoleTests
     [Theory]
     [InlineData(Role.Manager, Role.Manager, true)]
     [InlineData(Role.Manager, Role.Staff, true)]
+    [InlineData(Role.Manager, Role.DeputyManager, true)]
     [InlineData(Role.Manager, Role.Resident, true)]
     [InlineData(Role.Staff, Role.Resident, true)]
     [InlineData(Role.Staff, Role.Counselor, true)]
     [InlineData(Role.Staff, Role.Staff, false)]
     [InlineData(Role.Staff, Role.Manager, false)]
+    [InlineData(Role.Staff, Role.DeputyManager, false)]
+    [InlineData(Role.DeputyManager, Role.Resident, true)]
+    [InlineData(Role.DeputyManager, Role.Counselor, true)]
+    [InlineData(Role.DeputyManager, Role.Staff, false)]
+    [InlineData(Role.DeputyManager, Role.Manager, false)]
+    [InlineData(Role.DeputyManager, Role.DeputyManager, false)]
     [InlineData(Role.Counselor, Role.Resident, false)]
     [InlineData(Role.Resident, Role.Resident, false)]
     [InlineData(Role.Manager, (Role)99, false)]

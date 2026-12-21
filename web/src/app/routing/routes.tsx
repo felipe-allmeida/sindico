@@ -22,6 +22,7 @@ const FinancePanelPage = screen(() => import('../../pages/finance-panel/FinanceP
 const ImportStatementPage = screen(() => import('../../pages/import-statement/ImportStatementPage'), 'ImportStatementPage')
 const MonthSummaryPage = screen(() => import('../../pages/month-summary/MonthSummaryPage'), 'MonthSummaryPage')
 const HomePage = screen(() => import('../../pages/home/HomePage'), 'HomePage')
+const EmployeesPage = screen(() => import('../../pages/employees/EmployeesPage'), 'EmployeesPage')
 const PeoplePage = screen(() => import('../../pages/people/PeoplePage'), 'PeoplePage')
 const ProcurementPage = screen(() => import('../../pages/procurement/ProcurementPage'), 'ProcurementPage')
 const ProcurementsPage = screen(() => import('../../pages/procurements/ProcurementsPage'), 'ProcurementsPage')
@@ -102,6 +103,7 @@ export const routes: readonly AppRoute[] = [
   { path: '/visits', page: VisitsPage, feature: 'visits', menu: { group: 'management', label: (t) => t('Visits'), icon: 'Pin', permission: Permission.ServiceRead } },
   { path: '/survey', page: SurveyPage, feature: 'survey', menu: { group: 'management', label: (t) => t('Survey'), icon: 'Star', permission: Permission.ServiceRead } },
   { path: '/documents', page: DocumentsPage, feature: 'documents', menu: { group: 'management', label: (t) => t('Documents'), icon: 'Folder', permission: Permission.BuildingRead } },
+  { path: '/employees', page: EmployeesPage, menu: { group: 'management', label: (t) => t('Employees'), icon: 'People', permission: Permission.BuildingRead } },
   { path: '/info', page: InfoPage, menu: { group: 'building', label: (t) => t('Information'), icon: 'Info', permission: Permission.BuildingRead } },
   { path: '/areas', page: AreasPage, menu: { group: 'building', label: (t) => t('Common areas'), icon: 'Star', permission: Permission.BuildingRead } },
   { path: '/areas/:id', page: AreaPage },

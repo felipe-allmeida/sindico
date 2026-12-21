@@ -107,6 +107,23 @@ public class ChangeHistoryTests
     }
 
     [Fact]
+    public async Task Employee_history_shows_the_name_and_job_function_after_removal()
+    {
+        var employee = new Employee(_condo, _db.Clock.GetUtcNow());
+        Assert.Null(employee.Update("Ana", "ana@exemplo.test", null, "Caretaker", null, false));
+        Save(db => db.Add(employee));
+        Save(db => Assert.Null(db.Set<Employee>().Single().Update("Ana", "ana@exemplo.test", null, "Doorman", null, false)));
+        Save(db => db.Remove(db.Set<Employee>().Single()));
+
+        var changes = await ReadAsync("Employee");
+        Assert.Equal(["Deleted", "Modified", "Added"], changes.Select(c => c.Action));
+        Assert.All(changes, c => Assert.Equal("Ana", c.Subject));
+        Assert.Equal(new FieldChange(nameof(Employee.JobFunction), "Doorman", null), Assert.Single(changes[0].Fields));
+        Assert.Equal(new FieldChange(nameof(Employee.JobFunction), "Caretaker", "Doorman"), Assert.Single(changes[1].Fields));
+        Assert.Equal(new FieldChange(nameof(Employee.JobFunction), null, "Caretaker"), Assert.Single(changes[2].Fields));
+    }
+
+    [Fact]
     public async Task Who_answered_a_survey_never_leaves_the_log()
     {
         _db.Audit.ActorUserId = Person("Marina").Id;

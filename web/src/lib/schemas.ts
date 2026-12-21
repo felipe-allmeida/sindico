@@ -3,6 +3,7 @@ import { isPhone } from './phone'
 import { t } from '../i18n'
 import { maxCents, parseMoney } from './money'
 import { parseUnitNumbers } from './units'
+import { employeeFunctions } from '../api/types'
 
 // These are built once, when the file loads, before Stryker switches a change on: the tests almost never see it, and each one takes half a minute.
 // What runs inside the functions is still tested.
@@ -86,18 +87,30 @@ export const accountSchema = z.object({
 })
 export type AccountForm = z.infer<typeof accountSchema>
 
-export const newPersonSchema = z.object({
+const newPersonFields = {
   name: z.string().trim()
     .min(1, { error: () => t('Enter the name.') })
     .max(120, { error: () => t('The name is too long.') }),
   email: z.string().trim()
     .min(1, { error: () => t('Enter the e-mail.') })
     .pipe(z.email({ error: () => t('Enter a valid e-mail.') })),
-  role: z.string(),
   phone,
   unitId: z.string(),
+}
+
+export const newPersonSchema = z.object({
+  ...newPersonFields,
+  role: z.string(),
   kind: z.string(),
 })
+
+export const newEmployeeSchema = z.object({
+  ...newPersonFields,
+  jobFunction: z.enum(employeeFunctions, { error: () => t('Choose an option.') }),
+  showContact: z.boolean(),
+})
+
+export type NewEmployeeForm = z.input<typeof newEmployeeSchema>
 
 export const newCondoSchema = z.object({
   condoName: z.string().trim()

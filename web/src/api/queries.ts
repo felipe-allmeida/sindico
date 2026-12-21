@@ -1,7 +1,7 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { session } from '../app/session/session'
 import { api, upload, submitForm } from './client'
-import type { AccessLogEntry, RecordedChange, RememberedDevice } from './types'
+import type { AccessLogEntry, EmployeeContact, EmployeeDetails, EmployeeFunction, RecordedChange, RememberedDevice } from './types'
 import type { Brand, BuildingInfo, BuildingProfile, CatalogItem, Draw, Reservation, TakenSlot, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Poll, PollCounting, PollTurnout, Entry, EntryCategory, FinancePanel, FindingVerdict, ImportRecord, MonthSummary, Procurement, Statement, StatementImport, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Roster, RosterEntry, RosterOutcome, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
 
 // The panel reloads data every minute; there are no live updates.
@@ -14,6 +14,7 @@ export const keys = {
   units: ['units'] as const,
   myUnits: ['my-units'] as const,
   members: ['members'] as const,
+  employees: ['employees'] as const,
   tickets: ['tickets'] as const,
   finance: ['finance'] as const,
   building: ['building'] as const,
@@ -124,6 +125,30 @@ export function useMyUnits() {
 
 export function useMembers(enabled = true) {
   return useQuery({ queryKey: keys.members, queryFn: () => api<Member[]>('/members'), enabled, refetchInterval: everyMinute })
+}
+
+export function useEmployees(enabled: boolean, canManage: boolean) {
+  return useQuery({
+    queryKey: [...keys.employees, canManage],
+    queryFn: () => api<(EmployeeContact | EmployeeDetails)[]>('/members/employees'), enabled, refetchInterval: everyMinute,
+  })
+}
+
+export function useSaveEmployee(id?: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { name: string; email: string; phone?: string; jobFunction: EmployeeFunction; unitId?: string; showContact: boolean }) =>
+      id ? api<void>(`/members/employees/${id}`, { method: 'PUT', body }) : api<void>('/members/employees', { method: 'POST', body }),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.employees }),
+  })
+}
+
+export function useRemoveEmployee() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => api<void>(`/members/employees/${id}`, { method: 'DELETE' }),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.employees }),
+  })
 }
 
 /** Every change to units or people invalidates the lists and the home screen. */

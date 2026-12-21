@@ -10,7 +10,7 @@ public static class UnitErrors
     public static readonly Error TooMany = new("units.too_many", "Too many units in one request.");
     public static readonly Error InvalidKind = new("units.invalid_kind", "Unknown kind of resident.");
     public static readonly Error AlreadyExists = new("units.already_exists", "Another unit already has this part, block and number.", ErrorKind.Conflict);
-    public static readonly Error HasHistory = new("units.has_history", "This unit has requests, bookings, votes or payments, so it is kept. Correct its block or number instead, or first take out the people linked to it by mistake.", ErrorKind.Conflict);
+    public static readonly Error HasHistory = new("units.has_history", "This unit has requests, bookings, votes, payments or employee records, so it is kept. Correct its block or number, or first remove any incorrect links.", ErrorKind.Conflict);
     public static readonly Error PersonNotFound = new("units.person_not_found", "This person is not registered in the condo.", ErrorKind.NotFound);
     public static readonly Error ImportFileRequired = new("units.import_file_required", "Choose the file to import.");
     public static readonly Error ImportFileTooLarge = new("units.import_file_too_large", "The file is too large. The limit is 10 MB.");

@@ -16,4 +16,10 @@ public static class DbErrors
     public static bool IsUniqueViolation(this DbUpdateException error) =>
         // 2601 is a duplicate in a unique index, 2627 in a unique constraint.
         error.InnerException is SqlException { Number: 2601 or 2627 };
+
+    /// <summary>
+    ///     Checks the SQL Server error raised when saving violates a foreign key or check constraint.
+    /// </summary>
+    public static bool IsConstraintViolation(this DbUpdateException error) =>
+        error.InnerException is SqlException { Number: 547 };
 }

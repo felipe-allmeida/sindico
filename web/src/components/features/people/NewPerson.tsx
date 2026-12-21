@@ -15,7 +15,7 @@ import { Field } from '../../design-system/field/Field'
 import { Input } from '../../design-system/input/Input'
 import { Row } from '../../design-system/row/Row'
 import { Select } from '../../design-system/select/Select'
-import { grantableRoles, kindLabel, kinds, roleLabel, unitLabel } from '../../../lib/labels'
+import { grantableResidentRoles, kindLabel, kinds, roleLabel, unitLabel } from '../../../lib/labels'
 import { newPersonSchema, type NewPersonForm } from '../../../lib/schemas'
 
 type NewPersonProps = {
@@ -29,7 +29,7 @@ export function NewPerson({ onClose, onDone }: NewPersonProps): ReactElement {
   const add = useAddMember()
   const assign = useAssignResident()
   const units = useUnits(me.can(Permission.UnitsRead))
-  const roles = grantableRoles(me.role)
+  const roles = grantableResidentRoles(me.role)
   const form = useForm<NewPersonForm>({
     resolver: zodResolver(newPersonSchema),
     defaultValues: { name: '', email: '', role: 'Resident', phone: '', unitId: '', kind: 'Owner' },

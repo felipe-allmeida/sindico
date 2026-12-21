@@ -198,7 +198,7 @@ describe('correcting a person', () => {
     return fakeApi({ 'GET /me': me(role), 'GET /members': team, 'GET /units': [], ...routes })
   }
 
-  it('nobody corrects themselves, and the manager gives any role', async () => {
+  it('the manager can give the deputy manager role and cannot correct themselves', async () => {
     const calls = correcting('Manager', { 'PUT /members/u2/role': () => ({ status: 204 }) })
     const user = userEvent.setup()
     renderAt('/people')
@@ -206,15 +206,15 @@ describe('correcting a person', () => {
     expect(within(await open(user, 'Paula Souza')).queryByRole('button', { name: /Corrigir/ })).not.toBeInTheDocument()
     await user.click(within(await open(user, 'Marina Dias')).getByRole('button', { name: 'Corrigir Marina Dias' }))
     expect(screen.getByRole('button', { name: 'Salvar o papel' })).toBeDisabled()
-    expect((await optionsOf(user, 'Papel')).map((o) => o.textContent)).toEqual(['Morador', 'Conselheiro', 'Equipe do síndico', 'Síndico'])
-    await choose(user, 'Papel', 'Equipe do síndico')
+    expect((await optionsOf(user, 'Papel')).map((o) => o.textContent)).toEqual(['Morador', 'Conselheiro', 'Subsíndico', 'Síndico'])
+    await choose(user, 'Papel', 'Subsíndico')
     await user.click(screen.getByRole('button', { name: 'Salvar o papel' }))
 
-    expect(await screen.findByText('Marina Dias agora é Equipe do síndico.')).toBeInTheDocument()
-    expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ role: 'Staff' })
+    expect(await screen.findByText('Marina Dias agora é Subsíndico.')).toBeInTheDocument()
+    expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ role: 'DeputyManager' })
   })
 
-  it('the staff gives only resident and board roles, and does not act on the team', async () => {
+  it('the staff gives only resident and board roles and team accounts are outside the resident list', async () => {
     correcting('Staff')
     const user = userEvent.setup()
     renderAt('/people')
@@ -223,9 +223,7 @@ describe('correcting a person', () => {
     expect((await optionsOf(user, 'Papel')).map((o) => o.textContent)).toEqual(['Morador', 'Conselheiro'])
     await user.click(screen.getByRole('button', { name: 'Fechar' }))
 
-    await user.click(within(await open(user, 'Rui Alves')).getByRole('button', { name: 'Corrigir Rui Alves' }))
-    expect(screen.getByText('Só o síndico mexe nas pessoas da equipe.')).toBeInTheDocument()
-    expect(screen.queryByRole('combobox', { name: 'Papel' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Rui Alves/ })).not.toBeInTheDocument()
   })
 
   it('a new e-mail is checked before it is sent, and one in use shows why', async () => {

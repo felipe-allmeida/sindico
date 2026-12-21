@@ -30,11 +30,23 @@ public class ArchitectureTests
         // identifier the channel gave it.
         typeof(Sindico.Conversation.Domain.ChatSession), typeof(Sindico.Conversation.Domain.InboundMessage)];
 
-    private static IModel Model()
+    private static AppDbContext CreateContext()
     {
         var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlServer("Server=unused").UseSnakeCaseNamingConvention().Options;
-        using var db = new AppDbContext(options, new TenantContext(), new ModelAssemblies(Modules.Assemblies));
+        return new AppDbContext(options, new TenantContext(), Modules.EntityMappings);
+    }
+
+    private static IModel Model()
+    {
+        using var db = CreateContext();
         return db.Model;
+    }
+
+    [Fact]
+    public void The_model_matches_the_migration_snapshot()
+    {
+        using var db = CreateContext();
+        Assert.False(db.Database.HasPendingModelChanges());
     }
 
     [Fact]

@@ -49,6 +49,16 @@ describe('changes in words', () => {
     expect(describeChange(change({ actorName: null })).who).toBe('Alguém de fora do prédio')
   })
 
+  it('labels the employee audit filter and changes to a job function', () => {
+    const employee = describeChange(change({
+      entity: 'Employee', subject: 'Ana', fields: [{ field: 'JobFunction', before: 'Caretaker', after: 'Doorman' }],
+    }))
+    expect(changedKinds()).toContainEqual({ value: 'Employee', label: 'Funcionário' })
+    expect(employee.what).toBe('Funcionário · Ana')
+    expect(employee.details).toEqual(['Função: de Zelador para Porteiro'])
+    expect(valueLabel('Employee', 'JobFunction', 'Unknown')).toBe('Unknown')
+  })
+
   it('lists the kinds by name and makes an unknown one readable', () => {
     const labels = changedKinds().map((k) => k.label)
     expect(labels).toEqual([...labels].sort((a, b) => a.localeCompare(b)))
