@@ -6,20 +6,25 @@ import { configDefaults, defineConfig } from 'vitest/config'
 const api = process.env.SINDICO_API_URL ?? 'http://localhost:5081'
 
 /**
- * Serves the landing page at the root of the address while developing, drawn on each request from src/landing.
- * The build writes the same page as plain HTML with scripts/build-landing.mjs.
+ * Serves the landing pages while developing, drawn on each request from src/landing: the main page at the root and
+ * each other page at its address (src/landing/pages.ts). The build writes the same pages as plain HTML with
+ * scripts/build-landing.mjs. SINDICO_MEETING_URL fills the meeting address, to preview its buttons before it is set.
  */
 function landing(): Plugin {
   return {
     name: 'sindico-landing',
     configureServer(server) {
       server.middlewares.use(async (request, response, next) => {
-        if (request.url !== '/') return next()
         try {
+          const { landingPageAt } = await server.ssrLoadModule('/src/landing/pages.ts')
+          const page = landingPageAt(request.url ?? '')
+          if (!page) return next()
           const { renderLanding } = await server.ssrLoadModule('/src/landing/render.tsx')
+          const { defaultContact } = await server.ssrLoadModule('/src/landing/contact.ts')
           const { devFonts } = await server.ssrLoadModule('/src/landing/devFonts.ts')
+          const contact = { ...defaultContact, meeting: process.env.SINDICO_MEETING_URL ?? defaultContact.meeting }
           response.setHeader('Content-Type', 'text/html; charset=utf-8')
-          response.end(renderLanding({ ...devFonts, faq: '/app/src/landing/faq-dev.ts' }))
+          response.end(renderLanding({ ...devFonts, faq: '/app/src/landing/faq-dev.ts' }, page, contact))
         } catch (error) {
           next(error)
         }

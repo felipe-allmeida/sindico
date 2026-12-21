@@ -5,7 +5,7 @@ import Typography from '@mui/material/Typography'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Icon } from '../../components/design-system/icon/Icon'
-import { steps } from '../content'
+import { steps, type TopicWithIcon } from '../content'
 import { LandingSection } from './LandingSection'
 
 const pulseDuration = 560
@@ -22,10 +22,11 @@ const arrowLine = {
   borderWidth: { xs: '0 0 0 1px', md: '1px 0 0' },
 } as const
 
+type HowItWorksSectionProps = { title?: string; lead?: string; flow?: TopicWithIcon[] }
+
 /** The service sequence, connected across wide screens and stacked on phones. */
-export function HowItWorksSection(): ReactElement {
+export function HowItWorksSection({ title, lead, flow = steps() }: HowItWorksSectionProps): ReactElement {
   const { t } = useTranslation()
-  const flow = steps()
   const fadeStart = (flow.length - 1) * stepDuration + pulseDuration + fadeDelay
   const pauseStart = fadeStart + fadeDuration
   const loopDuration = pauseStart + loopPause
@@ -47,7 +48,7 @@ export function HowItWorksSection(): ReactElement {
   }
 
   return (
-    <LandingSection id="how-it-works" title={t('How it works')}>
+    <LandingSection id="how-it-works" title={title ?? t('How it works')} lead={lead}>
       <Box component="ol" role="list" sx={{
         display: 'grid', gap: { xs: 2.5, md: 4 },
         gridAutoRows: { xs: '1fr', md: 'auto' }, gridTemplateColumns: { md: 'repeat(3, minmax(0, 1fr))' },
