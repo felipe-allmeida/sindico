@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { useState, type ReactElement } from 'react'
+import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { errorMessage } from '../../../api/client'
 import { useChanges } from '../../../api/queries'
@@ -19,15 +19,20 @@ import { changedKinds, describeChange, type ChangeRow } from './changeLog'
 
 export type ChangesProps = {
   page: number
-  /** The only kind of thing to list, or empty for all of them. */
+  /** The only kind of thing to list, or empty for all of them; a kind the screen does not know is taken as all of them. */
   kind: string
+  /** The text searched in the records of the page on the screen. */
+  query: string
   onMove: (page: number, kind: string) => void
+  onSearch: (query: string) => void
 }
 
 /** What was created, changed and removed in the building, newest first, with who did it and each value before and after. */
-export function Changes({ page, kind, onMove }: ChangesProps): ReactElement {
+export function Changes({ page, kind: asked, query, onMove, onSearch }: ChangesProps): ReactElement {
   const { t } = useTranslation()
-  const [query, setQuery] = useState('')
+  const kinds = changedKinds()
+  // A kind from an old or mistyped link never reaches the API: the list opens with every kind.
+  const kind = kinds.some((option) => option.value === asked) ? asked : ''
   const log = useChanges(page, pageSize, kind)
   const rows = (log.data ?? []).map(describeChange)
   const shown = rows.filter((row) => containsText([row.who, row.source, row.action, row.what, ...row.details], query))
@@ -36,9 +41,9 @@ export function Changes({ page, kind, onMove }: ChangesProps): ReactElement {
   return (
     <Stack sx={{ gap: 2, pt: 2 }}>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 1 }}>
-        <SearchField label={t('Search by person or change')} value={query} onChange={setQuery} />
+        <SearchField label={t('Search by person or change')} value={query} onChange={onSearch} />
         <Box sx={{ flex: { xs: '1 0 100%', sm: '0 0 auto' }, minWidth: 220 }}>
-          <Select label={t('What')} value={kind} onChange={(next) => onMove(1, next)} options={[{ value: '', label: t('Everything') }, ...changedKinds()]} />
+          <Select label={t('What')} value={kind} onChange={(next) => onMove(1, next)} options={[{ value: '', label: t('Everything') }, ...kinds]} />
         </Box>
       </Box>
 

@@ -9,6 +9,7 @@ import { Link } from '../../design-system/link/Link'
 import { monthName } from '../../../lib/dates'
 import { entryCategoryLabel } from '../../../lib/labels'
 import { formatCents } from '../../../lib/money'
+import { summaryAddress } from './accountAddress'
 
 /** The expenses of a month added up by category, the largest first; cancelled entries are left out. */
 export function expensesByCategory(statement: Statement, account: string | null): { category: EntryCategory; cents: number }[] {
@@ -49,7 +50,7 @@ export function MonthDetail({ statement, account }: MonthDetailProps): ReactElem
           ))}
         </Box>
       )}
-      <Link to={`/accounts/summary?month=${statement.month}`} variant="body2">{t('Open the summary of {{month}}', { month: name })} ›</Link>
+      <Link to={summaryAddress(statement.month, account)} variant="body2">{t('Open the summary of {{month}}', { month: name })} ›</Link>
     </Box>
   )
 }

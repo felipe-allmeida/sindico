@@ -29,6 +29,17 @@ const open = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
   return screen.getByRole('region', { name })
 }
 
+describe('the search in the address', () => {
+  it('a link with the search opens the people already searched', async () => {
+    people('Manager')
+    renderAt('/people?q=marina')
+
+    const lines = within(await screen.findByRole('list', { name: 'Pessoas' })).getAllByRole('button')
+    expect(lines.map((line) => line.textContent)).toEqual(['Marina DiasA 101, B 202 · Proprietário e Inquilino · (51) 99999-0000'])
+    expect(screen.getByRole('searchbox', { name: 'Buscar por nome ou unidade' })).toHaveValue('marina')
+  })
+})
+
 describe('phone of a person', () => {
   it('a phone shows one line per person, and opening one shows the e-mail and the phone the way people write it', async () => {
     people('Manager')

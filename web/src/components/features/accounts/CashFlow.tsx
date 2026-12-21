@@ -2,7 +2,7 @@ import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { useTheme, type Theme } from '@mui/material/styles'
-import { useState, type ReactElement } from 'react'
+import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useFinancePanel, useMonthSummaries, useStatements } from '../../../api/queries'
 import { errorMessage } from '../../../api/client'
@@ -17,6 +17,7 @@ import { Skeleton } from '../../design-system/skeleton/Skeleton'
 import { fullDate } from '../../../lib/dates'
 import { formatCents } from '../../../lib/money'
 import { MissingStatementCard } from '../finance-panel/MissingStatementCard'
+import { summaryAddress } from './accountAddress'
 import { balancesOf, toCheckOf } from './balance'
 import { Figure } from './Figure'
 import { AccountField, FilterLine, PeriodFields } from './FlowFilters'
@@ -37,17 +38,22 @@ function positionOf(accounts: AccountPosition[], account: string | null): Accoun
 
 type CashFlowProps = {
   writes: boolean
+  period: Period
+  /** The first and the last month, as YYYY-MM, used when the person chooses the months. */
+  range: [string, string]
+  /** `null` shows every account this person reads and the empty text the general account; an account the statements do not have shows them all. */
+  account: string | null
+  /** A new period and, when the person starts choosing the months, the months it starts from. */
+  onPeriod: (period: Period, range?: [string, string]) => void
+  onRange: (range: [string, string]) => void
+  onAccount: (account: string | null) => void
 }
 
 /** The money of a period in one page: the balance of the last statement, what came in and went out, and each month. */
-export function CashFlow({ writes }: CashFlowProps): ReactElement {
+export function CashFlow({ writes, period, range, account, onPeriod, onRange, onAccount }: CashFlowProps): ReactElement {
   const { t } = useTranslation()
   const theme = useTheme()
   const wide = useMediaQuery((theme: Theme) => theme.breakpoints.up('md'), { noSsr: true })
-  const [period, setPeriod] = useState<Period>('year')
-  const [range, setRange] = useState(() => presetRange('year'))
-  // null shows every account this person reads; '' is the general account.
-  const [account, setAccount] = useState<string | null>(null)
   const months = monthsBetween(...(period === 'custom' ? range : presetRange(period)))
   const queries = useStatements(months)
   const panel = useFinancePanel()
@@ -79,17 +85,14 @@ export function CashFlow({ writes }: CashFlowProps): ReactElement {
   ].filter((fund): fund is { label: string; cents: number } => fund.cents !== null)
   const palette = (theme.vars ?? theme).palette
 
-  const choosePeriod = (next: Period) => {
-    // Choosing the months by hand starts from the months already on the screen.
-    if (next === 'custom' && period !== 'custom') setRange(presetRange(period))
-    setPeriod(next)
-  }
+  // Choosing the months by hand starts from the months already on the screen.
+  const choosePeriod = (next: Period) => onPeriod(next, next === 'custom' && period !== 'custom' ? presetRange(period) : undefined)
 
   return (
     <>
       <FilterLine>
-        <AccountField accounts={accounts} account={chosen} onChange={setAccount} />
-        <PeriodFields period={period} onPeriod={choosePeriod} from={range[0]} to={range[1]} onRange={(from, to) => setRange([from, to])} wide={wide} />
+        <AccountField accounts={accounts} account={chosen} onChange={onAccount} />
+        <PeriodFields period={period} onPeriod={choosePeriod} from={range[0]} to={range[1]} onRange={(from, to) => onRange([from, to])} wide={wide} />
       </FilterLine>
 
       {failed && <ErrorNote>{errorMessage(failed)}</ErrorNote>}
@@ -111,7 +114,7 @@ export function CashFlow({ writes }: CashFlowProps): ReactElement {
             {checking && (
               <Figure md={6} xl={2} label={t('To check')} value={String(checks)} warn={checks > 0}
                 note={lastToCheck
-                  ? <Link to={`/accounts/summary?month=${lastToCheck}`}>{t('Open the summary of {{month}}', { month: shortMonth(lastToCheck) })}</Link>
+                  ? <Link to={summaryAddress(lastToCheck, chosen)}>{t('Open the summary of {{month}}', { month: shortMonth(lastToCheck) })}</Link>
                   : t('Nothing departs from the usual')} />
             )}
           </Row>

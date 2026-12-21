@@ -63,7 +63,7 @@ describe('commitments', () => {
     expect(names(rows)).toEqual(['Resposta aos chamados', 'Comprovantes das despesas', 'Visita toda semana', 'Orçamentos em cada contratação', 'Prazos do prédio', 'Satisfação dos moradores'])
     expect(['Atrasado', 'Atenção', 'Atenção', 'Sem o que medir', 'Atrasado', '4,0 de 5'].map((state, i) => within(rows[i]!).getByText(state))).toHaveLength(6)
     expect(screen.getByRole('progressbar', { name: 'Resposta aos chamados: 90%' })).toHaveAttribute('aria-valuenow', '90')
-    for (const [name, href] of [['Ver chamados ›', '/tickets'], ['Ver contas ›', '/accounts?tab=entries'], ['Ver visitas ›', '/visits'], ['Ver contratações ›', '/procurements'], ['Ver prazos ›', '/commitments?tab=deadlines'], ['Ver pesquisas ›', '/survey']] as const)
+    for (const [name, href] of [['Ver chamados ›', '/tickets'], ['Ver contas ›', `/accounts?tab=entries&month=${month}`], ['Ver visitas ›', '/visits'], ['Ver contratações ›', '/procurements'], ['Ver prazos ›', '/commitments?tab=deadlines'], ['Ver pesquisas ›', '/survey']] as const)
       expect(screen.getByRole('link', { name })).toHaveAttribute('href', href)
     expect(screen.getByRole('tab', { name: 'Contrato (4 pedem atenção)' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByRole('tab', { name: 'Prazos (3 pedem atenção)' })).toHaveAttribute('aria-selected', 'false')

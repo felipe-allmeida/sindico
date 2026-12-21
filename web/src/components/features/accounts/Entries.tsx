@@ -2,14 +2,14 @@ import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import type { Theme } from '@mui/material/styles'
-import { useState, type ReactElement } from 'react'
+import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMonthSummary, useStatement } from '../../../api/queries'
 import { errorMessage } from '../../../api/client'
 import { EmptyState } from '../../design-system/empty-state/EmptyState'
 import { ErrorNote } from '../../design-system/error-note/ErrorNote'
 import { Skeleton } from '../../design-system/skeleton/Skeleton'
-import { currentMonth, monthName } from '../../../lib/dates'
+import { monthName } from '../../../lib/dates'
 import { MonthNav } from '../finance/MonthNav'
 import { ReceiptLine } from '../finance/ReceiptLine'
 import { EntriesCard } from './EntriesCard'
@@ -24,18 +24,21 @@ type EntriesProps = {
   writes: boolean
   adding: boolean
   onCloseNew: () => void
+  /** The month shown, as YYYY-MM. */
+  month: string
+  /** `null` shows every account this person reads and the empty text the general account; an account the month does not have shows them all. */
+  account: string | null
+  onMonth: (month: string) => void
+  onAccount: (account: string | null) => void
 }
 
 /** The entries of one month, in a table on a wide screen and a list on a phone, with the receipts of the expenses. */
-export function Entries({ writes, adding, onCloseNew }: EntriesProps): ReactElement {
+export function Entries({ writes, adding, onCloseNew, month, account, onMonth, onAccount }: EntriesProps): ReactElement {
   const { t } = useTranslation()
   const wide = useMediaQuery((theme: Theme) => theme.breakpoints.up('md'), { noSsr: true })
-  const [month, setMonth] = useState(currentMonth())
   const statement = useStatement(month)
   // Only who records the accounts reads what departs from the usual, marked on each entry it points to.
   const toCheck = entriesToCheck(useMonthSummary(month, null, writes).data)
-  // null shows every account this person reads; '' is the general account.
-  const [account, setAccount] = useState<string | null>(null)
   const accounts = statement.data?.accounts ?? []
   const chosen = account !== null && (account === '' || accounts.includes(account)) ? account : null
   const entries = (statement.data?.entries ?? []).filter((entry) => chosen === null || entry.account === chosen)
@@ -49,8 +52,8 @@ export function Entries({ writes, adding, onCloseNew }: EntriesProps): ReactElem
       {adding && <NewEntry accounts={accounts} onClose={onCloseNew} />}
 
       <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 1.5 }}>
-        {accounts.length > 0 && <Box sx={{ flex: { xs: '1 1 100%', sm: '0 1 240px' }, minWidth: 0 }}><AccountField accounts={accounts} account={chosen} onChange={setAccount} /></Box>}
-        <MonthNav month={month} onChange={setMonth} />
+        {accounts.length > 0 && <Box sx={{ flex: { xs: '1 1 100%', sm: '0 1 240px' }, minWidth: 0 }}><AccountField accounts={accounts} account={chosen} onChange={onAccount} /></Box>}
+        <MonthNav month={month} onChange={onMonth} />
       </Box>
 
       {statement.isPending && <Skeleton rows={5} label={t('Loading the entries…')} />}

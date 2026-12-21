@@ -75,7 +75,7 @@ export function useCommitmentRows(month: string, enabled = true) {
     rows.push({
       key: 'receipts', name: t('Receipts of the expenses'), promise: said.get('receipts') ?? '', percent: data?.receiptPercent ?? null, loading: statement.isPending,
       ...judged(data ? data.expenses - data.withReceipt : 0, data?.expenses ?? 0),
-      link: { to: '/accounts?tab=entries', label: t('See accounts') },
+      link: { to: `/accounts?tab=entries&month=${month}`, label: t('See accounts') },
       detail: data && <ReceiptLine expenses={data.expenses} withReceipt={data.withReceipt} percent={data.receiptPercent} />,
     })
   }

@@ -17,6 +17,31 @@ function unitsScreen(role: 'Manager' | 'Counselor', routes: Record<string, unkno
   return fakeApi({ 'GET /me': me(role), 'GET /units': units, 'GET /members': members, ...routes })
 }
 
+describe('the search and the page in the address', () => {
+  it('a link with the search opens the units already searched, and clearing it brings them all back', async () => {
+    unitsScreen('Manager')
+    const user = userEvent.setup()
+    renderAt('/units?q=102')
+
+    expect(await screen.findByRole('button', { name: 'Corrigir a unidade 102' })).toBeInTheDocument()
+    expect(screen.getByRole('searchbox', { name: 'Buscar por unidade ou nome' })).toHaveValue('102')
+    expect(screen.queryByRole('button', { name: 'Corrigir a unidade A 1O1' })).not.toBeInTheDocument()
+
+    await user.clear(screen.getByRole('searchbox', { name: 'Buscar por unidade ou nome' }))
+    expect(screen.getByRole('button', { name: 'Corrigir a unidade A 1O1' })).toBeInTheDocument()
+  })
+
+  it('a link with a page opens that page of the units', async () => {
+    signIn()
+    const many = Array.from({ length: 12 }, (_, i) => ({ id: `u${i}`, part: '', block: '', number: String(101 + i), residents: [] }))
+    fakeApi({ 'GET /me': me('Manager'), 'GET /units': many, 'GET /members': members })
+    renderAt('/units?page=2')
+
+    expect(await screen.findByRole('button', { name: 'Corrigir a unidade 112' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Corrigir a unidade 101' })).not.toBeInTheDocument()
+  })
+})
+
 describe('correcting a unit', () => {
   it('the team corrects the block and the number, and the screen says it', async () => {
     const calls = unitsScreen('Manager', { 'PUT /units/un1': () => ({ status: 204 }) })

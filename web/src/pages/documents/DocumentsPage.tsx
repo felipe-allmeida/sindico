@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useDocuments } from '../../api/queries'
 import { errorMessage } from '../../api/client'
 import { Permission, type DocumentCategory } from '../../api/types'
+import { useAddress } from '../../app/routing/address'
 import { useCurrentUser } from '../../app/session/me'
 import { Button } from '../../components/design-system/button/Button'
 import { EmptyState } from '../../components/design-system/empty-state/EmptyState'
@@ -23,7 +24,10 @@ export function DocumentsPage() {
   const me = useCurrentUser()
   const writes = me.can(Permission.BuildingWrite)
   const [adding, setAdding] = useState(false)
-  const [query, setQuery] = useState('')
+  // The search lives in the address, so a reload or a shared link opens the same documents.
+  const address = useAddress()
+  const query = address.text('q')
+  const setQuery = (value: string) => address.change({ q: value })
   const [folded, setFolded] = useState<Set<DocumentCategory>>(new Set())
   const [openId, setOpenId] = useState<string | null>(null)
   const documents = useDocuments()
