@@ -9,33 +9,33 @@ import Typography from '@mui/material/Typography'
 import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Icon } from '../components/design-system/icon/Icon'
-import { provider } from './contact'
-import { ProposalButton } from './ProposalButton'
+import { ContactButtons } from './ContactButtons'
 
 export const landingContainer = { maxWidth: 1120 } as const
 
 const keyboardFocus = { outline: '2px solid', outlineOffset: 3, outlineColor: 'primary.main' } as const
 
-export const railAction = {
-  bgcolor: 'rail.contrastText',
-  color: 'rail.main',
-  '&:hover': { bgcolor: 'rail.contrastText', opacity: 0.9 },
-  '&:focus-visible': { ...keyboardFocus, outlineColor: 'rail.contrastText' },
-} as const
+/** A link of the navigation: a part of the same page (#id) or another page of the site. */
+export type NavLink = { href: string; label: string }
 
-type LandingLayoutProps = { contactUrl: string | null; children: ReactNode }
-type LandingMenuProps = { links: readonly { href: string; label: string }[] }
+type LandingLayoutProps = {
+  /** The parts of the page, in the header and in the footer. */
+  links: NavLink[]
+  /** Other pages of the site, only in the footer. */
+  pages?: NavLink[]
+  contactUrl: string | null
+  meetingUrl: string | null
+  /** The last call of the page, in the footer: its heading, a sentence and the text of the WhatsApp button. */
+  closing: { title: string; text: string; label?: string }
+  /** Who provides what the page offers, in the last line. */
+  note: string
+  children: ReactNode
+}
+type LandingMenuProps = { links: readonly NavLink[] }
 
-/** The site navigation and contact information around the public landing page. */
-export function LandingLayout({ contactUrl, children }: LandingLayoutProps): ReactElement {
+/** The site navigation and contact information around a public page. */
+export function LandingLayout({ links, pages = [], contactUrl, meetingUrl, closing, note, children }: LandingLayoutProps): ReactElement {
   const { t } = useTranslation()
-  const links = [
-    { href: '#how-it-works', label: t('How it works') },
-    { href: '#how-to-hire', label: t('How to hire') },
-    { href: '#services', label: t('Services') },
-    { href: '#whatsapp', label: t('WhatsApp') },
-    { href: '#faq', label: t('Frequent questions') },
-  ]
   return (
     <>
       <GlobalStyles styles={{ '@media (prefers-reduced-motion: no-preference)': { html: { scrollBehavior: 'smooth' } } }} />
@@ -80,25 +80,25 @@ export function LandingLayout({ contactUrl, children }: LandingLayoutProps): Rea
       <Box component="footer" sx={{ bgcolor: 'rail.main', color: 'rail.contrastText' }}>
         <Container maxWidth={false} sx={{ ...landingContainer, pt: { xs: 5, md: 7 }, pb: 9 }}>
           <Box sx={{ display: 'grid', gap: { xs: 3, md: 4 }, gridTemplateColumns: { md: '1.4fr 1fr 1fr' } }}>
-            <Stack spacing={1} sx={{ alignItems: 'flex-start' }}>
-              <Typography variant="heading" component="h2">{t('Want this in your building?')}</Typography>
-              <Typography>{t('Tell us how the building is and we show the panel working.')}</Typography>
-              {contactUrl && <ProposalButton href={contactUrl} sx={railAction} />}
+            <Stack spacing={1.5} sx={{ alignItems: 'flex-start' }}>
+              <Typography variant="heading" component="h2">{closing.title}</Typography>
+              <Typography>{closing.text}</Typography>
+              <ContactButtons whatsAppUrl={contactUrl} meetingUrl={meetingUrl} label={closing.label} tone="rail" />
             </Stack>
             <Stack component="nav" aria-label={t('Footer navigation')} spacing={1} sx={{ alignItems: 'flex-start' }}>
               <Typography variant="title" component="h2">{t('Explore')}</Typography>
-              {links.map(({ href, label }) => <Link key={href} href={href} underline="hover">{label}</Link>)}
-              <Link href="#on-your-phone" underline="hover">{t('What the building follows on the phone')}</Link>
+              {[...links, ...pages].map(({ href, label }) => <Link key={href} href={href} underline="hover">{label}</Link>)}
             </Stack>
-            {contactUrl && (
+            {(contactUrl || meetingUrl) && (
               <Stack spacing={1} sx={{ alignItems: 'flex-start' }}>
                 <Typography variant="title" component="h2">{t('Contact')}</Typography>
-                <Link href={contactUrl}>{t('Talk on WhatsApp')}</Link>
+                {contactUrl && <Link href={contactUrl}>{t('Talk on WhatsApp')}</Link>}
+                {meetingUrl && <Link href={meetingUrl}>{t('Schedule a meeting')}</Link>}
               </Stack>
             )}
           </Box>
           <Typography variant="body2" sx={{ mt: 4, pt: 2.5, borderTop: 1, borderColor: 'rail.soft' }}>
-            {t('Sindico is a service by PampaDevs (CNPJ {{taxId}}), serving Porto Alegre and its metropolitan region.', { taxId: provider.taxId })}
+            {note}
           </Typography>
         </Container>
       </Box>

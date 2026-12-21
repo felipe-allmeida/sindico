@@ -22,7 +22,12 @@ if (!faq) throw new Error('The frontend build has no landing FAQ module')
 const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error' })
 try {
   const landing = await vite.ssrLoadModule('/src/landing/render.tsx')
-  writeFileSync('dist/index.html', landing.renderLanding({ ...fonts, faq: `/app/${faq}` }))
+  const { landingPages, landingPaths } = await vite.ssrLoadModule('/src/landing/pages.ts')
+  // The main page is index.html; each other page is a file named after its address, which nginx serves without .html.
+  for (const page of landingPages) {
+    const file = landingPaths[page] === '/' ? 'dist/index.html' : `dist${landingPaths[page]}.html`
+    writeFileSync(file, landing.renderLanding({ ...fonts, faq: `/app/${faq}` }, page))
+  }
   // For search engines and AI assistants: what to read, and the service in plain Markdown.
   writeFileSync('dist/robots.txt', landing.renderRobots())
   writeFileSync('dist/sitemap.xml', landing.renderSitemap())
@@ -32,4 +37,4 @@ try {
 } finally {
   await vite.close()
 }
-console.log('landing page written to dist/index.html, with robots.txt, sitemap.xml, llms.txt and the icons')
+console.log('landing pages written to dist/, with robots.txt, sitemap.xml, llms.txt and the icons')

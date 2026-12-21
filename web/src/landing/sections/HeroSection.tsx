@@ -3,16 +3,24 @@ import Container from '@mui/material/Container'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Ring } from '../../components/design-system/ring/Ring'
 import { StatusTag, type Tone } from '../../components/design-system/status-tag/StatusTag'
 import { landingContainer } from '../LandingLayout'
 
-type HeroSectionProps = { contactUrl: string | null; title: ReactElement }
+type HeroSectionProps = {
+  title: ReactElement
+  /** The sentence under the title. */
+  lead: string
+  /** A short note above the title, such as the offer of the page. */
+  badge?: string
+  /** The ways to start a conversation. */
+  actions?: ReactNode
+}
 
-export function HeroSection({ title }: HeroSectionProps): ReactElement {
-  const { t } = useTranslation()
+/** The opening of a page: its title, what it offers and a drawing of the panel. */
+export function HeroSection({ title, lead, badge, actions }: HeroSectionProps): ReactElement {
   return (
     <Box component="section" sx={{
       bgcolor: 'rail.main', color: 'rail.contrastText', overflow: 'clip',
@@ -23,11 +31,20 @@ export function HeroSection({ title }: HeroSectionProps): ReactElement {
         ...landingContainer, display: 'grid', alignItems: 'center', gap: { xs: 4, md: 6, lg: 8 },
         gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1.1fr) minmax(0, 0.9fr)' },
       }}>
-        <Stack spacing={6} sx={{ alignItems: { sm: 'flex-start' } }}>
+        <Stack spacing={actions ? 4 : 6} sx={{ alignItems: { sm: 'flex-start' } }}>
+          {badge && (
+            <Typography component="p" variant="body2" data-landing-badge sx={{
+              px: 1.5, py: 0.5, borderRadius: 999, border: 1, borderColor: 'rail.contrastText', fontWeight: 600,
+              alignSelf: 'flex-start',
+            }}>
+              {badge}
+            </Typography>
+          )}
           {title}
           <Typography variant="title" component="p" sx={{ maxWidth: '46ch', fontWeight: 400, color: 'rail.muted' }}>
-            {t('The board and residents track requests, expenses and deadlines on their phones. An AI assistant answers questions on WhatsApp.')}
+            {lead}
           </Typography>
+          {actions}
         </Stack>
         <Preview />
       </Container>
