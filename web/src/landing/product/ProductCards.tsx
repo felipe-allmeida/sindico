@@ -10,6 +10,9 @@ import { productFeatures, type ProductFeature } from './features'
 import { FeatureWindow } from './FeatureWindow'
 import { CardScene } from './scenes'
 
+/** The only shadow of the site: it lifts the card pointed at. */
+const lifted = '0 20px 44px -14px color-mix(in srgb, var(--mui-palette-text-primary) 34%, transparent)'
+
 /** What the product does, as cards with a drawing; each one opens a window with more detail. */
 export function ProductCards({ salesUrl }: { salesUrl: string | null }): ReactElement {
   const [open, setOpen] = useState<number | null>(null)
@@ -45,7 +48,8 @@ function FeatureCard({ feature: { id, title, text, wide }, onOpen }: { feature: 
       '&:last-of-type': { gridColumn: { md: 'span 2', lg: 'auto' } },
       position: 'relative', isolation: 'isolate', overflow: 'hidden', display: 'flex', flexDirection: 'column', cursor: 'pointer',
       gridColumn: { md: wide ? 'span 2' : 'auto' }, bgcolor: 'background.paper', border: 1, borderColor: 'divider', borderRadius: 2,
-      transition: 'border-color 150ms', '&:hover': { borderColor: 'primary.main' },
+      transition: 'border-color 150ms, box-shadow 200ms', '&:hover': { borderColor: 'primary.main' },
+      '@media (hover: hover)': { '&:hover': { boxShadow: lifted } }, '&:has(:focus-visible)': { boxShadow: lifted },
       '&:hover [data-feature-open]': { bgcolor: 'primary.main', color: 'primary.contrastText' },
       '&::before': {
         content: '""', position: 'absolute', zIndex: -1, inset: '30% 0 0',
