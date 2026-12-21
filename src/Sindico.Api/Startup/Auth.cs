@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
@@ -90,6 +91,11 @@ public sealed class JwtTokenIssuer(IOptions<JwtOptions> options, TimeProvider cl
 
         return Sign(claims, until);
     }
+
+    // Switching condos keeps the end of the session, so the start is counted back from it.
+    public DateTimeOffset SignedInAt(ClaimsPrincipal session) =>
+        DateTimeOffset.FromUnixTimeSeconds(long.Parse(session.FindFirstValue("exp")!, CultureInfo.InvariantCulture))
+            .AddMinutes(-options.Value.LifetimeMinutes);
 
     private (string Token, DateTimeOffset ExpiresAt) Sign(List<Claim> claims, DateTimeOffset? until = null)
     {

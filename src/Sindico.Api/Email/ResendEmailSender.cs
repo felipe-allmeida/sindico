@@ -11,6 +11,8 @@ namespace Sindico.Api.Email;
 /// <remarks>
 ///     A refusal is logged with the status code only and thrown as <see cref="EmailNotSentException" />: the key,
 ///     the recipient and the text of the message are never logged, nor is the answer of Resend, which can repeat them.
+///     A provider that does not answer in time is thrown the same way: the client reports it as a cancellation, which
+///     callers would take for the request being abandoned.
 /// </remarks>
 public sealed class ResendEmailSender : IEmailSender
 {
@@ -40,11 +42,24 @@ public sealed class ResendEmailSender : IEmailSender
         };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiKey.Trim());
 
-        using var response = await _http.SendAsync(request, ct);
+        using var response = await PostAsync(request, ct);
         if (response.IsSuccessStatusCode) return;
 
         var status = (int)response.StatusCode;
         _logger.LogWarning("Resend refused an e-mail with status {Status}", status);
         throw new EmailNotSentException(status);
+    }
+
+    private async Task<HttpResponseMessage> PostAsync(HttpRequestMessage request, CancellationToken ct)
+    {
+        try
+        {
+            return await _http.SendAsync(request, ct);
+        }
+        catch (OperationCanceledException e) when (!ct.IsCancellationRequested)
+        {
+            _logger.LogWarning("Resend did not answer in time");
+            throw new EmailNotSentException(new TimeoutException("Resend did not answer in time.", e));
+        }
     }
 }

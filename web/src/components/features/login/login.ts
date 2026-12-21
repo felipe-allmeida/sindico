@@ -46,6 +46,8 @@ export function useEnter() {
   const navigate = useNavigate()
   const location = useLocation()
   return (result: Session) => {
+    // A device kept here may be of whoever signed in before, and would open their panel later.
+    session.forget()
     session.set(result)
     const from = (location.state as { from?: string } | null)?.from
     navigate(result.role === 'Admin' ? '/admin' : from && from !== '/login' && from !== '/admin' ? from : '/', { replace: true })

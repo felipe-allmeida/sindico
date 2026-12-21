@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Sindico.Identity.Domain;
 
 namespace Sindico.Identity.Contracts;
@@ -24,6 +25,13 @@ public interface ITokenIssuer
     /// <param name="email">The e-mail of the administrator, checked against the configured list on every request.</param>
     /// <returns>The token and the moment it expires.</returns>
     (string Token, DateTimeOffset ExpiresAt) IssueAdmin(Guid userId, string email);
+
+    /// <summary>
+    ///     Returns when the person of a session signed in.
+    /// </summary>
+    /// <param name="session">The session of the request.</param>
+    /// <returns>The time of the sign-in, which switching condos does not change.</returns>
+    DateTimeOffset SignedInAt(ClaimsPrincipal session);
 }
 
 /// <summary>

@@ -30,6 +30,7 @@ public static class IdentityErrors
     public static readonly Error PhoneTaken = new("members.phone_taken", "Another person of this condo already has this phone.", ErrorKind.Conflict);
     public static readonly Error PhoneNeedsMembership = new("me.phone_needs_membership", "Only a person of this condo has a phone here.", ErrorKind.Conflict);
     public static readonly Error WrongPassword = new("me.wrong_password", "The current password is wrong.", ErrorKind.Conflict);
+    public static readonly Error SignInAgainForPassword = new("me.sign_in_again_for_password", "Your e-mail changed. Sign in again with the new one to create a password.", ErrorKind.Conflict);
     public static readonly Error InvalidRole = new("members.invalid_role", "Unknown role.");
     public static readonly Error RoleNotAllowed = new("members.role_not_allowed", "Only the manager gives this role.", ErrorKind.Forbidden);
     public static readonly Error OwnRole = new("members.own_role", "You cannot change your own role.", ErrorKind.Conflict);

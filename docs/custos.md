@@ -31,7 +31,7 @@ Região West US 3 (Arizona). O plano era Brazil South; [deploy-azure.md](deploy-
 | Arquivos | Blob Storage, acesso frequente | US$ 0,0184 por GB | Centavos |
 | Registros | Log Analytics | 5 GB gratuitos; depois US$ 2,30 por GB | 0 |
 
-Não há serviço de e-mail nem Static Web Apps: a entrada é pela conta Google e o site roda no mesmo plano da API.
+O e-mail sai pelo Resend, quando ligado; confira o plano grátis e os preços no site deles. Não há Static Web Apps: o site roda no mesmo plano da API.
 
 Tamanhos supostos para os cenários maiores, nenhum medido:
 

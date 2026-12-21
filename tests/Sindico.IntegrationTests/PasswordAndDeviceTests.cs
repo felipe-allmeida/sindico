@@ -129,7 +129,7 @@ public partial class PasswordAndDeviceTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.Unauthorized, (await SignIn(right, Password)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized,
             (await api.Anonymous().PostAsJsonAsync("/auth/access-link", new { token = oldLink, password = NewPassword })).StatusCode);
-        // The session still open cannot create a password without the current one, which nobody knows.
+        // The session still open proved the old e-mail, so it creates no password.
         Assert.Equal(HttpStatusCode.Conflict, (await session.PutAsJsonAsync("/me/password", new { password = NewPassword })).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await session.PutAsJsonAsync("/me/password", new { current = Password, password = NewPassword })).StatusCode);
 
@@ -138,5 +138,22 @@ public partial class PasswordAndDeviceTests(ApiFixture api)
         var signedIn = await SignIn(right, NewPassword);
         Assert.Equal(HttpStatusCode.OK, signedIn.StatusCode);
         Assert.Equal(condoId, (await Body(signedIn)).GetProperty("condoId").GetGuid());
+    }
+
+    [Fact]
+    public async Task After_a_corrected_e_mail_a_new_sign_in_creates_a_password_on_my_account()
+    {
+        var (_, manager, wrong) = await CondoAsync();
+        await api.SetPasswordAsync(wrong, Password);
+        var userId = (await (await api.LoginAsync(wrong)).GetFromJsonAsync<JsonElement>("/me")).GetProperty("userId").GetString();
+        var right = Mail("moradora");
+        (await (await api.LoginAsync(manager)).PutAsJsonAsync($"/members/{userId}/email", new { email = right })).EnsureSuccessStatusCode();
+        api.Clock.Advance(TimeSpan.FromSeconds(2));
+
+        var session = await api.LoginAsync(right);
+
+        Assert.False((await session.GetFromJsonAsync<JsonElement>("/me")).GetProperty("hasPassword").GetBoolean());
+        Assert.Equal(HttpStatusCode.NoContent, (await session.PutAsJsonAsync("/me/password", new { password = NewPassword })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SignIn(right, NewPassword)).StatusCode);
     }
 }

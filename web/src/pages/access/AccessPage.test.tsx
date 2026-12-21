@@ -150,4 +150,33 @@ describe('the access page', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Este link não vale mais.')
     expect(session.token()).toBeNull()
   })
+
+  it('keeps the link when the server did not answer, and reads it again', async () => {
+    let asked = 0
+    fakeApi({
+      'POST /auth/access-link/read': () => ++asked === 1
+        ? { status: 429, body: { title: 'Muitas tentativas. Espere alguns minutos e tente de novo.', error_code: 'auth.too_many_attempts' } }
+        : { body: { email: 'paula@predio.test' } },
+    })
+    const user = userEvent.setup()
+    renderAt('/access')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Muitas tentativas.')
+    expect(screen.queryByRole('link', { name: 'Ir para a entrada' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+
+    expect(await screen.findByText('Esta é a senha de paula@predio.test no painel.')).toBeInTheDocument()
+  })
+
+  it('forgets a device kept by whoever used this browser before', async () => {
+    localStorage.setItem('sindico.device', JSON.stringify({ id: 'd1', token: 'de-outra-pessoa', condoId: 'c1' }))
+    fakeApi({ 'POST /auth/access-link/read': { email: 'paula@predio.test' }, 'POST /auth/access-link': () => opened, ...panel })
+    const user = userEvent.setup()
+    renderAt('/access')
+
+    await fill(user, 'segredo-forte', 'segredo-forte')
+
+    await waitFor(() => expect(session.token()).toBe('novo'))
+    expect(session.device()).toBeNull()
+  })
 })

@@ -69,8 +69,8 @@ public sealed class UseAccessLink : IEndpoint
             if (spent == 0) return IdentityErrors.InvalidLink.ToProblem(http);
 
             var credential = await db.Set<PasswordCredential>().FirstOrDefaultAsync(c => c.UserId == user.Id, ct);
-            if (credential is null) db.Add(new PasswordCredential(user.Id, password, now));
-            else credential.Replace(password, now);
+            if (credential is null) db.Add(new PasswordCredential(user.Id, password, clock.GetUtcNow()));
+            else credential.Replace(password, clock.GetUtcNow());
 
             await db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);

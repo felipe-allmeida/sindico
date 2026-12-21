@@ -60,6 +60,11 @@ public sealed class RequestCode : IEndpoint
     ///         the refusal does not reveal who has one either.
     ///     </para>
     ///     <para>
+    ///         A person who got <see cref="LoginCode.MaxPerWindow" /> codes within <see cref="LoginCode.Window" /> gets no
+    ///         other, with the same 202. That count is of the stored e-mail and in the database, so it holds after a
+    ///         restart and for an address typed in another form that finds the same person.
+    ///     </para>
+    ///     <para>
     ///         The code is saved before the e-mail goes out. A failed send removes it and leaves the earlier one
     ///         working. A client that leaves during the send keeps the new code, because the e-mail may have gone out,
     ///         and the earlier code then stops working: the code is checked against the newest one of the e-mail.
@@ -82,7 +87,7 @@ public sealed class RequestCode : IEndpoint
         {
             await email.SendAsync(to, text[EmailSubject], text[EmailBody, code, LoginCode.Lifetime.TotalMinutes], ct);
         }
-        catch (Exception e) when (e is EmailNotSentException or HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+        catch (Exception e) when (e is EmailNotSentException or HttpRequestException)
         {
             // Only the kind of failure: the address, the text and the code stay out of the log.
             logger.LogWarning("The e-mail with a sign-in code was not sent ({Failure})", e.GetType().Name);
@@ -93,12 +98,12 @@ public sealed class RequestCode : IEndpoint
     }
 
     /// <summary>
-    ///     Saves a new code for an e-mail, unless it belongs to nobody.
+    ///     Saves a new code for an e-mail, unless it belongs to nobody or reached the limit.
     /// </summary>
     /// <remarks>
     ///     An administrator is named in the configuration, so the first sign-in creates the user. The transaction holds
     ///     the row of the person, or the place where it would be (<see cref="UserRows" />), so two first requests sent
-    ///     at the same time do not both create it. The database compares e-mails without regard to width,
+    ///     at the same time do not both create it, and requests for one person count the codes in turn. The database compares e-mails without regard to width,
     ///     so a typed address can find a row stored in another form (one saved before addresses were folded): the code
     ///     is sent to the address exactly as the person's row stores it, never to the one typed or to its folded form.
     ///     The code row itself keeps the folded form, which the code is checked against.
@@ -125,6 +130,11 @@ public sealed class RequestCode : IEndpoint
             db.Add(new User(address, address[..address.IndexOf('@')], now));
             stored = address;
         }
+
+        var since = now - LoginCode.Window;
+        var folded = EmailAddress.Normalize(stored);
+        if (await db.Set<LoginCode>().CountAsync(c => c.Email == folded && c.CreatedAt > since, ct) >= LoginCode.MaxPerWindow)
+            return null;
 
         var code = LoginCode.NewCode();
         var issued = LoginCode.Issue(stored, code, now);

@@ -88,7 +88,7 @@ export function EditPerson({ member, actorRole, onClose, onDone }: EditPersonPro
           <ListItem>
             <Box component="form" onSubmit={saveEmail} noValidate sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 1.5 }}>
               <Box sx={{ flex: '1 1 260px' }}>
-                <Field label={t('E-mail to sign in')} htmlFor={field} error={emailError} hint={t('The codes to sign in go to this address from now on.')}>
+                <Field label={t('E-mail to sign in')} htmlFor={field} error={emailError} hint={t('The codes to sign in go to this address from now on, and the password the person had stops working.')}>
                   <Input id={field} type="email" autoComplete="off" aria-invalid={!!emailError} {...form.register('email')} />
                 </Field>
               </Box>

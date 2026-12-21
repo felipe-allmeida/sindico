@@ -57,7 +57,9 @@ public sealed class VerifyCode : IEndpoint
             return IdentityErrors.InvalidCode.ToProblem(http);
         }
 
-        var user = await db.Set<User>().FirstAsync(u => u.Email == address, ct);
+        // The e-mail may have been corrected after the code was sent.
+        var user = await db.Set<User>().FirstOrDefaultAsync(u => u.Email == address, ct);
+        if (user is null) return IdentityErrors.InvalidCode.ToProblem(http);
         var remember = request.Remember ? new DeviceToRemember(request.DeviceName, now) : null;
         var (response, mustChoose) = await SessionStart.ForAsync(user, request.CondoId, db, tokens, admins.Value, http, ct, remember: remember);
         if (!mustChoose) await db.SaveChangesAsync(ct);

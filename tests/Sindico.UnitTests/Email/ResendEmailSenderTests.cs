@@ -115,4 +115,43 @@ public class ResendEmailSenderTests
             Assert.DoesNotContain(Body, m);
         });
     }
+
+    private sealed class SilentHandler : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            await Task.Delay(Timeout.Infinite, ct);
+            return new HttpResponseMessage();
+        }
+    }
+
+    /// <summary>
+    ///     Callers let a cancellation through, as the request being abandoned; a slow provider is not that.
+    /// </summary>
+    [Fact]
+    public async Task No_answer_in_time_is_a_message_not_sent_and_not_a_cancellation()
+    {
+        var http = new HttpClient(new SilentHandler()) { Timeout = TimeSpan.FromMilliseconds(50) };
+        var logger = new CapturingLogger<ResendEmailSender>();
+        var sender = new ResendEmailSender(http, Options.Create(new ResendOptions { ApiKey = ApiKey, From = "Sindico <nao-responda@predio.test>" }), logger);
+
+        var error = await Assert.ThrowsAsync<EmailNotSentException>(() => sender.SendAsync(To, Subject, Body, CancellationToken.None));
+
+        Assert.Null(error.Status);
+        Assert.IsType<TimeoutException>(error.InnerException);
+        Assert.DoesNotContain(To, Assert.Single(logger.Messages));
+    }
+
+    [Fact]
+    public async Task A_request_abandoned_by_the_caller_stays_a_cancellation()
+    {
+        using var abandoned = new CancellationTokenSource(TimeSpan.FromMilliseconds(50));
+        var logger = new CapturingLogger<ResendEmailSender>();
+        var sender = new ResendEmailSender(
+            new HttpClient(new SilentHandler()), Options.Create(new ResendOptions { ApiKey = ApiKey, From = "Sindico <nao-responda@predio.test>" }), logger);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => sender.SendAsync(To, Subject, Body, abandoned.Token));
+
+        Assert.Empty(logger.Messages);
+    }
 }

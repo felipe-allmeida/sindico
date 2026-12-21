@@ -54,7 +54,7 @@ public sealed class GetMe : IEndpoint
             ? await db.Set<Condo>().Where(c => c.Id == cid).Select(c => c.Name).FirstOrDefaultAsync(ct)
             : null;
 
-        var hasPassword = person is not null && await db.Set<PasswordCredential>().AnyAsync(c => c.UserId == uid, ct);
+        var hasPassword = person is not null && await db.Set<PasswordCredential>().AnyAsync(c => c.UserId == uid && c.Hash != "", ct);
 
         return Results.Ok(new MeResponse(
             userId, person?.Name ?? "", condoId, condoName ?? "",

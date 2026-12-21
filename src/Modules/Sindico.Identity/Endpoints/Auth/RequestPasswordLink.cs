@@ -77,7 +77,7 @@ public sealed class RequestPasswordLink : IEndpoint
             await email.SendAsync(stored, text[EmailSubject],
                 text[EmailBody, LinkTo(baseUrl, token), AccessLink.Lifetime.TotalMinutes], ct);
         }
-        catch (Exception e) when (e is EmailNotSentException or HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+        catch (Exception e) when (e is EmailNotSentException or HttpRequestException)
         {
             // Only the kind of failure: the address, the text and the token stay out of the log.
             logger.LogWarning("The e-mail with a password link was not sent ({Failure})", e.GetType().Name);

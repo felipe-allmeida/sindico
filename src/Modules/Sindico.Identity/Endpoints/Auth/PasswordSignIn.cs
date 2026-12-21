@@ -60,7 +60,7 @@ public sealed class PasswordSignIn : IEndpoint
             join c in db.Set<PasswordCredential>() on u.Id equals c.UserId into credentials
             from c in credentials.DefaultIfEmpty()
             select new { User = u, Credential = c }).FirstOrDefaultAsync(ct);
-        var right = found?.Credential is { } credential
+        var right = found?.Credential is { IsUsable: true } credential
             ? Passwords.Verify(credential.Hash, request.Password)
             : Passwords.VerifyNothing(request.Password);
         if (found is null || !right) return IdentityErrors.InvalidPassword.ToProblem(http);

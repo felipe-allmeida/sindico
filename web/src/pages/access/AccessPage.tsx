@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { api, errorMessage } from '../../api/client'
+import { api, ApiError, errorMessage } from '../../api/client'
 import { CondoStep } from '../../components/features/login/CondoStep'
 import { stepSx, useProof, type CondoChoice } from '../../components/features/login/login'
 import { Button } from '../../components/design-system/button/Button'
@@ -42,7 +42,7 @@ export function AccessPage() {
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
   }, [])
 
-  const invalid = token === '' || person.isError
+  const invalid = token === '' || (person.error instanceof ApiError && person.error.code === 'auth.invalid_link')
   return (
     <>
       <Typography variant="h5" component="p" sx={{ lineHeight: 1.45, color: 'primary.main' }}>{t('Condo panel')}</Typography>
@@ -50,6 +50,12 @@ export function AccessPage() {
         <>
           <ErrorNote>{token === '' ? t('This link is no longer valid. Request a new one.') : errorMessage(person.error)}</ErrorNote>
           <MuiLink component={Link} to="/login" sx={{ mt: 2, display: 'inline-block', typography: 'body2', textUnderlineOffset: 4 }}>{t('Go to the sign-in')}</MuiLink>
+        </>
+      ) : person.isError && !person.isFetching ? (
+        // The link may be fine: the server did not answer or asked to wait. The address no longer has the token, so reloading would lose it.
+        <>
+          <ErrorNote>{errorMessage(person.error)}</ErrorNote>
+          <Box sx={{ mt: 2 }}><Button variant="outlined" onClick={() => void person.refetch()}>{t('Try again')}</Button></Box>
         </>
       ) : person.data ? (
         <NewPassword token={token} email={person.data.email} />

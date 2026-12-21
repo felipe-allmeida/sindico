@@ -1826,7 +1826,7 @@ export const ptBR: Record<string, string> = {
   'Only the manager changes the people of the management team.': 'Só o síndico mexe nas pessoas da equipe.',
   'Save the role': 'Salvar o papel',
   'E-mail to sign in': 'E-mail para entrar',
-  'The codes to sign in go to this address from now on.': 'Os códigos para entrar vão para este endereço daqui em diante.',
+  'The codes to sign in go to this address from now on, and the password the person had stops working.': 'Os códigos para entrar vão para este endereço daqui em diante, e a senha que a pessoa tinha deixa de valer.',
   'Save the e-mail': 'Salvar o e-mail',
   'Taking a person out ends their access and their links to units. Their requests stay.': 'Tirar a pessoa encerra o acesso e os vínculos com as unidades. Os chamados dela ficam.',
   'Take out of the building': 'Tirar do prédio',

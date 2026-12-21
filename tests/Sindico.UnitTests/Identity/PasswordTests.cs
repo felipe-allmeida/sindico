@@ -111,4 +111,39 @@ public class PasswordTests
         Assert.False(Passwords.VerifyNothing(""));
         Assert.False(Passwords.VerifyNothing(Passwords.Hash("correct horse")));
     }
+
+}
+
+/// <summary>
+///     Covers the mark left when a password is taken away.
+/// </summary>
+public class PasswordTakenAwayTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 16, 15, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void A_password_taken_away_is_not_usable_until_another_is_created()
+    {
+        var had = new PasswordCredential(Guid.NewGuid(), "h1", Now.AddDays(-1));
+        Assert.True(had.IsUsable);
+
+        had.TakeAway(Now);
+
+        Assert.False(had.IsUsable);
+        Assert.Equal(Now, had.SetAt);
+        Assert.False(PasswordCredential.TakenAway(had.UserId, Now).IsUsable);
+        had.Replace("h2", Now.AddHours(1));
+        Assert.True(had.IsUsable);
+    }
+
+    [Fact]
+    public void Only_a_session_started_after_it_was_taken_away_creates_another()
+    {
+        var taken = PasswordCredential.TakenAway(Guid.NewGuid(), Now);
+
+        Assert.False(taken.CanCreateFrom(Now.AddSeconds(-1)));
+        Assert.False(taken.CanCreateFrom(Now));
+        Assert.True(taken.CanCreateFrom(Now.AddSeconds(1)));
+        Assert.False(new PasswordCredential(Guid.NewGuid(), "h1", Now).CanCreateFrom(Now.AddSeconds(1)));
+    }
 }

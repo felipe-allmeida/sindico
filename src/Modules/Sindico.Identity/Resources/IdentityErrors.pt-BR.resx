@@ -18,6 +18,9 @@
   <data name="identity.name_required" xml:space="preserve">
     <value>Informe o nome.</value>
   </data>
+  <data name="me.sign_in_again_for_password" xml:space="preserve">
+    <value>O seu e-mail mudou. Entre de novo com o e-mail novo para criar uma senha.</value>
+  </data>
   <data name="me.wrong_password" xml:space="preserve">
     <value>A senha atual está errada.</value>
   </data>

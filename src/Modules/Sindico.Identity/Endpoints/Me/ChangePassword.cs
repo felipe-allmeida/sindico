@@ -26,10 +26,11 @@ public sealed class ChangePassword : IEndpoint
     ///     session left open cannot take the account; a person without one sends none and it is ignored. Wrong current
     ///     passwords count against the e-mail of the person, the same count as signing in with a password: the fifth
     ///     locks both for a while, even for the right password, and a right one or a change starts the count again.
-    ///     The new password is kept exactly as typed.
+    ///     The new password is kept exactly as typed. A password taken away when the e-mail changed has no current one: a
+    ///     session started after that creates another, and one from before is refused, because it proved the old e-mail.
     /// </remarks>
     private static async Task<IResult> Handle(
-        ChangePasswordRequest request, ClaimsPrincipal session, AppDbContext db, TimeProvider clock, HttpContext http,
+        ChangePasswordRequest request, ClaimsPrincipal session, AppDbContext db, ITokenIssuer tokens, TimeProvider clock, HttpContext http,
         CancellationToken ct)
     {
         if (!Guid.TryParse(session.FindFirstValue("sub"), out var userId)) return Results.Unauthorized();
@@ -39,7 +40,9 @@ public sealed class ChangePassword : IEndpoint
 
         var now = clock.GetUtcNow();
         var credential = await db.Set<PasswordCredential>().FirstOrDefaultAsync(c => c.UserId == userId, ct);
-        if (credential is not null)
+        if (credential is { IsUsable: false } && !credential.CanCreateFrom(tokens.SignedInAt(session)))
+            return IdentityErrors.SignInAgainForPassword.ToProblem(http);
+        if (credential is { IsUsable: true })
         {
             if (!await PasswordLocks.TryChargeAsync(db, user.Email, now, ct)) return IdentityErrors.WrongPassword.ToProblem(http);
             if (!Passwords.Verify(credential.Hash, request.Current ?? "")) return IdentityErrors.WrongPassword.ToProblem(http);
@@ -49,11 +52,13 @@ public sealed class ChangePassword : IEndpoint
         if (PasswordRules.Check(request.Password) is { } broken) return broken.ToProblem(http);
 
         var hash = Passwords.Hash(request.Password!);
-        if (credential is null) db.Add(new PasswordCredential(userId, hash, now));
-        else credential.Replace(hash, now);
+        // The time is read after the hash, which takes a while: a device remembered meanwhile also came before the password.
+        var hadPassword = credential is { IsUsable: true };
+        if (credential is null) db.Add(new PasswordCredential(userId, hash, clock.GetUtcNow()));
+        else credential.Replace(hash, clock.GetUtcNow());
 
         await db.SaveChangesAsync(ct);
-        if (credential is null) await PasswordLocks.ResetAsync(db, user.Email, CancellationToken.None);
+        if (!hadPassword) await PasswordLocks.ResetAsync(db, user.Email, CancellationToken.None);
         return Results.NoContent();
     }
 }
