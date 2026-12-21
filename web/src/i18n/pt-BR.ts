@@ -2019,6 +2019,7 @@ export const ptBR: Record<string, string> = {
   'What the conversation on WhatsApp looks like': 'Como é a conversa no WhatsApp',
   'The resident writes as to a person, and the assistant answers at any hour. Examples with made-up data.': 'O morador escreve como escreveria para uma pessoa, e a assistente responde a qualquer hora. Exemplos com dados inventados.',
   'Virtual assistant': 'Assistente virtual',
+  'Condominium assistant': 'Assistente do Condomínio',
   'Virtual assistant is typing': 'Assistente virtual digitando',
   'Open a request': 'Abrir chamado',
   'The garage gate is making a loud noise when it opens.': 'O portão da garagem está fazendo um barulho alto quando abre.',
