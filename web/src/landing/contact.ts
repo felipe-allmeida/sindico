@@ -1,4 +1,5 @@
 import { t } from '../i18n'
+import { company } from '../components/design-system/brand/company'
 import type { LandingPageId } from './pages'
 
 /**
@@ -14,7 +15,7 @@ export const salesWhatsApp = '5551991635191'
 export const salesMeeting = ''
 
 /** The company that provides the service, as search engines and AI assistants read it. */
-export const provider = { name: 'PampaDevs', url: 'https://pampadevs.com/', taxId: '61.102.377/0001-46' } as const
+export const provider = { name: company, url: 'https://pampadevs.com/', taxId: '61.102.377/0001-46' } as const
 
 /** How people reach the sales team: the WhatsApp number and the meeting address, either one empty when there is none. */
 export type SalesContact = { whatsApp: string; meeting: string }
@@ -24,10 +25,10 @@ export const defaultContact: SalesContact = { whatsApp: salesWhatsApp, meeting: 
 /** The first message of a conversation started from each page, so the team knows who is writing. */
 function firstMessage(page: LandingPageId): string {
   switch (page) {
-    case 'companies': return t('Hello! I run a professional management company and would like to know about the pilot of Sindico.')
-    case 'condos': return t('Hello! I would like to know about Sindico for my condominium.')
+    case 'companies': return t('Hello! I run a professional management company and would like to know about the pilot of Gestao Inteligente.')
+    case 'condos': return t('Hello! I would like to know about Gestao Inteligente for my condominium.')
     case 'management': return t('Hello! I would like to know more about the building management service.')
-    case 'home': return t('Hello! I would like to know more about Sindico.')
+    case 'home': return t('Hello! I would like to know more about Gestao Inteligente.')
   }
 }
 

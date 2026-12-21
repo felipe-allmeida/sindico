@@ -1,10 +1,10 @@
 import Box from '@mui/material/Box'
 import Container from '@mui/material/Container'
-import Link from '@mui/material/Link'
 import Typography from '@mui/material/Typography'
 import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Outlet } from 'react-router'
+import { Brand } from '../components/design-system/brand/Brand'
 
 export type PublicLayoutProps = {
   /** The action at the end of the header, such as Sign in on the landing page. */
@@ -24,15 +24,14 @@ export function PublicLayout({ action, children }: PublicLayoutProps): ReactElem
     <Box sx={{ minHeight: '100%', display: 'flex', flexDirection: 'column' }}>
       <Box component="header" sx={{ bgcolor: 'rail.main', color: 'rail.contrastText' }}>
         <Container maxWidth="lg" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, py: 2 }}>
-          {/* The landing page lives outside the panel, so this is a plain link and not one of the router. */}
-          <Link href="/" underline="none" variant="heading">{t('Sindico')}</Link>
+          <Brand on="rail" />
           {action}
         </Container>
       </Box>
       <Box component="main" sx={{ flex: 1 }}>{children ?? <Outlet />}</Box>
       <Box component="footer" sx={{ py: 3, borderTop: 1, borderColor: 'divider' }}>
         <Container maxWidth="lg">
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('Sindico is a service by PampaDevs.')}</Typography>
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('Gestao Inteligente is a service by Pampa Devs.')}</Typography>
         </Container>
       </Box>
     </Box>

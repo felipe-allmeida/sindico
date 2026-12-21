@@ -16,7 +16,7 @@ describe('page of the management service', () => {
 
     expect(page).toMatch(/^<!doctype html>/)
     expect(page).toContain('<html lang="pt-BR" data-theme="dark">')
-    expect(page).toContain('<title>Síndico profissional em Porto Alegre e região | Síndico</title>')
+    expect(page).toContain('<title>Síndico profissional em Porto Alegre e região | Pampa Devs</title>')
     expect(page).toMatch(/<h1[^>]*>Sindicatura profissional para condomínios em Porto Alegre e região<\/h1>/)
     expect(page).toMatch(/<p[^>]*>Conselho e moradores acompanham chamados, despesas e prazos pelo celular\. Uma assistente com IA tira dúvidas pelo WhatsApp\.<\/p>/)
     expect(page).toContain('Nossos síndicos profissionais cuidam das despesas, da manutenção e dos chamados de condomínios em Porto Alegre e região.')
@@ -76,7 +76,7 @@ describe('page of the management service', () => {
   it('says who provides the service, with the CNPJ and the region served', () => {
     const page = management('')
     const footer = page.match(/<footer\b[^>]*>[\s\S]*?<\/footer>/)?.[0]
-    expect(footer).toContain('O Síndico é um serviço da PampaDevs (CNPJ 61.102.377/0001-46), em Porto Alegre e região metropolitana.')
+    expect(footer).toContain('A sindicatura é um serviço da Pampa Devs (CNPJ 61.102.377/0001-46), em Porto Alegre e região metropolitana.')
   })
 
   it('serves the main links inside a native mobile menu', () => {
@@ -164,7 +164,7 @@ describe('what search engines and AI assistants read', () => {
     const data = structuredData('management', contact('')) as { '@graph': Record<string, unknown>[] }
     const [organization, website, service] = data['@graph']
 
-    expect(organization).toMatchObject({ '@id': 'https://pampadevs.com/#organization', name: 'PampaDevs', taxID: '61.102.377/0001-46', logo: 'https://sindico.pampadevs.com/favicon.svg' })
+    expect(organization).toMatchObject({ '@id': 'https://pampadevs.com/#organization', name: 'Pampa Devs', taxID: '61.102.377/0001-46', logo: 'https://sindico.pampadevs.com/favicon.svg' })
     expect(website).toMatchObject({ url: 'https://sindico.pampadevs.com/', inLanguage: 'pt-BR', publisher: { '@id': 'https://pampadevs.com/#organization' } })
     expect(service).toMatchObject({
       provider: { '@id': 'https://pampadevs.com/#organization' },
@@ -176,7 +176,7 @@ describe('what search engines and AI assistants read', () => {
   it('a shared link shows the picture of the service, and the browser tab shows its icon', () => {
     const page = management('')
 
-    expect(page).toContain('<meta property="og:site_name" content="Síndico" />')
+    expect(page).toContain('<meta property="og:site_name" content="Pampa Devs - Gestão Inteligente" />')
     expect(page).toContain('<meta property="og:image" content="https://sindico.pampadevs.com/og-image.png" />')
     expect(page).toContain('<meta property="og:image:width" content="1200" />')
     expect(page).toContain('<meta property="og:image:height" content="630" />')
@@ -191,13 +191,13 @@ describe('what search engines and AI assistants read', () => {
   it('llms.txt tells the product, each audience and the service in Markdown, with the ways to talk and to sign in', () => {
     const text = renderLlms(contact('5551000000000', 'https://agenda.exemplo.test/reuniao'))
 
-    expect(text).toMatch(/^# Síndico\n\n> Cada prédio ganha um WhatsApp com uma assistente/)
-    expect(text).toContain('O Síndico é um produto da PampaDevs (CNPJ 61.102.377/0001-46), de Porto Alegre.')
-    expect(text).toContain('## Para empresas de síndico profissional\n\n[https://sindico.pampadevs.com/para-empresas-de-sindico]')
+    expect(text).toMatch(/^# Pampa Devs - Gestão Inteligente\n\n> Cada prédio ganha um WhatsApp com uma assistente/)
+    expect(text).toContain('Gestão Inteligente é um produto da Pampa Devs (CNPJ 61.102.377/0001-46), de Porto Alegre.')
+    expect(text).toContain('## Para Síndico\n\n[https://sindico.pampadevs.com/para-empresas-de-sindico]')
     expect(text).toContain('1. **Conversa ou reunião**')
-    expect(text).toContain('## Para condomínios\n\n[https://sindico.pampadevs.com/para-condominios]')
+    expect(text).toContain('## Para Condomínio\n\n[https://sindico.pampadevs.com/para-condominios]')
     expect(text).toContain('## Sindicatura profissional\n\n[https://sindico.pampadevs.com/sindicatura]')
-    expect(text).toContain('O Síndico é um serviço da PampaDevs (CNPJ 61.102.377/0001-46), em Porto Alegre e região metropolitana.')
+    expect(text).toContain('A sindicatura é um serviço da Pampa Devs (CNPJ 61.102.377/0001-46), em Porto Alegre e região metropolitana.')
     expect(text).toContain('#### Quanto custa o serviço?')
     expect(text).toContain('4. **Contratação e transição**')
     expect(text).toContain('### O que nosso síndico faz')
@@ -253,9 +253,37 @@ describe('pages by audience', () => {
 
     expect(sectionIds(page)).toEqual(['for-whom', 'assistant', 'whatsapp', 'panel-tour', 'on-your-phone', 'compare', 'faq'])
     const forWhom = section(page, 'for-whom')
-    expect(forWhom).toMatch(/Empresas de síndico profissional[\s\S]*href="\/para-empresas-de-sindico"/)
-    expect(forWhom).toMatch(/Condomínios[\s\S]*href="\/para-condominios"/)
-    expect(page).toContain('O Síndico é um produto da PampaDevs (CNPJ 61.102.377/0001-46), de Porto Alegre.')
+    expect(forWhom).toMatch(/Para Síndico[\s\S]*Para empresas de síndico profissional[\s\S]*href="\/para-empresas-de-sindico"/)
+    expect(forWhom).toMatch(/Para Condomínio[\s\S]*href="\/para-condominios"/)
+    expect(page).toContain('Gestão Inteligente é um produto da Pampa Devs (CNPJ 61.102.377/0001-46), de Porto Alegre.')
+  })
+
+  it('the header names the service on every page, and the product on the page of each one', () => {
+    const header = (page: (typeof pages)[number]) => text(renderLanding(fonts, page, contact('')).match(/<header\b[\s\S]*?<\/header>/)?.[0] ?? '')
+
+    for (const page of pages) expect(header(page)).toMatch(/Pampa Devs\s+Gestão Inteligente/)
+    expect(header('home')).toMatch(/Para Síndico\s+Para Condomínio/)
+    expect(header('companies')).toMatch(/Gestão Inteligente\s+Para Síndico/)
+    expect(header('condos')).toMatch(/Gestão Inteligente\s+Para Condomínio/)
+    expect(header('management')).not.toMatch(/Para (Síndico|Condomínio)/)
+  })
+
+  it('the title and the structured data of each page name the product it offers', () => {
+    const title = (page: (typeof pages)[number]) => renderLanding(fonts, page, contact('')).match(/<title>([^<]+)<\/title>/)?.[1]
+    const offer = (page: (typeof pages)[number]) => (structuredData(page, contact('')) as { '@graph': { name?: string }[] })['@graph'][2]?.name
+
+    expect(pages.map(title)).toEqual([
+      'Atendimento de condomínio pelo WhatsApp | Pampa Devs - Gestão Inteligente',
+      'Para Síndico: mais condomínios com a mesma equipe | Pampa Devs - Gestão Inteligente',
+      'Para Condomínio: atendimento no WhatsApp | Pampa Devs - Gestão Inteligente',
+      'Síndico profissional em Porto Alegre e região | Pampa Devs',
+    ])
+    expect(pages.map(offer)).toEqual([
+      'Pampa Devs - Gestão Inteligente',
+      'Pampa Devs - Gestão Inteligente Para Síndico',
+      'Pampa Devs - Gestão Inteligente Para Condomínio',
+      'Sindicatura profissional',
+    ])
   })
 
   it('the page for management companies offers the pilot and the panel of the team', () => {
@@ -267,7 +295,7 @@ describe('pages by audience', () => {
     expect(section(page, 'pilot')).toContain('com desconto conforme o tamanho da carteira')
     expect(section(page, 'panel')).toContain('Relatório do mês com a sua marca')
     expect(section(page, 'assistant')?.match(/<h3\b/g)).toHaveLength(4)
-    const message = encodeURIComponent('Olá! Tenho uma empresa de síndico profissional e quero saber do piloto do Síndico.')
+    const message = encodeURIComponent('Olá! Tenho uma empresa de síndico profissional e quero saber do piloto da Gestão Inteligente.')
     expect(page).toContain(`href="https://wa.me/5551000000000?text=${message}"`)
   })
 
@@ -299,7 +327,7 @@ describe('pages by audience', () => {
       const page = renderLanding(fonts, id, contact(''))
       expect(section(page, 'panel-tour')).toMatch(/id="landing-panel-tour"[\s\S]*Chamados[\s\S]*Conversas[\s\S]*Prazos[\s\S]*dados fictícios/)
       const table = text(section(page, 'compare') ?? '')
-      expect(table).toMatch(/Situação\s+Sem o Síndico\s+Com o Síndico/)
+      expect(table).toMatch(/Situação\s+Sem a ferramenta\s+Com a ferramenta/)
       expect(table).toMatch(/Pergunta que os moradores repetem\s+Cai no celular do síndico, a qualquer hora\s+A assistente responde pela convenção/)
       expect(table).not.toMatch(/Avisos|Reservas/)
       expect(table.includes('Vários prédios')).toBe(id === 'companies')

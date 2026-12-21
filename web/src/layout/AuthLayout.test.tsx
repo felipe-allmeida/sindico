@@ -16,8 +16,8 @@ describe('AuthLayout', () => {
     inTheme(<AuthLayout tips={tips}><h1>Entrar no painel</h1></AuthLayout>)
 
     expect(screen.getByRole('heading', { name: 'Entrar no painel' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Síndico' })).toHaveAttribute('href', '/')
-    expect(screen.getByText('O Síndico é um serviço da PampaDevs.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Pampa Devs Gestão Inteligente' })).toHaveAttribute('href', '/')
+    expect(screen.getByText('Gestão Inteligente é um serviço da Pampa Devs.')).toBeInTheDocument()
     expect(screen.getByText('Dica')).toBeInTheDocument()
     expect(screen.getByText('em Avisos')).toBeInTheDocument()
     expect(screen.getByText(tips[0]!.text)).toBeInTheDocument()

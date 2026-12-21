@@ -1,6 +1,7 @@
-# Sindico (nome provisório)
+# Pampa Devs - Gestão Inteligente
 
 Sistema de gestão de condomínio para o síndico, o conselho e os moradores. É a ferramenta de um serviço de sindicatura: cada tela existe para cumprir e medir um compromisso do contrato (resposta no prazo, contas abertas, presença registrada).
+Nome: o produto se chama Gestão Inteligente, sempre junto de "Pampa Devs" onde aparece sozinho (cabeçalho, título, imagem de compartilhamento), e é vendido como Para Síndico e Para Condomínio. O painel é um só e leva o nome geral. `Sindico` é o nome interno, no código, no banco, no repositório e no Azure, e não aparece para o cliente; "síndico" nas telas é sempre a pessoa. No site, a marca vem da peça `Brand` e de `company.ts`, ao lado dela.
 Estado: as seis etapas do primeiro corte estão prontas (base, chamados, contas, prédio, compromissos, áreas e reservas). O que falta está em `docs/roadmap.md`.
 
 ## Regras que não se quebram

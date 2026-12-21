@@ -119,13 +119,13 @@ export function assistantTasks(): TopicWithIcon[] {
 export function audiences(): (TopicWithIcon & { path: string; action: string })[] {
   return [
     {
-      icon: 'Building', path: '/para-empresas-de-sindico', action: t('See the page for companies'),
-      title: t('Professional management companies'),
-      text: t('Serve more condominiums without growing the team. Free 60-day pilot in up to 3 buildings.'),
+      icon: 'Building', path: '/para-empresas-de-sindico', action: t('See the product for managers'),
+      title: t('For managers'),
+      text: t('For professional management companies: serve more condominiums without growing the team. Free 60-day pilot in up to 3 buildings.'),
     },
     {
-      icon: 'Home', path: '/para-condominios', action: t('See the page for condominiums'),
-      title: t('Condominiums'),
+      icon: 'Home', path: '/para-condominios', action: t('See the product for condominiums'),
+      title: t('For condominiums'),
       text: t('For the resident manager, the board and the administration of the building.'),
     },
   ]
@@ -174,11 +174,11 @@ export function condoRoles(): TopicWithIcon[] {
 /** The two ways a condominium hires: the tool alone, or with a professional manager. */
 export function condoPlans(): (TopicWithIcon & { path?: string; action?: string })[] {
   return [
-    { icon: 'ChatBubble', title: t('The tool for your building'), text: t('The condominium uses Sindico with the management it already has: the resident manager or the administration serve residents through the panel.') },
+    { icon: 'ChatBubble', title: t('The tool for your building'), text: t('The condominium uses the tool with the management it already has: the resident manager or the administration serve residents through the panel.') },
     {
       icon: 'Building', path: '/sindicatura', action: t('See the management service'),
       title: t('The tool with a professional manager'),
-      text: t('For condominiums in Porto Alegre and its region that also want professional management: our managers run the building using Sindico.'),
+      text: t('For condominiums in Porto Alegre and its region that also want professional management: our managers run the building using the same tool.'),
     },
   ]
 }
@@ -190,7 +190,7 @@ const unansweredQuestion = (): Topic => ({ title: t('What if the assistant does 
 /** The questions of the main page. */
 export function productQuestions(): Topic[] {
   return [
-    { title: t('Who is Sindico for?'), text: t('For professional management companies, which serve many buildings, and for condominiums that want the tool for their own building.') },
+    { title: t('Who is Gestao Inteligente for?'), text: t('For professional management companies, which serve many buildings, and for condominiums that want the tool for their own building.') },
     installQuestion(),
     unansweredQuestion(),
     moneyQuestion(),
@@ -299,10 +299,10 @@ export function panelViews(): PanelView[] {
   ]
 }
 
-/** One situation of the day to day of a building: how it goes without Sindico and how it goes with it. */
+/** One situation of the day to day of a building: how it goes without the product and how it goes with it. */
 export type Comparison = { situation: string; without: string; with: string }
 
-/** What changes with Sindico; the page for companies adds the line about having many buildings. */
+/** What changes with the product; the page for companies adds the line about having many buildings. */
 export function comparisons(page: 'home' | 'companies' | 'condos'): Comparison[] {
   const lines: Comparison[] = [
     { situation: t('A question residents ask again and again'), without: t('Lands on the phone of the manager, at any hour'), with: t('The assistant answers from the convention and the house rules, at any hour') },

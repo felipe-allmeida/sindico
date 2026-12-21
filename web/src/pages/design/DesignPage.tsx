@@ -25,6 +25,7 @@ import { Tabs } from '../../components/design-system/tabs/Tabs'
 import { MoreMenu } from '../../components/design-system/more-menu/MoreMenu'
 import { Segmented } from '../../components/design-system/segmented/Segmented'
 import { Accordion } from '../../components/design-system/accordion/Accordion'
+import { Brand } from '../../components/design-system/brand/Brand'
 import { Button } from '../../components/design-system/button/Button'
 import { Card } from '../../components/design-system/card/Card'
 import { Checkbox } from '../../components/design-system/checkbox/Checkbox'
@@ -406,6 +407,12 @@ export function DesignPage() {
       </Piece>
               <Piece names="ErrorFallback" use={t('What shows in the place of a screen that failed to draw: the menu stays and the screen can be drawn again. When the whole site fails, it offers to reload the page.')}>
         <ErrorFallback scope="page" onRecover={() => {}} />
+      </Piece>
+              <Piece names="Brand" use={t('The name of the service, over two lines, at the top of the public pages and of the sign-in. A page about one product shows it beside the name.')}>
+        <Row>
+          <Brand />
+          <Brand product={t('For condominiums')} />
+        </Row>
       </Piece>
               <Piece names="StatusTag, Tag" use={t('StatusTag says how something stands, always with words: right, attention, failure, or not judged. Tag is a neutral label, with no state.')}>
         <Row>

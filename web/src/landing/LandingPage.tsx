@@ -47,7 +47,7 @@ function HeroTitle({ children }: { children: string }): ReactElement {
 /** The line that says who makes the product, on the pages that offer the tool. */
 function useProductNote(): string {
   const { t } = useTranslation()
-  return t('Sindico is a product by PampaDevs (CNPJ {{taxId}}), from Porto Alegre.', { taxId: provider.taxId })
+  return t('Gestao Inteligente is a product by Pampa Devs (CNPJ {{taxId}}), from Porto Alegre.', { taxId: provider.taxId })
 }
 
 /** The main page: what the product does, and a door for each audience. */
@@ -57,15 +57,11 @@ function HomePage({ whatsAppUrl, meetingUrl }: PageProps): ReactElement {
     <LandingLayout
       contactUrl={whatsAppUrl} meetingUrl={meetingUrl} note={useProductNote()}
       links={[
-        { href: '#for-whom', label: t('Who it is for') },
+        { href: landingPaths.companies, label: t('For managers') },
+        { href: landingPaths.condos, label: t('For condominiums') },
         { href: '#assistant', label: t('The assistant') },
-        { href: '#whatsapp', label: t('WhatsApp') },
         { href: '#compare', label: t('What changes') },
         { href: '#faq', label: t('Frequent questions') },
-      ]}
-      pages={[
-        { href: landingPaths.companies, label: t('For professional management companies') },
-        { href: landingPaths.condos, label: t('For condominiums') },
       ]}
       closing={{ title: t('Want to see it working?'), text: t('Tell us how you work and we show the assistant and the panel.') }}>
       <HeroSection
@@ -84,7 +80,7 @@ function HomePage({ whatsAppUrl, meetingUrl }: PageProps): ReactElement {
 }
 
 /**
- * The page for professional management companies, for whom Sindico is the tool of their team.
+ * The page for professional management companies, for whom the product is the tool of their team.
  * @remarks Nothing here offers the management service or links to it: the company is the manager, and the page has to
  * read that way.
  */
@@ -92,7 +88,7 @@ function CompaniesPage({ whatsAppUrl, meetingUrl }: PageProps): ReactElement {
   const { t } = useTranslation()
   return (
     <LandingLayout
-      contactUrl={whatsAppUrl} meetingUrl={meetingUrl} note={useProductNote()}
+      product={t('For managers')} contactUrl={whatsAppUrl} meetingUrl={meetingUrl} note={useProductNote()}
       links={[
         { href: '#how-it-works', label: t('How it works') },
         { href: '#assistant', label: t('The assistant') },
@@ -131,7 +127,7 @@ function CondosPage({ whatsAppUrl, meetingUrl }: PageProps): ReactElement {
   const { t } = useTranslation()
   return (
     <LandingLayout
-      contactUrl={whatsAppUrl} meetingUrl={meetingUrl} note={useProductNote()}
+      product={t('For condominiums')} contactUrl={whatsAppUrl} meetingUrl={meetingUrl} note={useProductNote()}
       links={[
         { href: '#for-whom', label: t('Who it is for') },
         { href: '#assistant', label: t('The assistant') },
@@ -158,14 +154,14 @@ function CondosPage({ whatsAppUrl, meetingUrl }: PageProps): ReactElement {
   )
 }
 
-/** The page of the professional management service that PampaDevs provides in Porto Alegre and its region. */
+/** The page of the professional management service that Pampa Devs provides in Porto Alegre and its region. */
 function ManagementPage({ whatsAppUrl, meetingUrl }: PageProps): ReactElement {
   const { t } = useTranslation()
   const proposal = t('Request a proposal')
   return (
     <LandingLayout
       contactUrl={whatsAppUrl} meetingUrl={meetingUrl}
-      note={t('Sindico is a service by PampaDevs (CNPJ {{taxId}}), serving Porto Alegre and its metropolitan region.', { taxId: provider.taxId })}
+      note={t('The management service is by Pampa Devs (CNPJ {{taxId}}), serving Porto Alegre and its metropolitan region.', { taxId: provider.taxId })}
       links={[
         { href: '#how-it-works', label: t('How it works') },
         { href: '#how-to-hire', label: t('How to hire') },
