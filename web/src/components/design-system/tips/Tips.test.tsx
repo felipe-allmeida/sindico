@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Tips, type Tip } from './Tips'
 
@@ -28,6 +29,7 @@ describe('Tips', () => {
     expect(screen.getByText('Dica')).toBeInTheDocument()
     expect(screen.getByText('em Contas')).toBeInTheDocument()
     expect(shown()).toBe('Importe o extrato da administradora em Contas.')
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Próxima dica'])
   })
 
   it('goes to the next tip by itself after nine seconds, and back to the first after the last', () => {
@@ -82,28 +84,7 @@ describe('Tips', () => {
     act(() => { vi.advanceTimersByTime(20_000) })
     expect(shown()).toBe(tips[0]!.text)
     expect(screen.queryByTestId('tip-progress')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Pausar dicas' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Próxima dica' }))
-    expect(shown()).toBe(tips[1]!.text)
-  })
-
-  it('stops on Pause tips for as long as it takes, and on Resume tips waits the whole interval again', () => {
-    vi.useFakeTimers()
-    vi.spyOn(Math, 'random').mockReturnValue(0)
-    render(<Tips tips={tips} />)
-
-    act(() => { vi.advanceTimersByTime(5000) })
-    fireEvent.click(screen.getByRole('button', { name: 'Pausar dicas' }))
-    act(() => { vi.advanceTimersByTime(20_000) })
-    expect(shown()).toBe(tips[0]!.text)
-    expect(screen.getByTestId('tip-progress')).toBeEmptyDOMElement()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Continuar dicas' }))
-    expect(screen.getByRole('button', { name: 'Pausar dicas' })).toBeInTheDocument()
-    expect(screen.getByTestId('tip-progress')).not.toBeEmptyDOMElement()
-    act(() => { vi.advanceTimersByTime(8999) })
-    expect(shown()).toBe(tips[0]!.text)
-    act(() => { vi.advanceTimersByTime(1) })
     expect(shown()).toBe(tips[1]!.text)
   })
 
@@ -124,12 +105,11 @@ describe('Tips', () => {
     expect(shown()).toBe(tips[1]!.text)
   })
 
-  it('holds while the keyboard is on one of its buttons, and goes on when the focus leaves', () => {
+  it('holds while the keyboard is on its button, and goes on when the focus leaves', () => {
     vi.useFakeTimers()
     vi.spyOn(Math, 'random').mockReturnValue(0)
     render(<><Tips tips={tips} /><button type="button">fora</button></>)
 
-    act(() => { screen.getByRole('button', { name: 'Pausar dicas' }).focus() })
     act(() => { screen.getByRole('button', { name: 'Próxima dica' }).focus() })
     act(() => { vi.advanceTimersByTime(20_000) })
     expect(shown()).toBe(tips[0]!.text)
@@ -138,40 +118,32 @@ describe('Tips', () => {
     expect(shown()).toBe(tips[1]!.text)
   })
 
-  it('keeps holding while the focus moves from one of its buttons to the other', () => {
-    vi.useFakeTimers()
+  it('goes on after a click on Next tip, though the click leaves the focus on the button', async () => {
+    const user = userEvent.setup()
     vi.spyOn(Math, 'random').mockReturnValue(0)
     render(<Tips tips={tips} />)
-    const pause = screen.getByRole('button', { name: 'Pausar dicas' })
 
-    act(() => { pause.focus() })
-    // The focus leaves for the other button: between this and its arrival, the tips must not turn.
-    fireEvent.focusOut(pause, { relatedTarget: screen.getByRole('button', { name: 'Próxima dica' }) })
-    act(() => { vi.advanceTimersByTime(20_000) })
-    expect(shown()).toBe(tips[0]!.text)
+    // jsdom takes any focus as one of the keyboard; a browser does not after a click.
+    const matches = Element.prototype.matches
+    vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, selector) {
+      return selector !== ':focus-visible' && matches.call(this, selector)
+    })
+    await user.click(screen.getByRole('button', { name: 'Próxima dica' }))
+    await user.unhover(region().parentElement!)
+    expect(screen.getByRole('button', { name: 'Próxima dica' })).toHaveFocus()
+    expect(screen.getByTestId('tip-progress')).not.toBeEmptyDOMElement()
   })
 
-  it('turns at once on Resume tips, even with the pointer and the keyboard still on the tips', () => {
+  it('tells each time a tip gives way to another, by itself or by the button', () => {
     vi.useFakeTimers()
-    vi.spyOn(Math, 'random').mockReturnValue(0)
-    render(<Tips tips={tips} />)
-    const block = region().parentElement!
+    const onTurn = vi.fn()
+    render(<Tips tips={tips} onTurn={onTurn} />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pausar dicas' }))
-    const resume = screen.getByRole('button', { name: 'Continuar dicas' })
-    fireEvent.mouseEnter(block)
-    act(() => { resume.focus() })
-    fireEvent.click(resume)
-
-    expect(screen.getByTestId('tip-progress')).not.toBeEmptyDOMElement()
+    expect(onTurn).not.toHaveBeenCalled()
     act(() => { vi.advanceTimersByTime(9000) })
-    expect(shown()).toBe(tips[1]!.text)
-
-    // Coming back into the tips holds them again.
-    fireEvent.mouseLeave(block)
-    fireEvent.mouseEnter(block)
-    act(() => { vi.advanceTimersByTime(20_000) })
-    expect(shown()).toBe(tips[1]!.text)
+    expect(onTurn).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Próxima dica' }))
+    expect(onTurn).toHaveBeenCalledTimes(2)
   })
 
   it('does not read aloud the tips that change by themselves, only the one the person asked for', () => {
@@ -186,7 +158,7 @@ describe('Tips', () => {
     expect(region()).toHaveAttribute('aria-live', 'polite')
   })
 
-  it('on a phone (compact) shows one tip for the visit, without the bar and the buttons', () => {
+  it('on a phone (compact) shows one tip for the visit, without the bar and the button', () => {
     vi.useFakeTimers()
     vi.spyOn(Math, 'random').mockReturnValue(0)
     render(<Tips tips={tips} compact />)

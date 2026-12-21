@@ -1,11 +1,11 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { SiteTheme } from '../theme/SiteTheme'
 import { AuthLayout } from './AuthLayout'
 
-/** The frame is always drawn inside the theme of the site, whose widths say when the drawing becomes a band. */
+/** The frame is always drawn inside the theme of the site, whose widths say when the photos become a band. */
 const inTheme = (ui: ReactNode) => render(<SiteTheme>{ui}</SiteTheme>)
 
 const tips = [{ where: 'Avisos', text: 'Um aviso chega no WhatsApp de cada morador.' }]
@@ -40,14 +40,17 @@ describe('AuthLayout', () => {
 describe('AuthLayout by width', () => {
   const two = [...tips, { where: 'Contas', text: 'Importe o extrato da administradora em Contas.' }]
 
-  it('from a tablet up, the drawing is a column and its tips have the button to the next one', () => {
+  it('from a tablet up, the photos are a column, and the button to the next tip also brings the next photo', () => {
     const real = window.matchMedia
     vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({ ...real(query), matches: query.includes('min-width') }))
     inTheme(<AuthLayout tips={two}><p>formulário</p></AuthLayout>)
-    expect(screen.getByRole('button', { name: 'Próxima dica' })).toBeInTheDocument()
+    expect(screen.getByTestId('condo-photos').children).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Próxima dica' }))
+    // The photo that leaves, the one that enters and the next one, fetched ahead.
+    expect(screen.getByTestId('condo-photos').children).toHaveLength(3)
   })
 
-  it('on a phone, the drawing is a band with the tip alone', () => {
+  it('on a phone, one photo is a band with the tip alone', () => {
     inTheme(<AuthLayout tips={two}><p>formulário</p></AuthLayout>)
     expect(screen.getByText('Dica')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Próxima dica' })).not.toBeInTheDocument()

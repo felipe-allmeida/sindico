@@ -17,7 +17,7 @@ declare module '@mui/material/styles' {
   }
   interface Palette {
     /** The menu: the dark column on the side, or the bar at the bottom of a phone. */
-    rail: { main: string; contrastText: string; soft: string }
+    rail: { main: string; contrastText: string; soft: string; glow: string }
     /** The brand colours used by the WhatsApp contact button. */
     whatsapp: BrandColours
     /** A state that was not judged, such as a month with nothing to measure. */
@@ -26,7 +26,7 @@ declare module '@mui/material/styles' {
   interface PaletteOptions {
     whatsapp?: BrandColours
     idle?: string
-    rail?: { main: string; contrastText: string; soft: string; muted: string; line: string }
+    rail?: { main: string; contrastText: string; soft: string; muted: string; line: string; glow: string }
   }
   interface TypeBackground {
     /** A step above the paper: the head of a table, a count beside a name. */
@@ -80,7 +80,7 @@ export const theme = createTheme(
           background: { default: '#f5f3ee', paper: '#ffffff', raised: '#efece5' },
           text: { primary: '#141b26', secondary: '#5a6270' },
           divider: '#dedad0',
-          rail: { main: '#14233b', contrastText: '#e6ebf3', soft: '#24406b', muted: '#a3b0c4', line: '#26385a' },
+          rail: { main: '#14233b', contrastText: '#e6ebf3', soft: '#24406b', muted: '#a3b0c4', line: '#26385a', glow: '#f7b994' },
           idle: '#c9c3b6',
           whatsapp,
         },
@@ -94,7 +94,7 @@ export const theme = createTheme(
           background: { default: '#0f1a2c', paper: '#17253b', raised: '#1f3049' },
           text: { primary: '#f3efe6', secondary: '#a9b4c6' },
           divider: '#2c3f5c',
-          rail: { main: '#0a1220', contrastText: '#f3efe6', soft: '#213a61', muted: '#9eabc0', line: '#1b2a42' },
+          rail: { main: '#0a1220', contrastText: '#f3efe6', soft: '#213a61', muted: '#9eabc0', line: '#1b2a42', glow: '#f7b994' },
           idle: '#3a4a63',
           whatsapp,
         },
