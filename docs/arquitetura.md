@@ -53,7 +53,7 @@ flowchart TB
     building["Sindico.Building<br/>obrigações, avisos, documentos,<br/>áreas comuns, informações, reservas e enquetes<br/>/building/obligations /building/notices<br/>/building/documents /building/areas<br/>/building/info /building/reservations<br/>/building/polls /building/profile"]
     service["Sindico.Service<br/>visitas, pesquisa de satisfação,<br/>contrato e compromissos do serviço<br/>/service/visits /service/surveys"]
     conversation["Sindico.Conversation<br/>conversa pelo WhatsApp e histórico<br/>/webhooks/meta /conversations /admin/chat"]
-    audit["Sindico.Audit<br/>registro de alterações e de leitura<br/>/audit/access-log"]
+    audit["Sindico.Audit<br/>registro de alterações e de leitura<br/>/audit/changes, /audit/access-log"]
     common["Sindico.Common<br/>endpoint, erro, permissões, condomínio"]
     persistence["Sindico.Persistence<br/>AppDbContext, filtro e guarda, migrações"]
 
@@ -62,7 +62,7 @@ flowchart TB
     persistence --> common
 ```
 
-Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pessoa. Quando um módulo precisa perguntar algo a outro, usa uma interface declarada em `Sindico.Common` e implementada no módulo dono do dado: `IMemberDirectory` (a pessoa pertence a este condomínio?) é implementada no Identity e usada no Units; `IAccessLog` é implementada no Audit.
+Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pessoa. Quando um módulo precisa perguntar algo a outro, usa uma interface declarada em `Sindico.Common` e implementada no módulo dono do dado: `IMemberDirectory` (a pessoa pertence a este condomínio? como se chama quem aparece nos registros?) é implementada no Identity e usada no Units e no Audit; `IAccessLog` é implementada no Audit.
 
 ## Separação por condomínio
 
@@ -285,7 +285,7 @@ O administrador é quem opera o serviço, acima de todos os prédios. Não é um
 - Quem é administrador está na configuração do servidor (`Admin:Emails`), nunca no banco. Ninguém vira administrador pelo sistema. Tirar o e-mail da lista corta o acesso na hora, porque a lista é lida a cada pedido.
 - A sessão de administrador sai só pelo código no e-mail ou pelo Google; por senha, link por e-mail, Apple ou Facebook o administrador entra só como membro de um prédio, como qualquer pessoa. A sessão do administrador não pertence a nenhum prédio e não tem nenhuma permissão de prédio: só abre `/admin/condos`.
 - Ele lista os prédios (síndico, pessoas, unidades), cria um prédio com o síndico dele e entra em um prédio.
-- Entrar em um prédio troca a sessão por uma de síndico daquele prédio. O administrador não vira membro: a lista de pessoas do prédio fica como estava. Cada entrada grava uma linha no registro de acessos do prédio (`condo` / `admin_entry`), que o síndico lê em `/audit/access-log` e na tela de auditoria (`/audit`).
+- Entrar em um prédio troca a sessão por uma de síndico daquele prédio. O administrador não vira membro: a lista de pessoas do prédio fica como estava. Cada entrada grava uma linha no registro de acessos do prédio (`condo` / `admin_entry`), que o síndico lê em `/audit/access-log` e na tela de auditoria (`/audit`, aba "Acessos a dados pessoais"). O que ele cria, altera ou remove lá dentro aparece na aba "Alterações", com o nome dele.
 - O filtro por condomínio só é desligado nestes lugares, conferidos por teste de arquitetura: no início da sessão (`SessionStart`), na lista de prédios do administrador (`ListCondos`), na contagem de unidades por prédio (`UnitCensus`), no gasto da IA por prédio (`ModelSpending`), na busca pelo celular no início de uma conversa (`PhoneDirectory`), na pergunta se a pessoa está em outro condomínio (`SharedAccounts`) e na busca das tarefas em segundo plano que venceram (`JobRunner`).
 - No site, a tela fica em `/admin`. Dentro de um prédio aparece uma faixa com "Voltar aos prédios".
 - Em desenvolvimento o administrador é `admin@exemplo.test`.

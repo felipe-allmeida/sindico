@@ -81,6 +81,7 @@ public static class Probes
     [
         // Audit
         Own("GET /audit/access-log", _ => Get("/audit/access-log")),
+        Own("GET /audit/changes", _ => Get("/audit/changes?pageSize=100")),
 
         // Building: areas
         Own("GET /building/areas", _ => Get("/building/areas")),

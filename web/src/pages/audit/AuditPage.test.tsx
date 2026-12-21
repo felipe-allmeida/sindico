@@ -5,7 +5,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { describe, expect, it } from 'vitest'
-import type { AccessLogEntry, Role } from '../../api/types'
+import type { AccessLogEntry, RecordedChange, Role } from '../../api/types'
 import { MeContext, withPermissions } from '../../app/session/me'
 import { choose, fakeApi, me } from '../../test/server'
 import { SiteTheme } from '../../theme/SiteTheme'
@@ -20,6 +20,13 @@ function read(id: string, overrides: Partial<AccessLogEntry> = {}): AccessLogEnt
   return { id, actorUserId: 'u1', source: 'api', resource: 'member', resourceId: 'u2', fields: 'email,phone', at: '2026-12-08T15:30:00Z', ...overrides }
 }
 
+function change(id: string, overrides: Partial<RecordedChange> = {}): RecordedChange {
+  return {
+    id, actorUserId: 'u1', actorName: 'Paula Souza', source: 'api', entity: 'Notice', action: 'Added', subject: 'Portão em conserto', personName: null,
+    fields: [], at: '2026-12-08T15:30:00Z', ...overrides,
+  }
+}
+
 /** Where the page is now, so a test can see the page number written in the address. */
 function Address() {
   const location = useLocation()
@@ -27,7 +34,7 @@ function Address() {
 }
 
 /** The audit screen alone, as the panel shows it; the route and the menu entry are added by the panel. */
-function renderAudit(role: Role, path = '/audit') {
+function renderAudit(role: Role, path = '/audit?tab=reads') {
   const unstyled = createCache({ key: 'test', container: document.createElement('div') })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
@@ -45,7 +52,7 @@ function renderAudit(role: Role, path = '/audit') {
   )
 }
 
-describe('audit', () => {
+describe('audit of the reads', () => {
   it('shows who opened which personal data, with names, where from and when', async () => {
     fakeApi({
       'GET /audit/access-log': [
@@ -113,7 +120,7 @@ describe('audit', () => {
     await user.click(within(pages).getByRole('button', { name: 'Ir para a página 2' }))
 
     expect(await screen.findByText('nome', { selector: 'td' })).toBeInTheDocument()
-    expect(screen.getByRole('status', { name: 'address' })).toHaveTextContent('/audit?page=2')
+    expect(screen.getByRole('status', { name: 'address' })).toHaveTextContent('/audit?tab=reads&page=2')
     expect(calls.map((c) => c.path)).toContain('/audit/access-log?page=2&pageSize=50')
     // The last page is not full, so there is no page after it.
     expect(within(screen.getByRole('navigation', { name: 'Páginas da auditoria' })).queryByRole('button', { name: 'Ir para a página 3' })).not.toBeInTheDocument()
@@ -133,5 +140,71 @@ describe('audit', () => {
 
     expect(screen.getByText('Só o síndico vê a auditoria do prédio.')).toBeInTheDocument()
     expect(calls.some((c) => c.path.startsWith('/audit'))).toBe(false)
+  })
+})
+
+describe('audit of the changes', () => {
+  it('opens first, with what was created, edited and removed and each value before and after', async () => {
+    const calls = fakeApi({
+      'GET /audit/changes': [
+        change('c1'),
+        change('c2', { entity: 'CommonArea', action: 'Modified', subject: 'Salão', fields: [{ field: 'Hours', before: '8h às 22h', after: '8h às 20h' }, { field: 'Capacity', before: null, after: 40 }] }),
+        change('c3', { entity: 'Membership', action: 'Deleted', subject: null, personName: 'Marina Dias', fields: [{ field: 'Role', before: 'Staff', after: null }] }),
+        change('c4', { actorUserId: null, actorName: null, source: 'system', entity: 'Notice', action: 'Modified', fields: [{ field: 'WithdrawnAt', before: null, after: '2026-12-08T15:30:00Z' }] }),
+      ],
+    })
+    renderAudit('Manager', '/audit')
+
+    const table = await screen.findByRole('table', { name: 'Alterações no prédio' })
+    const rows = within(table).getAllByRole('row').slice(1)
+    expect(rows[0]).toHaveTextContent('08/12/2026 às 12:30')
+    expect(rows[0]).toHaveTextContent('Paula Souzapelo siteCriouAviso · Portão em conserto')
+    expect(rows[1]).toHaveTextContent('AlterouÁrea comum · Salão')
+    expect(within(rows[1]!).getByText('Horário: de 8h às 22h para 8h às 20h')).toBeInTheDocument()
+    expect(within(rows[1]!).getByText('Capacidade: de vazio para 40')).toBeInTheDocument()
+    expect(rows[2]).toHaveTextContent('RemoveuPessoa do prédio · Marina DiasPapel: Equipe do síndico')
+    // What ends something is the verb, not one more value.
+    expect(rows[3]).toHaveTextContent('SistemaautomáticoRetirouAviso · Portão em conserto')
+    expect(rows[3]).not.toHaveTextContent('WithdrawnAt')
+    expect(calls.some((c) => c.path.startsWith('/audit/access-log'))).toBe(false)
+  })
+
+  it('asks the server for one kind of thing, from its first page', async () => {
+    const calls = fakeApi({
+      'GET /audit/changes?page=2&pageSize=50': [change('c1')],
+      'GET /audit/changes?page=1&pageSize=50&entity=Survey': [],
+    })
+    const user = userEvent.setup()
+    renderAudit('Manager', '/audit?page=2')
+    await screen.findByRole('table', { name: 'Alterações no prédio' })
+
+    await choose(user, 'O quê', 'Pesquisa')
+    expect(await screen.findByText('Nenhum registro com esse filtro.')).toBeInTheDocument()
+    expect(screen.getByRole('status', { name: 'address' })).toHaveTextContent('/audit?kind=Survey')
+    expect(calls.at(-1)!.path).toBe('/audit/changes?page=1&pageSize=50&entity=Survey')
+  })
+
+  it('searches the changes of the page by who, what or value', async () => {
+    fakeApi({ 'GET /audit/changes': [change('c1'), change('c2', { actorName: 'Beto Reis', subject: 'Água' })] })
+    const user = userEvent.setup()
+    renderAudit('Manager', '/audit')
+    const table = await screen.findByRole('table', { name: 'Alterações no prédio' })
+
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar por pessoa ou alteração' }), 'agua')
+    expect(within(table).getAllByRole('row')).toHaveLength(2)
+    expect(within(table).getByText('Beto Reis')).toBeInTheDocument()
+  })
+
+  it('goes to the reads and back, each from its first page', async () => {
+    fakeApi({ 'GET /audit/changes': [], 'GET /audit/access-log': [read('a1')], 'GET /members': members })
+    const user = userEvent.setup()
+    renderAudit('Manager', '/audit')
+    expect(await screen.findByText('Nenhuma alteração foi registrada ainda.')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('tab', { name: 'Acessos a dados pessoais' }))
+    expect(await screen.findByRole('table', { name: 'Acessos a dados pessoais' })).toBeInTheDocument()
+    expect(screen.getByRole('status', { name: 'address' })).toHaveTextContent('/audit?tab=reads')
+    await user.click(screen.getByRole('tab', { name: 'Alterações' }))
+    expect(screen.getByRole('status', { name: 'address' })).toHaveTextContent(/^\/audit$/)
   })
 })

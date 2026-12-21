@@ -10,4 +10,16 @@ namespace Sindico.Common.Security;
 public interface IMemberDirectory
 {
     Task<bool> IsMemberAsync(Guid userId, CancellationToken ct);
+
+    /// <summary>
+    ///     Returns the names of the given people, whether or not they still belong to the condo.
+    /// </summary>
+    /// <param name="userIds">The people, taken from records of the condo and never from the request.</param>
+    /// <param name="ct">A <see cref="CancellationToken" /> to observe while waiting for the task to complete.</param>
+    /// <returns>The name of each person found.</returns>
+    /// <remarks>
+    ///     A person keeps one account in every condo, so the audit still names who left the building. Names are personal
+    ///     data: only what the manager reads uses this.
+    /// </remarks>
+    Task<IReadOnlyDictionary<Guid, string>> NamesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken ct);
 }
