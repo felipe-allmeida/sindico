@@ -50,11 +50,12 @@ web/src/
     landing.test.tsx
   layout/
     AuthLayout.tsx
-    BuildingsArt.tsx
+    CondoPhotos.tsx
     Layout.tsx
     LayoutHeader.tsx
     LayoutNavigation.tsx
     PublicLayout.tsx
+    signInPhotos.ts
   pages/
     access/
       AccessPage.tsx
@@ -176,7 +177,7 @@ Todo caminho sem rota correspondente deve exibir a página não encontrada (`pag
 ### Layouts da aplicação
 
 - `Layout` é o layout autenticado. Ele envolve as páginas protegidas do painel e oferece cabeçalho, navegação e área de conteúdo da rota.
-- `AuthLayout` é a moldura dividida do login: o formulário de um lado e, do outro, o desenho dos prédios (`layout/BuildingsArt.tsx`, só com os tons do menu e da marca) com as dicas do painel. O roteador o usa em `/login` e em `/access` (onde a pessoa cria ou troca a senha pelo link recebido no e-mail) por meio de `SignInFrame`, em `app/routing/AppRoutes.tsx`, que monta as dicas com `signInTips` (`components/features/login/tips.ts`) e deixa de fora as de telas desligadas em `features.ts`.
+- `AuthLayout` é a moldura dividida do login: o formulário de um lado e, do outro, fotos de prédios residenciais (`layout/CondoPhotos.tsx`) com as dicas do painel. Cada dica nova traz a próxima foto, que entra em parallax; no celular fica uma foto só, e nada se move quando o aparelho pede menos movimento. As fotos são servidas pelo próprio site, em `assets/sign-in/`, em duas larguras; a lista, com a origem e o autor de cada uma no Unsplash, está em `layout/signInPhotos.ts`. O roteador o usa em `/login` e em `/access` (onde a pessoa cria ou troca a senha pelo link recebido no e-mail) por meio de `SignInFrame`, em `app/routing/AppRoutes.tsx`, que monta as dicas com `signInTips` (`components/features/login/tips.ts`) e deixa de fora as de telas desligadas em `features.ts`.
 - `PublicLayout` é o layout público do painel. O roteador o usa para a página não encontrada. A página de apresentação tem cabeçalho e rodapé próprios em `landing/LandingLayout.tsx`.
 
 ### Componentes de layout
