@@ -5,10 +5,17 @@ import Typography from '@mui/material/Typography'
 import type { ReactElement } from 'react'
 import { landingContainer } from '../LandingLayout'
 
-type LandingSectionProps = { id: string; title: string; lead?: string; children: ReactElement }
+type LandingSectionProps = {
+  id: string
+  title: string
+  /** Goes on from the title, in the same size and a softer colour. */
+  aside?: string
+  lead?: string
+  children: ReactElement
+}
 
 /** A part of the page with its heading, an optional opening text and a surface that alternates with its neighbors. */
-export function LandingSection({ id, title, lead, children }: LandingSectionProps): ReactElement {
+export function LandingSection({ id, title, aside, lead, children }: LandingSectionProps): ReactElement {
   return (
     <Box component="section" id={id} sx={{
       py: { xs: 5, md: 7 }, bgcolor: 'background.default',
@@ -21,7 +28,12 @@ export function LandingSection({ id, title, lead, children }: LandingSectionProp
               <Typography variant="headline" component="h2">{title}</Typography>
               <Typography color="text.secondary" sx={{ maxWidth: '68ch' }}>{lead}</Typography>
             </Stack>
-          ) : <Typography variant="headline" component="h2">{title}</Typography>}
+          ) : (
+            <Typography variant="headline" component="h2" sx={aside ? { maxWidth: '30em', fontWeight: 500 } : undefined}>
+              {title}
+              {aside && <> <Box component="span" sx={{ color: 'text.secondary' }}>{aside}</Box></>}
+            </Typography>
+          )}
           {children}
         </Stack>
       </Container>

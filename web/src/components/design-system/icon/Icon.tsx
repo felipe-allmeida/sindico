@@ -13,7 +13,6 @@ import ChecklistOutlined from '@mui/icons-material/ChecklistOutlined'
 import ChevronLeftOutlined from '@mui/icons-material/ChevronLeftOutlined'
 import ChevronRightOutlined from '@mui/icons-material/ChevronRightOutlined'
 import CloseOutlined from '@mui/icons-material/CloseOutlined'
-import DarkModeOutlined from '@mui/icons-material/DarkModeOutlined'
 import DraftsOutlined from '@mui/icons-material/DraftsOutlined'
 import FolderOutlined from '@mui/icons-material/FolderOutlined'
 import HomeOutlined from '@mui/icons-material/HomeOutlined'
@@ -21,9 +20,12 @@ import InfoOutlined from '@mui/icons-material/InfoOutlined'
 import LogoutOutlined from '@mui/icons-material/LogoutOutlined'
 import MenuOutlined from '@mui/icons-material/MenuOutlined'
 import NotificationsOutlined from '@mui/icons-material/NotificationsOutlined'
+import OpenInFullOutlined from '@mui/icons-material/OpenInFullOutlined'
+import PauseOutlined from '@mui/icons-material/PauseOutlined'
 import PeopleOutlined from '@mui/icons-material/PeopleOutlined'
 import PersonOutlineOutlined from '@mui/icons-material/PersonOutlineOutlined'
 import PlaceOutlined from '@mui/icons-material/PlaceOutlined'
+import PlayArrowOutlined from '@mui/icons-material/PlayArrowOutlined'
 import PollOutlined from '@mui/icons-material/PollOutlined'
 import RefreshOutlined from '@mui/icons-material/RefreshOutlined'
 import RequestQuoteOutlined from '@mui/icons-material/RequestQuoteOutlined'
@@ -58,7 +60,7 @@ const icons = {
   Checklist: ChecklistOutlined,
   Chevron: ChevronRightOutlined,
   Close: CloseOutlined,
-  DarkMode: DarkModeOutlined,
+  Expand: OpenInFullOutlined,
   Eye: VisibilityOutlined,
   EyeOff: VisibilityOffOutlined,
   Emoji: SentimentSatisfiedAltOutlined,
@@ -69,9 +71,11 @@ const icons = {
   MailOpen: DraftsOutlined,
   Menu: MenuOutlined,
   More: MoreHorizOutlined,
+  Pause: PauseOutlined,
   People: PeopleOutlined,
   Person: PersonOutlineOutlined,
   Pin: PlaceOutlined,
+  Play: PlayArrowOutlined,
   Poll: PollOutlined,
   Quotes: RequestQuoteOutlined,
   Refresh: RefreshOutlined,

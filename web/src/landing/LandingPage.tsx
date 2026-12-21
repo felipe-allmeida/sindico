@@ -1,21 +1,24 @@
+import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { meetingUrl, provider, salesContactUrl, type SalesContact } from './contact'
 import { ContactButtons } from './ContactButtons'
 import {
-  assistantTasks, audiences, companiesSummary, companyPanel, companySteps, condoPlans, condoRoles, condosSummary,
-  hiringSteps, pilotSteps, productSummary,
+  assistantTasks, companiesSummary, companyPanel, companySteps, condoPlans, condoRoles, condosSummary, hiringSteps, pilotSteps,
 } from './content'
 import { LandingLayout } from './LandingLayout'
 import { landingPaths, type LandingPageId } from './pages'
+import { AudiencesSection } from './sections/AudiencesSection'
 import { CardGridSection } from './sections/CardGridSection'
+import { FactsSection } from './sections/FactsSection'
 import { FaqSection } from './sections/FaqSection'
 import { ComparisonSection } from './sections/ComparisonSection'
 import { HeroSection } from './sections/HeroSection'
 import { HiringSection } from './sections/HiringSection'
 import { HowItWorksSection } from './sections/HowItWorksSection'
 import { PanelTourSection } from './sections/PanelTourSection'
+import { ProductSection } from './sections/ProductSection'
 import { ResidentOverviewSection } from './sections/ResidentOverviewSection'
 import { ServicesSection } from './sections/ServicesSection'
 import { WhatsAppSection } from './sections/WhatsAppSection'
@@ -40,7 +43,7 @@ export function LandingPage({ page, contact }: LandingPageProps): ReactElement {
 }
 
 /** The main heading of a page, larger on wide screens. */
-function HeroTitle({ children }: { children: string }): ReactElement {
+function HeroTitle({ children }: { children: ReactNode }): ReactElement {
   return <Typography variant="display" component="h1" sx={{ typography: { md: 'hero' } }}>{children}</Typography>
 }
 
@@ -59,20 +62,22 @@ function HomePage({ whatsAppUrl, meetingUrl }: PageProps): ReactElement {
       links={[
         { href: landingPaths.companies, label: t('For managers') },
         { href: landingPaths.condos, label: t('For condominiums') },
-        { href: '#assistant', label: t('The assistant') },
+        { href: '#product', label: t('The product') },
         { href: '#compare', label: t('What changes') },
         { href: '#faq', label: t('Frequent questions') },
       ]}
       closing={{ title: t('Want to see it working?'), text: t('Tell us how you work and we show the assistant and the panel.') }}>
       <HeroSection
-        title={<HeroTitle>{t('The service of the condominium on WhatsApp, with deadlines and history in a panel')}</HeroTitle>}
-        lead={productSummary()}
-        actions={<ContactButtons whatsAppUrl={whatsAppUrl} meetingUrl={meetingUrl} tone="rail" />} />
-      <CardGridSection id="for-whom" title={t('Who it is for')} items={audiences()} columns={2} />
-      <CardGridSection id="assistant" title={t('What the assistant does on WhatsApp')} items={assistantTasks()} columns={2} />
-      <WhatsAppSection />
-      <PanelTourSection title={t('A look inside the panel')} lead={t('Requests, conversations and deadlines of each building, in one place. The team switches buildings from the menu.')} />
-      <ResidentOverviewSection />
+        title={(
+          <HeroTitle>
+            {t('The service of the condominium on WhatsApp.')}{' '}
+            <Box component="span" sx={{ display: 'block', color: 'text.secondary' }}>{t('The assistant answers, books and opens requests.')}</Box>
+          </HeroTitle>
+        )}
+        actions={<ContactButtons whatsAppUrl={whatsAppUrl} meetingUrl={meetingUrl} more={{ href: '#product', label: t('See how it works') }} />} />
+      <FactsSection />
+      <ProductSection salesUrl={whatsAppUrl} />
+      <AudiencesSection />
       <ComparisonSection page="home" />
       <FaqSection page="home" />
     </LandingLayout>
@@ -94,15 +99,15 @@ function CompaniesPage({ whatsAppUrl, meetingUrl }: PageProps): ReactElement {
         { href: '#assistant', label: t('The assistant') },
         { href: '#panel-tour', label: t('The panel') },
         { href: '#compare', label: t('What changes') },
-        { href: '#pilot', label: t('Free pilot') },
+        { href: '#pilot', label: t('Pilot') },
         { href: '#faq', label: t('Frequent questions') },
       ]}
-      closing={{ title: t('Want to test it on your portfolio?'), text: t('Pick up to 3 buildings and use it for 60 days at no cost.') }}>
+      closing={{ title: t('Want to test it on your portfolio?'), text: t('Pick up to 3 buildings and start with a pilot.') }}>
       <HeroSection
-        badge={t('Free 60-day pilot in up to 3 buildings')}
+        badge={t('Pilot in up to 3 buildings')}
         title={<HeroTitle>{t('Serve more condominiums without growing your team')}</HeroTitle>}
         lead={companiesSummary()}
-        actions={<ContactButtons whatsAppUrl={whatsAppUrl} meetingUrl={meetingUrl} tone="rail" />} />
+        actions={<ContactButtons whatsAppUrl={whatsAppUrl} meetingUrl={meetingUrl} />} />
       <HowItWorksSection title={t('How your team gains time')} flow={companySteps()} />
       <CardGridSection id="assistant" title={t('What the assistant does on WhatsApp')}
         lead={t('One WhatsApp per building, which answers from the documents of that building.')}
@@ -113,8 +118,8 @@ function CompaniesPage({ whatsAppUrl, meetingUrl }: PageProps): ReactElement {
         lead={t('The tool works for your company: the report of the month carries your name and logo, and the relationship with the condominium stays yours.')}
         items={companyPanel()} />
       <ComparisonSection page="companies" />
-      <HiringSection id="pilot" title={t('Free 60-day pilot')}
-        lead={t('In up to 3 buildings of your portfolio, at no cost and with no commitment to go on.')}
+      <HiringSection id="pilot" title={t('Pilot')}
+        lead={t('In up to 3 buildings of your portfolio, with no commitment to go on.')}
         steps={pilotSteps()}
         actions={<ContactButtons whatsAppUrl={whatsAppUrl} meetingUrl={meetingUrl} quiet />} />
       <FaqSection page="companies" />
@@ -141,7 +146,7 @@ function CondosPage({ whatsAppUrl, meetingUrl }: PageProps): ReactElement {
       <HeroSection
         title={<HeroTitle>{t('The service of your condominium on WhatsApp, at any hour')}</HeroTitle>}
         lead={condosSummary()}
-        actions={<ContactButtons whatsAppUrl={whatsAppUrl} meetingUrl={meetingUrl} tone="rail" />} />
+        actions={<ContactButtons whatsAppUrl={whatsAppUrl} meetingUrl={meetingUrl} />} />
       <CardGridSection id="for-whom" title={t('For who looks after the building')} items={condoRoles()} />
       <CardGridSection id="assistant" title={t('What the assistant does on WhatsApp')} items={assistantTasks()} columns={2} />
       <WhatsAppSection />

@@ -61,14 +61,15 @@ import { Fact } from '../../components/features/design/Fact'
 import { Columns } from '../../components/features/design/Columns'
 import { Placeholder } from '../../components/features/design/Placeholder'
 import { Row } from '../../components/features/design/Row'
+import { phoneCorner } from '../../theme/theme'
 
-const corners = [['tag', 0.75], ['field', 1], ['box', 1.5], ['card', 2], ['full', 999]] as const
+const corners = [['tag', 0.75], ['field', 1], ['box', 1.5], ['card', 2], ['full', 999], ['phone', phoneCorner]] as const
 
 const steps = [0.5, 1, 1.5, 2, 2.5, 4] as const
 
 /** The value a colour has now, which changes with the theme. */
 function colourValue(name: string) {
-  return getComputedStyle(document.documentElement).getPropertyValue(`--mui-palette-${name.replace('.', '-')}`).trim()
+  return getComputedStyle(document.documentElement).getPropertyValue(`--mui-palette-${name.replaceAll('.', '-')}`).trim()
 }
 
 /**
@@ -103,6 +104,8 @@ export function DesignPage() {
     [t('Attention'), ['warning.main', 'warning.dark', 'warning.soft']],
     [t('Failure'), ['error.main', 'error.soft']],
     [t('WhatsApp'), ['whatsapp.main', 'whatsapp.contrastText']],
+    [t('Drawings of the public pages'), ['accent.blue.main', 'accent.green.main', 'accent.amber.main', 'accent.orange.main', 'accent.cyan.main', 'accent.red.main', 'accent.violet.main', 'accent.pink.main']],
+    [t('Mist of the public pages'), ['accent.blue.glow', 'accent.green.glow', 'accent.amber.glow', 'accent.orange.glow', 'accent.cyan.glow', 'accent.red.glow', 'accent.violet.glow', 'accent.pink.glow']],
   ] as const
   const sizes = [
     ['hero', 40, t('The greeting of the home.')],
@@ -128,6 +131,7 @@ export function DesignPage() {
     box: t('A box inside a card.'),
     card: t('Cards.'),
     full: t('Buttons, status and avatars.'),
+    phone: t('A phone drawn on a public page.'),
   }
   const groups = [
     ['foundations', t('Foundations'), t('The colours and the text sizes everything else is made of.')],

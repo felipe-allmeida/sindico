@@ -4,6 +4,10 @@ import type { CSSProperties } from 'react'
 
 type BrandColours = { main: string; contrastText: string }
 
+/** A colour of the drawings of the public pages: `glow` for a soft shape, `main` for a text or a mark on a light surface. */
+type Accent = { glow: string; main: string }
+export type AccentName = 'blue' | 'green' | 'amber' | 'orange' | 'cyan' | 'red' | 'violet' | 'pink'
+
 declare module '@mui/material/styles' {
   interface CssThemeVariables {
     enabled: true
@@ -22,10 +26,12 @@ declare module '@mui/material/styles' {
     whatsapp: BrandColours
     /** A state that was not judged, such as a month with nothing to measure. */
     idle: string
+    accent: Record<AccentName, Accent>
   }
   interface PaletteOptions {
     whatsapp?: BrandColours
     idle?: string
+    accent?: Record<AccentName, Accent>
     rail?: { main: string; contrastText: string; soft: string; muted: string; line: string; glow: string }
   }
   interface TypeBackground {
@@ -61,6 +67,17 @@ declare module '@mui/material/Typography' {
 const display = "'Space Grotesk Variable', 'Segoe UI', system-ui, sans-serif"
 const body = "'Inter Variable', 'Segoe UI', system-ui, sans-serif"
 const whatsapp = { main: '#25D366', contrastText: '#FFFFFF' }
+// The public pages are always light, so these are the same in both schemes.
+const accent: Record<AccentName, Accent> = {
+  blue: { glow: '#5b8def', main: '#2f6fc4' },
+  green: { glow: '#3ccf8e', main: '#177a45' },
+  amber: { glow: '#ffc145', main: '#8a5a00' },
+  orange: { glow: '#ff8a4c', main: '#b93a0b' },
+  cyan: { glow: '#35c8e0', main: '#0b6e80' },
+  red: { glow: '#ff6b7f', main: '#c01c37' },
+  violet: { glow: '#a78bfa', main: '#6636c9' },
+  pink: { glow: '#f389d2', main: '#a82a78' },
+}
 
 /**
  * The look of the site: the colours of the light and dark schemes, the fonts, the sizes of text and the corners.
@@ -83,6 +100,7 @@ export const theme = createTheme(
           rail: { main: '#14233b', contrastText: '#e6ebf3', soft: '#24406b', muted: '#a3b0c4', line: '#26385a', glow: '#f7b994' },
           idle: '#c9c3b6',
           whatsapp,
+          accent,
         },
       },
       dark: {
@@ -97,6 +115,7 @@ export const theme = createTheme(
           rail: { main: '#0a1220', contrastText: '#f3efe6', soft: '#213a61', muted: '#9eabc0', line: '#1b2a42', glow: '#f7b994' },
           idle: '#3a4a63',
           whatsapp,
+          accent,
         },
       },
     },
@@ -196,6 +215,9 @@ export const theme = createTheme(
   },
   ptBR,
 )
+
+/** The corner of a phone drawn on a public page, in steps of the corner of a field: a device is rounder than any box of the site. */
+export const phoneCorner = 5
 
 /** What does not go on paper, such as the frame of the panel: a printed report is only the report. */
 export const noPrint = { '@media print': { display: 'none' } } as const

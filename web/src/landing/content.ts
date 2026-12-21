@@ -6,6 +6,25 @@ import type { LandingPageId } from './pages'
 export type Topic = { title: string; text: string }
 export type TopicWithIcon = Topic & { icon: IconName }
 
+/** A message of a resident in the opening of the pages, and how it stands once it is a conversation of the list. */
+export type HeroMessage = { unit: string; text: string; status: string; tone: 'good' | 'wait'; settled?: string }
+
+/** The messages that go from loose to organised, in the order they join the list. */
+export function heroMessages(): HeroMessage[] {
+  const opened = { status: t('Request opened'), tone: 'wait', settled: t('Answered on time') } as const
+  const answered = { status: t('Question answered'), tone: 'good' } as const
+  return [
+    { unit: '302', text: t('The garage gate is making a noise'), ...opened },
+    { unit: '114', text: t('What day can I move in?'), ...answered },
+    { unit: '71', text: t('I want the party room on the 19th'), status: t('Booking asked for'), tone: 'wait', settled: t('Booking approved') },
+    { unit: '205', text: t('Send me the minutes of the assembly'), status: t('Document sent'), tone: 'good' },
+    { unit: '503', text: t('There is a leak in the 5th floor hallway'), ...opened },
+    { unit: '88', text: t('What are the pool hours?'), ...answered },
+    { unit: '607', text: t('The staircase light burned out'), ...opened },
+    { unit: '41', text: t('Are dogs allowed in the building?'), ...answered },
+  ]
+}
+
 export function serviceSummary(): string {
   return t('Our professional managers take care of the expenses, maintenance and requests of condominiums in Porto Alegre and its region. The board and residents follow the work on their phones, and an AI assistant helps residents on WhatsApp.')
 }
@@ -115,17 +134,19 @@ export function assistantTasks(): TopicWithIcon[] {
   ]
 }
 
-/** Who the main page speaks to, each with the page made for them. */
-export function audiences(): (TopicWithIcon & { path: string; action: string })[] {
+/** Who the main page speaks to: the product made for them, how they start or what each one gets, and its page. */
+export type Audience = Topic & { path: string; action: string; name: string; topics: Topic[] }
+
+export function audiences(): Audience[] {
   return [
     {
-      icon: 'Building', path: '/para-empresas-de-sindico', action: t('See the product for managers'),
-      title: t('For managers'),
-      text: t('For professional management companies: serve more condominiums without growing the team. Free 60-day pilot in up to 3 buildings.'),
+      path: '/para-empresas-de-sindico', action: t('See the product for managers'), name: t('For managers'), topics: pilotSteps(),
+      title: t('Serve more condominiums without growing your team'),
+      text: t('For professional management companies, with a pilot in up to 3 buildings.'),
     },
     {
-      icon: 'Home', path: '/para-condominios', action: t('See the product for condominiums'),
-      title: t('For condominiums'),
+      path: '/para-condominios', action: t('See the product for condominiums'), name: t('For condominiums'), topics: condoRoles(),
+      title: t('The tool for your building'),
       text: t('For the resident manager, the board and the administration of the building.'),
     },
   ]
@@ -152,12 +173,12 @@ export function companyPanel(): TopicWithIcon[] {
   ]
 }
 
-/** The steps of the free pilot for a management company. */
+/** The steps of the pilot for a management company. */
 export function pilotSteps(): Topic[] {
   return [
     { title: t('Conversation or meeting'), text: t('You tell us about your portfolio and pick up to 3 buildings for the pilot.') },
     { title: t('Buildings ready'), text: t('We set up each building with you: documents, common areas and units.') },
-    { title: t('60 days of use'), text: t('Residents and your team use it day to day, at no cost.') },
+    { title: t('Day to day use'), text: t('Residents and your team use it for real, with our help.') },
     { title: t('After the pilot'), text: t('You decide whether to go on. The price is per building, with a discount by the size of the portfolio.') },
   ]
 }
@@ -200,7 +221,7 @@ export function productQuestions(): Topic[] {
 /** The questions a professional management company asks first. */
 export function companyQuestions(): Topic[] {
   return [
-    { title: t('How much does it cost?'), text: t('The first 60 days are free in up to 3 buildings. After that, the price is per building, with a discount by the size of the portfolio.') },
+    { title: t('How much does it cost?'), text: t('The price is per building, with a discount by the size of the portfolio. You can start with a pilot in up to 3 buildings.') },
     installQuestion(),
     unansweredQuestion(),
     { title: t('Does the report carry the brand of my company?'), text: t('Yes. The report of the month carries the name and the logo of your company.') },

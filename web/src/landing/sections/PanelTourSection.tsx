@@ -79,7 +79,7 @@ export function PanelTour(): ReactElement {
         borderRadius: 2, overflow: 'hidden', bgcolor: 'primary.soft',
       }}>
         <Box sx={{
-          display: 'flex', gap: 1, alignItems: 'center', bgcolor: 'rail.main', color: 'rail.contrastText',
+          display: 'flex', gap: 1, alignItems: 'center', bgcolor: 'background.raised', borderBottom: 1, borderColor: 'divider',
           px: { xs: 1.5, sm: 2.5 }, py: 2,
         }}>
           <Icon name="Building" size={24} />

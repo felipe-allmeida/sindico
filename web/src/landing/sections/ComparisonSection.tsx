@@ -6,6 +6,7 @@ import { Card } from '../../components/design-system/card/Card'
 import { DataTable } from '../../components/design-system/data-table/DataTable'
 import { Icon } from '../../components/design-system/icon/Icon'
 import { comparisons, type Comparison } from '../content'
+import { GoodMark } from '../GoodMark'
 import { LandingSection } from './LandingSection'
 
 type ComparisonSectionProps = { page: 'home' | 'companies' | 'condos' }
@@ -29,8 +30,8 @@ export function ComparisonSection({ page }: ComparisonSectionProps): ReactElemen
                 <Box component="dl" sx={{ display: 'grid', rowGap: 0.75, m: 0, '& dd': { m: 0 } }}>
                   <Typography component="dt" variant="caption" color="text.secondary">{t('Without the tool')}</Typography>
                   <Box component="dd"><Without text={row.without} /></Box>
-                  <Typography component="dt" variant="caption" color="text.secondary">{t('With the tool')}</Typography>
-                  <Box component="dd"><With text={row.with} /></Box>
+                  <Typography component="dt" variant="caption" sx={{ color: 'success.main', fontWeight: 600 }}>{t('With the tool')}</Typography>
+                  <Box component="dd" sx={{ p: 1.5, borderRadius: 1.5, bgcolor: 'success.soft' }}><With text={row.with} /></Box>
                 </Box>
               </Card>
             </Box>
@@ -38,7 +39,7 @@ export function ComparisonSection({ page }: ComparisonSectionProps): ReactElemen
         </Box>
         <Box sx={{
           display: { xs: 'none', md: 'block' }, border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'background.paper', overflow: 'hidden',
-          '& tbody td:last-of-type, & thead th:last-of-type': { bgcolor: 'primary.soft' },
+          '& tbody td:last-of-type, & thead th:last-of-type': { bgcolor: 'success.soft' }, '& thead th:last-of-type': { color: 'success.main' },
         }}>
           <DataTable caption={t('What changes with Gestao Inteligente')} rows={rows} getRowId={(row: Comparison) => row.situation}
             columns={[
@@ -53,13 +54,20 @@ export function ComparisonSection({ page }: ComparisonSectionProps): ReactElemen
 }
 
 function Without({ text }: { text: string }): ReactElement {
-  return <Typography variant="body2" color="text.secondary">{text}</Typography>
+  return (
+    <Box sx={{ display: 'grid', gridTemplateColumns: '24px 1fr', gap: 1 }}>
+      <Box aria-hidden sx={{ display: 'grid', placeItems: 'center', width: 24, height: 24, borderRadius: 999, bgcolor: 'background.raised', color: 'text.secondary' }}>
+        <Icon name="Close" size={14} />
+      </Box>
+      <Typography variant="body2" color="text.secondary">{text}</Typography>
+    </Box>
+  )
 }
 
 function With({ text }: { text: string }): ReactElement {
   return (
-    <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
-      <Box aria-hidden sx={{ display: 'flex', color: 'success.main', pt: 0.25 }}><Icon name="Check" size={18} /></Box>
+    <Box sx={{ display: 'grid', gridTemplateColumns: '24px 1fr', gap: 1 }}>
+      <GoodMark />
       <Typography variant="body2" sx={{ fontWeight: 600 }}>{text}</Typography>
     </Box>
   )

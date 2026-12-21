@@ -39,9 +39,17 @@ type LandingMenuProps = { links: readonly NavLink[] }
 /** The site navigation and contact information around a public page. */
 export function LandingLayout({ product, links, pages = [], contactUrl, meetingUrl, closing, note, children }: LandingLayoutProps): ReactElement {
   const { t } = useTranslation()
+  // The name of a product and the links of its page leave no room in the header for the button.
+  const headerContactUrl = product ? null : contactUrl
   return (
     <>
-      <GlobalStyles styles={{ '@media (prefers-reduced-motion: no-preference)': { html: { scrollBehavior: 'smooth' } } }} />
+      <GlobalStyles styles={({ shape: { borderRadius } }) => ({
+        '@media (prefers-reduced-motion: no-preference)': { html: { scrollBehavior: 'smooth' } },
+        // The page behind an open window does not scroll.
+        'html:has(dialog[open])': { overflow: 'hidden' },
+        // The buttons of the public pages are boxes with round corners, not pills as in the panel.
+        'body .MuiButton-root': { borderRadius },
+      })} />
       <Box component="header" data-landing-header sx={{
         bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider',
         position: { xs: 'relative', lg: 'static' }, zIndex: { xs: 2, lg: 'auto' },
@@ -60,19 +68,16 @@ export function LandingLayout({ product, links, pages = [], contactUrl, meetingU
             ))}
           </Stack>
           <Stack direction="row" spacing={{ xs: 0.75, lg: 1 }} sx={{ alignItems: 'center', flex: 'none' }}>
-            <IconButton type="button" aria-label={t('Dark theme')} aria-pressed={false} data-landing-theme-toggle hidden
-              sx={{
-                width: { xs: 44, lg: 40 }, height: { xs: 44, lg: 40 }, flex: 'none', border: 1, borderColor: 'divider',
-                '&[hidden]': { display: 'none' }, '&[aria-pressed="true"]': { bgcolor: 'primary.soft' },
-                '&:focus-visible': keyboardFocus,
-              }}>
-              <Icon name="DarkMode" size={20} />
-            </IconButton>
             <Button href="/app/" variant="outlined" sx={{
               minHeight: { xs: 44, lg: 40 }, px: { xs: 1.25, lg: 2 }, '&:focus-visible': keyboardFocus,
             }}>
               {t('Sign in')}
             </Button>
+            {headerContactUrl && (
+              <Button href={headerContactUrl} variant="contained" sx={{ display: { xs: 'none', xl: 'inline-flex' }, whiteSpace: 'nowrap', '&:focus-visible': keyboardFocus }}>
+                {closing.label ?? t('Talk to the sales team')}
+              </Button>
+            )}
             <LandingMenu links={links} />
           </Stack>
         </Container>
@@ -80,13 +85,13 @@ export function LandingLayout({ product, links, pages = [], contactUrl, meetingU
 
       <Box component="main">{children}</Box>
 
-      <Box component="footer" sx={{ bgcolor: 'rail.main', color: 'rail.contrastText' }}>
+      <Box component="footer" sx={{ bgcolor: 'background.raised' }}>
         <Container maxWidth={false} sx={{ ...landingContainer, pt: { xs: 5, md: 7 }, pb: 9 }}>
           <Box sx={{ display: 'grid', gap: { xs: 3, md: 4 }, gridTemplateColumns: { md: '1.4fr 1fr 1fr' } }}>
             <Stack spacing={1.5} sx={{ alignItems: 'flex-start' }}>
               <Typography variant="heading" component="h2">{closing.title}</Typography>
               <Typography>{closing.text}</Typography>
-              <ContactButtons whatsAppUrl={contactUrl} meetingUrl={meetingUrl} label={closing.label} tone="rail" />
+              <ContactButtons whatsAppUrl={contactUrl} meetingUrl={meetingUrl} label={closing.label} />
             </Stack>
             <Stack component="nav" aria-label={t('Footer navigation')} spacing={1} sx={{ alignItems: 'flex-start' }}>
               <Typography variant="title" component="h2">{t('Explore')}</Typography>
@@ -100,7 +105,7 @@ export function LandingLayout({ product, links, pages = [], contactUrl, meetingU
               </Stack>
             )}
           </Box>
-          <Typography variant="body2" sx={{ mt: 4, pt: 2.5, borderTop: 1, borderColor: 'rail.soft' }}>
+          <Typography variant="body2" sx={{ mt: 4, pt: 2.5, borderTop: 1, borderColor: 'divider' }}>
             {note}
           </Typography>
         </Container>
@@ -109,6 +114,7 @@ export function LandingLayout({ product, links, pages = [], contactUrl, meetingU
       {contactUrl && (
         <IconButton href={contactUrl} aria-label={t('Talk on WhatsApp')}
           sx={{
+            display: { xl: headerContactUrl ? 'none' : 'inline-flex' },
             position: 'fixed', right: 'max(16px, env(safe-area-inset-right))', bottom: 'max(16px, env(safe-area-inset-bottom))',
             zIndex: 1, width: 52, height: 52, bgcolor: 'whatsapp.main', color: 'whatsapp.contrastText',
             '&:hover': { bgcolor: 'whatsapp.main' },
@@ -132,7 +138,7 @@ function LandingMenu({ links }: LandingMenuProps): ReactElement {
     }}>
       <Box component="summary" aria-controls="landing-mobile-navigation" sx={{
         display: 'flex', alignItems: 'center', gap: 0.75, minHeight: 44, px: 1.5,
-        listStyle: 'none', cursor: 'pointer', border: 1, borderColor: 'divider', borderRadius: 999,
+        listStyle: 'none', cursor: 'pointer', border: 1, borderColor: 'divider', borderRadius: 1,
         '&::-webkit-details-marker': { display: 'none' },
         '&:focus-visible': keyboardFocus,
         '@media (max-width: 359px)': { px: 1, '& > svg': { display: 'none' } },
