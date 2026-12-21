@@ -132,12 +132,15 @@ describe('page of the management service', () => {
     expect(whatsapp).toContain('Como é a conversa no WhatsApp')
     const lightChats = whatsapp?.match(/<div\b[^>]* id="landing-whatsapp-examples"[^>]*><div\b[^>]* data-theme="light"[^>]*>([\s\S]*)<\/div><\/div>/)?.[1]
     expect(lightChats?.match(/<figure\b/g)).toHaveLength(2)
+    expect(lightChats?.match(/Assistente do Condomínio/g)).toHaveLength(2)
+    const avatars = [...(lightChats?.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/g) ?? [])]
+    expect(avatars.map((avatar) => avatar[1])).toEqual(Array(2).fill(`${import.meta.env.BASE_URL}favicon.svg`))
     expect(whatsapp).toContain('Chamado aberto. Protocolo: <b>1042</b>.')
     expect(whatsapp).toContain('Posso fazer obra no apartamento no sábado?')
-    expect(whatsapp).not.toContain('documento do regimento')
     expect(whatsapp).not.toMatch(/<(?:input|button|form)\b/)
-    expect(whatsapp).not.toContain('A equipe respondeu o seu chamado')
-    expect(whatsapp).not.toContain('Regimento interno.pdf')
+    expect(whatsapp).toMatch(/<div\b[^>]*aria-hidden="true"[^>]*><p[^>]*>documento do regimento<\/p>/)
+    expect(whatsapp).toMatch(/<div\b[^>]*aria-hidden="true"[^>]*><p[^>]*>Assistente virtual<\/p><p[^>]*>A equipe respondeu o seu chamado/)
+    expect(whatsapp).toContain('Regimento interno.pdf')
   })
 
   it('does not render contact links without a number', () => {
