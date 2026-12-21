@@ -106,4 +106,17 @@ public class AccessLinkTests
     [InlineData("file:///app/", false)]
     public void Only_an_absolute_http_or_https_address_is_a_site_address(string? baseUrl, bool expected) =>
         Assert.Equal(expected, RequestPasswordLink.IsSiteAddress(baseUrl));
+
+    [Fact]
+    public void A_revoked_link_is_not_usable_and_keeps_the_time_it_was_first_revoked()
+    {
+        var at = new DateTimeOffset(2026, 12, 16, 15, 0, 0, TimeSpan.Zero);
+        var (link, _) = AccessLink.Issue(Guid.NewGuid(), at);
+
+        link.Revoke(at.AddMinutes(1));
+        link.Revoke(at.AddMinutes(2));
+
+        Assert.False(link.IsUsable(at.AddMinutes(3)));
+        Assert.Equal(at.AddMinutes(1), link.RevokedAt);
+    }
 }

@@ -77,25 +77,31 @@ public sealed class JwtTokenIssuer(IOptions<JwtOptions> options, TimeProvider cl
             new(IdentityClaims.Admin, "true"),
             new(IdentityClaims.Email, email),
             new(IdentityClaims.Role, AdminOptions.RoleName),
+            SignedIn(clock.GetUtcNow()),
         ]);
 
-    public (string Token, DateTimeOffset ExpiresAt) Issue(Guid userId, Guid condoId, Role role, DateTimeOffset? until = null)
+    public (string Token, DateTimeOffset ExpiresAt) Issue(
+        Guid userId, Guid condoId, Role role, DateTimeOffset? until = null, DateTimeOffset? signedInAt = null)
     {
         var claims = new List<Claim>
         {
             new("sub", userId.ToString()),
             new(IdentityClaims.CondoId, condoId.ToString()),
             new(IdentityClaims.Role, role.ToString()),
+            SignedIn(signedInAt ?? clock.GetUtcNow()),
         };
         claims.AddRange(RolePermissions.Of(role).Select(p => new Claim(Permissions.ClaimType, p)));
 
         return Sign(claims, until);
     }
 
-    // Switching condos keeps the end of the session, so the start is counted back from it.
     public DateTimeOffset SignedInAt(ClaimsPrincipal session) =>
-        DateTimeOffset.FromUnixTimeSeconds(long.Parse(session.FindFirstValue("exp")!, CultureInfo.InvariantCulture))
-            .AddMinutes(-options.Value.LifetimeMinutes);
+        long.TryParse(session.FindFirstValue(IdentityClaims.SignedInAt), NumberStyles.None, CultureInfo.InvariantCulture, out var seconds)
+            ? DateTimeOffset.FromUnixTimeSeconds(seconds)
+            : DateTimeOffset.MinValue;
+
+    private static Claim SignedIn(DateTimeOffset at) =>
+        new(IdentityClaims.SignedInAt, Math.Max(0, at.ToUnixTimeSeconds()).ToString(CultureInfo.InvariantCulture), ClaimValueTypes.Integer64);
 
     private (string Token, DateTimeOffset ExpiresAt) Sign(List<Claim> claims, DateTimeOffset? until = null)
     {

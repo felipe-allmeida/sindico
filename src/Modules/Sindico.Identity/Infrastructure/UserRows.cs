@@ -9,7 +9,8 @@ namespace Sindico.Identity.Infrastructure;
 /// <remarks>
 ///     A request that counts the access links sent to a person within a period and then adds one holds the row
 ///     first, so requests for the same person sent at the same time wait their turn and none counts
-///     before another saved what it added. The row is held by a command of its own (<c>UPDLOCK, HOLDLOCK</c>), so the
+///     before another saved what it added. Codes are counted the same way. Correcting the e-mail and changing the
+///     password hold it too, so a link or a password of the old e-mail does not outlive the correction. The row is held by a command of its own (<c>UPDLOCK, HOLDLOCK</c>), so the
 ///     commands that follow read what was saved during the wait. When no person has the e-mail yet, the range of the
 ///     missing e-mail is held instead, so two requests do not both create the same person. It is called inside a
 ///     transaction; without one, the row is let go as soon as the command ends.

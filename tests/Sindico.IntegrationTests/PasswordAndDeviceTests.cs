@@ -3,7 +3,11 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Sindico.Identity.Domain;
+using Sindico.Persistence;
 
 namespace Sindico.IntegrationTests;
 
@@ -156,4 +160,57 @@ public partial class PasswordAndDeviceTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.NoContent, (await session.PutAsJsonAsync("/me/password", new { password = NewPassword })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await SignIn(right, NewPassword)).StatusCode);
     }
+
+    /// <summary>
+    ///     The correction holds the person's row, takes the password away and commits while the change is under way.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_password_changed_while_the_e_mail_is_corrected_does_not_come_back(bool hadPassword)
+    {
+        var (_, _, resident) = await CondoAsync();
+        if (hadPassword) await api.SetPasswordAsync(resident, Password);
+        var session = await api.LoginAsync(resident);
+        await using var scope = api.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var user = await db.Set<User>().SingleAsync(u => u.Email == resident);
+
+        Task<HttpResponseMessage> changing;
+        await using (var correction = await db.Database.BeginTransactionAsync())
+        {
+            await db.Database.ExecuteSqlAsync($"SELECT id FROM users WITH (UPDLOCK, HOLDLOCK) WHERE email = {resident}");
+            changing = session.PutAsJsonAsync("/me/password", new { current = Password, password = NewPassword });
+            await Task.Delay(TimeSpan.FromSeconds(1));
+            Assert.False(changing.IsCompleted);
+            var credential = await db.Set<PasswordCredential>().SingleOrDefaultAsync(c => c.UserId == user.Id);
+            if (credential is null) db.Add(PasswordCredential.TakenAway(user.Id, api.Clock.GetUtcNow()));
+            else credential.TakeAway(api.Clock.GetUtcNow());
+            await db.SaveChangesAsync();
+            await correction.CommitAsync();
+        }
+
+        var refused = await changing;
+        Assert.Equal((HttpStatusCode.Conflict, "me.sign_in_again_for_password"), (refused.StatusCode, (await Body(refused)).GetProperty("error_code").GetString()));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SignIn(resident, NewPassword)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SignIn(resident, Password)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Switching_condos_keeps_the_time_of_the_sign_in()
+    {
+        var (condoId, _, resident) = await CondoAsync();
+        var (otherId, _) = await api.RegisterCondoAsync("Edifício Vizinho", Mail("sindica"));
+        await api.AddMemberAsync(otherId, resident, Role.Resident);
+        var session = await api.LoginAsync(resident, condoId);
+        var before = SignedInAt(session.DefaultRequestHeaders.Authorization!.Parameter!);
+        api.Clock.Advance(TimeSpan.FromMinutes(5));
+
+        var switched = await Body(await session.PostAsJsonAsync("/auth/switch-condo", new { condoId = otherId }));
+
+        Assert.Equal(before, SignedInAt(switched.GetProperty("token").GetString()!));
+    }
+
+    private static long SignedInAt(string token) =>
+        new JsonWebTokenHandler().ReadJsonWebToken(token).GetPayloadValue<long>("auth_time");
 }

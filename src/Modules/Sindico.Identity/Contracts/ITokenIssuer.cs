@@ -15,8 +15,12 @@ public interface ITokenIssuer
     /// <param name="condoId">The identifier of the condo of the session.</param>
     /// <param name="role">The role of the user in that condo.</param>
     /// <param name="until">The moment the token expires, or <see langword="null" /> for the configured lifetime.</param>
+    /// <param name="signedInAt">
+    ///     When the person signed in, or <see langword="null" /> for now; a session that comes from another keeps its time.
+    /// </param>
     /// <returns>The token and the moment it expires.</returns>
-    (string Token, DateTimeOffset ExpiresAt) Issue(Guid userId, Guid condoId, Role role, DateTimeOffset? until = null);
+    (string Token, DateTimeOffset ExpiresAt) Issue(
+        Guid userId, Guid condoId, Role role, DateTimeOffset? until = null, DateTimeOffset? signedInAt = null);
 
     /// <summary>
     ///     Issues the token of an administrator, which belongs to no condo and carries no condo permission.
@@ -30,7 +34,10 @@ public interface ITokenIssuer
     ///     Returns when the person of a session signed in.
     /// </summary>
     /// <param name="session">The session of the request.</param>
-    /// <returns>The time of the sign-in, which switching condos does not change.</returns>
+    /// <returns>
+    ///     The time of the sign-in, to the second, which switching condos and entering one as administrator do not
+    ///     change; <see cref="DateTimeOffset.MinValue" /> for a token that does not say it.
+    /// </returns>
     DateTimeOffset SignedInAt(ClaimsPrincipal session);
 }
 
@@ -46,6 +53,11 @@ public static class IdentityClaims
     ///     Present, with the value <c>true</c>, only in the token of an administrator.
     /// </summary>
     public const string Admin = "admin";
+
+    /// <summary>
+    ///     When the person signed in, in seconds since 1970.
+    /// </summary>
+    public const string SignedInAt = "auth_time";
 
     /// <summary>
     ///     The e-mail of the administrator; absent from the tokens of condo sessions.

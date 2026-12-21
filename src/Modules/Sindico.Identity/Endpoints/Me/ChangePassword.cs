@@ -52,12 +52,20 @@ public sealed class ChangePassword : IEndpoint
         if (PasswordRules.Check(request.Password) is { } broken) return broken.ToProblem(http);
 
         var hash = Passwords.Hash(request.Password!);
-        // The time is read after the hash, which takes a while: a device remembered meanwhile also came before the password.
         var hadPassword = credential is { IsUsable: true };
+
+        // The hash takes a while. The password is checked again with the person's row held, so one taken away meanwhile,
+        // with the e-mail, does not come back; and a device remembered meanwhile also came before the new password.
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await UserRows.HoldAsync(db, user.Email, ct);
+        var nowStored = await db.Set<PasswordCredential>().AsNoTracking().FirstOrDefaultAsync(c => c.UserId == userId, ct);
+        if (nowStored?.SetAt != credential?.SetAt || nowStored?.Hash != credential?.Hash)
+            return (nowStored is { IsUsable: false } ? IdentityErrors.SignInAgainForPassword : IdentityErrors.WrongPassword).ToProblem(http);
         if (credential is null) db.Add(new PasswordCredential(userId, hash, clock.GetUtcNow()));
         else credential.Replace(hash, clock.GetUtcNow());
 
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
         if (!hadPassword) await PasswordLocks.ResetAsync(db, user.Email, CancellationToken.None);
         return Results.NoContent();
     }

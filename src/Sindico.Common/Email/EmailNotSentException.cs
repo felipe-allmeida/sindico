@@ -4,7 +4,7 @@ namespace Sindico.Common.Email;
 ///     The exception thrown when the e-mail provider refuses a message or does not answer in time.
 /// </summary>
 /// <remarks>
-///     Carries only the HTTP status: the text of the answer can repeat the recipient or the message.
+///     Carries only the HTTP status, or that the time ran out: the text of the answer can repeat the recipient or the message.
 /// </remarks>
 public sealed class EmailNotSentException : Exception
 {
