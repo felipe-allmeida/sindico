@@ -1,20 +1,20 @@
-// Applies the look before the page is drawn and wires the controls on the static landing page.
+// Applies the look before the page is drawn and wires the header of the static landing pages, which are always light.
 // The key and values are the ones MUI keeps (see src/theme/SiteTheme.tsx): light, dark or system.
 (() => {
-  const landingDefault = document.currentScript?.getAttribute('data-default-theme')
+  const landingTheme = document.currentScript?.getAttribute('data-landing-theme') ?? null
   let saved
   try {
     saved = localStorage.getItem('theme')
   } catch {
     // The theme still works when storage is blocked.
   }
-  let mode = saved === 'light' || saved === 'dark'
+  const chosen = saved === 'light' || saved === 'dark'
     ? saved
-    : landingDefault ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+    : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
   const root = document.documentElement
-  root.setAttribute('data-theme', mode)
+  root.setAttribute('data-theme', landingTheme ?? chosen)
 
-  if (landingDefault === null || landingDefault === undefined) return
+  if (landingTheme === null) return
   document.addEventListener('DOMContentLoaded', () => {
     wireHeaderAnchors()
 
@@ -34,22 +34,6 @@
       document.addEventListener('click', closeOutside)
       document.addEventListener('focusin', closeOutside)
     }
-
-    const toggle = document.querySelector('[data-landing-theme-toggle]')
-    if (!toggle) return
-
-    toggle.setAttribute('aria-pressed', String(mode === 'dark'))
-    toggle.removeAttribute('hidden')
-    toggle.addEventListener('click', () => {
-      mode = mode === 'light' ? 'dark' : 'light'
-      root.setAttribute('data-theme', mode)
-      toggle.setAttribute('aria-pressed', String(mode === 'dark'))
-      try {
-        localStorage.setItem('theme', mode)
-      } catch {
-        // The change remains active for this page.
-      }
-    })
   })
 
   function wireHeaderAnchors() {

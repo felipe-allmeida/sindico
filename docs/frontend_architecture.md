@@ -34,8 +34,25 @@ web/src/
   landing/
     LandingPage.tsx
     LandingLayout.tsx
+    hero/
+      ConversationFlow.tsx
+      flowState.ts
+      startConversationFlow.ts
+      startMist.ts
+      startMotion.ts
+    product/
+      ProductCards.tsx
+      FeatureWindow.tsx
+      BookingFlow.tsx
+      CashFlow.tsx
+      scenes.tsx
+      drawings.tsx
+      features.ts
     sections/
       HeroSection.tsx
+      FactsSection.tsx
+      ProductSection.tsx
+      AudiencesSection.tsx
       HowItWorksSection.tsx
       ServicesSection.tsx
       WhatsAppSection.tsx
@@ -201,9 +218,9 @@ Para uma lista que precisa de colunas responsivas, use `Row component="ul"` com 
 
 A raiz do endereço (`/`) serve a página principal, que apresenta o produto e leva cada público à sua página: `/para-empresas-de-sindico` (Para Síndico: empresas de síndico profissional, para quem o produto é a ferramenta; essa página não oferece nem aponta para a sindicatura), `/para-condominios` (Para Condomínio: o condomínio que contrata a ferramenta para o próprio prédio) e `/sindicatura` (o serviço de síndico profissional da Pampa Devs). As páginas e seus endereços ficam em `landing/pages.ts`, cada uma montada em `landing/LandingPage.tsx` e desenhada por `landing/render.tsx`, fora do roteador da aplicação. O painel responde em `/app/`, base do Vite e do roteador. O caminho interno `/` de `app/routing/routes.tsx` abre a página inicial do painel em `/app/`.
 
-`LandingPage` define a ordem das seções. Cada seção fica em um componente próprio em `landing/sections/`. As seções com título usam `LandingSection` para compartilhar a largura, o espaçamento e a alternância dos fundos.
+`LandingPage` define a ordem das seções. Cada seção fica em um componente próprio em `landing/sections/`. As seções com título usam `LandingSection` para compartilhar a largura, o espaçamento e a alternância dos fundos. A abertura é a mesma em todas as páginas: mensagens soltas que viram uma lista de conversas (`landing/hero/`), sobre uma névoa colorida em WebGL. A lista já vem cheia no HTML; sem WebGL fica a névoa parada do CSS, e com movimento reduzido nada se mexe. O botão no canto da abertura pausa a névoa e as mensagens (`startMotion.ts`). Os cartões da página principal e a janela que cada um abre ficam em `landing/product/`, com os textos em `features.ts` (que também vão para o `llms.txt`).
 
-A página de apresentação usa o tema e os componentes do design system. Depois do build do painel, `scripts/build-landing.mjs` renderiza a página e grava cada página com os estilos no HTML: a principal em `dist/index.html` e as outras em `dist/<endereço>.html`, que o nginx serve sem a extensão. Em desenvolvimento, o Vite renderiza a página a cada pedido no endereço dela. Só o FAQ é hidratado no navegador pelo módulo `landing/faq-client.tsx`, para ativar o `Accordion` e o `Collapse` do MUI. O menu do cabeçalho em telas menores usa HTML nativo. O script `/app/theme.js` aplica o tema antes da renderização, liga o botão de tema e fecha o menu quando a pessoa segue um link, clica ou move o foco para fora, ou pressiona Escape dentro do menu. A landing page começa no tema escuro na ausência de uma escolha salva entre claro e escuro. Os links de contato usam o WhatsApp do serviço, com a primeira mensagem de cada página, e, ao lado, o endereço de reunião (`salesMeeting`), ambos em `landing/contact.ts`; vazio, o botão some. Em desenvolvimento, `SINDICO_MEETING_URL` preenche o endereço de reunião para ver os botões. Os textos em `landing/content.ts` também alimentam os dados estruturados do serviço e das perguntas frequentes e o `llms.txt`. O script de build grava ainda o `sitemap.xml` e o `robots.txt`.
+A página de apresentação usa o tema e os componentes do design system. Depois do build do painel, `scripts/build-landing.mjs` renderiza a página e grava cada página com os estilos no HTML: a principal em `dist/index.html` e as outras em `dist/<endereço>.html`, que o nginx serve sem a extensão. Em desenvolvimento, o Vite renderiza a página a cada pedido no endereço dela. O módulo `landing/faq-client.tsx` liga no navegador o que se mexe: a abertura, os cartões do produto, os exemplos de conversa, a volta pelo painel e o FAQ; o resto da página é só HTML. O menu do cabeçalho em telas menores usa HTML nativo. O script `/app/theme.js` fixa o tema antes da renderização e fecha o menu quando a pessoa segue um link, clica ou move o foco para fora, ou pressiona Escape dentro do menu. As páginas de apresentação são sempre claras, seja qual for a escolha salva no painel. Os links de contato usam o WhatsApp do serviço, com a primeira mensagem de cada página, e, ao lado, o endereço de reunião (`salesMeeting`), ambos em `landing/contact.ts`; vazio, o botão some. Em desenvolvimento, `SINDICO_MEETING_URL` preenche o endereço de reunião para ver os botões. Os textos em `landing/content.ts` também alimentam os dados estruturados do serviço e das perguntas frequentes e o `llms.txt`. O script de build grava ainda o `sitemap.xml` e o `robots.txt`.
 
 O nginx serve a página em `/`, o painel em `/app/` e manda qualquer outro endereço para o mesmo caminho debaixo de `/app`, para os links antigos (`/tickets/123`) continuarem funcionando.
 

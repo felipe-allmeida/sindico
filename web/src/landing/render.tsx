@@ -12,6 +12,7 @@ import {
 } from './content'
 import { LandingPage } from './LandingPage'
 import { landingPages, landingPaths, type LandingPageId } from './pages'
+import { productFeatures } from './product/features'
 
 /** The addresses of the two font files the landing page uses: the headings and the text. */
 export type LandingFonts = { heading: string; body: string }
@@ -19,7 +20,8 @@ type LandingAssets = LandingFonts & { faq: string }
 
 /** The public address of the site, for search engines and for previews of a shared link. */
 const siteAddress = 'https://sindico.pampadevs.com/'
-const landingDefaultTheme = 'dark'
+/** The public pages are always light, whatever the person chose for the panel. */
+const landingTheme = 'light'
 
 /** Where Sign in leads, as a whole address. */
 const panelAddress = `${siteAddress}app/`
@@ -49,7 +51,7 @@ function pageMeta(page: LandingPageId): PageMeta {
     case 'home': return {
       offer: fullName,
       title: `${t('Condominium service on WhatsApp')} | ${fullName}`,
-      heading: t('The service of the condominium on WhatsApp, with deadlines and history in a panel'),
+      heading: `${t('The service of the condominium on WhatsApp.')} ${t('The assistant answers, books and opens requests.')}`,
       description: productSummary(),
       serviceType: t('Condominium service on WhatsApp'),
     }
@@ -108,7 +110,7 @@ export function renderLanding(assets: LandingAssets, page: LandingPageId = 'home
   ].join('')
 
   return `<!doctype html>
-<html lang="pt-BR" data-theme="${landingDefaultTheme}">
+<html lang="pt-BR" data-theme="${landingTheme}">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -131,7 +133,7 @@ export function renderLanding(assets: LandingAssets, page: LandingPageId = 'home
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preload" href="${assets.heading}" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="${assets.body}" as="font" type="font/woff2" crossorigin />
-    <script src="/app/theme.js" data-default-theme="${landingDefaultTheme}"></script>
+    <script src="/app/theme.js" data-landing-theme="${landingTheme}"></script>
     <style>${fontFaces}</style>
     ${styles}
     <script type="application/ld+json">${structured}</script>
@@ -224,8 +226,9 @@ export function renderLlms(contact: SalesContact = defaultContact): string {
     `> ${productSummary()}`,
     t('Gestao Inteligente is a product by Pampa Devs (CNPJ {{taxId}}), from Porto Alegre.', { taxId: provider.taxId }),
     `## ${t('What the assistant does on WhatsApp')}\n\n${list(assistantTasks())}`,
+    `## ${t('What the product does')}\n\n${productFeatures().map(({ title, lead, points }) => `### ${title}\n\n${lead}\n\n${points.map((point) => `- ${point}`).join('\n')}`).join('\n\n')}`,
     `## ${t('What the conversation on WhatsApp looks like')}\n\n${t('The resident writes as to a person, and the assistant answers at any hour. Examples with made-up data.')}\n\n${conversations}`,
-    `## ${t('For managers')}\n\n${link('companies')}\n\n${companiesSummary()}\n\n### ${t('The panel of your team')}\n\n${list(companyPanel())}\n\n### ${t('Free 60-day pilot')}\n\n${numbered(pilotSteps())}\n\n### ${t('Frequent questions')}\n\n${faq('companies')}`,
+    `## ${t('For managers')}\n\n${link('companies')}\n\n${companiesSummary()}\n\n### ${t('The panel of your team')}\n\n${list(companyPanel())}\n\n### ${t('Pilot')}\n\n${numbered(pilotSteps())}\n\n### ${t('Frequent questions')}\n\n${faq('companies')}`,
     `## ${t('For condominiums')}\n\n${link('condos')}\n\n${condosSummary()}\n\n### ${t('What the building follows on the phone')}\n\n${list(features())}\n\n### ${t('Frequent questions')}\n\n${faq('condos')}`,
     `## ${t('Professional management service')}\n\n${link('management')}\n\n${serviceSummary()}\n\n${t('The management service is by Pampa Devs (CNPJ {{taxId}}), serving Porto Alegre and its metropolitan region.', { taxId: provider.taxId })}\n\n### ${t('How it works')}\n\n${list(steps())}\n\n### ${t('What our manager does')}\n\n${list(services())}\n\n### ${t('How to hire')}\n\n${numbered(hiringSteps())}\n\n### ${t('Frequent questions')}\n\n${faq('management')}`,
     `## ${t('Contact')}\n\n${contactLines}`,

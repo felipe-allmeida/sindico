@@ -1,12 +1,28 @@
 import createCache from '@emotion/cache'
 import { CacheProvider } from '@emotion/react'
 import { hydrateRoot } from 'react-dom/client'
+import { startConversationFlow } from './hero/startConversationFlow'
+import { startMist } from './hero/startMist'
+import { startMotion } from './hero/startMotion'
 import { landingPages, type LandingPageId } from './pages'
+import { ProductCards } from './product/ProductCards'
 import { FaqAccordions } from './sections/FaqSection'
 import { PanelTour } from './sections/PanelTourSection'
 import { WhatsAppExamples } from './sections/WhatsAppSection'
 
 const cache = createCache({ key: 'lp' })
+
+const motion = startMotion(document.querySelector<HTMLButtonElement>('[data-landing-pause]'))
+const mist = document.querySelector<HTMLCanvasElement>('[data-landing-mist]')
+if (mist) startMist(mist, motion)
+const flow = document.querySelector<HTMLElement>('[data-landing-flow]')
+if (flow) startConversationFlow(flow, motion)
+
+const product = document.getElementById('landing-product-cards')
+if (product) {
+  hydrateRoot(product, <CacheProvider value={cache}><ProductCards salesUrl={product.dataset.salesUrl ?? null} /></CacheProvider>)
+}
+
 const faq = document.getElementById('landing-faq-accordions')
 const page = faq?.dataset.landingPage as LandingPageId | undefined
 if (faq && page && landingPages.includes(page)) {

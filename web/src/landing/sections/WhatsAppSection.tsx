@@ -141,7 +141,7 @@ function ChatWindow({ chat, phase, draftPreview }: {
       display: draft ? 'flex' : { xs: 'none', md: 'flex' }, flexDirection: 'column', borderRadius: 2, overflow: 'hidden',
     }}>
       <Stack component="figcaption" direction="row" spacing={1} sx={{
-        alignItems: 'center', bgcolor: 'rail.main', color: 'rail.contrastText', px: 2, py: 1.5,
+        alignItems: 'center', bgcolor: 'background.raised', borderBottom: 1, borderColor: 'divider', px: 2, py: 1.5,
       }}>
         <Icon name="WhatsApp" size={20} />
         <Typography variant="body2" sx={{ fontWeight: 700 }}>{chat.title}</Typography>

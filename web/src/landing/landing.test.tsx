@@ -1,47 +1,55 @@
 // @vitest-environment node
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { landingPageAt } from './pages'
+import { landingPageAt, type LandingPageId } from './pages'
 import { brandFiles, renderLanding, renderLlms, renderRobots, renderSitemap, structuredData } from './render'
 
 const fonts = { heading: '/app/assets/heading.woff2', body: '/app/assets/body.woff2', faq: '/app/assets/landing-faq.js' }
 /** How people reach the team in a test: a WhatsApp number and, when given, a meeting address. */
 const contact = (whatsApp: string, meeting = '') => ({ whatsApp, meeting })
+const drawn = new Map<string, string>()
+/** A page as the build writes it. Each one takes a while to draw, so a page asked for again is the one already drawn. */
+function draw(page: LandingPageId, ways: ReturnType<typeof contact>): string {
+  const key = [page, ways.whatsApp, ways.meeting].join()
+  if (!drawn.has(key)) drawn.set(key, renderLanding(fonts, page, ways))
+  return drawn.get(key)!
+}
 /** The page of the management service, drawn as the page that used to sit at the root. */
-const management = (whatsApp: string): string => renderLanding(fonts, 'management', contact(whatsApp))
+const management = (whatsApp: string): string => draw('management', contact(whatsApp))
 
 describe('page of the management service', () => {
   it('is a whole page in Portuguese with inlined styles and scripts for the header and FAQ', () => {
     const page = management('5551000000000')
 
     expect(page).toMatch(/^<!doctype html>/)
-    expect(page).toContain('<html lang="pt-BR" data-theme="dark">')
+    expect(page).toContain('<html lang="pt-BR" data-theme="light">')
     expect(page).toContain('<title>Síndico profissional em Porto Alegre e região | Pampa Devs</title>')
     expect(page).toMatch(/<h1[^>]*>Sindicatura profissional para condomínios em Porto Alegre e região<\/h1>/)
     expect(page).toMatch(/<p[^>]*>Conselho e moradores acompanham chamados, despesas e prazos pelo celular\. Uma assistente com IA tira dúvidas pelo WhatsApp\.<\/p>/)
     expect(page).toContain('Nossos síndicos profissionais cuidam das despesas, da manutenção e dos chamados de condomínios em Porto Alegre e região.')
     // The structured data is a script tag too, but a browser does not run it.
     expect(page.match(/<script[^>]*>/g)).toEqual([
-      '<script src="/app/theme.js" data-default-theme="dark">',
+      '<script src="/app/theme.js" data-landing-theme="light">',
       '<script type="application/ld+json">',
       '<script type="module" src="/app/assets/landing-faq.js">',
     ])
-    expect(page).toContain('data-landing-theme-toggle="true"')
-    // The colours of both schemes travel in the page, so the dark choice applies before anything downloads.
+    expect(page).not.toContain('Tema escuro')
     expect(page).toContain('--mui-palette-primary-main')
     expect(page).toContain('url(/app/assets/heading.woff2)')
     expect(page).toContain('scroll-behavior:smooth')
   })
 
-  it('offers sign-in immediately after the theme toggle in the header', () => {
-    const page = management('')
-    const header = page.match(/<header\b[^>]*>[\s\S]*?<\/header>/)?.[0]
-    expect(header).toMatch(/^<header\b[^>]* data-landing-header="true"/)
-    expect(header).toMatch(/data-landing-theme-toggle="true"[\s\S]*?<\/button><a\b[^>]* href="\/app\/"[^>]*>Entrar<\/a>/)
+  it('offers sign-in and, beside it, the contact in the header', () => {
+    const header = (page: string) => page.match(/<header\b[^>]*>[\s\S]*?<\/header>/)?.[0]
+    expect(header(management(''))).toMatch(/^<header\b[^>]* data-landing-header="true"/)
+    expect(header(management(''))).toMatch(/<a\b[^>]* href="\/app\/"[^>]*>Entrar<\/a><details/)
+    expect(header(management('5551000000000'))).toMatch(/>Entrar<\/a><a\b[^>]* href="https:\/\/wa\.me\/[^>]*>Pedir proposta<\/a><details/)
+    // The product of these pages takes the room of the button.
+    expect(header(draw('companies', contact('5551000000000')))).not.toContain('wa.me')
   })
 
   it('uses the WhatsApp icon and contact link on all proposal buttons', () => {
-    const page = management('5551000000000')
+    const page = management('5551000000000').replace(/<header\b[\s\S]*?<\/header>/, '')
     const contactUrl = `https://wa.me/5551000000000?text=${encodeURIComponent('Olá! Quero saber mais sobre o serviço de sindicatura.')}`
 
     const proposalLinks = (page.match(/<a\b[^>]*>[\s\S]*?<\/a>/g) ?? []).filter((link) => link.endsWith('Pedir proposta</a>'))
@@ -195,6 +203,7 @@ describe('what search engines and AI assistants read', () => {
     expect(text).toContain('Gestão Inteligente é um produto da Pampa Devs (CNPJ 61.102.377/0001-46), de Porto Alegre.')
     expect(text).toContain('## Para Síndico\n\n[https://sindico.pampadevs.com/para-empresas-de-sindico]')
     expect(text).toContain('1. **Conversa ou reunião**')
+    expect(text).toMatch(/## O que o produto faz\n\n### O morador resolve no WhatsApp\. A equipe acompanha no site\.\n\n[^\n]+\n\n- Responde pela convenção/)
     expect(text).toContain('## Para Condomínio\n\n[https://sindico.pampadevs.com/para-condominios]')
     expect(text).toContain('## Sindicatura profissional\n\n[https://sindico.pampadevs.com/sindicatura]')
     expect(text).toContain('A sindicatura é um serviço da Pampa Devs (CNPJ 61.102.377/0001-46), em Porto Alegre e região metropolitana.')
@@ -224,17 +233,17 @@ describe('what search engines and AI assistants read', () => {
 
 describe('pages by audience', () => {
   const pages = ['home', 'companies', 'condos', 'management'] as const
-  const h1 = (page: string) => page.match(/<h1[^>]*>([^<]+)<\/h1>/)?.[1]
+  const h1 = (page: string) => page.match(/<h1[^>]*>([\s\S]+?)<\/h1>/)?.[1]?.replace(/<[^>]+>/g, '')
   const canonical = (page: string) => page.match(/<link rel="canonical" href="([^"]+)"/)?.[1]
   const sectionIds = (page: string) => Array.from(page.matchAll(/<section\b[^>]* id="([^"]+)"/g), (match) => match[1])
   const section = (page: string, id: string) => page.match(new RegExp(`<section\\b[^>]* id="${id}"[^>]*>[\\s\\S]*?(?=<section\\b[^>]* id=|<footer)`))?.[0]
   const text = (page: string) => page.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ')
 
   it('each page has its own heading, title and address', () => {
-    const drawn = pages.map((page) => renderLanding(fonts, page, contact('')))
+    const drawn = pages.map((page) => draw(page, contact('')))
 
     expect(drawn.map(h1)).toEqual([
-      'O atendimento do condomínio no WhatsApp, com prazos e histórico num painel',
+      'O atendimento do condomínio no WhatsApp. A assistente responde, reserva e abre chamados.',
       'Atenda mais condomínios sem aumentar a equipe',
       'O atendimento do seu condomínio no WhatsApp, a qualquer hora',
       'Sindicatura profissional para condomínios em Porto Alegre e região',
@@ -249,9 +258,10 @@ describe('pages by audience', () => {
   })
 
   it('the main page leads each audience to its page', () => {
-    const page = renderLanding(fonts, 'home', contact(''))
+    const page = draw('home', contact(''))
 
-    expect(sectionIds(page)).toEqual(['for-whom', 'assistant', 'whatsapp', 'panel-tour', 'on-your-phone', 'compare', 'faq'])
+    expect(sectionIds(page)).toEqual(['product', 'for-whom', 'compare', 'faq'])
+    expect(section(page, 'product')?.match(/<h3\b/g)).toHaveLength(7)
     const forWhom = section(page, 'for-whom')
     expect(forWhom).toMatch(/Para Síndico[\s\S]*Para empresas de síndico profissional[\s\S]*href="\/para-empresas-de-sindico"/)
     expect(forWhom).toMatch(/Para Condomínio[\s\S]*href="\/para-condominios"/)
@@ -259,7 +269,7 @@ describe('pages by audience', () => {
   })
 
   it('the header names the service on every page, and the product on the page of each one', () => {
-    const header = (page: (typeof pages)[number]) => text(renderLanding(fonts, page, contact('')).match(/<header\b[\s\S]*?<\/header>/)?.[0] ?? '')
+    const header = (page: (typeof pages)[number]) => text(draw(page, contact('')).match(/<header\b[\s\S]*?<\/header>/)?.[0] ?? '')
 
     for (const page of pages) expect(header(page)).toMatch(/Pampa Devs\s+Gestão Inteligente/)
     expect(header('home')).toMatch(/Para Síndico\s+Para Condomínio/)
@@ -269,7 +279,7 @@ describe('pages by audience', () => {
   })
 
   it('the title and the structured data of each page name the product it offers', () => {
-    const title = (page: (typeof pages)[number]) => renderLanding(fonts, page, contact('')).match(/<title>([^<]+)<\/title>/)?.[1]
+    const title = (page: (typeof pages)[number]) => draw(page, contact('')).match(/<title>([^<]+)<\/title>/)?.[1]
     const offer = (page: (typeof pages)[number]) => (structuredData(page, contact('')) as { '@graph': { name?: string }[] })['@graph'][2]?.name
 
     expect(pages.map(title)).toEqual([
@@ -287,10 +297,10 @@ describe('pages by audience', () => {
   })
 
   it('the page for management companies offers the pilot and the panel of the team', () => {
-    const page = renderLanding(fonts, 'companies', contact('5551000000000'))
+    const page = draw('companies', contact('5551000000000'))
 
     expect(sectionIds(page)).toEqual(['how-it-works', 'assistant', 'whatsapp', 'panel-tour', 'panel', 'compare', 'pilot', 'faq'])
-    expect(page).toContain('Piloto grátis de 60 dias em até 3 prédios')
+    expect(page).toContain('Piloto em até 3 prédios')
     expect(section(page, 'pilot')).toMatch(/<ol\b[\s\S]*Conversa ou reunião[\s\S]*Depois do piloto[\s\S]*<\/ol>/)
     expect(section(page, 'pilot')).toContain('com desconto conforme o tamanho da carteira')
     expect(section(page, 'panel')).toContain('Relatório do mês com a sua marca')
@@ -300,7 +310,7 @@ describe('pages by audience', () => {
   })
 
   it('nothing on the page for management companies offers the management service', () => {
-    const page = renderLanding(fonts, 'companies', contact('5551000000000', 'https://agenda.exemplo.test/reuniao'))
+    const page = draw('companies', contact('5551000000000', 'https://agenda.exemplo.test/reuniao'))
     const visible = text(page)
     const data = page.match(/<script type="application\/ld\+json">(.*?)<\/script>/)?.[1] ?? ''
 
@@ -314,7 +324,7 @@ describe('pages by audience', () => {
   })
 
   it('the page for condominiums offers the tool alone and points at the management service as the other way', () => {
-    const page = renderLanding(fonts, 'condos', contact(''))
+    const page = draw('condos', contact(''))
 
     expect(sectionIds(page)).toEqual(['for-whom', 'assistant', 'whatsapp', 'panel-tour', 'on-your-phone', 'compare', 'how-to-hire', 'faq'])
     expect(section(page, 'for-whom')).toMatch(/Síndico morador[\s\S]*Conselho[\s\S]*Administração/)
@@ -324,15 +334,15 @@ describe('pages by audience', () => {
 
   it('the pages that offer the tool show the panel by its screens and what changes with the product', () => {
     for (const id of ['home', 'companies', 'condos'] as const) {
-      const page = renderLanding(fonts, id, contact(''))
-      expect(section(page, 'panel-tour')).toMatch(/id="landing-panel-tour"[\s\S]*Chamados[\s\S]*Conversas[\s\S]*Prazos[\s\S]*dados fictícios/)
+      const page = draw(id, contact(''))
+      if (id !== 'home') expect(section(page, 'panel-tour')).toMatch(/id="landing-panel-tour"[\s\S]*Chamados[\s\S]*Conversas[\s\S]*Prazos[\s\S]*dados fictícios/)
       const table = text(section(page, 'compare') ?? '')
       expect(table).toMatch(/Situação\s+Sem a ferramenta\s+Com a ferramenta/)
       expect(table).toMatch(/Pergunta que os moradores repetem\s+Cai no celular do síndico, a qualquer hora\s+A assistente responde pela convenção/)
       expect(table).not.toMatch(/Avisos|Reservas/)
       expect(table.includes('Vários prédios')).toBe(id === 'companies')
     }
-    const service = renderLanding(fonts, 'management', contact(''))
+    const service = draw('management', contact(''))
     expect(sectionIds(service)).not.toContain('panel-tour')
     expect(sectionIds(service)).not.toContain('compare')
   })
@@ -342,25 +352,45 @@ describe('pages by audience', () => {
     expect(footer).toMatch(/href="\/para-condominios"[^>]*>Só a ferramenta para o seu prédio</)
   })
 
+  it('no page offers something for free or a pilot with a term', () => {
+    for (const page of pages) expect(draw(page, contact('5551000000000'))).not.toMatch(/60 dias|grátis/i)
+    expect(renderLlms(contact('5551000000000'))).not.toMatch(/60 dias|grátis/i)
+  })
+
+  it('the opening shows the list of conversations before any script runs', () => {
+    for (const id of pages) {
+      const hero = draw(id, contact('')).match(/<section\b[\s\S]*?<\/section>/)?.[0]
+      expect(hero?.match(/data-flow-row="true"/g)).toHaveLength(5)
+      expect(hero).toContain('data-landing-mist="true"')
+    }
+  })
+
+  it('the cards of the main page carry the contact for the browser to draw them again', () => {
+    const address = (page: string) => page.match(/id="landing-product-cards"(?: data-sales-url="([^"]*)")?/)
+    expect(address(draw('home', contact('5551000000000')))?.[1]).toMatch(/^https:\/\/wa\.me\/5551000000000\?text=/)
+    expect(address(draw('home', contact('')))).not.toBeNull()
+    expect(address(draw('home', contact('')))?.[1]).toBeUndefined()
+  })
+
   it('each page hydrates its own frequent questions', () => {
-    const faqs = pages.map((page) => renderLanding(fonts, page, contact('')).match(/id="landing-faq-accordions" data-landing-page="([^"]+)"/)?.[1])
+    const faqs = pages.map((page) => draw(page, contact('')).match(/id="landing-faq-accordions" data-landing-page="([^"]+)"/)?.[1])
     expect(faqs).toEqual([...pages])
   })
 
   it('offers a meeting beside WhatsApp only once its address is given', () => {
     const meeting = 'https://agenda.exemplo.test/reuniao'
     for (const page of pages) {
-      expect(renderLanding(fonts, page, contact('5551000000000'))).not.toContain('Agendar uma reunião')
-      const drawn = renderLanding(fonts, page, contact('5551000000000', meeting))
+      expect(draw(page, contact('5551000000000'))).not.toContain('Agendar uma reunião')
+      const drawn = draw(page, contact('5551000000000', meeting))
       const footer = drawn.match(/<footer\b[^>]*>[\s\S]*?<\/footer>/)?.[0]
       expect(footer).toMatch(/href="https:\/\/wa\.me\/[^"]+"[\s\S]*?<\/a><a\b[^>]*href="https:\/\/agenda\.exemplo\.test\/reuniao"[^>]*data-landing-meeting="true"/)
     }
-    const hero = renderLanding(fonts, 'companies', contact('5551000000000', meeting)).match(/<section\b[\s\S]*?<\/section>/)?.[0]
-    expect(hero).toMatch(/Conversar pelo WhatsApp<\/a><a\b[^>]*href="https:\/\/agenda\.exemplo\.test\/reuniao"[^>]*>[\s\S]*Agendar uma reunião/)
+    const hero = draw('companies', contact('5551000000000', meeting)).match(/<section\b[\s\S]*?<\/section>/)?.[0]
+    expect(hero).toMatch(/Fale com a equipe de vendas<\/a><a\b[^>]*href="https:\/\/agenda\.exemplo\.test\/reuniao"[^>]*>[\s\S]*Agendar uma reunião/)
   })
 
   it('shows the meeting alone when there is no WhatsApp number', () => {
-    const page = renderLanding(fonts, 'companies', contact('', 'https://agenda.exemplo.test/reuniao'))
+    const page = draw('companies', contact('', 'https://agenda.exemplo.test/reuniao'))
     expect(page).not.toContain('wa.me')
     expect(page).toContain('Agendar uma reunião')
   })
