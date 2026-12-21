@@ -10,7 +10,7 @@ Este documento tem duas metades. A primeira descreve o que existe no código hoj
 flowchart LR
     morador["Morador<br/>celular, navegador"]
     equipe["Síndico, equipe e conselho<br/>navegador"]
-    subgraph sindico["Sindico"]
+    subgraph sindico["Gestão Inteligente"]
         web["Site<br/>React, Vite, Material UI"]
         api["API<br/>.NET 11, um arquivo por caso de uso"]
         worker["Worker<br/>mesmo programa, --worker<br/>filas de tarefas e limpeza de arquivos"]
@@ -93,7 +93,7 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
   | Variável | Para quê |
   |---|---|
   | `Resend__ApiKey` | Chave da conta no Resend. Segredo |
-  | `Resend__From` | Remetente, por exemplo `Sindico <no-reply@dominio>`, com o domínio verificado no Resend (SPF e DKIM) |
+  | `Resend__From` | Remetente, por exemplo `Pampa Devs - Gestão Inteligente <no-reply@dominio>`, com o domínio verificado no Resend (SPF e DKIM) |
   | `Site__BaseUrl` | Endereço absoluto do painel, com a barra no fim, por exemplo `https://dominio/app/`. Monta o link do e-mail; sem um endereço http ou https, todo pedido de link recebe `auth.email_unavailable` |
   | `Google__ClientId` | Client ID do Google. Vazio desliga o Google |
   | `Apple__ClientId` | Services ID da Apple. Vazio desliga a Apple |

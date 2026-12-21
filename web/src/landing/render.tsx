@@ -3,6 +3,7 @@ import { CacheProvider } from '@emotion/react'
 import createEmotionServer from '@emotion/server/create-instance'
 import { renderToString } from 'react-dom/server'
 import { t } from '../i18n'
+import { company } from '../components/design-system/brand/company'
 import { SiteTheme } from '../theme/SiteTheme'
 import { defaultContact, meetingUrl, provider, salesContactUrl, type SalesContact } from './contact'
 import {
@@ -37,31 +38,38 @@ export const brandFiles = ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png',
 /** The picture shown when the address is shared (WhatsApp, LinkedIn, search results), with its size in pixels. */
 const shareImage = { address: `${siteAddress}og-image.png`, width: 1200, height: 630 }
 
-/** What a page tells in its head: the title of the tab, the main heading and the description. */
-type PageMeta = { title: string; heading: string; description: string; serviceType: string }
+/** The name of the service with the company, wherever it stands alone. */
+const fullName = `${company} - ${t('Gestao Inteligente')}`
+
+/** What a page tells in its head: what it offers, the title of the tab, the main heading and the description. */
+type PageMeta = { offer: string; title: string; heading: string; description: string; serviceType: string }
 
 function pageMeta(page: LandingPageId): PageMeta {
   switch (page) {
     case 'home': return {
-      title: t('Sindico: the service of the condominium on WhatsApp, with deadlines and history in a panel'),
+      offer: fullName,
+      title: `${t('Condominium service on WhatsApp')} | ${fullName}`,
       heading: t('The service of the condominium on WhatsApp, with deadlines and history in a panel'),
       description: productSummary(),
       serviceType: t('Condominium service on WhatsApp'),
     }
     case 'companies': return {
-      title: t('Sindico for professional management companies: serve more condominiums without growing the team'),
+      offer: `${fullName} ${t('For managers')}`,
+      title: `${t('For managers')}: ${t('more condominiums with the same team')} | ${fullName}`,
       heading: t('Serve more condominiums without growing your team'),
       description: companiesSummary(),
       serviceType: t('Tool for professional management companies'),
     }
     case 'condos': return {
-      title: t('Sindico for condominiums: service on WhatsApp, deadlines and history in a panel'),
+      offer: `${fullName} ${t('For condominiums')}`,
+      title: `${t('For condominiums')}: ${t('service on WhatsApp')} | ${fullName}`,
       heading: t('The service of your condominium on WhatsApp, at any hour'),
       description: condosSummary(),
       serviceType: t('Tool for condominiums'),
     }
     case 'management': return {
-      title: t('Professional condominium manager in Porto Alegre and its region | Sindico'),
+      offer: t('Professional management service'),
+      title: `${t('Professional condominium manager in Porto Alegre and its region')} | ${company}`,
       heading: t('Professional management for condominiums in Porto Alegre and its region'),
       description: serviceSummary(),
       serviceType: t('Condominium management'),
@@ -112,7 +120,7 @@ export function renderLanding(assets: LandingAssets, page: LandingPageId = 'home
     <meta property="og:title" content="${title}" />
     <meta property="og:description" content="${description}" />
     <meta property="og:locale" content="pt_BR" />
-    <meta property="og:site_name" content="${escape(t('Sindico'))}" />
+    <meta property="og:site_name" content="${escape(fullName)}" />
     <meta property="og:image" content="${shareImage.address}" />
     <meta property="og:image:width" content="${shareImage.width}" />
     <meta property="og:image:height" content="${shareImage.height}" />
@@ -159,14 +167,14 @@ export function structuredData(page: LandingPageId = 'home', contact: SalesConta
       {
         '@type': 'WebSite',
         '@id': `${siteAddress}#website`,
-        name: t('Sindico'),
+        name: fullName,
         url: siteAddress,
         inLanguage: 'pt-BR',
         publisher: { '@id': organization },
       },
       {
         '@type': 'Service',
-        name: t('Sindico'),
+        name: meta.offer,
         serviceType: meta.serviceType,
         description: meta.description,
         url: address,
@@ -212,14 +220,14 @@ export function renderLlms(contact: SalesContact = defaultContact): string {
     `- [${t('Sign in to the panel')}](${panelAddress})`,
   ].filter((line) => line !== null).join('\n')
   return [
-    `# ${t('Sindico')}`,
+    `# ${fullName}`,
     `> ${productSummary()}`,
-    t('Sindico is a product by PampaDevs (CNPJ {{taxId}}), from Porto Alegre.', { taxId: provider.taxId }),
+    t('Gestao Inteligente is a product by Pampa Devs (CNPJ {{taxId}}), from Porto Alegre.', { taxId: provider.taxId }),
     `## ${t('What the assistant does on WhatsApp')}\n\n${list(assistantTasks())}`,
     `## ${t('What the conversation on WhatsApp looks like')}\n\n${t('The resident writes as to a person, and the assistant answers at any hour. Examples with made-up data.')}\n\n${conversations}`,
-    `## ${t('For professional management companies')}\n\n${link('companies')}\n\n${companiesSummary()}\n\n### ${t('The panel of your team')}\n\n${list(companyPanel())}\n\n### ${t('Free 60-day pilot')}\n\n${numbered(pilotSteps())}\n\n### ${t('Frequent questions')}\n\n${faq('companies')}`,
+    `## ${t('For managers')}\n\n${link('companies')}\n\n${companiesSummary()}\n\n### ${t('The panel of your team')}\n\n${list(companyPanel())}\n\n### ${t('Free 60-day pilot')}\n\n${numbered(pilotSteps())}\n\n### ${t('Frequent questions')}\n\n${faq('companies')}`,
     `## ${t('For condominiums')}\n\n${link('condos')}\n\n${condosSummary()}\n\n### ${t('What the building follows on the phone')}\n\n${list(features())}\n\n### ${t('Frequent questions')}\n\n${faq('condos')}`,
-    `## ${t('Professional management service')}\n\n${link('management')}\n\n${serviceSummary()}\n\n${t('Sindico is a service by PampaDevs (CNPJ {{taxId}}), serving Porto Alegre and its metropolitan region.', { taxId: provider.taxId })}\n\n### ${t('How it works')}\n\n${list(steps())}\n\n### ${t('What our manager does')}\n\n${list(services())}\n\n### ${t('How to hire')}\n\n${numbered(hiringSteps())}\n\n### ${t('Frequent questions')}\n\n${faq('management')}`,
+    `## ${t('Professional management service')}\n\n${link('management')}\n\n${serviceSummary()}\n\n${t('The management service is by Pampa Devs (CNPJ {{taxId}}), serving Porto Alegre and its metropolitan region.', { taxId: provider.taxId })}\n\n### ${t('How it works')}\n\n${list(steps())}\n\n### ${t('What our manager does')}\n\n${list(services())}\n\n### ${t('How to hire')}\n\n${numbered(hiringSteps())}\n\n### ${t('Frequent questions')}\n\n${faq('management')}`,
     `## ${t('Contact')}\n\n${contactLines}`,
   ].join('\n\n') + '\n'
 }

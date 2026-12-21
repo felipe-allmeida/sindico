@@ -1,11 +1,11 @@
 import Box from '@mui/material/Box'
-import Link from '@mui/material/Link'
 import Typography from '@mui/material/Typography'
 import type { Theme } from '@mui/material/styles'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { useState, type ReactElement, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Outlet } from 'react-router'
+import { Brand } from '../components/design-system/brand/Brand'
 import { Tips, type Tip } from '../components/design-system/tips/Tips'
 import { CondoPhotos } from './CondoPhotos'
 
@@ -30,14 +30,13 @@ export function AuthLayout({ tips, children }: AuthLayoutProps): ReactElement {
       {/* On a tablet 45% would squeeze the form, so the column keeps room for it and the photo gives way. */}
       <Box sx={{ flex: { xs: 1, md: '0 0 45%' }, minWidth: { md: 420 }, display: 'flex', flexDirection: 'column', px: { xs: 2.5, md: 4, lg: 6 }, py: { xs: 2.5, md: 4 } }}>
         <Box component="header">
-          {/* The landing page lives outside the panel, so this is a plain link and not one of the router. */}
-          <Link href="/" underline="none" variant="heading" sx={{ color: 'primary.main' }}>{t('Sindico')}</Link>
+          <Brand />
         </Box>
         <Box component="main" sx={{ flex: 1, display: 'flex', alignItems: { xs: 'flex-start', md: 'center' }, justifyContent: 'center', py: { xs: 1, md: 4 } }}>
           <Box sx={{ width: '100%', maxWidth: 380 }}>{children ?? <Outlet />}</Box>
         </Box>
         <Box component="footer">
-          <Typography variant="caption" sx={{ color: 'text.secondary' }}>{t('Sindico is a service by PampaDevs.')}</Typography>
+          <Typography variant="caption" sx={{ color: 'text.secondary' }}>{t('Gestao Inteligente is a service by Pampa Devs.')}</Typography>
         </Box>
       </Box>
       <Box sx={{

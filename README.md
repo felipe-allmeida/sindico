@@ -1,6 +1,6 @@
-# Sindico
+# Pampa Devs - Gestão Inteligente
 
-Sistema de gestão de condomínio. O site é para o síndico, a equipe, o conselho e o administrador do serviço; o morador usa o WhatsApp, onde uma assistente abre chamados, responde perguntas sobre o prédio e entrega avisos. O nome "Sindico" é provisório.
+Sistema de gestão de condomínio. O site é para o síndico, a equipe, o conselho e o administrador do serviço; o morador usa o WhatsApp, onde uma assistente abre chamados, responde perguntas sobre o prédio e entrega avisos. É um produto da Pampa Devs, vendido como **Para Síndico** (empresas de síndico profissional) e **Para Condomínio** (o condomínio que contrata a ferramenta para o próprio prédio). `Sindico` é o nome interno: continua no código, no banco, no repositório e nos recursos do Azure.
 
 É a ferramenta de um serviço de sindicatura, não um software de administradora: cada tela existe para cumprir e medir um compromisso do contrato. Boleto, folha e contabilidade continuam com a administradora do prédio, e o sistema nunca movimenta dinheiro.
 

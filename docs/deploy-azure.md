@@ -247,7 +247,7 @@ Cada linha guarda uma chave no app da API, que reinicia sozinho. As duas que sã
 
 ```powershell
 ./set-secret.ps1 -Subscription "MINHA-ASSINATURA" -Name ResendApiKey
-./set-secret.ps1 -Subscription "MINHA-ASSINATURA" -Name ResendFrom -Value "Sindico <no-reply@dominio>"
+./set-secret.ps1 -Subscription "MINHA-ASSINATURA" -Name ResendFrom -Value "Pampa Devs - Gestão Inteligente <no-reply@dominio>"
 ./set-secret.ps1 -Subscription "MINHA-ASSINATURA" -Name SiteBaseUrl -Value "https://dominio/app/"
 ./set-secret.ps1 -Subscription "MINHA-ASSINATURA" -Name AppleClientId -Value "o-services-id"
 ./set-secret.ps1 -Subscription "MINHA-ASSINATURA" -Name FacebookAppId -Value "o-id-do-app"

@@ -8,6 +8,7 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Brand } from '../components/design-system/brand/Brand'
 import { Icon } from '../components/design-system/icon/Icon'
 import { ContactButtons } from './ContactButtons'
 
@@ -19,6 +20,8 @@ const keyboardFocus = { outline: '2px solid', outlineOffset: 3, outlineColor: 'p
 export type NavLink = { href: string; label: string }
 
 type LandingLayoutProps = {
+  /** The product the page is about, beside the name of the service. */
+  product?: string
   /** The parts of the page, in the header and in the footer. */
   links: NavLink[]
   /** Other pages of the site, only in the footer. */
@@ -34,7 +37,7 @@ type LandingLayoutProps = {
 type LandingMenuProps = { links: readonly NavLink[] }
 
 /** The site navigation and contact information around a public page. */
-export function LandingLayout({ links, pages = [], contactUrl, meetingUrl, closing, note, children }: LandingLayoutProps): ReactElement {
+export function LandingLayout({ product, links, pages = [], contactUrl, meetingUrl, closing, note, children }: LandingLayoutProps): ReactElement {
   const { t } = useTranslation()
   return (
     <>
@@ -47,9 +50,9 @@ export function LandingLayout({ links, pages = [], contactUrl, meetingUrl, closi
           ...landingContainer, display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           gap: { xs: 1, lg: 2 }, py: { xs: 1, lg: 1.5 },
         }}>
-          <Link href="/" underline="none" variant="heading" sx={{
-            display: 'inline-flex', alignItems: 'center', minHeight: { xs: 44, lg: 0 }, mr: { xs: 'auto', lg: 0 },
-          }}>{t('Sindico')}</Link>
+          <Box sx={{ display: 'flex', alignItems: 'center', minHeight: 44, mr: { xs: 'auto', lg: 0 } }}>
+            <Brand product={product} />
+          </Box>
           <Stack component="nav" aria-label={t('Main navigation')} direction="row" spacing={2.5}
             sx={{ display: { xs: 'none', lg: 'flex' } }}>
             {links.map(({ href, label }) => (
@@ -132,7 +135,7 @@ function LandingMenu({ links }: LandingMenuProps): ReactElement {
         listStyle: 'none', cursor: 'pointer', border: 1, borderColor: 'divider', borderRadius: 999,
         '&::-webkit-details-marker': { display: 'none' },
         '&:focus-visible': keyboardFocus,
-        '@media (max-width: 359px)': { '& > svg': { display: 'none' } },
+        '@media (max-width: 359px)': { px: 1, '& > svg': { display: 'none' } },
       }}>
         <Icon name="Menu" size={20} />
         <Typography component="span" variant="body2" sx={{ fontWeight: 600 }}>{t('Menu')}</Typography>
