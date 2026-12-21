@@ -181,6 +181,8 @@ Os nomes das telas são os de dezembro de 2026; a Meta muda isso com frequência
    | Exemplo de `{{2}}` | O título de um aviso, como `Manutenção do elevador na quinta-feira` |
    | Botão (opcional) | Resposta rápida `Ver aviso` |
 
+   O mesmo modelo avisa de uma enquete aberta, com `Enquete: ` e a pergunta no lugar do título.
+
    Sem cabeçalho nem rodapé. A análise costuma levar de minutos a um dia. Se a Meta mudar a categoria para Marketing, conteste: o preço é outro. O modelo pertence à conta do WhatsApp, não ao número.
 3. **Número de produção.** *Gerenciador do WhatsApp → Números de telefone → Adicionar número*. O número não pode ter WhatsApp instalado em celular nenhum, nem o comum nem o Business, e precisa receber SMS ou ligação para o código. Escolha o **nome de exibição** nessa tela: ele tem de ter relação com o nome da empresa.
 4. **Registrar o número.** Número novo só envia depois de registrado, e isso só se faz por chamada à API, com um PIN de 6 dígitos que você inventa e guarda (é a verificação em duas etapas do número). No seu terminal:

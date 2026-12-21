@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218133214_AccessLinksByEmail";
+    public override string LastMigrationId => "20261221182452_PendingPolls";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1379,6 +1379,43 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_chat_pending_notices_condo_id_phone_key");
 
                 b.ToTable("chat_pending_notices");
+            });
+
+        modelBuilder.Entity("Sindico.Conversation.Domain.PendingPoll", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("CondoId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("condo_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("PhoneKey")
+                    .IsRequired()
+                    .HasMaxLength(15)
+                    .HasColumnType("nvarchar(15)")
+                    .HasColumnName("phone_key");
+
+                b.Property<Guid>("PollId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("poll_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_chat_pending_polls");
+
+                b.HasIndex("CondoId")
+                    .HasDatabaseName("ix_chat_pending_polls_condo_id");
+
+                b.HasIndex("CondoId", "PhoneKey")
+                    .HasDatabaseName("ix_chat_pending_polls_condo_id_phone_key");
+
+                b.ToTable("chat_pending_polls");
             });
 
         modelBuilder.Entity("Sindico.Conversation.Domain.PendingUpdate", b =>

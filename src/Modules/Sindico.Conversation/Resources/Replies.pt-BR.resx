@@ -339,4 +339,19 @@
   <data name="This poll is no longer open." xml:space="preserve">
     <value>Esta enquete não está mais aberta.</value>
   </data>
+  <data name="New poll from {0}" xml:space="preserve">
+    <value>Nova enquete do {0}</value>
+  </data>
+  <data name="New polls from {0}" xml:space="preserve">
+    <value>Novas enquetes do {0}</value>
+  </data>
+  <data name="Poll: {0}" xml:space="preserve">
+    <value>Enquete: {0}</value>
+  </data>
+  <data name="To vote, reply 0 and choose Polls, or use the site." xml:space="preserve">
+    <value>Para votar, responda 0 e escolha Enquetes, ou use o site.</value>
+  </data>
+  <data name="To vote, write *polls* here or use the site." xml:space="preserve">
+    <value>Para votar, escreva *enquetes* aqui ou use o site.</value>
+  </data>
 </root>

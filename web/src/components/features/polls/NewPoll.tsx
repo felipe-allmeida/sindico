@@ -98,6 +98,9 @@ export function NewPoll({ onClose }: NewPollProps): ReactElement {
         <Typography variant="caption" component="p" sx={{ color: 'text.secondary' }}>
           {t('The question, the options and how votes count do not change after the poll opens. A poll asks for an opinion: it does not replace the vote of an assembly.')}
         </Typography>
+        <Typography variant="caption" component="p" sx={{ color: 'text.secondary' }}>
+          {t('Everyone who can vote and has a registered phone is told on WhatsApp when the poll opens: right away if they wrote in the last day, otherwise when they next write.')}
+        </Typography>
         {open.isError && <ErrorNote>{errorMessage(open.error)}</ErrorNote>}
         <Box sx={{ display: 'flex', gap: 1 }}>
           <Button variant="contained" type="submit" fullWidth={false} disabled={open.isPending}>{t('Open poll')}</Button>

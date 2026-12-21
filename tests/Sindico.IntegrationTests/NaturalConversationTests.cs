@@ -940,10 +940,12 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         var rita = (await manager.GetFromJsonAsync<JsonElement>("/members")).EnumerateArray().Single(m => m.GetProperty("name").GetString() == "Rita Moradora").GetProperty("userId").GetGuid();
         (await manager.PostAsJsonAsync("/units", new { part = "", numbers = new[] { "301" } })).EnsureSuccessStatusCode();
         var unit = (await manager.GetFromJsonAsync<JsonElement>("/units")).EnumerateArray().Single().GetProperty("id").GetGuid();
-        (await manager.PutAsJsonAsync($"/units/{unit}/residents/{rita}", new { kind = "Tenant" })).EnsureSuccessStatusCode();
         var lastDay = api.Today.AddDays(4);
         var opened = await manager.PostAsJsonAsync("/building/polls", new { question = "Liberar pets na piscina?", options = new[] { "Sim", "Não" }, lastDay = lastDay.ToString("yyyy-MM-dd") });
         Assert.Equal(HttpStatusCode.Created, opened.StatusCode);
+        // Linked to the unit only after the poll was told to who could vote, so the person has to ask for it.
+        await api.JobsDoneAsync(_condoOf[phone]);
+        (await manager.PutAsJsonAsync($"/units/{unit}/residents/{rita}", new { kind = "Tenant" })).EnsureSuccessStatusCode();
 
         var read = new List<string>();
         Model(input =>

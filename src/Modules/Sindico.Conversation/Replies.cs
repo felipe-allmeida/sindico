@@ -122,6 +122,11 @@ public static class Replies
     public const string PollVoted = "Vote recorded: *{0}*. You can change it until {1:dd/MM} at {1:HH:mm}.";
     public const string PollRefused = "I could not record the vote: {0}";
     public const string PollGone = "This poll is no longer open.";
+    public const string PollAnnouncement = "New poll from {0}";
+    public const string PollsAnnouncement = "New polls from {0}";
+    public const string PollTitle = "Poll: {0}";
+    public const string PollHowNumbered = "To vote, reply 0 and choose Polls, or use the site.";
+    public const string PollHowFree = "To vote, write *polls* here or use the site.";
 
     /// <summary>
     ///     Gets the texts that read the same in every language and so have no translation.

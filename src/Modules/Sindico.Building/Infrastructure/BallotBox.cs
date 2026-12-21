@@ -14,6 +14,9 @@ public sealed class BallotBox(PollDesk desk, TimeProvider clock) : IBallotBox
     public async Task<Ballot?> FindAsync(Guid userId, Guid pollId, CancellationToken ct) =>
         (await OpenViewsAsync(userId, ct)).Where(v => v.Poll.Id == pollId).Select(BallotOf).FirstOrDefault();
 
+    public async Task<BallotCall?> CallAsync(Guid pollId, CancellationToken ct) =>
+        await desk.VotersAsync(pollId, ct) is var (poll, voters) ? new BallotCall(poll.Question, poll.Explanation, poll.EndsAt, voters) : null;
+
     public async Task<Error?> VoteAsync(Guid userId, Guid pollId, Guid optionId, CancellationToken ct)
     {
         var voted = await desk.VoteAsync(pollId, userId, optionId, ct);

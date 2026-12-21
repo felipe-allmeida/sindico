@@ -146,6 +146,7 @@ describe('polls of the team', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Nova enquete' }))
     expect(screen.queryByRole('button', { name: 'Nova enquete' })).not.toBeInTheDocument()
+    expect(screen.getByText(/^Quem pode votar e tem celular cadastrado é avisado pelo WhatsApp/)).toBeInTheDocument()
     expect(screen.getByLabelText('Último dia')).toHaveValue('2026-12-23')
     expect(screen.getByLabelText('Último dia')).toHaveAttribute('min', '2026-12-17')
     expect(screen.queryByRole('button', { name: /Remover opção/ })).not.toBeInTheDocument()

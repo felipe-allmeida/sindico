@@ -1,4 +1,6 @@
+using Sindico.Common.Conversation;
 using Sindico.Conversation.Domain;
+using Sindico.Conversation.Infrastructure;
 
 namespace Sindico.UnitTests.Conversation;
 
@@ -123,5 +125,29 @@ public class ChatRecordTests
 
         Assert.Equal(("5551999990000", notice, Now), (pending.PhoneKey, pending.NoticeId, pending.CreatedAt));
         Assert.NotEqual(Guid.Empty, pending.Id);
+    }
+
+    [Fact]
+    public void A_pending_poll_records_the_poll_and_the_phone()
+    {
+        var poll = Guid.NewGuid();
+
+        var pending = new PendingPoll("5551999990000", poll, Now);
+
+        Assert.Equal(("5551999990000", poll, Now), (pending.PhoneKey, pending.PollId, pending.CreatedAt));
+        Assert.NotEqual(Guid.Empty, pending.Id);
+    }
+
+    [Theory]
+    [InlineData(ConversationEngine.MessageLength - 12, 1)]
+    [InlineData(ConversationEngine.MessageLength - 11, 2)]
+    public void Texts_are_joined_only_while_the_channel_takes_them_as_one_message(int length, int messages)
+    {
+        IReadOnlyList<ChatReply> replies = [new string('a', length), "0123456789"];
+
+        var answer = ConversationEngine.OneMessage(replies);
+
+        Assert.Equal(messages, answer.Count);
+        Assert.Equal(length + 10, answer.Sum(r => r.Text.Replace("\n\n", "").Length));
     }
 }
