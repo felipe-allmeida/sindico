@@ -30,6 +30,7 @@ describe('page of the management service', () => {
     expect(page).toContain('Nossos síndicos profissionais cuidam das despesas, da manutenção e dos chamados de condomínios em Porto Alegre e região.')
     // The structured data is a script tag too, but a browser does not run it.
     expect(page.match(/<script[^>]*>/g)).toEqual([
+      '<script type="text/javascript">',
       '<script src="/app/theme.js" data-landing-theme="light">',
       '<script type="application/ld+json">',
       '<script type="module" src="/app/assets/landing-faq.js">',
