@@ -1,6 +1,7 @@
 import type { IconName } from '../components/design-system/icon/Icon'
 import { t } from '../i18n'
 import type { LandingPageId } from './pages'
+import { drawnBuildings } from './product/features'
 
 /** A text of the landing page with its heading: a step, a thing the building follows or a question. */
 export type Topic = { title: string; text: string }
@@ -102,8 +103,8 @@ export function questions(): Topic[] {
     { title: t('What does a professional manager do?'), text: t('A professional manager is hired by the condominium and does not need to live in the building, as article 1,347 of the Civil Code allows. The manager takes care of expenses, maintenance, building obligations and resident support, and reports to the board and the assembly.') },
     { title: t('Where does the service operate?'), text: t('In Porto Alegre and its metropolitan region.') },
     { title: t('How much does the service cost?'), text: t('The price depends on the size of the condominium and what it needs. After the first conversation, we send a proposal with no obligation.') },
-    { title: t('Does the resident need to install an app?'), text: t('No. The resident talks to the building through WhatsApp: opens requests, reads the notices and asks about the building.') },
-    { title: t('Does the system issue bank slips or move money?'), text: t('No. Bank slips, payroll and bookkeeping stay with the administrator. The system records what was paid and received, with the receipts.') },
+    installQuestion(),
+    moneyQuestion(),
     { title: t('Who follows the commitments?'), text: t('Everyone in the building: the manager, the team, the board and the residents see the commitments of the month and whether they were kept. A resident does not see the personal data of a neighbour.') },
     { title: t('What is measured each month?'), text: t('What the contract promises: the response time for requests, the receipt of each expense and the obligations of the building up to date, among other commitments the manager sets.') },
   ]
@@ -152,15 +153,6 @@ export function audiences(): Audience[] {
   ]
 }
 
-/** How the tool saves time of a management company, in order. */
-export function companySteps(): TopicWithIcon[] {
-  return [
-    { icon: 'WhatsApp', title: t('The resident asks on the WhatsApp of the building'), text: t('In their own words, at any hour, without installing an app.') },
-    { icon: 'Check', title: t('The assistant solves the routine'), text: t('Rules, documents and bookings are answered on the spot, from what the building keeps.') },
-    { icon: 'People', title: t('Your team takes what needs a person'), text: t('Requests arrive with a deadline, and the questions the assistant could not answer show in the panel.') },
-  ]
-}
-
 /** What the panel gives the team of a management company. */
 export function companyPanel(): TopicWithIcon[] {
   return [
@@ -192,6 +184,32 @@ export function condoRoles(): TopicWithIcon[] {
   ]
 }
 
+/** What changes in a condominium that hires the tool, and what goes on as it is. */
+export function decisionPoints(): { changes: Topic[]; stays: Topic[] } {
+  return {
+    changes: [
+      { title: t('One WhatsApp for the building'), text: t('The resident writes to the building, not to the personal phone of the manager.') },
+      { title: t('Every request has a deadline'), text: t('Time of opening and of the answer are recorded by the system, and nobody edits them.') },
+      { title: t('Accounts and report open to everyone'), text: t('Board and residents see the same numbers, without asking for them.') },
+    ],
+    stays: [
+      { title: t('The manager and the administrator'), text: t('The condominium keeps who it already has. The tool does not decide for anyone.') },
+      { title: t('Bank slips and payments'), text: t('They stay with the bank and the administrator. The system never moves money.') },
+      { title: t('The privacy of each resident'), text: t('A resident does not see the personal data of a neighbour.') },
+    ],
+  }
+}
+
+/** The steps from the first conversation to the day to day of a condominium. */
+export function condoSteps(): Topic[] {
+  return [
+    { title: t('First conversation'), text: t('Tell us about your condominium and what needs attention right now.') },
+    { title: t('Proposal'), text: t('We send the price for the size of your condominium, with no obligation, for you to show the board.') },
+    { title: t('Building ready'), text: t('You gather the convention, the rules and the list of units; the list can come in a spreadsheet or PDF.') },
+    { title: t('Residents on WhatsApp'), text: t('Whoever has the phone registered writes to the number of the building, without installing anything.') },
+  ]
+}
+
 /** The two ways a condominium hires: the tool alone, or with a professional manager. */
 export function condoPlans(): (TopicWithIcon & { path?: string; action?: string })[] {
   return [
@@ -204,9 +222,10 @@ export function condoPlans(): (TopicWithIcon & { path?: string; action?: string 
   ]
 }
 
-const installQuestion = (): Topic => ({ title: t('Does the resident need to install an app?'), text: t('No. The resident talks to the building through WhatsApp: opens requests, reads the notices and asks about the building.') })
-const moneyQuestion = (): Topic => ({ title: t('Does the system issue bank slips or move money?'), text: t('No. Bank slips, payroll and bookkeeping stay with the administrator. The system records what was paid and received, with the receipts.') })
-const unansweredQuestion = (): Topic => ({ title: t('What if the assistant does not know the answer?'), text: t('When the answer is not in the documents of the building, the assistant offers to open a request for the team, and the question shows in the panel.') })
+const installQuestion = (): Topic => ({ title: t('Does the resident need to install an app?'), text: t('No. On the WhatsApp of the building the resident asks questions, gets documents, books common areas, opens requests with a photo, reads the notices and votes in polls.') })
+const moneyQuestion = (): Topic => ({ title: t('Does the system issue bank slips or move money?'), text: t('No. Bank slips, payments, payroll and bookkeeping stay with the administrator. The system shows what came in and what went out, with the receipts, and never moves money.') })
+const unansweredQuestion = (): Topic => ({ title: t('What if the assistant does not know the answer?'), text: t('It says so and offers to open a request. The question shows in the panel, and what the team registers there is used in the next answers.') })
+const emergencyQuestion = (): Topic => ({ title: t('And in an emergency, in the middle of the night?'), text: t('The assistant gives the numbers of the fire department (193) and the police (190) and opens an urgent request, which comes first in the list of the team. It does not call for help in place of the resident.') })
 
 /** The questions of the main page. */
 export function productQuestions(): Topic[] {
@@ -222,10 +241,13 @@ export function productQuestions(): Topic[] {
 export function companyQuestions(): Topic[] {
   return [
     { title: t('How much does it cost?'), text: t('The price is per building, with a discount by the size of the portfolio. You can start with a pilot in up to 3 buildings.') },
+    { title: t('What do I need to gather for the pilot?'), text: t('For each building: the convention, the internal rules, the common areas and the list of units and residents, with the phone of each one. The list can come in a spreadsheet or PDF: the system reads it and your team checks.') },
     installQuestion(),
     unansweredQuestion(),
-    { title: t('Does the report carry the brand of my company?'), text: t('Yes. The report of the month carries the name and the logo of your company.') },
-    { title: t('Does the data of one building show in another?'), text: t('No. Each condominium has its data apart, and a resident does not see the personal data of a neighbour.') },
+    emergencyQuestion(),
+    { title: t('How do the accounts get into the system?'), text: t('Your team sends the statement of the administrator, in Excel or PDF. The system turns it into income and expenses, points out what is out of the ordinary, such as a double payment, and only records after the team checks.') },
+    { title: t('Does the system keep track of permits, insurance and reports?'), text: t('Yes. Your team says what the building has, and what the law asks of it goes into the agenda. Each obligation shows in the panel ahead of its due date, with the notice period it needs.') },
+    { title: t('Does the data of one building show in another?'), text: t('No. Each building has its data apart, and each person of your team opens only the buildings where they are registered. A resident does not see the personal data of a neighbour.') },
     moneyQuestion(),
   ]
 }
@@ -235,8 +257,11 @@ export function condoQuestions(): Topic[] {
   return [
     { title: t('Do we need to change our manager to use it?'), text: t('No. The tool can be hired for the building alone, with the management it already has.') },
     { title: t('How much does it cost?'), text: t('The price depends on the size of the condominium. After the first conversation, we send a proposal with no obligation.') },
+    { title: t('Who sees the accounts of the building?'), text: t('Everyone registered in the building sees income, expenses and receipts. The payment of each unit is seen only by who records the accounts.') },
     installQuestion(),
     unansweredQuestion(),
+    emergencyQuestion(),
+    { title: t('Does a poll on WhatsApp replace the assembly?'), text: t('No. The poll shows what the residents think, on WhatsApp or on the site, and has no legal value. The vote of the assembly goes on as it is.') },
     moneyQuestion(),
   ]
 }
@@ -320,3 +345,45 @@ export function panelViews(): PanelView[] {
   ]
 }
 
+/** A building in the illustration of the panel, with its screens. */
+export type PanelBuilding = { name: string; views: PanelView[] }
+
+/** The buildings the illustration of the panel goes through, each with its own screens. */
+export function panelBuildings(): PanelBuilding[] {
+  const [first, second, third] = drawnBuildings()
+  const building = { name: first, views: panelViews() }
+  const protocol = (number: number): string => t('Protocol {{number}}', { number })
+  const due = (date: string): string => t('Due on {{date}}', { date })
+  const views = (requests: PanelRow[], conversations: PanelRow[], deadlines: PanelRow[]): PanelView[] => [
+    { value: 'requests', label: t('Requests'), rows: requests },
+    { value: 'conversations', label: t('Conversations'), rows: conversations },
+    { value: 'deadlines', label: t('Deadlines'), rows: deadlines },
+  ]
+  return [
+    building,
+    {
+      name: second, views: views([
+        { name: t('Intercom of the lobby without sound'), detail: protocol(318), status: t('Due in 2 hours'), tone: 'wait' },
+        { name: t('Leaking tap in the garden'), detail: protocol(312), status: t('Answered on time'), tone: 'good' },
+      ], [
+        { name: t('How do I book the barbecue area?'), detail: t('Answered from the house rules'), status: t('Answered'), tone: 'good' },
+        { name: t('Is there room to keep a bicycle?'), detail: t('Not in the documents of the building'), status: t('For the team'), tone: 'bad' },
+      ], [
+        { name: t('Refill of the fire extinguishers'), detail: due('27/12'), status: t('Due in 12 days'), tone: 'wait' },
+        { name: t('Building insurance'), detail: due('14/08'), status: t('Up to date'), tone: 'good' },
+      ]),
+    },
+    {
+      name: third, views: views([
+        { name: t('Noise in the pool pump'), detail: protocol(207), status: t('Overdue'), tone: 'bad' },
+        { name: t('Lamp out on the 3rd floor'), detail: protocol(199), status: t('Resolved'), tone: 'off' },
+      ], [
+        { name: t('What are the pool hours?'), detail: t('Answered from the house rules'), status: t('Answered'), tone: 'good' },
+        { name: t('Send me the minutes of the last assembly'), detail: t('Sent as a file'), status: t('Answered'), tone: 'good' },
+      ], [
+        { name: t('Fire department permit (AVCB)'), detail: due('02/05'), status: t('Up to date'), tone: 'good' },
+        { name: t('Elevator report'), detail: due('10/06'), status: t('Up to date'), tone: 'good' },
+      ]),
+    },
+  ]
+}

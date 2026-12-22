@@ -99,9 +99,9 @@ export function ConnectionsSection(): ReactElement {
     { icon: 'Bell', accent: 'blue', name: t('Notices'), tilt: -3 },
   ]
   const people: { name: string; look: PersonLook }[] = [
-    { name: t('Building manager'), look: { shirt: 'violet', skin: 8, hair: 'short' } },
-    { name: t('Board'), look: { shirt: 'cyan', skin: 62, hair: 'long' } },
-    { name: t('Administration'), look: { shirt: 'blue', skin: 26, hair: 'grey' } },
+    { name: t('Building manager'), look: { shirt: 'violet', skin: 8, hair: 'short', beard: true } },
+    { name: t('Board'), look: { shirt: 'cyan', skin: 62, hair: 'curly' } },
+    { name: t('Administration'), look: { shirt: 'blue', skin: 26, hair: 'grey', jacket: true } },
   ]
   return (
     <LandingSection dark id="connections" title={t('Everything in the building goes through one place.')}

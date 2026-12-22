@@ -7,22 +7,27 @@ import { useTranslation } from 'react-i18next'
 import { meetingUrl, provider, salesContactUrl, type SalesContact } from './contact'
 import { articleLinks } from './articleLinks'
 import { ContactButtons } from './ContactButtons'
-import {
-  assistantTasks, companiesSummary, companyPanel, companySteps, condoPlans, condoRoles, condosSummary, hiringSteps, pilotSteps,
-} from './content'
+import { companiesSummary, condosSummary, hiringSteps } from './content'
 import { LandingLayout, landingContainer, landingWideScreen, type NavLink } from './LandingLayout'
 import { articleListPath, landingPaths, type LandingPageId } from './pages'
+import { BuildingScene } from './hero/BuildingScene'
+import { PortfolioScene } from './hero/PortfolioScene'
+import { AssemblySection } from './sections/AssemblySection'
 import { AudiencesSection } from './sections/AudiencesSection'
-import { CardGridSection } from './sections/CardGridSection'
+import { BuildingSection } from './sections/BuildingSection'
+import { CondoPlansSection } from './sections/CondoPlansSection'
 import { FactsSection } from './sections/FactsSection'
 import { FaqSection } from './sections/FaqSection'
 import { ConnectionsSection } from './sections/ConnectionsSection'
 import { HeroSection } from './sections/HeroSection'
 import { HiringSection } from './sections/HiringSection'
 import { HowItWorksSection } from './sections/HowItWorksSection'
-import { PanelTourSection } from './sections/PanelTourSection'
+import { NightSection } from './sections/NightSection'
+import { PilotSection } from './sections/PilotSection'
+import { PortfolioSection } from './sections/PortfolioSection'
 import { ProductSection } from './sections/ProductSection'
 import { ResidentOverviewSection } from './sections/ResidentOverviewSection'
+import { RolesSection } from './sections/RolesSection'
 import { ServicesSection } from './sections/ServicesSection'
 import { WhatsAppSection } from './sections/WhatsAppSection'
 import { textOverWave } from './wave/styles'
@@ -156,10 +161,9 @@ function CompaniesPage({ whatsAppUrl, meetingUrl }: PageProps): ReactElement {
     <LandingLayout
       product={t('For managers')} contactUrl={whatsAppUrl} meetingUrl={meetingUrl} note={useProductNote()}
       links={[
-        { href: '#how-it-works', label: t('How it works') },
-        { href: '#assistant', label: t('The assistant') },
+        { href: '#product', label: t('The product') },
         { href: '#panel-tour', label: t('The panel') },
-        { href: '#connections', label: t('How it connects') },
+        { href: '#night', label: t('One night') },
         { href: '#pilot', label: t('Pilot') },
         { href: '#faq', label: t('Frequent questions') },
       ]}
@@ -168,21 +172,11 @@ function CompaniesPage({ whatsAppUrl, meetingUrl }: PageProps): ReactElement {
         badge={t('Pilot in up to 3 buildings')}
         title={<HeroTitle>{t('Serve more condominiums without growing your team')}</HeroTitle>}
         lead={companiesSummary()}
-        actions={<ContactButtons whatsAppUrl={whatsAppUrl} meetingUrl={meetingUrl} />} />
-      <HowItWorksSection title={t('How your team gains time')} flow={companySteps()} />
-      <CardGridSection id="assistant" title={t('What the assistant does on WhatsApp')}
-        lead={t('One WhatsApp per building, which answers from the documents of that building.')}
-        items={assistantTasks()} columns={2} />
-      <WhatsAppSection />
-      <PanelTourSection title={t('A look inside the panel')} lead={t('Requests, conversations and deadlines of each building, in one place. The team switches buildings from the menu.')} />
-      <CardGridSection id="panel" title={t('The panel of your team')}
-        lead={t('The tool works for your company: the report of the month carries your name and logo, and the relationship with the condominium stays yours.')}
-        items={companyPanel()} />
-      <ConnectionsSection />
-      <HiringSection id="pilot" title={t('Pilot')}
-        lead={t('In up to 3 buildings of your portfolio, with no commitment to go on.')}
-        steps={pilotSteps()}
-        actions={<ContactButtons whatsAppUrl={whatsAppUrl} meetingUrl={meetingUrl} quiet />} />
+        actions={<ContactButtons whatsAppUrl={whatsAppUrl} meetingUrl={meetingUrl} />}
+        scene={<PortfolioScene />} />
+      <PortfolioSection />
+      <NightSection />
+      <PilotSection actions={<ContactButtons whatsAppUrl={whatsAppUrl} meetingUrl={meetingUrl} />} />
       <FaqSection page="companies" />
     </LandingLayout>
   )
@@ -197,8 +191,8 @@ function CondosPage({ whatsAppUrl, meetingUrl }: PageProps): ReactElement {
       links={[
         { href: '#for-whom', label: t('Who it is for') },
         { href: '#assistant', label: t('The assistant') },
-        { href: '#panel-tour', label: t('The panel') },
-        { href: '#connections', label: t('How it connects') },
+        { href: '#accounts', label: t('Accounts') },
+        { href: '#decision', label: t('For the assembly') },
         { href: '#how-to-hire', label: t('How to hire') },
         { href: '#faq', label: t('Frequent questions') },
         { href: articleListPath, label: t('Articles') },
@@ -208,14 +202,12 @@ function CondosPage({ whatsAppUrl, meetingUrl }: PageProps): ReactElement {
       <HeroSection
         title={<HeroTitle>{t('The service of your condominium on WhatsApp, at any hour')}</HeroTitle>}
         lead={condosSummary()}
-        actions={<ContactButtons whatsAppUrl={whatsAppUrl} meetingUrl={meetingUrl} />} />
-      <CardGridSection id="for-whom" title={t('For who looks after the building')} items={condoRoles()} />
-      <CardGridSection id="assistant" title={t('What the assistant does on WhatsApp')} items={assistantTasks()} columns={2} />
-      <WhatsAppSection />
-      <PanelTourSection title={t('A look inside the panel')} lead={t('Requests, conversations and deadlines of the building, in one place.')} />
-      <ResidentOverviewSection />
-      <ConnectionsSection />
-      <CardGridSection id="how-to-hire" title={t('Two ways to hire')} items={condoPlans()} columns={2} />
+        actions={<ContactButtons whatsAppUrl={whatsAppUrl} meetingUrl={meetingUrl} />}
+        scene={<BuildingScene />} />
+      <RolesSection />
+      <BuildingSection />
+      <AssemblySection />
+      <CondoPlansSection actions={<ContactButtons whatsAppUrl={whatsAppUrl} meetingUrl={meetingUrl} />} />
       <FaqSection page="condos" />
     </LandingLayout>
   )

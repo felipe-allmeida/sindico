@@ -57,7 +57,7 @@ export function productFeatures(): ProductFeature[] {
         t('Protocol and deadline arrive in the same conversation'),
         t('Photos and documents sent go into the request'),
         t('The resident is told when the team answers or finishes'),
-        t('Immediate danger opens as urgent and warns the team by e-mail'),
+        t('Immediate danger opens as urgent and comes first in the list of the team'),
       ],
       highlight: { value: t('193 and 190'), text: t('open the answer when the message speaks of immediate danger.') },
     },
