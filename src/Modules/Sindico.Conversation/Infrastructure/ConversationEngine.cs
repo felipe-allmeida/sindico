@@ -750,10 +750,11 @@ public sealed class ConversationEngine(
     {
         var areas = await knowledge.AreasAsync(ct);
         var info = await knowledge.InfoAsync(ct);
-        // What the team wrote comes before the documents, because it is the short and current answer.
-        IReadOnlyList<Sindico.Common.Knowledge.KnowledgeText> written = info.Count == 0 ? [] : [new(T(Replies.InfoTitle), string.Join("\n\n", info.Select(i => i.Title + "\n" + i.Text)))];
-        IReadOnlyList<Sindico.Common.Knowledge.KnowledgeText> documents = [.. written, .. await knowledge.AllAsync(ct)];
-        if (areas.Count == 0) return documents;
+        var documents = await knowledge.AllAsync(ct);
+        // What the team wrote comes after the documents: it changes more often, and a change leaves what comes
+        // before it in the cache of the model.
+        IReadOnlyList<Sindico.Common.Knowledge.KnowledgeText> written = info.Count == 0 ? [] : [new(T(Replies.InfoTitle), string.Join("\n\n", info.Select(i => i.Title + "\n" + i.Text)), FromTeam: true)];
+        if (areas.Count == 0) return [.. documents, .. written];
 
         var lines = areas.Select(a => string.Join("\n", new[]
         {
@@ -767,7 +768,7 @@ public sealed class ConversationEngine(
             a is { NeedsBooking: true, Booking.Notes.Length: > 0 } ? T(Replies.AreaBookingNotes, a.Booking.Notes) : null,
             a.Rules.Length > 0 ? T(Replies.AreaRules, a.Rules) : null,
         }.Where(line => line is not null)));
-        return [new(T(Replies.AreasTitle), string.Join("\n\n", lines)), .. documents];
+        return [.. documents, new(T(Replies.AreasTitle), string.Join("\n\n", lines), FromTeam: true), .. written];
     }
 
     /// <summary>

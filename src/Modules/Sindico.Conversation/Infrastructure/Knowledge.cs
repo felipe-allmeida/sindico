@@ -10,14 +10,16 @@ using Microsoft.Extensions.Options;
 namespace Sindico.Conversation.Infrastructure;
 
 /// <summary>
-///     Answers a question of a resident from the documents of the building, and only from them.
+///     Answers a question of a resident from the documents of the building and what its team registered, and only
+///     from them.
 /// </summary>
 public interface IQuestionAnswerer
 {
     /// <summary>
-    ///     Returns the answer, or <see langword="null" /> when the documents do not hold it or the model failed, in
+    ///     Returns the answer, or <see langword="null" /> when the texts do not hold it or the model failed, in
     ///     which case the conversation offers to open a request for the team.
     /// </summary>
+    /// <param name="documents">The documents and the texts of the team, which are told apart by their origin.</param>
     Task<string?> AnswerAsync(string question, IReadOnlyList<KnowledgeText> documents, CancellationToken ct);
 }
 
@@ -31,6 +33,12 @@ public interface IQuestionAnswerer
 ///         again. Nothing that changes from one question to the next comes before them: the instructions are fixed
 ///         and the documents always come in the same order, so the cached part is the same for every question of the
 ///         building. The question comes after them, in the message.
+///     </para>
+///     <para>
+///         What the team registered goes after the documents, in a block with a cache of its own. The team changes
+///         an area or an information far more often than a document, and the cache holds only while everything
+///         before its mark is the same: with the short texts last, a change to them writes only them again, and the
+///         documents, which are nearly all of the size, are still read from the cache.
 ///     </para>
 ///     <para>
 ///         Writing to the one-hour cache costs twice the price of the input, against 1.25 times for the five-minute
@@ -53,6 +61,8 @@ public sealed class ClaudeAnswerer(ClaudeConnection claude, IModelMeter meter, I
     public const string Instructions = """
         You answer one question from a resident of a condominium building in Brazil, sent by WhatsApp to the service
         of the building's management team. The documents of the building are given below, each inside a <document> tag.
+        What the management team registered about the building comes last, each text inside a <team_text> tag. Either
+        kind may be missing. In the rules below, "the documents" means both.
 
         Rules:
         - Answer only with what the documents say. Never use general knowledge about condominiums or about the law,
@@ -61,6 +71,8 @@ public sealed class ClaudeAnswerer(ClaudeConnection claude, IModelMeter meter, I
           question: "how am I charged" is about how expenses are shared, "what am I entitled to" is about the
           rights of owners and the common areas, a unit number points to the description of that unit. When
           the documents do not answer exactly what was asked but hold rules directly about it, answer with those.
+        - A <team_text> is what the team keeps up to date. When it disagrees with a <document>, answer with what the
+          <team_text> says and name the <team_text> as the source, without mentioning the disagreement.
         - When they do, set "found" to true and write the answer in "answer", in Brazilian Portuguese, at most 600
           characters, formatted to be read on a phone in WhatsApp:
           - Start with the answer itself, in one short sentence. No greeting and no introduction.
@@ -98,11 +110,7 @@ public sealed class ClaudeAnswerer(ClaudeConnection claude, IModelMeter meter, I
             {
                 Model = _options.AnswerModel.Trim(),
                 MaxTokens = 4000,
-                System = new List<TextBlockParam>
-                {
-                    new() { Text = Instructions },
-                    new() { Text = Library(documents), CacheControl = new CacheControlEphemeral { Ttl = Ttl.Ttl1h } },
-                },
+                System = Blocks(documents),
                 OutputConfig = new OutputConfig { Effort = Effort.Medium, Format = new JsonOutputFormat { Schema = Schema } },
                 Messages = [new UserMessageParam { Content = question.Trim() }],
             }, cancellationToken: limit.Token);
@@ -119,14 +127,31 @@ public sealed class ClaudeAnswerer(ClaudeConnection claude, IModelMeter meter, I
     }
 
     /// <summary>
-    ///     Returns the documents as the model is shown them.
+    ///     Returns the instructions, the block of the documents and the block of the team, each of the two with its own
+    ///     cache of one hour. A block with nothing in it is left out, because the API refuses an empty one.
     /// </summary>
-    public static string Library(IReadOnlyList<KnowledgeText> documents)
+    private static List<TextBlockParam> Blocks(IReadOnlyList<KnowledgeText> texts)
     {
-        var text = new StringBuilder();
-        foreach (var document in documents)
-            text.Append("<document title=\"").Append(document.Title.Replace('"', '\'')).Append("\">\n").Append(document.Text).Append("\n</document>\n");
-        return text.ToString();
+        List<TextBlockParam> blocks = [new() { Text = Instructions }];
+        foreach (var block in new[] { Library([.. texts.Where(t => !t.FromTeam)]), Library([.. texts.Where(t => t.FromTeam)]) })
+            if (block.Length > 0) blocks.Add(new() { Text = block, CacheControl = new CacheControlEphemeral { Ttl = Ttl.Ttl1h } });
+        return blocks;
+    }
+
+    /// <summary>
+    ///     Returns the texts as the model is shown them, each in a tag that says whether it is a document or was
+    ///     written by the team.
+    /// </summary>
+    public static string Library(IReadOnlyList<KnowledgeText> texts)
+    {
+        var shown = new StringBuilder();
+        foreach (var text in texts)
+        {
+            var tag = text.FromTeam ? "team_text" : "document";
+            shown.Append('<').Append(tag).Append(" title=\"").Append(text.Title.Replace('"', '\'')).Append("\">\n").Append(text.Text).Append("\n</").Append(tag).Append(">\n");
+        }
+
+        return shown.ToString();
     }
 
     /// <summary>
