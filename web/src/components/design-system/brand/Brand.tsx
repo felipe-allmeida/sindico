@@ -29,7 +29,7 @@ export function Brand({ on = 'surface', product }: BrandProps): ReactElement {
         <Box component="span" sx={{ display: 'block', typography: 'caption', lineHeight: 1.25, color: surface ? 'text.secondary' : 'rail.muted' }}>{t('Gestao Inteligente')}</Box>
       </Link>
       {product && (
-        <Box component="span" sx={{ display: { xs: 'none', sm: 'inline-block', lg: 'none', xl: 'inline-block' }, whiteSpace: 'nowrap', borderRadius: 0.75, px: 1, py: 0.25, typography: 'caption', fontWeight: 600, bgcolor: 'primary.soft', color: 'primary.main' }}>
+        <Box component="span" sx={{ display: { xs: 'none', sm: 'inline-block', lg: 'none', xl: 'inline-block' }, whiteSpace: 'nowrap', borderRadius: 0.75, px: 1, py: 0.25, typography: 'caption', fontWeight: 600, bgcolor: 'primary.soft', color: 'primary.dark' }}>
           {product}
         </Box>
       )}

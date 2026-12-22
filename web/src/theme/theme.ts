@@ -6,7 +6,7 @@ type BrandColours = { main: string; contrastText: string }
 
 /** A colour of the drawings of the public pages: `glow` for a soft shape, `main` for a text or a mark on a light surface. */
 type Accent = { glow: string; main: string }
-export type AccentName = 'blue' | 'green' | 'amber' | 'orange' | 'cyan' | 'red' | 'violet' | 'pink'
+export type AccentName = 'blue' | 'violet' | 'cyan' | 'orange' | 'black'
 
 declare module '@mui/material/styles' {
   interface CssThemeVariables {
@@ -39,6 +39,7 @@ declare module '@mui/material/styles' {
     raised: string
   }
   interface TypographyVariants {
+    poster: CSSProperties
     hero: CSSProperties
     display: CSSProperties
     headline: CSSProperties
@@ -46,6 +47,7 @@ declare module '@mui/material/styles' {
     title: CSSProperties
   }
   interface TypographyVariantsOptions {
+    poster?: CSSProperties
     hero?: CSSProperties
     display?: CSSProperties
     headline?: CSSProperties
@@ -56,6 +58,7 @@ declare module '@mui/material/styles' {
 
 declare module '@mui/material/Typography' {
   interface TypographyPropsVariantOverrides {
+    poster: true
     hero: true
     display: true
     headline: true
@@ -67,16 +70,13 @@ declare module '@mui/material/Typography' {
 const display = "'Space Grotesk Variable', 'Segoe UI', system-ui, sans-serif"
 const body = "'Inter Variable', 'Segoe UI', system-ui, sans-serif"
 const whatsapp = { main: '#25D366', contrastText: '#FFFFFF' }
-// The public pages are always light, so these are the same in both schemes.
+// The colours of Pampa Devs, and orange for the skin and hair of the drawn people. The public pages are always light, so these are the same in both schemes.
 const accent: Record<AccentName, Accent> = {
-  blue: { glow: '#5b8def', main: '#2f6fc4' },
-  green: { glow: '#3ccf8e', main: '#177a45' },
-  amber: { glow: '#ffc145', main: '#8a5a00' },
+  blue: { glow: '#6b86ff', main: '#3c5efe' },
+  violet: { glow: '#98a6ff', main: '#374dbc' },
+  cyan: { glow: '#7dd3fc', main: '#0b6e80' },
   orange: { glow: '#ff8a4c', main: '#b93a0b' },
-  cyan: { glow: '#35c8e0', main: '#0b6e80' },
-  red: { glow: '#ff6b7f', main: '#c01c37' },
-  violet: { glow: '#a78bfa', main: '#6636c9' },
-  pink: { glow: '#f389d2', main: '#a82a78' },
+  black: { glow: '#343434', main: '#222222' },
 }
 
 /**
@@ -127,6 +127,7 @@ export const theme = createTheme(
     typography: {
       fontFamily: body,
       fontSize: 15,
+      poster: { fontFamily: display, fontSize: 56, fontWeight: 700, lineHeight: 1.08 },
       hero: { fontFamily: display, fontSize: 40, fontWeight: 700, lineHeight: 1.1 },
       display: { fontFamily: display, fontSize: 32, fontWeight: 600, lineHeight: 1.15 },
       headline: { fontFamily: display, fontSize: 28, fontWeight: 600, lineHeight: 1.2 },
@@ -165,7 +166,7 @@ export const theme = createTheme(
       },
       MuiTypography: {
         defaultProps: {
-          variantMapping: { hero: 'p', display: 'h1', headline: 'h1', heading: 'h2', title: 'h2' },
+          variantMapping: { poster: 'p', hero: 'p', display: 'h1', headline: 'h1', heading: 'h2', title: 'h2' },
         },
       },
       MuiButton: {

@@ -104,10 +104,11 @@ export function DesignPage() {
     [t('Attention'), ['warning.main', 'warning.dark', 'warning.soft']],
     [t('Failure'), ['error.main', 'error.soft']],
     [t('WhatsApp'), ['whatsapp.main', 'whatsapp.contrastText']],
-    [t('Drawings of the public pages'), ['accent.blue.main', 'accent.green.main', 'accent.amber.main', 'accent.orange.main', 'accent.cyan.main', 'accent.red.main', 'accent.violet.main', 'accent.pink.main']],
-    [t('Mist of the public pages'), ['accent.blue.glow', 'accent.green.glow', 'accent.amber.glow', 'accent.orange.glow', 'accent.cyan.glow', 'accent.red.glow', 'accent.violet.glow', 'accent.pink.glow']],
+    [t('Drawings of the public pages'), ['accent.blue.main', 'accent.orange.main', 'accent.cyan.main', 'accent.violet.main', 'accent.black.main']],
+    [t('Mist of the public pages'), ['accent.blue.glow', 'accent.orange.glow', 'accent.cyan.glow', 'accent.violet.glow', 'accent.black.glow']],
   ] as const
   const sizes = [
+    ['poster', 56, t('The opening of the site on a wide screen.')],
     ['hero', 40, t('The greeting of the home.')],
     ['display', 32, t('The name of a screen.')],
     ['headline', 28, t('The name of one item, on its own screen.')],

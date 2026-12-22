@@ -7,7 +7,8 @@ import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Icon } from '../../components/design-system/icon/Icon'
 import { ConversationFlow } from '../hero/ConversationFlow'
-import { landingContainer } from '../LandingLayout'
+import { landingContainer, landingHeaderHeight } from '../LandingLayout'
+import { stillWave, textOverWave } from '../wave/styles'
 
 type HeroSectionProps = {
   title: ReactElement
@@ -19,17 +20,17 @@ type HeroSectionProps = {
   actions?: ReactNode
 }
 
-/** A soft shape of a colour of the drawings, for the mist drawn without a script. */
-const glow = (colour: string, at: string): string => `radial-gradient(circle at ${at}, color-mix(in srgb, var(--mui-palette-accent-${colour}-glow) 45%, transparent), transparent 42%)`
-
-/** The opening of a page: its title, what it offers and loose messages that become a list, over a coloured mist. */
+/** The opening of a page: its title, what it offers and loose messages that become a list, over a wave of colour that starts behind the header. */
 export function HeroSection({ title, lead, badge, actions }: HeroSectionProps): ReactElement {
   return (
-    <Box component="section" sx={{ position: 'relative', isolation: 'isolate', bgcolor: 'background.paper', overflow: 'clip', py: { xs: 6, md: 8, lg: 9 } }}>
+    <Box component="section" data-landing-opening sx={{
+      position: 'relative', isolation: 'isolate', bgcolor: 'background.paper', overflow: 'clip', pb: { xs: 6, md: 8, lg: 9 },
+      mt: { xs: `-${landingHeaderHeight.xs}px`, lg: `-${landingHeaderHeight.lg}px` },
+      pt: { xs: `${landingHeaderHeight.xs + 40}px`, md: `${landingHeaderHeight.xs + 64}px`, lg: `${landingHeaderHeight.lg + 64}px` },
+    }}>
       <Box aria-hidden sx={{
         position: 'absolute', inset: 0, zIndex: -1,
-        maskImage: { xs: 'linear-gradient(transparent 40%, black 62%)', lg: 'none' },
-        backgroundImage: [glow('blue', '92% 78%'), glow('amber', '84% 14%'), glow('red', '66% 62%')].join(', '),
+        background: stillWave, backgroundSize: '100% 60%',
         '&:has([data-mist-ready])': { backgroundImage: 'none' },
       }}>
         <Box component="canvas" data-landing-mist sx={{ display: 'block', width: '100%', height: '100%', '&[hidden]': { display: 'none' } }} />
@@ -41,13 +42,13 @@ export function HeroSection({ title, lead, badge, actions }: HeroSectionProps): 
         <Stack spacing={4} sx={{ alignItems: { sm: 'flex-start' } }}>
           {badge && (
             <Typography component="p" variant="body2" data-landing-badge sx={{
-              px: 1.5, py: 0.5, borderRadius: 0.75, bgcolor: 'primary.soft', color: 'primary.main', fontWeight: 600, alignSelf: 'flex-start',
+              px: 1.5, py: 0.5, borderRadius: 0.75, bgcolor: 'primary.soft', color: 'primary.dark', fontWeight: 600, alignSelf: 'flex-start',
             }}>
               {badge}
             </Typography>
           )}
           {title}
-          {lead && <Typography variant="title" component="p" color="text.secondary" sx={{ maxWidth: '46ch', fontWeight: 400 }}>{lead}</Typography>}
+          {lead && <Typography variant="title" component="p" sx={{ maxWidth: '46ch', fontWeight: 400, color: { xs: textOverWave(65), lg: 'text.secondary' } }}>{lead}</Typography>}
           {actions}
         </Stack>
         <Box sx={{ position: 'relative', minWidth: 0 }}>
