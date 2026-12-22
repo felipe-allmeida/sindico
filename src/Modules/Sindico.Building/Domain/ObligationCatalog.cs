@@ -166,4 +166,13 @@ public static class ObligationCatalog
     ///     Setup items are never chosen by default, because most buildings served already exist.
     /// </remarks>
     public static bool ChosenByDefault(CatalogItem item, Equipment has) => item.Stage == CatalogStage.Recurring && Applies(item, has);
+
+    /// <summary>
+    ///     Returns whether the item enters the agenda by itself in the first steps of the building.
+    /// </summary>
+    /// <remarks>
+    ///     Only what a law or a technical standard asks for does. A practice of the market stays in the catalog, for the
+    ///     team to choose.
+    /// </remarks>
+    public static bool Demanded(CatalogItem item, Equipment has) => ChosenByDefault(item, has) && item.Source != CatalogSource.Practice;
 }

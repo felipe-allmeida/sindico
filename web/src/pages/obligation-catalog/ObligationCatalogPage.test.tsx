@@ -12,7 +12,7 @@ function item(overrides: Partial<CatalogItem> = {}): CatalogItem {
   }
 }
 
-const noProfile: BuildingProfile = { hasElevator: false, hasPipedGas: false, hasGenerator: false, hasPool: false, hasOwnStaff: false }
+const noProfile: BuildingProfile = { hasElevator: false, hasPipedGas: false, hasGenerator: false, hasPool: false, hasOwnStaff: false, onboarded: false }
 
 /** The catalog as the API answers it, with the elevator report applying only to a building with an elevator. */
 function catalog(profile: BuildingProfile): CatalogItem[] {

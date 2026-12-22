@@ -486,6 +486,8 @@ export interface BuildingProfile {
   hasPool: boolean
   /** Whether the condo hires employees of its own, which brings the labour programs. */
   hasOwnStaff: boolean
+  /** Whether the first steps of the building are done; read only. */
+  onboarded: boolean
 }
 
 export interface Notice {

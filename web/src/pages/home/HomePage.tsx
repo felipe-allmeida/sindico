@@ -3,7 +3,7 @@ import Typography from '@mui/material/Typography'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  useContract, useConversationSummary, useDashboard, useMyUnits, useNotices, useObligations, useReservations, useStatement,
+  useBuildingProfile, useContract, useConversationSummary, useDashboard, useMyUnits, useNotices, useObligations, useReservations, useStatement,
   usePolls, useStatements, useSurveys, useTicketOverview, useTicketSummary, useTickets, useVisits,
 } from '../../api/queries'
 import { Permission } from '../../api/types'
@@ -21,6 +21,7 @@ import { BalanceKpi, LateFeesKpi } from '../../components/features/home/BalanceK
 import { changeOf, compactCents, weeklyTickets } from '../../components/features/home/home'
 import { Kpi, KpiCell, KpiGrid } from '../../components/features/home/Kpi'
 import { NoticesCard } from '../../components/features/home/NoticesCard'
+import { OnboardingCard } from '../../components/features/home/OnboardingCard'
 import { ObligationsCard } from '../../components/features/home/ObligationsCard'
 import { OpenPollsCard } from '../../components/features/home/OpenPollsCard'
 import { PendingCard } from '../../components/features/home/PendingCard'
@@ -59,6 +60,7 @@ function TeamHome(): ReactElement {
   const conversations = useConversationSummary()
   const reservations = useReservations()
   const obligations = useObligations(reads)
+  const profile = useBuildingProfile(decides)
   const polls = usePolls(reads)
   const openPolls = (polls.data ?? []).filter((p) => p.isOpen)
   const contract = useContract()
@@ -96,6 +98,7 @@ function TeamHome(): ReactElement {
       <PageHeader title={t('Home')}
         description={t('{{condo}} · {{month}}, compared with {{previous}}', { condo: me.condoName, month: monthName(month), previous: monthName(shiftMonth(month, -1)) })} />
 
+      {decides && profile.data?.onboarded === false && <OnboardingCard profile={profile.data} />}
       {dashboard.data?.units === 0 && me.can(Permission.UnitsWrite) && <StartWithUnitsCard />}
 
       <KpiGrid>

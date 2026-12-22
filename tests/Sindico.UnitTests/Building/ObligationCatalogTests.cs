@@ -81,6 +81,17 @@ public class ObligationCatalogTests
     }
 
     [Fact]
+    public void Only_what_the_law_and_the_standards_ask_of_the_building_is_demanded()
+    {
+        Assert.True(ObligationCatalog.Demanded(Item("fire-permit"), Equipment.None));
+        Assert.True(ObligationCatalog.Demanded(Item("extinguishers"), Equipment.None));
+        Assert.True(ObligationCatalog.Demanded(Item("elevator-maintenance"), Equipment.Elevator));
+        Assert.False(ObligationCatalog.Demanded(Item("elevator-maintenance"), Equipment.None));
+        Assert.False(ObligationCatalog.Demanded(Item("elevator-ria"), Equipment.Elevator));
+        Assert.False(ObligationCatalog.Demanded(Item("setup-cnpj"), Equipment.None));
+    }
+
+    [Fact]
     public void Find_reads_only_exact_keys()
     {
         Assert.Equal("general-assembly", ObligationCatalog.Find("general-assembly")?.Key);
@@ -127,5 +138,17 @@ public class BuildingProfileTests
         Assert.Equal(Equipment.Elevator | Equipment.Pool | Equipment.OwnStaff, profile.Equipment);
         profile.Change(false, true, true, false, false);
         Assert.Equal(Equipment.PipedGas | Equipment.Generator, profile.Equipment);
+    }
+
+    [Fact]
+    public void The_first_steps_are_done_once()
+    {
+        var profile = BuildingProfile.Create(Now);
+        Assert.Null(profile.OnboardedAt);
+
+        profile.Onboard(Now.AddDays(1));
+        profile.Onboard(Now.AddDays(2));
+
+        Assert.Equal(Now.AddDays(1), profile.OnboardedAt);
     }
 }
