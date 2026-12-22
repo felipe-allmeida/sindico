@@ -151,6 +151,24 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
     }
 
     [Fact]
+    public async Task What_the_team_registered_comes_after_the_documents_and_is_told_apart_from_them()
+    {
+        var (manager, phone) = await CondoWithResident("Edifício Ordenado");
+        Model(_ => Understood(Intent.OfferRequest, subject: "Question"));
+        (await manager.PostAsJsonAsync("/building/areas", new { name = "Piscina", hours = "Das 9h às 20h", rules = "" })).EnsureSuccessStatusCode();
+        (await manager.PutAsJsonAsync("/building/info/topics/internet", new { title = "Internet e TV", text = "Vivo." })).EnsureSuccessStatusCode();
+        await Library(manager, Scan, "regimento.jpg");
+        IReadOnlyList<Sindico.Common.Knowledge.KnowledgeText> given = [];
+        api.Knowledge.Answer = (_, texts) => { given = texts; return "Das 9h às 20h."; };
+
+        Assert.Equal("Das 9h às 20h.", Assert.Single(await Say(phone, "até que horas vai a piscina?")));
+
+        Assert.Equal(
+            [("Regimento interno", false), ("Áreas comuns, cadastro da administração", true), ("Informações do prédio, cadastro da administração", true)],
+            given.Select(t => (t.Title, t.FromTeam)));
+    }
+
+    [Fact]
     public async Task The_common_areas_the_team_registered_answer_questions_and_follow_their_changes()
     {
         var (manager, phone) = await CondoWithResident("Edifício Lazer");

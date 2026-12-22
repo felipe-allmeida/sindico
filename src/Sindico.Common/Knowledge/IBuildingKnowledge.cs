@@ -3,7 +3,10 @@ namespace Sindico.Common.Knowledge;
 /// <summary>
 ///     Represents the text of one document of the building that the conversation may answer from.
 /// </summary>
-public sealed record KnowledgeText(string Title, string Text);
+/// <param name="FromTeam">
+///     Whether the management team wrote it in the system, such as the common areas, instead of it being a document.
+/// </param>
+public sealed record KnowledgeText(string Title, string Text, bool FromTeam = false);
 
 /// <summary>
 ///     Gives the texts of the documents of the current condo that were marked to answer questions.
