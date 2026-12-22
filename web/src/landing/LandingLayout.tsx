@@ -10,6 +10,7 @@ import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Brand } from '../components/design-system/brand/Brand'
 import { Icon } from '../components/design-system/icon/Icon'
+import { legalPaths } from '../legal/paths'
 import { ContactButtons } from './ContactButtons'
 
 export const landingContainer = { maxWidth: 1120 } as const
@@ -105,9 +106,14 @@ export function LandingLayout({ product, links, pages = [], contactUrl, meetingU
               </Stack>
             )}
           </Box>
-          <Typography variant="body2" sx={{ mt: 4, pt: 2.5, borderTop: 1, borderColor: 'divider' }}>
-            {note}
-          </Typography>
+          <Stack direction={{ xs: 'column', md: 'row' }} spacing={{ xs: 1.5, md: 3 }}
+            sx={{ mt: 4, pt: 2.5, borderTop: 1, borderColor: 'divider', justifyContent: 'space-between' }}>
+            <Typography variant="body2">{note}</Typography>
+            <Stack component="nav" aria-label={t('Legal')} direction="row" spacing={2.5} sx={{ flex: 'none', typography: 'body2' }}>
+              <Link href={legalPaths.privacy} underline="hover">{t('Privacy policy')}</Link>
+              <Link href={legalPaths.terms} underline="hover">{t('Terms of service')}</Link>
+            </Stack>
+          </Stack>
         </Container>
       </Box>
 

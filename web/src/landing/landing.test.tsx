@@ -458,3 +458,20 @@ describe('pages by audience', () => {
     expect(landingPageAt('/tickets')).toBeNull()
   })
 })
+
+describe('the legal texts in the footer', () => {
+  it('links the privacy policy and the terms from every page of the site', () => {
+    const pages = [
+      ...(['home', 'companies', 'condos', 'management'] as const).map((page) => draw(page, contact('5551000000000'))),
+      renderNotFound({ heading: '/app/assets/heading.woff2', body: '/app/assets/body.woff2' }, contact('')),
+    ]
+
+    for (const page of pages) {
+      const legal = page.match(/<nav[^>]*aria-label="Documentos legais"[^>]*>([\s\S]+?)<\/nav>/)?.[1]
+      expect(legal).toContain('href="/privacidade"')
+      expect(legal).toContain('href="/termos"')
+      expect(legal).toContain('Política de Privacidade')
+      expect(legal).toContain('Termos de Serviço')
+    }
+  })
+})

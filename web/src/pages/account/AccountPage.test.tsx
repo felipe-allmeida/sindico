@@ -49,3 +49,14 @@ it('asks for the name before saving', async () => {
   expect(await screen.findByText('Informe o nome.')).toBeInTheDocument()
   expect(calls.filter((call) => call.method === 'PUT' && call.path === '/me').map((call) => call.body)).toEqual([])
 })
+
+it('shows the privacy policy, the terms and where to ask about personal data', async () => {
+  signIn()
+  fakeApi({ 'GET /me': me('Resident'), ...empty })
+  renderAt('/account')
+
+  const legal = await screen.findByRole('heading', { name: 'Privacidade e termos' }).then((h) => h.closest('section')!)
+  expect(within(legal).getByRole('link', { name: 'Política de Privacidade' })).toHaveAttribute('href', '/privacidade')
+  expect(within(legal).getByRole('link', { name: 'Termos de Serviço' })).toHaveAttribute('href', '/termos')
+  expect(within(legal).getByText(/privacidade@pampadevs\.com/)).toBeInTheDocument()
+})
