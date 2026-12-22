@@ -47,8 +47,7 @@ public sealed class AddFromCatalog : IEndpoint
                 .Where(o => o.ClosedAt == null && o.CatalogKey != null && keys.Contains(o.CatalogKey))
                 .Select(o => o.CatalogKey!).ToListAsync(ct);
             var created = items.Where(i => !open.Contains(i!.Key))
-                .Select(i => Obligation.Pending(
-                    text[i!.Title].Value, i.Category, i.RecurrenceMonths, i.LeadDays, i.Key, session.UserId(), clock.GetUtcNow()))
+                .Select(i => i!.ToPending(text, session.UserId(), clock.GetUtcNow()))
                 .ToList();
             db.AddRange(created);
             try

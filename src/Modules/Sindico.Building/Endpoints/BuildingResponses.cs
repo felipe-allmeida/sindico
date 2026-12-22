@@ -37,14 +37,26 @@ public sealed record ObligationResponse(
     }
 }
 
+public static class CatalogObligations
+{
+    /// <summary>
+    ///     Creates the obligation of the item with no due date yet, titled in the language of the request.
+    /// </summary>
+    public static Obligation ToPending(this CatalogItem item, IStringLocalizer<CatalogItem> text, Guid createdBy, DateTimeOffset now) =>
+        Obligation.Pending(text[item.Title].Value, item.Category, item.RecurrenceMonths, item.LeadDays, item.Key, createdBy, now);
+}
+
 /// <summary>
 ///     Represents what the building has, as the team answers it.
 /// </summary>
-public sealed record BuildingProfileResponse(bool HasElevator, bool HasPipedGas, bool HasGenerator, bool HasPool, bool HasOwnStaff)
+/// <param name="Onboarded">Whether the first steps of the building are done; ignored when it comes in a request.</param>
+public sealed record BuildingProfileResponse(
+    bool HasElevator, bool HasPipedGas, bool HasGenerator, bool HasPool, bool HasOwnStaff, bool Onboarded = false)
 {
     public static readonly BuildingProfileResponse Empty = new(false, false, false, false, false);
 
-    public static BuildingProfileResponse From(BuildingProfile p) => new(p.HasElevator, p.HasPipedGas, p.HasGenerator, p.HasPool, p.HasOwnStaff);
+    public static BuildingProfileResponse From(BuildingProfile p) =>
+        new(p.HasElevator, p.HasPipedGas, p.HasGenerator, p.HasPool, p.HasOwnStaff, p.OnboardedAt is not null);
 }
 
 public sealed record NoticeAttachmentResponse(Guid Id, string FileName, string ContentType, long Size);
