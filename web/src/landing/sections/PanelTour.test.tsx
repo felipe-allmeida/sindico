@@ -1,6 +1,6 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { PanelTour, panelTourStep } from './PanelTourSection'
+import { PanelTour, panelTourStep } from './PanelTour'
 
 function advanceTime(milliseconds: number): void {
   act(() => vi.advanceTimersByTime(milliseconds))
@@ -38,7 +38,7 @@ describe('panel tour', () => {
     expect(selected()).toBe('Chamados')
   })
 
-  it('goes through the conversations and the deadlines, and back to the requests', () => {
+  it('goes through the conversations and the deadlines, one after another', () => {
     const enterView = stubView()
     render(<PanelTour />)
     enterView()
@@ -51,8 +51,6 @@ describe('panel tour', () => {
     advanceTime(panelTourStep)
     expect(selected()).toBe('Prazos')
     expect(screen.getByRole('tabpanel')).toHaveTextContent(/Limpeza das caixas d'água.*Vencida/)
-    advanceTime(panelTourStep)
-    expect(selected()).toBe('Chamados')
   })
 
   it('stops on the screen a person picks', () => {
@@ -63,6 +61,32 @@ describe('panel tour', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Prazos' }))
     advanceTime(panelTourStep * 3)
     expect(selected()).toBe('Prazos')
+  })
+
+  it('goes on to the next building of a portfolio, and back to the first after the last', () => {
+    const enterView = stubView()
+    render(<PanelTour />)
+    enterView()
+    const open = (): string | null => within(screen.getByRole('group', { name: 'Prédios da carteira' })).getByRole('button', { pressed: true }).textContent
+
+    expect(open()).toBe('Edifício Jacarandá')
+    for (let screens = 0; screens < 3; screens++) advanceTime(panelTourStep)
+    expect([open(), selected()]).toEqual(['Edifício Ipê', 'Chamados'])
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('Interfone da portaria sem som')
+    for (let screens = 0; screens < 6; screens++) advanceTime(panelTourStep)
+    expect([open(), selected()]).toEqual(['Edifício Jacarandá', 'Chamados'])
+  })
+
+  it('stops on the building a person picks, keeping the screen', () => {
+    const enterView = stubView()
+    render(<PanelTour />)
+    enterView()
+    advanceTime(panelTourStep)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Residencial Aroeira' }))
+    advanceTime(panelTourStep * 3)
+    expect(selected()).toBe('Conversas')
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('Qual o horário da piscina?')
   })
 
   it('never starts when reduced motion is asked for', () => {

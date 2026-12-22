@@ -6,14 +6,17 @@ import { startMist } from './hero/startMist'
 import { startMotion } from './hero/startMotion'
 import { landingPages, type LandingPageId } from './pages'
 import { ProductCards } from './product/ProductCards'
+import { AccountsScene } from './sections/BuildingSection'
 import { FaqAccordions } from './sections/FaqSection'
-import { PanelTour } from './sections/PanelTourSection'
+import { PanelTour } from './sections/PanelTour'
 import { WhatsAppExamples } from './sections/WhatsAppSection'
 import { startWaves } from './wave/startWaves'
 
 const cache = createCache({ key: 'lp' })
 
 const motion = startMotion(document.querySelector<HTMLButtonElement>('[data-landing-pause]'))
+// The drawings moved by the styles alone stop with the same button.
+motion.follow(() => { document.documentElement.toggleAttribute('data-landing-paused', !motion.moving()) })
 const mist = document.querySelector<HTMLCanvasElement>('[data-landing-mist]')
 if (mist) startMist(mist, motion)
 const flow = document.querySelector<HTMLElement>('[data-landing-flow]')
@@ -35,6 +38,11 @@ if (faq && page && landingPages.includes(page)) {
 const whatsApp = document.getElementById('landing-whatsapp-examples')
 if (whatsApp) {
   hydrateRoot(whatsApp, <CacheProvider value={cache}><WhatsAppExamples /></CacheProvider>)
+}
+
+const accounts = document.getElementById('landing-accounts')
+if (accounts) {
+  hydrateRoot(accounts, <CacheProvider value={cache}><AccountsScene /></CacheProvider>)
 }
 
 const panelTour = document.getElementById('landing-panel-tour')

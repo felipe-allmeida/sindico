@@ -359,12 +359,12 @@ describe('pages by audience', () => {
   it('the page for management companies offers the pilot and the panel of the team', () => {
     const page = draw('companies', contact('5551000000000'))
 
-    expect(sectionIds(page)).toEqual(['how-it-works', 'assistant', 'whatsapp', 'panel-tour', 'panel', 'connections', 'pilot', 'faq'])
+    expect(sectionIds(page)).toEqual(['product', 'night', 'pilot', 'faq'])
     expect(page).toContain('Piloto em até 3 prédios')
     expect(section(page, 'pilot')).toMatch(/<ol\b[\s\S]*Conversa ou reunião[\s\S]*Depois do piloto[\s\S]*<\/ol>/)
     expect(section(page, 'pilot')).toContain('com desconto conforme o tamanho da carteira')
-    expect(section(page, 'panel')).toContain('Relatório do mês com a sua marca')
-    expect(section(page, 'assistant')?.match(/<h3\b/g)).toHaveLength(4)
+    expect(section(page, 'product')).toMatch(/Posso fazer obra no sábado\?[\s\S]*Edifício Jacarandá[\s\S]*Edifício Ipê[\s\S]*Residencial Aroeira[\s\S]*Sua logo aqui/)
+    expect(section(page, 'night')).toMatch(/21:30[\s\S]*Tem cheiro de gás na garagem[\s\S]*193[\s\S]*08:00[\s\S]*Sua equipe abre o painel/)
     const message = encodeURIComponent('Olá! Tenho uma empresa de síndico profissional e quero saber do piloto da Gestão Inteligente.')
     expect(page).toContain(`href="https://wa.me/5551000000000?text=${message}"`)
   })
@@ -386,22 +386,40 @@ describe('pages by audience', () => {
   it('the page for condominiums offers the tool alone and points at the management service as the other way', () => {
     const page = draw('condos', contact(''))
 
-    expect(sectionIds(page)).toEqual(['for-whom', 'assistant', 'whatsapp', 'panel-tour', 'on-your-phone', 'connections', 'how-to-hire', 'faq'])
+    expect(sectionIds(page)).toEqual(['for-whom', 'product', 'decision', 'how-to-hire', 'faq'])
     expect(section(page, 'for-whom')).toMatch(/Síndico morador[\s\S]*Conselho[\s\S]*Administração/)
     expect(section(page, 'how-to-hire')).toMatch(/A ferramenta para o seu prédio[\s\S]*A ferramenta com síndico profissional[\s\S]*href="\/sindicatura"/)
     expect(section(page, 'faq')).toContain('Precisamos trocar de síndico para usar?')
+    expect(section(page, 'product')).toMatch(/118 de 132[\s\S]*Qual unidade, só vê quem registra as contas[\s\S]*Saldo das contas/)
+    expect(section(page, 'decision')).toMatch(/O que muda[\s\S]*Um WhatsApp do prédio[\s\S]*O que continua igual[\s\S]*Boletos e pagamentos/)
+    expect(section(page, 'how-to-hire')).toMatch(/<ol\b[\s\S]*Primeira conversa[\s\S]*Moradores no WhatsApp[\s\S]*<\/ol>/)
   })
 
-  it('the pages that offer the tool show the panel by its screens and what the product joins', () => {
-    for (const id of ['home', 'companies', 'condos'] as const) {
+  it('each audience opens with its own drawing, and only it carries the parts the browser draws again', () => {
+    const [companies, condos] = [draw('companies', contact('')), draw('condos', contact(''))]
+
+    expect(companies).toContain('data-hero-scene="portfolio"')
+    expect(companies).toMatch(/id="landing-panel-tour"[\s\S]*Chamados[\s\S]*Conversas[\s\S]*Prazos[\s\S]*dados fictícios/)
+    expect(companies).not.toContain('id="landing-accounts"')
+    expect(condos).toContain('data-hero-scene="building"')
+    expect(condos).toContain('id="landing-accounts"')
+    expect(condos).not.toContain('id="landing-panel-tour"')
+    expect(condos).not.toContain('Edifício Ipê')
+  })
+
+  it('each link of the menu leads to a part of its page', () => {
+    for (const id of ['companies', 'condos'] as const) {
       const page = draw(id, contact(''))
-      if (id !== 'home') expect(section(page, 'panel-tour')).toMatch(/id="landing-panel-tour"[\s\S]*Chamados[\s\S]*Conversas[\s\S]*Prazos[\s\S]*dados fictícios/)
-      const map = text(section(page, 'connections') ?? '')
-      for (const piece of ['Morador', 'Posso fazer obra no sábado?', 'Chamado aberto', 'WhatsApp do prédio', 'Assistente com IA', 'Convenção', 'Relatório do mês', 'Painel da equipe', 'Conselho']) expect(map).toContain(piece)
+      const links = Array.from(page.matchAll(/href="#([^"]+)"/g), (match) => match[1])
+      expect(links.length).toBeGreaterThan(3)
+      for (const link of links) expect(page).toContain(`id="${link}"`)
     }
-    const service = draw('management', contact(''))
-    expect(sectionIds(service)).not.toContain('panel-tour')
-    expect(sectionIds(service)).not.toContain('connections')
+  })
+
+  it('the main page shows what the product joins, and the page of the service does not', () => {
+    const map = text(section(draw('home', contact('')), 'connections') ?? '')
+    for (const piece of ['Morador', 'Posso fazer obra no sábado?', 'Chamado aberto', 'WhatsApp do prédio', 'Assistente com IA', 'Convenção', 'Relatório do mês', 'Painel da equipe', 'Conselho']) expect(map).toContain(piece)
+    expect(sectionIds(draw('management', contact('')))).not.toContain('connections')
   })
 
   it('the page of the management service points at the tool alone in its footer', () => {
@@ -414,8 +432,8 @@ describe('pages by audience', () => {
     expect(renderLlms(contact('5551000000000'))).not.toMatch(/60 dias|grátis/i)
   })
 
-  it('the opening shows the list of conversations before any script runs', () => {
-    for (const id of pages) {
+  it('the opening of the pages about the whole product shows the list of conversations before any script runs', () => {
+    for (const id of ['home', 'management'] as const) {
       const hero = draw(id, contact('')).match(/<section\b[\s\S]*?<\/section>/)?.[0]
       expect(hero?.match(/data-flow-row="true"/g)).toHaveLength(5)
       expect(hero).toContain('data-landing-mist="true"')
@@ -459,7 +477,7 @@ describe('pages by audience', () => {
     expect(service('home')).not.toHaveProperty('areaServed')
     expect(service('management')).toHaveProperty('areaServed')
     const questions = (structuredData('companies', contact('')) as { '@graph': { mainEntity?: { name: string }[] }[] })['@graph'][3]?.mainEntity?.map((q) => q.name)
-    expect(questions).toContain('O relatório sai com a marca da minha empresa?')
+    expect(questions).toContain('Como as contas entram no sistema?')
   })
 
   it('finds the page of an address, with or without a slash at the end or a query', () => {

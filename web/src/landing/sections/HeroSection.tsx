@@ -18,10 +18,12 @@ type HeroSectionProps = {
   badge?: string
   /** The ways to start a conversation. */
   actions?: ReactNode
+  /** The drawing beside the title; without it, loose messages that become a list. */
+  scene?: ReactNode
 }
 
-/** The opening of a page: its title, what it offers and loose messages that become a list, over a wave of colour that starts below the header. */
-export function HeroSection({ title, lead, badge, actions }: HeroSectionProps): ReactElement {
+/** The opening of a page: its title, what it offers and a drawing of the product, over a wave of colour that starts below the header. */
+export function HeroSection({ title, lead, badge, actions, scene = <ConversationFlow /> }: HeroSectionProps): ReactElement {
   return (
     <Box component="section" sx={{
       position: 'relative', isolation: 'isolate', bgcolor: 'background.paper', overflow: 'clip', pb: { xs: 6, md: 8, lg: 9 },
@@ -51,7 +53,7 @@ export function HeroSection({ title, lead, badge, actions }: HeroSectionProps): 
           {actions}
         </Stack>
         <Box sx={{ position: 'relative', minWidth: 0 }}>
-          <ConversationFlow />
+          {scene}
           <PauseButton />
         </Box>
       </Container>
