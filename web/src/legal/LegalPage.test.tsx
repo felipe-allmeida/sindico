@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { renderLegal } from '../landing/render'
 import { legalDocument, legalPages } from './legal'
@@ -40,5 +41,9 @@ describe('the pages of the legal texts', () => {
 
     expect(sections.length).toBeGreaterThan(5)
     for (const { id } of sections) expect(html).toContain(`href="#${id}"`)
+  })
+
+  it('marks each item of the lists of the text, which the theme of the site draws without marks', () => {
+    expect(draw('privacy')).toMatch(/ul{[^}]*list-style:disc/)
   })
 })

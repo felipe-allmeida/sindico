@@ -16,7 +16,9 @@ const textStyles = {
   '& h2': { typography: 'heading', mt: 6, mb: 1.5, scrollMarginTop: 16 },
   '& h3': { typography: 'title', mt: 3, mb: 1, scrollMarginTop: 16 },
   '& p': { my: 1.5 },
-  '& ul, & ol': { my: 1.5, pl: 3 },
+  // The theme of the site draws lists without marks; in a long text each item needs its own.
+  '& ul': { my: 1.5, pl: 3, listStyle: 'disc' },
+  '& ol': { my: 1.5, pl: 3, listStyle: 'decimal' },
   '& li + li': { mt: 0.75 },
   '& strong': { fontWeight: 600 },
   '& a': { color: 'primary.main', textDecoration: 'underline', overflowWrap: 'anywhere' },
