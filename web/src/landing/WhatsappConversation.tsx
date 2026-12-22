@@ -82,7 +82,7 @@ export function WhatsappConversation({
         <Stack component="header" direction="row" spacing={1} sx={{
           alignItems: 'center', bgcolor: whatsappPalette.header, color: whatsappPalette.onHeader, px: 2, py: 1.5,
         }}>
-          <Avatar src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" />
+          <Avatar src={`${import.meta.env.BASE_URL}apple-touch-icon.png`} alt="" />
           <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
             <Typography variant="body2" sx={{ fontWeight: 700 }}>{t('Condominium assistant')}</Typography>
             <Typography variant="caption" component="p">{title}</Typography>

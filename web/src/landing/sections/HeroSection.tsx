@@ -7,7 +7,7 @@ import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Icon } from '../../components/design-system/icon/Icon'
 import { ConversationFlow } from '../hero/ConversationFlow'
-import { landingContainer, landingHeaderHeight } from '../LandingLayout'
+import { landingContainer } from '../LandingLayout'
 import { stillWave, textOverWave } from '../wave/styles'
 
 type HeroSectionProps = {
@@ -20,13 +20,12 @@ type HeroSectionProps = {
   actions?: ReactNode
 }
 
-/** The opening of a page: its title, what it offers and loose messages that become a list, over a wave of colour that starts behind the header. */
+/** The opening of a page: its title, what it offers and loose messages that become a list, over a wave of colour that starts below the header. */
 export function HeroSection({ title, lead, badge, actions }: HeroSectionProps): ReactElement {
   return (
-    <Box component="section" data-landing-opening sx={{
+    <Box component="section" sx={{
       position: 'relative', isolation: 'isolate', bgcolor: 'background.paper', overflow: 'clip', pb: { xs: 6, md: 8, lg: 9 },
-      mt: { xs: `-${landingHeaderHeight.xs}px`, lg: `-${landingHeaderHeight.lg}px` },
-      pt: { xs: `${landingHeaderHeight.xs + 40}px`, md: `${landingHeaderHeight.xs + 64}px`, lg: `${landingHeaderHeight.lg + 64}px` },
+      pt: { xs: 5, md: 8 },
     }}>
       <Box aria-hidden sx={{
         position: 'absolute', inset: 0, zIndex: -1,
