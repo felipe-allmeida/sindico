@@ -40,8 +40,8 @@ export function LegalPage({ page, contact }: { page: LegalPageId; contact: Sales
       <Container maxWidth={false} sx={{ maxWidth: readingWidth, py: { xs: 6, md: 10 } }}>
         <Typography variant="display" component="h1">{title}</Typography>
         <Typography color="text.secondary" sx={{ mt: 1.5 }}>{updated}</Typography>
-        <Box component="nav" aria-label={t('Contents')} sx={{ mt: 4, p: 2.5, bgcolor: 'background.paper', border: 1, borderColor: 'divider', borderRadius: 1 }}>
-          <Typography variant="title" component="p">{t('Contents')}</Typography>
+        <Box component="nav" aria-label={t('On this page')} sx={{ mt: 4, p: 2.5, bgcolor: 'background.paper', border: 1, borderColor: 'divider', borderRadius: 1 }}>
+          <Typography variant="title" component="p">{t('On this page')}</Typography>
           <Box component="ol" sx={{ mt: 1.5, mb: 0, pl: 3, display: 'grid', gap: 0.75 }}>
             {sections.map(({ id, text }) => <li key={id}><Link href={`#${id}`} underline="hover">{text}</Link></li>)}
           </Box>

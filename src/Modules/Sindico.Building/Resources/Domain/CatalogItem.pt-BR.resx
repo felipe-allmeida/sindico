@@ -48,6 +48,9 @@
   <data name="Maintenance plan: yearly review" xml:space="preserve">
     <value>Plano de manutenção: revisão anual</value>
   </data>
+  <data name="Elevator: monthly inspection and preventive maintenance, with the signed document" xml:space="preserve">
+    <value>Elevador: vistoria e manutenção preventiva do mês, com o documento assinado</value>
+  </data>
   <data name="Elevator: annual inspection report (RIA) of the maintenance company" xml:space="preserve">
     <value>Elevador: relatório de inspeção anual (RIA) da conservadora</value>
   </data>
@@ -96,8 +99,8 @@
   <data name="Civil Code, art. 1,346" xml:space="preserve">
     <value>Código Civil, art. 1.346</value>
   </data>
-  <data name="RS Complementary Law 14,376/2013 and Decree 51,803/2014: valid for 5 years (2 years for higher-risk uses); the renewal is filed 2 months before" xml:space="preserve">
-    <value>LC 14.376/2013 (RS) e Decreto 51.803/2014: validade de 5 anos (2 anos nas ocupações de maior risco); o PPCI de renovação é protocolado 2 meses antes</value>
+  <data name="RS Complementary Law 14,376/2013: valid for 5 years (2 years for higher-risk uses); the renewal is requested at least 2 months before (fire department resolution RTCBMRS 05, Parts 1.1/2016 and 03/2025)" xml:space="preserve">
+    <value>LC 14.376/2013 (RS): validade de 5 anos (2 anos nas ocupações de maior risco); a renovação é pedida com no mínimo 2 meses de antecedência (RTCBMRS 05, Partes 1.1/2016 e 03/2025)</value>
   </data>
   <data name="ABNT NBR 12962" xml:space="preserve">
     <value>ABNT NBR 12962</value>
@@ -108,8 +111,8 @@
   <data name="ABNT NBR 5419-3 (check: the period depends on the protection level of the building)" xml:space="preserve">
     <value>ABNT NBR 5419-3 (conferir: o intervalo depende do nível de proteção do prédio)</value>
   </data>
-  <data name="Porto Alegre: Complementary Law 257/1991 (at least yearly) and SMS Technical Note 02/07 (every six months)" xml:space="preserve">
-    <value>Porto Alegre: LC 257/1991 (mínimo anual) e NT 02/07 da SMS (semestral)</value>
+  <data name="At least yearly: Porto Alegre Complementary Law 257/1991 and SMS Technical Standard 02/07, and RS Health Ordinance 1237/2014, which recommends every six months" xml:space="preserve">
+    <value>Mínimo anual: LC 257/1991 e NT 02/07 da SMS (Porto Alegre) e Portaria SES/RS 1237/2014, que recomenda a cada 6 meses</value>
   </data>
   <data name="Practice, together with the cleaning of the water tank" xml:space="preserve">
     <value>Prática, junto com a limpeza da caixa d'água</value>
@@ -123,8 +126,11 @@
   <data name="ABNT NBR 5674" xml:space="preserve">
     <value>ABNT NBR 5674</value>
   </data>
-  <data name="ABNT NBR 16083 (the elevator chapter of Porto Alegre Complementary Law 12/1975 was revoked in 2016)" xml:space="preserve">
-    <value>ABNT NBR 16083 (o capítulo de elevadores da LC 12/1975 de Porto Alegre foi revogado em 2016)</value>
+  <data name="Porto Alegre: Law 12,002/2016, arts. 6 and 17 (company registered at CREA; the person in charge signs the monthly document)" xml:space="preserve">
+    <value>Porto Alegre: Lei 12.002/2016, arts. 6º e 17 (empresa registrada no CREA; o responsável assina o documento do mês)</value>
+  </data>
+  <data name="Not demanded by Porto Alegre Law 12,002/2016 (check ABNT NBR 16083 with the maintenance company)" xml:space="preserve">
+    <value>Sem exigência na Lei 12.002/2016 de Porto Alegre (conferir a ABNT NBR 16083 com a conservadora)</value>
   </data>
   <data name="ABNT NBR 15923 (check)" xml:space="preserve">
     <value>ABNT NBR 15923 (conferir)</value>

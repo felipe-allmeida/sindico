@@ -50,7 +50,7 @@ flowchart TB
     units["Sindico.Units<br/>unidades e vínculos<br/>/units /my/units /dashboard"]
     tickets["Sindico.Tickets<br/>chamados e prazo de resposta<br/>/tickets /tickets/summary"]
     finance["Sindico.Finance<br/>contas, comprovantes, contratações<br/>/finance/statement /finance/entries<br/>/finance/procurements /finance/files"]
-    building["Sindico.Building<br/>obrigações, avisos, documentos,<br/>áreas comuns, informações, reservas e enquetes<br/>/building/obligations /building/notices<br/>/building/documents /building/areas<br/>/building/info /building/reservations<br/>/building/polls /building/profile"]
+    building["Sindico.Building<br/>obrigações, avisos, documentos,<br/>áreas comuns, informações, reservas e enquetes<br/>/building/obligations /building/notices<br/>/building/documents /building/areas<br/>/building/info /building/reservations<br/>/building/polls /building/profile<br/>/building/onboarding"]
     service["Sindico.Service<br/>visitas, pesquisa de satisfação,<br/>contrato e compromissos do serviço<br/>/service/visits /service/surveys"]
     conversation["Sindico.Conversation<br/>conversa pelo WhatsApp e histórico<br/>/webhooks/meta /conversations /admin/chat"]
     audit["Sindico.Audit<br/>registro de alterações e de leitura<br/>/audit/changes, /audit/access-log"]
@@ -127,7 +127,7 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 | `finance_files` | Nome, tipo e tamanho de cada arquivo enviado; os bytes ficam na guarda de arquivos |
 | `obligations` | Obrigação do prédio: título, categoria, vencimento (vazio enquanto está a informar), repetição em meses, antecedência do aviso em dias, item do catálogo de onde veio e, se encerrada, quando e por quê |
 | `obligation_completions` | Cada vez em que uma obrigação foi feita: o dia, o vencimento que ela cumpriu, observação e documento de comprovação |
-| `building_profiles` | O que o prédio tem (elevador, gás encanado, gerador, piscina, funcionários próprios), que decide quais itens do catálogo de obrigações valem para ele; um por condomínio |
+| `building_profiles` | O que o prédio tem (elevador, gás encanado, gerador, piscina, funcionários próprios), que decide quais itens do catálogo de obrigações valem para ele, e quando os primeiros passos foram concluídos; um por condomínio |
 | `notices` | Aviso: título, texto, quem publicou, quando e, se retirado, quando |
 | `notice_attachments` | Arquivo publicado junto com um aviso |
 | `documents` | Documento do prédio: título, categoria, nome, tipo e tamanho do arquivo e, se removido, quando |
@@ -190,7 +190,7 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 - O comprovante de uma obrigação é um documento do prédio (categoria alvarás e laudos), então também aparece na tela de documentos.
 - Todo papel lê obrigações, avisos e documentos (`building:read`). Só equipe e síndico alteram (`building:write`).
 - O vencimento aparece no site, na tela inicial, e é avisado por e-mail à equipe e ao síndico às 8h de Brasília no primeiro dia da antecedência e no dia do vencimento (tarefas da fila agendadas para a hora, uma vez por pessoa). Sem serviço de e-mail configurado, o aviso não sai. O aviso publicado aparece no site e sai também pelo WhatsApp (ver "Aviso enviado pelo WhatsApp").
-- O catálogo de obrigações é uma lista no código, com o que a lei e as normas pedem em Porto Alegre e no Rio Grande do Sul. O que o prédio tem (`building_profiles`) decide o que vale para ele; a equipe escolhe o que vai para a agenda, e cada item entra a informar até alguém dizer quando foi feito pela última vez ou até quando deve ser feito. Só a equipe vê o catálogo.
+- O catálogo de obrigações é uma lista no código, com o que a lei e as normas pedem em Porto Alegre e no Rio Grande do Sul. O que o prédio tem (`building_profiles`) decide o que vale para ele. Nos primeiros passos, no Início, a equipe responde o que o prédio tem, e o que é lei ou norma entra sozinho na agenda (`POST /building/onboarding`); as recomendações a equipe escolhe no catálogo, e cada item entra a informar até alguém dizer quando foi feito pela última vez ou até quando deve ser feito. Só a equipe vê o catálogo.
 
 ## Áreas comuns, informações do prédio e reservas
 

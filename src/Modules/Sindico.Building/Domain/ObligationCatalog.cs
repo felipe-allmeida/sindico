@@ -93,7 +93,7 @@ public static class ObligationCatalog
         new("building-insurance", "Building insurance against fire and destruction", ObligationCategory.Insurance, 12, 30, CatalogSource.Law,
             "Civil Code, art. 1,346", Equipment.None, Recurring),
         new("fire-permit", "Fire department permit (APPCI): file the renewal", ObligationCategory.License, 60, 60, CatalogSource.Law,
-            "RS Complementary Law 14,376/2013 and Decree 51,803/2014: valid for 5 years (2 years for higher-risk uses); the renewal is filed 2 months before",
+            "RS Complementary Law 14,376/2013: valid for 5 years (2 years for higher-risk uses); the renewal is requested at least 2 months before (fire department resolution RTCBMRS 05, Parts 1.1/2016 and 03/2025)",
             Equipment.None, Recurring),
         new("extinguishers", "Fire extinguishers: inspection and refill", ObligationCategory.Maintenance, 12, 30, CatalogSource.Standard,
             "ABNT NBR 12962", Equipment.None, Recurring),
@@ -104,7 +104,7 @@ public static class ObligationCatalog
         new("lightning", "Lightning protection (SPDA): inspection with report and ART", ObligationCategory.Inspection, 12, 30, CatalogSource.Standard,
             "ABNT NBR 5419-3 (check: the period depends on the protection level of the building)", Equipment.None, Recurring),
         new("water-tank", "Water tank: cleaning and disinfection by an accredited company", ObligationCategory.Maintenance, 6, 15, CatalogSource.Law,
-            "Porto Alegre: Complementary Law 257/1991 (at least yearly) and SMS Technical Note 02/07 (every six months)", Equipment.None, Recurring),
+            "At least yearly: Porto Alegre Complementary Law 257/1991 and SMS Technical Standard 02/07, and RS Health Ordinance 1237/2014, which recommends every six months", Equipment.None, Recurring),
         new("water-analysis", "Drinking water: potability analysis", ObligationCategory.Inspection, 6, 15, CatalogSource.Practice,
             "Practice, together with the cleaning of the water tank", Equipment.None, Recurring),
         new("pest-control", "Pest control by a company with a health permit", ObligationCategory.Maintenance, 6, 15, CatalogSource.Practice,
@@ -115,8 +115,11 @@ public static class ObligationCatalog
             Equipment.None, Recurring),
         new("maintenance-plan", "Maintenance plan: yearly review", ObligationCategory.Maintenance, 12, 30, CatalogSource.Standard,
             "ABNT NBR 5674", Equipment.None, Recurring),
+        new("elevator-maintenance", "Elevator: monthly inspection and preventive maintenance, with the signed document", ObligationCategory.Maintenance, 1, 5,
+            CatalogSource.Law, "Porto Alegre: Law 12,002/2016, arts. 6 and 17 (company registered at CREA; the person in charge signs the monthly document)",
+            Equipment.Elevator, Recurring),
         new("elevator-ria", "Elevator: annual inspection report (RIA) of the maintenance company", ObligationCategory.Inspection, 12, 30,
-            CatalogSource.Standard, "ABNT NBR 16083 (the elevator chapter of Porto Alegre Complementary Law 12/1975 was revoked in 2016)",
+            CatalogSource.Practice, "Not demanded by Porto Alegre Law 12,002/2016 (check ABNT NBR 16083 with the maintenance company)",
             Equipment.Elevator, Recurring),
         new("gas-network", "Piped gas: inspection of the internal network", ObligationCategory.Inspection, 60, 30, CatalogSource.Practice,
             "ABNT NBR 15923 (check)", Equipment.PipedGas, Recurring),
@@ -163,4 +166,13 @@ public static class ObligationCatalog
     ///     Setup items are never chosen by default, because most buildings served already exist.
     /// </remarks>
     public static bool ChosenByDefault(CatalogItem item, Equipment has) => item.Stage == CatalogStage.Recurring && Applies(item, has);
+
+    /// <summary>
+    ///     Returns whether the item enters the agenda by itself in the first steps of the building.
+    /// </summary>
+    /// <remarks>
+    ///     Only what a law or a technical standard asks for does. A practice of the market stays in the catalog, for the
+    ///     team to choose.
+    /// </remarks>
+    public static bool Demanded(CatalogItem item, Equipment has) => ChosenByDefault(item, has) && item.Source != CatalogSource.Practice;
 }

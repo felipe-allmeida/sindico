@@ -23,13 +23,16 @@ export type CardProps = Pick<MuiCardProps, 'variant'> & {
   highlight?: boolean
   /** Draws a line under the name, between it and what the card holds. */
   divider?: boolean
+  /** A picture that fills the top of the card, from side to side. */
+  media?: ReactNode
 }
 
 export function Card({
-  title, headingLevel = 'h2', children, action, actions, variant = 'outlined', highlight, divider,
+  title, headingLevel = 'h2', children, action, actions, variant = 'outlined', highlight, divider, media,
 }: CardProps): ReactElement {
   return (
     <MuiCard component="section" variant={variant} sx={highlight ? { borderColor: 'primary.main' } : undefined}>
+      {media}
       {(title || action) && (
         <CardHeader
           disableTypography

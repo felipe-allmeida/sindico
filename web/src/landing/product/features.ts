@@ -24,7 +24,7 @@ export type ProductFeature = {
 export function productFeatures(): ProductFeature[] {
   return [
     {
-      id: 'conversations', accent: 'green', wide: true,
+      id: 'conversations', accent: 'cyan', wide: true,
       title: t('The resident solves it on WhatsApp. The team follows on the site.'),
       text: t('The assistant answers from the convention and the house rules, at any hour.'),
       lead: t('The assistant answers from what is in the documents of the building, and each conversation is kept for the team.'),
@@ -37,7 +37,7 @@ export function productFeatures(): ProductFeature[] {
       highlight: { value: t('24 hours'), text: t('a day, the assistant answers the residents.') },
     },
     {
-      id: 'accounts', accent: 'amber',
+      id: 'accounts', accent: 'blue',
       title: t('Shows what comes in and what goes out of the condominium'),
       lead: t('The statement of the administrator becomes balance, income and expenses month by month. The system does not move money or charge anyone.'),
       points: [
@@ -49,7 +49,7 @@ export function productFeatures(): ProductFeature[] {
       highlight: { value: t('No typing'), text: t('the accounts come from the statement the administrator already sends.') },
     },
     {
-      id: 'requests', accent: 'cyan',
+      id: 'requests', accent: 'violet',
       title: t('Opens requests with a protocol and a deadline'),
       text: t('The resident is told when the team answers.'),
       lead: t('What is asked in the conversation becomes a request with a number, a response deadline and a history.'),
@@ -62,7 +62,7 @@ export function productFeatures(): ProductFeature[] {
       highlight: { value: t('193 and 190'), text: t('open the answer when the message speaks of immediate danger.') },
     },
     {
-      id: 'bookings', accent: 'orange', wide: true,
+      id: 'bookings', accent: 'cyan', wide: true,
       title: t('Books common areas in the conversation'),
       text: t('The resident asks, the team confirms on the site and the notice goes back on WhatsApp.'),
       lead: t('The resident asks on WhatsApp and the team confirms on the site, with the same rules in both places.'),
@@ -75,7 +75,7 @@ export function productFeatures(): ProductFeature[] {
       highlight: { value: t('180 days'), text: t('ahead, the resident can already ask for the date.') },
     },
     {
-      id: 'deadlines', accent: 'red',
+      id: 'deadlines', accent: 'blue',
       title: t('Shows what is due before it is late'),
       text: t('Permits, reports, insurance and maintenance with the receipt.'),
       lead: t('The dates of the building leave the spreadsheet and the memory, in sight of who looks after it.'),
@@ -101,7 +101,7 @@ export function productFeatures(): ProductFeature[] {
       highlight: { value: t('Every month'), text: t('what was agreed reaches the board, with the counting done by the system.') },
     },
     {
-      id: 'portfolio', accent: 'pink',
+      id: 'portfolio', accent: 'cyan',
       title: t('Brings every building into one panel'),
       text: t('Requests, conversations and deadlines of each building in the same place, with one login.'),
       lead: t('The team switches buildings from the menu and finds what needs an answer in each one.'),

@@ -61,7 +61,7 @@ export function WhatsAppMark(): ReactElement {
   )
 }
 
-type PhoneMessageProps = { from: 'resident' | 'assistant'; time: string; file?: string; children: ReactNode }
+type PhoneMessageProps = { from: 'resident' | 'assistant'; time?: string; file?: string; children: ReactNode }
 
 /** One message of a drawn conversation: the resident at the right, the assistant at the left. */
 export function PhoneMessage({ from, time, file, children }: PhoneMessageProps): ReactElement {
@@ -73,7 +73,7 @@ export function PhoneMessage({ from, time, file, children }: PhoneMessageProps):
     }}>
       <Typography variant="caption" component="p">{children}</Typography>
       {file && <DrawnFile name={file} />}
-      <Typography variant="caption" component="p" color="text.secondary" sx={{ textAlign: 'right' }}>{time}</Typography>
+      {time && <Typography variant="caption" component="p" color="text.secondary" sx={{ textAlign: 'right' }}>{time}</Typography>}
     </Box>
   )
 }

@@ -9,6 +9,7 @@ import { ProductCards } from './product/ProductCards'
 import { FaqAccordions } from './sections/FaqSection'
 import { PanelTour } from './sections/PanelTourSection'
 import { WhatsAppExamples } from './sections/WhatsAppSection'
+import { startWaves } from './wave/startWaves'
 
 const cache = createCache({ key: 'lp' })
 
@@ -17,6 +18,8 @@ const mist = document.querySelector<HTMLCanvasElement>('[data-landing-mist]')
 if (mist) startMist(mist, motion)
 const flow = document.querySelector<HTMLElement>('[data-landing-flow]')
 if (flow) startConversationFlow(flow, motion)
+
+startWaves(Array.from(document.querySelectorAll<HTMLCanvasElement>('[data-landing-wave]')), motion)
 
 const product = document.getElementById('landing-product-cards')
 if (product) {

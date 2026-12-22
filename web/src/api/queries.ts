@@ -538,14 +538,23 @@ export function useAddFromCatalog() {
 }
 
 /** What the building has: elevator, piped gas, generator, pool and employees of its own. */
-export function useBuildingProfile() {
-  return useQuery({ queryKey: [...keys.building, 'profile'], queryFn: () => api<BuildingProfile>('/building/profile') })
+export function useBuildingProfile(enabled = true) {
+  return useQuery({ queryKey: [...keys.building, 'profile'], queryFn: () => api<BuildingProfile>('/building/profile'), enabled })
 }
 
 export function useSaveBuildingProfile() {
   const onSuccess = useRefreshBuilding()
   return useMutation({
     mutationFn: (profile: BuildingProfile) => api<BuildingProfile>('/building/profile', { method: 'PUT', body: profile }),
+    onSuccess,
+  })
+}
+
+/** Saves what the building has and puts in its agenda what the law and the standards ask of it. */
+export function useOnboardBuilding() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({
+    mutationFn: (profile: BuildingProfile) => api<{ added: number }>('/building/onboarding', { method: 'POST', body: profile }),
     onSuccess,
   })
 }

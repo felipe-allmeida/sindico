@@ -56,6 +56,10 @@ O Felipe escolheu a 1.
 
 ### Como montar a agenda: no cadastro do prédio ou por um botão (decisão minha)
 
+> **Mudou em 22/12/2026, a pedido do Felipe:** os primeiros passos do prédio, no Início, fazem as perguntas de
+> equipamento e registram sozinhos o que é lei ou norma (`POST /building/onboarding`). As recomendações continuam por
+> este botão. O item mensal do elevador entrou no catálogo, porque a Lei 12.002/2016 de Porto Alegre o exige.
+
 A issue pede que o prédio receba o catálogo ao ser cadastrado (`CondoRegistration.CreateAsync`). Minha proposta é
 outra: na tela de prazos, o prédio que ainda não usou o catálogo vê um cartão "Montar a agenda pelo catálogo". Ele
 abre uma tela com as perguntas de equipamento e a lista de itens já marcados conforme as respostas, e o síndico
@@ -120,17 +124,18 @@ pesquisa: a periodicidade é um padrão razoável, que o síndico ajusta.
 |---|---|---|---|---|---|---|
 | `general-assembly` | Assembleia geral ordinária: contas do ano e orçamento | 12 meses | 30 dias | — | Lei | Código Civil, arts. 1.348 (VI, VIII) e 1.350 |
 | `building-insurance` | Seguro do prédio contra incêndio e destruição | 12 meses | 30 dias | — | Lei | Código Civil, art. 1.346 |
-| `fire-permit` | Alvará dos bombeiros (APPCI): protocolar a renovação | 60 meses | 60 dias | — | Lei | LC 14.376/2013 (RS) e Decreto 51.803/2014: validade de 5 anos (2 anos nas ocupações de maior risco); o PPCI de renovação é protocolado 2 meses antes |
+| `fire-permit` | Alvará dos bombeiros (APPCI): protocolar a renovação | 60 meses | 60 dias | — | Lei | LC 14.376/2013 (RS): validade de 5 anos (2 anos nas ocupações de maior risco); a renovação é pedida com no mínimo 2 meses de antecedência (RTCBMRS 05, Partes 1.1/2016 e 03/2025) |
 | `extinguishers` | Extintores: inspeção e recarga | 12 meses | 30 dias | — | Norma | ABNT NBR 12962 |
 | `extinguishers-hydrostatic` | Extintores: teste hidrostático | 60 meses | 30 dias | — | Norma | ABNT NBR 12962 |
 | `fire-hoses` | Mangueiras de incêndio: inspeção e ensaio hidrostático | 12 meses | 30 dias | — | Norma | ABNT NBR 12779 (conferir: há fonte com inspeção a cada 3 meses) |
 | `lightning` | Para-raios (SPDA): inspeção com laudo e ART | 12 meses | 30 dias | — | Norma | ABNT NBR 5419-3 (conferir: o intervalo depende do nível de proteção do prédio) |
-| `water-tank` | Caixa d'água: limpeza e desinfecção, por empresa credenciada | 6 meses | 15 dias | — | Lei | Porto Alegre: LC 257/1991 (mínimo anual) e NT 02/07 da SMS (semestral) |
+| `water-tank` | Caixa d'água: limpeza e desinfecção, por empresa credenciada | 6 meses | 15 dias | — | Lei | Mínimo anual: LC 257/1991 e NT 02/07 da SMS (Porto Alegre) e Portaria SES/RS 1237/2014, que recomenda a cada 6 meses |
 | `water-analysis` | Água potável: análise de potabilidade | 6 meses | 15 dias | — | Recomendação | Prática junto com a limpeza da caixa d'água |
 | `pest-control` | Controle de pragas (dedetização e desratização), por empresa com alvará de saúde | 6 meses | 15 dias | — | Recomendação | Porto Alegre: Código Municipal de Saúde, LC 395/1996, art. 216 (dever do proprietário, sem prazo fixo) |
 | `building-inspection` | Inspeção predial (LTIP) | 60 meses | 60 dias | — | Lei | Porto Alegre: LC 284/1992 e LC 806/2016 (conferir: a periodicidade segue o anexo da lei, pela idade e o tipo do prédio) |
 | `maintenance-plan` | Plano de manutenção: revisão anual | 12 meses | 30 dias | — | Norma | ABNT NBR 5674 |
-| `elevator-ria` | Elevador: relatório de inspeção anual (RIA) da conservadora | 12 meses | 30 dias | Elevador | Norma | ABNT NBR 16083 (o capítulo de elevadores da LC 12/1975 de Porto Alegre foi revogado em 2016) |
+| `elevator-maintenance` | Elevador: vistoria e manutenção preventiva do mês, com o documento assinado | 1 mês | 5 dias | Elevador | Lei | Porto Alegre: Lei 12.002/2016, arts. 6º e 17 (empresa registrada no CREA; o responsável assina o documento do mês) |
+| `elevator-ria` | Elevador: relatório de inspeção anual (RIA) da conservadora | 12 meses | 30 dias | Elevador | Recomendação | Sem exigência na Lei 12.002/2016 de Porto Alegre (conferir a ABNT NBR 16083 com a conservadora) |
 | `gas-network` | Gás canalizado: inspeção da rede interna | 60 meses | 30 dias | Gás | Recomendação | ABNT NBR 15923 (conferir) |
 | `generator` | Gerador: manutenção preventiva | 6 meses | 15 dias | Gerador | Recomendação | Manual do fabricante |
 | `pool` | Piscina: análise da água | 1 mês | 5 dias | Piscina | Recomendação | Sem lei estadual encontrada; prática de vigilância sanitária |

@@ -84,6 +84,49 @@ function teamApi(extra: Record<string, object> = {}) {
   })
 }
 
+describe('first step of a building', () => {
+  const answers = { hasElevator: false, hasPipedGas: true, hasGenerator: false, hasPool: false, hasOwnStaff: false }
+
+  it('asks what the building has, registers the obligations and shows them to be dated', async () => {
+    signIn()
+    const calls = teamApi({ 'GET /building/profile': { ...answers, onboarded: false }, 'POST /building/onboarding': { added: 12 } })
+    const user = userEvent.setup()
+    renderAt('/')
+
+    const card = (await screen.findByRole('heading', { name: 'Primeiro passo: o que o prédio tem?' })).closest('section')!
+    expect(within(card).getByRole('checkbox', { name: 'Gás encanado' })).toBeChecked()
+    await user.click(within(card).getByRole('checkbox', { name: 'Elevador' }))
+    await user.click(within(card).getByRole('button', { name: 'Registrar as obrigações' }))
+
+    await waitFor(() => expect(calls.find((c) => c.method === 'POST')).toMatchObject({ path: '/building/onboarding', body: { ...answers, hasElevator: true } }))
+    expect(await screen.findByRole('tab', { name: /^Prazos/ })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('status')).toHaveTextContent('12 prazos adicionados à agenda.')
+  })
+
+  it('says why the obligations were not registered and keeps the answers', async () => {
+    signIn()
+    teamApi({ 'GET /building/profile': { ...answers, onboarded: false }, 'POST /building/onboarding': () => ({ status: 409, body: { title: 'A agenda mudou.', error_code: 'building.agenda_changed' } }) })
+    const user = userEvent.setup()
+    renderAt('/')
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Piscina' }))
+    await user.click(screen.getByRole('button', { name: 'Registrar as obrigações' }))
+
+    expect(await screen.findByText('A agenda mudou.')).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Piscina' })).toBeChecked()
+  })
+
+  it('is gone once done', async () => {
+    signIn()
+    const calls = teamApi({ 'GET /building/profile': { ...answers, onboarded: true } })
+    renderAt('/')
+
+    await screen.findByRole('list', { name: 'Para resolver' })
+    await waitFor(() => expect(calls.some((c) => c.path === '/building/profile')).toBe(true))
+    expect(screen.queryByText('Primeiro passo: o que o prédio tem?')).not.toBeInTheDocument()
+  })
+})
+
 describe('home of the team', () => {
   it('puts an urgent request at the very top of what waits for the team, answered or not, until it is resolved', async () => {
     signIn()

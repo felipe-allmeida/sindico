@@ -122,7 +122,7 @@ public class ObligationCatalogTests(ApiFixture api)
         var after = await CatalogItemAsync(manager, "elevator-ria");
         Assert.True(after.GetProperty("applies").GetBoolean());
         Assert.True(after.GetProperty("chosenByDefault").GetBoolean());
-        Assert.Equal("Standard", after.GetProperty("source").GetString());
+        Assert.Equal("Practice", after.GetProperty("source").GetString());
         Assert.StartsWith("Elevador:", after.GetProperty("title").GetString());
         var cnpj = await CatalogItemAsync(manager, "setup-cnpj");
         Assert.True(cnpj.GetProperty("applies").GetBoolean());
@@ -156,6 +156,50 @@ public class ObligationCatalogTests(ApiFixture api)
         Assert.Equal(2, list.GetProperty("open").GetInt32());
         Assert.Equal("Pending", list.GetProperty("items")[0].GetProperty("state").GetString());
         Assert.True((await CatalogItemAsync(manager, "general-assembly")).GetProperty("inAgenda").GetBoolean());
+    }
+
+    private static Task<HttpResponseMessage> OnboardAsync(HttpClient client, bool elevator) =>
+        client.PostAsJsonAsync("/building/onboarding",
+            new { hasElevator = elevator, hasPipedGas = false, hasGenerator = false, hasPool = true, hasOwnStaff = false });
+
+    [Fact]
+    public async Task The_first_steps_fill_the_agenda_with_what_is_demanded_of_the_building()
+    {
+        var (_, manager, resident) = await NewCondoAsync();
+        Assert.Equal(HttpStatusCode.Forbidden, (await OnboardAsync(resident, true)).StatusCode);
+        Assert.False((await JsonOf(await manager.GetAsync("/building/profile"))).GetProperty("onboarded").GetBoolean());
+        await JsonOf(await AddAsync(manager, "fire-permit"));
+        var insurance = (await JsonOf(await AddAsync(manager, "building-insurance")))[0].GetProperty("id").GetGuid();
+        await JsonOf(await manager.PutAsJsonAsync($"/building/obligations/{insurance}/cancel", new { reason = "Contratado pela construtora." }));
+
+        var added = (await JsonOf(await OnboardAsync(manager, true))).GetProperty("added").GetInt32();
+
+        var profile = await JsonOf(await manager.GetAsync("/building/profile"));
+        Assert.True(profile.GetProperty("onboarded").GetBoolean());
+        Assert.True(profile.GetProperty("hasElevator").GetBoolean());
+        var demanded = ObligationCatalog.Items.Where(i => ObligationCatalog.Demanded(i, Equipment.Elevator | Equipment.Pool)).Select(i => i.Key).ToList();
+        Assert.Equal(demanded.Count - 2, added);
+        var monthly = Assert.Single(await OpenWithKeyAsync(manager, "elevator-maintenance"));
+        Assert.Equal(("Pending", 1), (monthly.GetProperty("state").GetString(), monthly.GetProperty("recurrenceMonths").GetInt32()));
+        Assert.Single(await OpenWithKeyAsync(manager, "fire-permit"));
+        // What the team cancelled stays out, and so do practices and items of a new building.
+        Assert.Empty(await OpenWithKeyAsync(manager, "building-insurance"));
+        Assert.Empty(await OpenWithKeyAsync(manager, "pool"));
+        Assert.Empty(await OpenWithKeyAsync(manager, "setup-cnpj"));
+
+        Assert.Equal(0, (await JsonOf(await OnboardAsync(manager, true))).GetProperty("added").GetInt32());
+    }
+
+    [Fact]
+    public async Task First_steps_sent_twice_at_once_create_each_obligation_once()
+    {
+        var (_, manager, _) = await NewCondoAsync();
+
+        var responses = await Task.WhenAll(OnboardAsync(manager, true), OnboardAsync(manager, true));
+
+        Assert.All(responses, r => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
+        Assert.Single(await OpenWithKeyAsync(manager, "elevator-maintenance"));
+        Assert.Single(await OpenWithKeyAsync(manager, "fire-permit"));
     }
 
     [Fact]
