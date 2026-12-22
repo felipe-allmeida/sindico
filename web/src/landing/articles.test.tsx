@@ -28,6 +28,8 @@ describe('articles that answer a question', () => {
   it('each one has its own address, title, snippet and heading', () => {
     expect(articles.map(publicPath)).toEqual([
       '/quanto-custa-sindico-profissional', '/obrigacoes-do-condominio-porto-alegre', '/reforma-em-apartamento-regras',
+      '/como-trocar-de-sindico', '/sindico-morador-ou-profissional', '/assembleia-de-condominio-quorum', '/prestacao-de-contas-do-condominio',
+      '/multa-por-barulho-no-condominio',
     ])
     for (const id of articles) {
       const page = draw(id)
@@ -57,6 +59,10 @@ describe('articles that answer a question', () => {
     }
   })
 
+  it('opens with the answer, never with what is not known', () => {
+    for (const id of articles) for (const text of [articleText[id].answer, articleText[id].snippet]) expect(text).not.toMatch(/^Não/)
+  })
+
   it('the list of parts leads to each part of the article', () => {
     for (const id of articles) {
       const ids = articleText[id].sections.map((section) => section.id)
@@ -82,7 +88,8 @@ describe('articles that answer a question', () => {
     expect(main('managerCost')).toContain('href="/sindicatura"')
     expect(main('obligations')).toContain('href="/sindicatura"')
     expect(main('obligations')).toContain('href="/para-condominios"')
-    expect(main('renovation')).toContain('href="/para-condominios"')
+    for (const id of ['replaceManager', 'managerKind'] as const) expect(main(id)).toContain('href="/sindicatura"')
+    for (const id of ['renovation', 'managerKind', 'assembly', 'accounts', 'noiseFine'] as const) expect(main(id)).toContain('href="/para-condominios"')
   })
 
   it('tells search engines who wrote it, when the sources were checked and which they are', () => {

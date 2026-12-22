@@ -240,6 +240,11 @@ describe('what search engines and AI assistants read', () => {
       'https://gestaointeligente.pampadevs.com/quanto-custa-sindico-profissional',
       'https://gestaointeligente.pampadevs.com/obrigacoes-do-condominio-porto-alegre',
       'https://gestaointeligente.pampadevs.com/reforma-em-apartamento-regras',
+      'https://gestaointeligente.pampadevs.com/como-trocar-de-sindico',
+      'https://gestaointeligente.pampadevs.com/sindico-morador-ou-profissional',
+      'https://gestaointeligente.pampadevs.com/assembleia-de-condominio-quorum',
+      'https://gestaointeligente.pampadevs.com/prestacao-de-contas-do-condominio',
+      'https://gestaointeligente.pampadevs.com/multa-por-barulho-no-condominio',
     ])
   })
 })

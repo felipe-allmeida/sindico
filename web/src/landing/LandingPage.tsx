@@ -54,10 +54,9 @@ export function NotFoundPage({ contact }: { contact: SalesContact }): ReactEleme
     { href: landingPaths.companies, label: t('For managers') },
     { href: landingPaths.condos, label: t('For condominiums') },
     { href: landingPaths.management, label: t('Professional management service') },
-    ...articleLinks(),
   ]
   return (
-    <LandingLayout contactUrl={whatsAppUrl} meetingUrl={meetingUrl(contact.meeting)} note={useProductNote()} links={pages}
+    <LandingLayout contactUrl={whatsAppUrl} meetingUrl={meetingUrl(contact.meeting)} note={useProductNote()} links={pages} articles={articleLinks()}
       closing={{ title: t('Want to see it working?'), text: t('Tell us how you work and we show the assistant and the panel.') }}>
       <Container maxWidth={false} sx={{ ...landingContainer, py: { xs: 8, md: 12 } }}>
         <HeroTitle>{t('This page does not exist')}</HeroTitle>
@@ -102,7 +101,7 @@ function HomePage({ whatsAppUrl, meetingUrl }: PageProps): ReactElement {
         { href: '#compare', label: t('What changes') },
         { href: '#faq', label: t('Frequent questions') },
       ]}
-      pages={[{ href: landingPaths.management, label: t('Professional management service') }, ...articleLinks()]}
+      pages={[{ href: landingPaths.management, label: t('Professional management service') }]} articles={articleLinks()}
       closing={{ title: t('Want to see it working?'), text: t('Tell us how you work and we show the assistant and the panel.') }}>
       <HeroSection
         title={(
@@ -178,7 +177,7 @@ function CondosPage({ whatsAppUrl, meetingUrl }: PageProps): ReactElement {
         { href: '#how-to-hire', label: t('How to hire') },
         { href: '#faq', label: t('Frequent questions') },
       ]}
-      pages={[{ href: landingPaths.management, label: t('Professional management service') }, ...articleLinks()]}
+      pages={[{ href: landingPaths.management, label: t('Professional management service') }]} articles={articleLinks()}
       closing={{ title: t('Want this in your building?'), text: t('Tell us how the building is and we show the panel working.') }}>
       <HeroSection
         title={<HeroTitle>{t('The service of your condominium on WhatsApp, at any hour')}</HeroTitle>}
@@ -214,8 +213,8 @@ function ManagementPage({ whatsAppUrl, meetingUrl }: PageProps): ReactElement {
       pages={[
         { href: '#on-your-phone', label: t('What the building follows on the phone') },
         { href: landingPaths.condos, label: t('Only the tool for your building') },
-        ...articleLinks(),
       ]}
+      articles={articleLinks()}
       closing={{ title: t('Want this in your building?'), text: t('Tell us how the building is and we show the panel working.'), label: proposal }}>
       <HeroSection
         title={<HeroTitle>{t('Professional management for condominiums in Porto Alegre and its region')}</HeroTitle>}

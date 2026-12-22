@@ -7,7 +7,8 @@
 export type LandingPageId = 'home' | 'companies' | 'condos' | 'management'
 
 /** An article: a page that answers one question. Its text is in src/i18n/articles.pt-BR.ts. */
-export type ArticleId = 'managerCost' | 'obligations' | 'renovation'
+export type ArticleId =
+  'managerCost' | 'obligations' | 'renovation' | 'replaceManager' | 'managerKind' | 'assembly' | 'accounts' | 'noiseFine'
 
 export type PublicPageId = LandingPageId | ArticleId
 
@@ -24,6 +25,11 @@ const articlePaths: Record<ArticleId, string> = {
   managerCost: '/quanto-custa-sindico-profissional',
   obligations: '/obrigacoes-do-condominio-porto-alegre',
   renovation: '/reforma-em-apartamento-regras',
+  replaceManager: '/como-trocar-de-sindico',
+  managerKind: '/sindico-morador-ou-profissional',
+  assembly: '/assembleia-de-condominio-quorum',
+  accounts: '/prestacao-de-contas-do-condominio',
+  noiseFine: '/multa-por-barulho-no-condominio',
 }
 
 export const landingPages = Object.keys(landingPaths) as LandingPageId[]
@@ -51,4 +57,9 @@ export const articleAudience: Record<ArticleId, 'management' | 'condos'> = {
   managerCost: 'management',
   obligations: 'management',
   renovation: 'condos',
+  replaceManager: 'management',
+  managerKind: 'management',
+  assembly: 'condos',
+  accounts: 'condos',
+  noiseFine: 'condos',
 }

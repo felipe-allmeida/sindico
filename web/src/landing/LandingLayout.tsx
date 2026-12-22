@@ -26,6 +26,8 @@ type LandingLayoutProps = {
   links: NavLink[]
   /** Other pages of the site, only in the footer. */
   pages?: NavLink[]
+  /** The articles of the site, in a column of their own in the footer. */
+  articles?: NavLink[]
   contactUrl: string | null
   meetingUrl: string | null
   /** The last call of the page, in the footer: its heading, a sentence and the text of the WhatsApp button. */
@@ -37,7 +39,7 @@ type LandingLayoutProps = {
 type LandingMenuProps = { links: readonly NavLink[] }
 
 /** The site navigation and contact information around a public page. */
-export function LandingLayout({ product, links, pages = [], contactUrl, meetingUrl, closing, note, children }: LandingLayoutProps): ReactElement {
+export function LandingLayout({ product, links, pages = [], articles = [], contactUrl, meetingUrl, closing, note, children }: LandingLayoutProps): ReactElement {
   const { t } = useTranslation()
   // The name of a product and the links of its page leave no room in the header for the button.
   const headerContactUrl = product ? null : contactUrl
@@ -87,7 +89,7 @@ export function LandingLayout({ product, links, pages = [], contactUrl, meetingU
 
       <Box component="footer" sx={{ bgcolor: 'background.raised' }}>
         <Container maxWidth={false} sx={{ ...landingContainer, pt: { xs: 5, md: 7 }, pb: 9 }}>
-          <Box sx={{ display: 'grid', gap: { xs: 3, md: 4 }, gridTemplateColumns: { md: '1.4fr 1fr 1fr' } }}>
+          <Box sx={{ display: 'grid', gap: { xs: 3, md: 4 }, gridTemplateColumns: articles.length > 0 ? { sm: '1fr 1fr', lg: '1.3fr 1fr 1.4fr 0.8fr' } : { md: '1.4fr 1fr 1fr' } }}>
             <Stack spacing={1.5} sx={{ alignItems: 'flex-start' }}>
               <Typography variant="heading" component="h2">{closing.title}</Typography>
               <Typography>{closing.text}</Typography>
@@ -97,6 +99,12 @@ export function LandingLayout({ product, links, pages = [], contactUrl, meetingU
               <Typography variant="title" component="h2">{t('Explore')}</Typography>
               {[...links, ...pages].map(({ href, label }) => <Link key={href} href={href} underline="hover">{label}</Link>)}
             </Stack>
+            {articles.length > 0 && (
+              <Stack component="nav" aria-label={t('Questions about condominiums')} spacing={1} sx={{ alignItems: 'flex-start' }}>
+                <Typography variant="title" component="h2">{t('Questions about condominiums')}</Typography>
+                {articles.map(({ href, label }) => <Link key={href} href={href} underline="hover">{label}</Link>)}
+              </Stack>
+            )}
             {(contactUrl || meetingUrl) && (
               <Stack spacing={1} sx={{ alignItems: 'flex-start' }}>
                 <Typography variant="title" component="h2">{t('Contact')}</Typography>

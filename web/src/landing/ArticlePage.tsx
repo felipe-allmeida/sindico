@@ -33,7 +33,7 @@ export function ArticlePage({ article, contact }: ArticlePageProps): ReactElemen
         { href: landingPaths.condos, label: t('For condominiums') },
         { href: landingPaths.management, label: t('Professional management service') },
       ]}
-      pages={articleLinks(article)}
+      articles={articleLinks(article)}
       closing={{
         title: t('Want this in your building?'), text: t('Tell us how the building is and we show the panel working.'),
         label: audience === 'management' ? t('Request a proposal') : undefined,
