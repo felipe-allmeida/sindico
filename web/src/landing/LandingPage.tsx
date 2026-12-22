@@ -9,7 +9,7 @@ import { ContactButtons } from './ContactButtons'
 import {
   assistantTasks, companiesSummary, companyPanel, companySteps, condoPlans, condoRoles, condosSummary, hiringSteps, pilotSteps,
 } from './content'
-import { LandingLayout, landingContainer } from './LandingLayout'
+import { LandingLayout, landingContainer, type NavLink } from './LandingLayout'
 import { landingPaths, type LandingPageId } from './pages'
 import { AudiencesSection } from './sections/AudiencesSection'
 import { CardGridSection } from './sections/CardGridSection'
@@ -47,16 +47,9 @@ export function LandingPage({ page, contact }: LandingPageProps): ReactElement {
 /** The page of an address the site does not have: a way to each page, in the header and footer of the site. */
 export function NotFoundPage({ contact }: { contact: SalesContact }): ReactElement {
   const { t } = useTranslation()
-  const whatsAppUrl = salesContactUrl(contact.whatsApp, 'home')
-  const pages = [
-    { href: landingPaths.home, label: t('Main page') },
-    { href: landingPaths.companies, label: t('For managers') },
-    { href: landingPaths.condos, label: t('For condominiums') },
-    { href: landingPaths.management, label: t('Professional management service') },
-  ]
+  const pages = useSitePages()
   return (
-    <LandingLayout contactUrl={whatsAppUrl} meetingUrl={meetingUrl(contact.meeting)} note={useProductNote()} links={pages}
-      closing={{ title: t('Want to see it working?'), text: t('Tell us how you work and we show the assistant and the panel.') }}>
+    <SiteLayout contact={contact}>
       <Container maxWidth={false} sx={{ ...landingContainer, py: { xs: 8, md: 12 } }}>
         <HeroTitle>{t('This page does not exist')}</HeroTitle>
         <Typography variant="title" component="p" color="text.secondary" sx={{ mt: 2, fontWeight: 400 }}>
@@ -66,6 +59,32 @@ export function NotFoundPage({ contact }: { contact: SalesContact }): ReactEleme
           {pages.map(({ href, label }) => <li key={href}><Link href={href} underline="always">{label}</Link></li>)}
         </Box>
       </Container>
+    </SiteLayout>
+  )
+}
+
+/** The pages of the site, for a page that belongs to none of them. */
+export function useSitePages(): NavLink[] {
+  const { t } = useTranslation()
+  return [
+    { href: landingPaths.home, label: t('Main page') },
+    { href: landingPaths.companies, label: t('For managers') },
+    { href: landingPaths.condos, label: t('For condominiums') },
+    { href: landingPaths.management, label: t('Professional management service') },
+  ]
+}
+
+/**
+ * The header and footer of the site around a page that belongs to no audience, such as the page of a missing address
+ * or a legal text: the pages of the site as links, and the general call to talk to the team.
+ */
+export function SiteLayout({ contact, children }: { contact: SalesContact; children: ReactNode }): ReactElement {
+  const { t } = useTranslation()
+  return (
+    <LandingLayout contactUrl={salesContactUrl(contact.whatsApp, 'home')} meetingUrl={meetingUrl(contact.meeting)}
+      note={useProductNote()} links={useSitePages()}
+      closing={{ title: t('Want to see it working?'), text: t('Tell us how you work and we show the assistant and the panel.') }}>
+      {children}
     </LandingLayout>
   )
 }

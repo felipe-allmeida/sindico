@@ -14,3 +14,12 @@ describe('the old address of the site', () => {
     expect(redirect).toBe(`${site}$request_uri`)
   })
 })
+
+describe('the addresses of the legal texts', () => {
+  it('serves the legal pages like the landing pages, without the extension and without the slash', () => {
+    const routes = Array.from(nginx.matchAll(/location ~ \^\/\(([^)]+)\)(\(\/\|\\\.html\))?\$/g), (match) => match[1]!.split('|'))
+
+    expect(routes).toHaveLength(2)
+    for (const pages of routes) expect(pages).toEqual(expect.arrayContaining(['privacidade', 'termos']))
+  })
+})

@@ -28,6 +28,9 @@ try {
     const file = landingPaths[page] === '/' ? 'dist/index.html' : `dist${landingPaths[page]}.html`
     writeFileSync(file, landing.renderLanding({ ...fonts, faq: `/app/${faq}` }, page))
   }
+  // The privacy policy and the terms of service, served by nginx like the other pages.
+  const { legalPages, legalPaths } = await vite.ssrLoadModule('/src/legal/legal.ts')
+  for (const page of legalPages) writeFileSync(`dist${legalPaths[page]}.html`, landing.renderLegal(fonts, page))
   // What nginx answers when an address does not exist.
   writeFileSync('dist/404.html', landing.renderNotFound(fonts))
   // For search engines and AI assistants: what to read, and the service in plain Markdown.
@@ -39,4 +42,4 @@ try {
 } finally {
   await vite.close()
 }
-console.log('landing pages written to dist/, with 404.html, robots.txt, sitemap.xml, llms.txt and the icons')
+console.log('landing pages written to dist/, with the legal texts, 404.html, robots.txt, sitemap.xml, llms.txt and the icons')

@@ -237,6 +237,8 @@ describe('what search engines and AI assistants read', () => {
       'https://gestaointeligente.pampadevs.com/para-empresas-de-sindico',
       'https://gestaointeligente.pampadevs.com/para-condominios',
       'https://gestaointeligente.pampadevs.com/sindicatura',
+      'https://gestaointeligente.pampadevs.com/privacidade',
+      'https://gestaointeligente.pampadevs.com/termos',
     ])
   })
 })
