@@ -7,6 +7,7 @@ import { signInTips } from '../../components/features/login/tips'
 import { AuthLayout } from '../../layout/AuthLayout'
 import { Layout } from '../../layout/Layout'
 import { PublicLayout } from '../../layout/PublicLayout'
+import { startPanelClarity } from '../clarity'
 import { isOn, routes } from './routes'
 import { screen } from './screen'
 import { renew } from '../session/renew'
@@ -51,6 +52,10 @@ function RequireSession({ children }: { children: ReactNode }) {
   const token = useSession()
   const location = useLocation()
   const from = location.pathname + location.search
+  // The access-link screen is outside this guard. Tracking can start when it navigates into the panel.
+  useEffect(() => {
+    if (token) startPanelClarity()
+  }, [token, location.hash])
   if (!token) return session.device() ? <Renew from={from} /> : <Navigate to="/login" replace state={{ from }} />
   return children
 }

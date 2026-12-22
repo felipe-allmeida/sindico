@@ -1,12 +1,13 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { session } from '../../app/session/session'
 import { fakeApi, me, renderAt } from '../../test/server'
 
 const invalid = { status: 401, body: { title: 'Este link não vale mais. Peça um novo.', error_code: 'auth.invalid_link' } }
-const opened = { body: { token: 'novo', expiresAt: new Date(Date.now() + 3_600_000).toISOString(), condoId: 'c1', role: 'Resident' } }
+const opened = { body: { token: 'novo', expiresAt: new Date(Date.now() + 3_600_000).toISOString(), condoId: 'c1', role: 'Resident' as const } }
 const panel = { 'GET /me': me('Resident'), 'GET /dashboard': {}, 'GET /tickets': [], 'GET /units': [], 'GET /members': [] }
+const clarityScript = 'script[src="https://www.clarity.ms/tag/zwk9p4wmmt"]'
 
 function openWith(hash: string) {
   window.history.replaceState(null, '', `/app/access${hash}`)
@@ -19,7 +20,12 @@ async function fill(user: ReturnType<typeof userEvent.setup>, password: string, 
 }
 
 beforeEach(() => openWith('#abc123'))
-afterEach(() => window.history.replaceState(null, '', '/'))
+afterEach(() => {
+  window.history.replaceState(null, '', '/')
+  document.head.querySelector(clarityScript)?.remove()
+  vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
+})
 
 describe('the access page', () => {
   it('shows the e-mail of the link and clears the token from the address', async () => {
@@ -65,16 +71,24 @@ describe('the access page', () => {
     expect(calls.filter((c) => c.path === '/auth/access-link')).toHaveLength(0)
   })
 
-  it('sends only the token and the password, as typed, and enters the panel', async () => {
+  it('sends only the token and password as typed and starts Clarity once inside the panel', async () => {
+    vi.stubEnv('PROD', true)
+    vi.stubGlobal('clarity', undefined)
+    session.set({ ...opened.body, token: 'previous' })
     const calls = fakeApi({ 'POST /auth/access-link/read': { email: 'paula@predio.test' }, 'POST /auth/access-link': () => opened, ...panel })
     const user = userEvent.setup()
     renderAt('/access')
+
+    expect(document.head.querySelector(clarityScript)).toBeNull()
+    await screen.findByLabelText('Nova senha')
+    expect(document.head.querySelector(clarityScript)).toBeNull()
 
     await fill(user, '  segredo-forte  ', '  segredo-forte  ')
 
     expect((await screen.findAllByText('Residencial Jacarandá')).length).toBeGreaterThan(0)
     expect(calls.find((c) => c.path === '/auth/access-link')?.body).toEqual({ token: 'abc123', password: '  segredo-forte  ' })
     expect(session.token()).toBe('novo')
+    expect(document.head.querySelectorAll(clarityScript)).toHaveLength(1)
   })
 
   it('a person of several condos chooses one, and the same password goes again with it', async () => {

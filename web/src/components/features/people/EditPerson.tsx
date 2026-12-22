@@ -16,7 +16,7 @@ import { Input } from '../../design-system/input/Input'
 import { List } from '../../design-system/list/List'
 import { ListItem } from '../../design-system/list-item/ListItem'
 import { Select } from '../../design-system/select/Select'
-import { grantableRoles, roleLabel } from '../../../lib/labels'
+import { grantableResidentRoles, grantableRoles, roleLabel } from '../../../lib/labels'
 import { personEmailSchema, type PersonEmailForm } from '../../../lib/schemas'
 
 type EditPersonProps = {
@@ -37,8 +37,8 @@ export function EditPerson({ member, actorRole, onClose, onDone }: EditPersonPro
   const changeRole = useChangeRole()
   const changeEmail = useChangeEmail()
   const remove = useRemoveMember()
-  const grantable = grantableRoles(actorRole)
-  const canAct = grantable.includes(member.role)
+  const grantable = member.role === 'Staff' ? grantableRoles(actorRole) : grantableResidentRoles(actorRole)
+  const canAct = grantableRoles(actorRole).includes(member.role)
   const [role, setRole] = useState<Role>(member.role)
   const form = useForm<PersonEmailForm>({ resolver: zodResolver(personEmailSchema), defaultValues: { email: member.email } })
   const emailError = form.formState.errors.email?.message

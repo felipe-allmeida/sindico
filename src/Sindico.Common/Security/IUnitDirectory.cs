@@ -10,6 +10,11 @@ namespace Sindico.Common.Security;
 public interface IUnitDirectory
 {
     /// <summary>
+    ///     Returns whether the unit exists in the current condo.
+    /// </summary>
+    Task<bool> ExistsAsync(Guid unitId, CancellationToken ct);
+
+    /// <summary>
     ///     Returns every unit of the condo, the ones without anybody included, in the order they were created.
     /// </summary>
     Task<IReadOnlyList<UnitPeople>> AllAsync(CancellationToken ct);

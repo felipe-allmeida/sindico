@@ -10,7 +10,7 @@ import {
   assistantTasks, chats, companiesSummary, companyPanel, condosSummary, faqFor, features, hiringSteps, pilotSteps,
   productSummary, serviceSummary, services, steps, type Topic,
 } from './content'
-import { LandingPage } from './LandingPage'
+import { LandingPage, NotFoundPage } from './LandingPage'
 import { landingPages, landingPaths, type LandingPageId } from './pages'
 import { productFeatures } from './product/features'
 
@@ -35,38 +35,51 @@ export function pageAddress(page: LandingPageId): string {
  * The icons and the picture of a shared link, copied by the build from the panel's public folder to the root of the
  * site (see scripts/build-landing.mjs), where crawlers may read them: robots.txt closes /app/.
  */
-export const brandFiles = ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'og-image.png'] as const
+export const brandFiles = [
+  'favicon.ico', 'favicon.svg', 'apple-touch-icon.png',
+  'og-image.png', 'og-image-para-empresas-de-sindico.png', 'og-image-para-condominios.png', 'og-image-sindicatura.png',
+] as const
 
-/** The picture shown when the address is shared (WhatsApp, LinkedIn, search results), with its size in pixels. */
-const shareImage = { address: `${siteAddress}og-image.png`, width: 1200, height: 630 }
+/** The picture shown when the address of a page is shared (WhatsApp, LinkedIn, search results), with its size in pixels. */
+function shareImage(page: LandingPageId): { address: string; width: number; height: number } {
+  const name = page === 'home' ? 'og-image.png' : `og-image-${landingPaths[page].slice(1)}.png`
+  return { address: `${siteAddress}${name}`, width: 1200, height: 630 }
+}
 
 /** The name of the service with the company, wherever it stands alone. */
 const fullName = `${company} - ${t('Gestao Inteligente')}`
 
-/** What a page tells in its head: what it offers, the title of the tab, the main heading and the description. */
-type PageMeta = { offer: string; title: string; heading: string; description: string; serviceType: string }
+/**
+ * What a page tells in its head: what it offers, the title of the tab, the main heading, the description of what is
+ * offered and the snippet that search results show.
+ * @remarks Search results cut a title near 60 characters and a snippet near 155, so both are written to fit.
+ */
+type PageMeta = { offer: string; title: string; heading: string; description: string; snippet: string; serviceType: string }
 
 function pageMeta(page: LandingPageId): PageMeta {
   switch (page) {
     case 'home': return {
       offer: fullName,
-      title: `${t('Condominium service on WhatsApp')} | ${fullName}`,
+      title: `${t('Condominium on WhatsApp')} | ${fullName}`,
       heading: `${t('The service of the condominium on WhatsApp.')} ${t('The assistant answers, books and opens requests.')}`,
       description: productSummary(),
+      snippet: t('An assistant answers residents on WhatsApp from the convention and the rules, books common areas and opens requests. The team follows everything in a panel.'),
       serviceType: t('Condominium service on WhatsApp'),
     }
     case 'companies': return {
       offer: `${fullName} ${t('For managers')}`,
-      title: `${t('For managers')}: ${t('more condominiums with the same team')} | ${fullName}`,
+      title: `${t('For professional managers')} | ${fullName}`,
       heading: t('Serve more condominiums without growing your team'),
       description: companiesSummary(),
+      snippet: t('Each building of your portfolio gets a WhatsApp with an assistant. Your team follows deadlines and history of every building in one panel.'),
       serviceType: t('Tool for professional management companies'),
     }
     case 'condos': return {
       offer: `${fullName} ${t('For condominiums')}`,
-      title: `${t('For condominiums')}: ${t('service on WhatsApp')} | ${fullName}`,
+      title: `${t('For condominiums')} ${t('on WhatsApp')} | ${fullName}`,
       heading: t('The service of your condominium on WhatsApp, at any hour'),
       description: condosSummary(),
+      snippet: t('For the resident manager, the board and the administration: an assistant answers residents on WhatsApp, books common areas and opens requests.'),
       serviceType: t('Tool for condominiums'),
     }
     case 'management': return {
@@ -74,6 +87,7 @@ function pageMeta(page: LandingPageId): PageMeta {
       title: `${t('Professional condominium manager in Porto Alegre and its region')} | ${company}`,
       heading: t('Professional management for condominiums in Porto Alegre and its region'),
       description: serviceSummary(),
+      snippet: t('Professional managers for condominiums in Porto Alegre and its region. The board and residents follow expenses, maintenance and requests on the phone.'),
       serviceType: t('Condominium management'),
     }
   }
@@ -101,13 +115,10 @@ export function renderLanding(assets: LandingAssets, page: LandingPageId = 'home
   const meta = pageMeta(page)
   const title = escape(meta.title)
   const heading = escape(meta.heading)
-  const description = escape(meta.description)
+  const description = escape(meta.snippet)
   const address = pageAddress(page)
+  const image = shareImage(page)
   const structured = JSON.stringify(structuredData(page, contact)).replace(/</g, '\\u003c')
-  const fontFaces = [
-    `@font-face{font-family:'Space Grotesk Variable';font-style:normal;font-display:swap;font-weight:300 700;src:url(${assets.heading}) format('woff2-variations')}`,
-    `@font-face{font-family:'Inter Variable';font-style:normal;font-display:swap;font-weight:100 900;src:url(${assets.body}) format('woff2-variations')}`,
-  ].join('')
 
   return `<!doctype html>
 <html lang="pt-BR" data-theme="${landingTheme}">
@@ -116,6 +127,14 @@ export function renderLanding(assets: LandingAssets, page: LandingPageId = 'home
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>${title}</title>
     <meta name="description" content="${description}" />
+    <meta name="facebook-domain-verification" content="axrah7mn5o9tv7jguq42i4trrm77g6" />
+    <script type="text/javascript">
+      (function(c,l,a,r,i,t,y){
+          c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+          t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+          y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+      })(window, document, "clarity", "script", "zwk9p4wmmt");
+    </script>
     <link rel="canonical" href="${address}" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="${address}" />
@@ -123,24 +142,65 @@ export function renderLanding(assets: LandingAssets, page: LandingPageId = 'home
     <meta property="og:description" content="${description}" />
     <meta property="og:locale" content="pt_BR" />
     <meta property="og:site_name" content="${escape(fullName)}" />
-    <meta property="og:image" content="${shareImage.address}" />
-    <meta property="og:image:width" content="${shareImage.width}" />
-    <meta property="og:image:height" content="${shareImage.height}" />
+    <meta property="og:image" content="${image.address}" />
+    <meta property="og:image:width" content="${image.width}" />
+    <meta property="og:image:height" content="${image.height}" />
     <meta property="og:image:alt" content="${heading}" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" href="/favicon.ico" sizes="32x32" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="preload" href="${assets.heading}" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="${assets.body}" as="font" type="font/woff2" crossorigin />
-    <script src="/app/theme.js" data-landing-theme="${landingTheme}"></script>
-    <style>${fontFaces}</style>
+    ${sharedHead(assets)}
     ${styles}
     <script type="application/ld+json">${structured}</script>
   </head>
   <body>
     ${body}
     <script type="module" src="${escape(assets.faq)}"></script>
+  </body>
+</html>
+`
+}
+
+/** The part of the head every public page has: icons, fonts and the script that fixes the light theme. */
+function sharedHead(assets: LandingFonts): string {
+  const fontFaces = [
+    `@font-face{font-family:'Space Grotesk Variable';font-style:normal;font-display:swap;font-weight:300 700;src:url(${assets.heading}) format('woff2-variations')}`,
+    `@font-face{font-family:'Inter Variable';font-style:normal;font-display:swap;font-weight:100 900;src:url(${assets.body}) format('woff2-variations')}`,
+  ].join('')
+  return `<link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href="${assets.heading}" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="${assets.body}" as="font" type="font/woff2" crossorigin />
+    <script src="/app/theme.js" data-landing-theme="${landingTheme}"></script>
+    <style>${fontFaces}</style>`
+}
+
+/**
+ * The page nginx answers with when an address does not exist: the header and footer of the site, and a way to each
+ * page. Search engines do not keep it.
+ */
+export function renderNotFound(assets: LandingFonts, contact: SalesContact = defaultContact): string {
+  const cache = createCache({ key: 'lp' })
+  const emotion = createEmotionServer(cache)
+  const body = renderToString(
+    <CacheProvider value={cache}>
+      <SiteTheme>
+        <NotFoundPage contact={contact} />
+      </SiteTheme>
+    </CacheProvider>,
+  )
+  const styles = emotion.constructStyleTagsFromChunks(emotion.extractCriticalToChunks(body))
+  return `<!doctype html>
+<html lang="pt-BR" data-theme="${landingTheme}">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>${escape(`${t('Page not found')} | ${fullName}`)}</title>
+    <meta name="robots" content="noindex" />
+    ${sharedHead(assets)}
+    ${styles}
+  </head>
+  <body>
+    ${body}
   </body>
 </html>
 `
@@ -164,7 +224,8 @@ export function structuredData(page: LandingPageId = 'home', contact: SalesConta
         name: provider.name,
         url: provider.url,
         taxID: provider.taxId,
-        logo: `${siteAddress}favicon.svg`,
+        logo: `${siteAddress}apple-touch-icon.png`,
+        address: { '@type': 'PostalAddress', addressLocality: 'Porto Alegre', addressRegion: 'RS', addressCountry: 'BR' },
       },
       {
         '@type': 'WebSite',
@@ -180,7 +241,7 @@ export function structuredData(page: LandingPageId = 'home', contact: SalesConta
         serviceType: meta.serviceType,
         description: meta.description,
         url: address,
-        image: shareImage.address,
+        image: shareImage(page).address,
         // Only the management service is bound to a region; the tool is not.
         ...(page === 'management' ? {
           areaServed: [

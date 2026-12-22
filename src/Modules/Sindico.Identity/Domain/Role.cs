@@ -23,6 +23,10 @@ public enum Role
     ///     The manager of the condo (the "síndico").
     /// </summary>
     Manager = 4,
+    /// <summary>
+    ///     The deputy manager of the condo.
+    /// </summary>
+    DeputyManager = 5,
 }
 
 public static class RolePermissions
@@ -48,7 +52,7 @@ public static class RolePermissions
     {
         Role.Resident => Resident,
         Role.Counselor => Counselor,
-        Role.Staff => Staff,
+        Role.Staff or Role.DeputyManager => Staff,
         Role.Manager => Manager,
         _ => throw new ArgumentOutOfRangeException(nameof(role), role, "Unknown role."),
     };
@@ -58,13 +62,12 @@ public static class RolePermissions
     ///     role to someone.
     /// </summary>
     /// <remarks>
-    ///     The manager gives any role. The staff registers residents and counselors, and never promotes anyone to
-    ///     staff or manager.
+    ///     The manager gives any role. The staff and deputy manager give the resident and counselor roles.
     /// </remarks>
     public static bool CanGrant(Role actor, Role target) => actor switch
     {
         Role.Manager => Enum.IsDefined(target),
-        Role.Staff => target is Role.Resident or Role.Counselor,
+        Role.Staff or Role.DeputyManager => target is Role.Resident or Role.Counselor,
         _ => false,
     };
 }

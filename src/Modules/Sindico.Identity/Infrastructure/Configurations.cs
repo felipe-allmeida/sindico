@@ -39,6 +39,20 @@ internal sealed class MembershipConfiguration : IEntityTypeConfiguration<Members
     }
 }
 
+internal sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
+{
+    public void Configure(EntityTypeBuilder<Employee> b)
+    {
+        b.ToTable("employees");
+        b.Property(x => x.Name).HasMaxLength(User.NameMaxLength);
+        b.Property(x => x.Email).HasMaxLength(254);
+        b.Property(x => x.Phone).HasMaxLength(Phone.MaxLength);
+        b.Property(x => x.JobFunction).HasConversion<string>().HasMaxLength(30);
+        b.HasIndex(x => new { x.CondoId, x.Email }).IsUnique();
+        b.HasIndex(x => new { x.UnitId, x.CondoId });
+    }
+}
+
 internal sealed class LoginCodeConfiguration : IEntityTypeConfiguration<LoginCode>
 {
     public void Configure(EntityTypeBuilder<LoginCode> b)

@@ -25,6 +25,7 @@ export interface PersonUnit {
 
 type PeopleCardProps = {
   members: Member[]
+  label?: string
   canManage: boolean
   unitsOf: Map<string, PersonUnit[]>
   /** Whether the screen is wide: a table there, one line per person on a phone. */
@@ -48,7 +49,7 @@ export function bondOf(member: Member, units: readonly PersonUnit[], and: string
  * The people of a page of the list, one line each: name, units, bond and phone. Opening a person shows the e-mail they
  * sign in with and, for who manages people, the way to change the phone and to correct the person.
  */
-export function PeopleCard({ members, canManage, unitsOf, wide, meId, onEdit }: PeopleCardProps): ReactElement {
+export function PeopleCard({ members, label, canManage, unitsOf, wide, meId, onEdit }: PeopleCardProps): ReactElement {
   const { t } = useTranslation()
   const id = useId()
   const [open, setOpen] = useState<string | null>(null)
@@ -83,7 +84,7 @@ export function PeopleCard({ members, canManage, unitsOf, wide, meId, onEdit }: 
 
   if (wide) {
     return (
-      <DataTable caption={t('People')} rows={members} getRowId={(m) => m.userId} details={details} columns={[
+      <DataTable caption={label ?? t('People')} rows={members} getRowId={(m) => m.userId} details={details} columns={[
         { id: 'name', header: t('Name'), rowHeader: true, renderCell: (m) => opener(m, <Box component="b" sx={{ display: 'block', fontWeight: 600, ...truncate }}>{m.name}</Box>) },
         { id: 'unit', header: t('Unit'), renderCell: units },
         { id: 'bond', header: t('Bond'), renderCell: bond },
@@ -93,7 +94,7 @@ export function PeopleCard({ members, canManage, unitsOf, wide, meId, onEdit }: 
   }
 
   return (
-    <List dividers aria-label={t('People')}>
+    <List dividers aria-label={label ?? t('People')}>
       {members.map((m) => (
         <ListItem key={m.userId}>
           {opener(m, (

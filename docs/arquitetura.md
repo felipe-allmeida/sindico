@@ -100,7 +100,8 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
   | `Facebook__AppId`, `Facebook__AppSecret` | ID e segredo do app no Facebook. O Facebook só liga com os dois; o segredo é segredo |
   | `Admin__Emails__0`, `Admin__Emails__1`… | E-mails dos administradores do serviço |
 - A sessão é um token JWT com o condomínio, o papel e as permissões (`recurso:ação`).
-- Papéis: morador, conselheiro, equipe do síndico e síndico. A tabela de quem pode o quê está em `Sindico.Identity/Domain/Role.cs`.
+- Papéis disponíveis: morador, conselheiro, subsíndico, equipe do síndico e síndico. Subsíndico tem as permissões da equipe do síndico. As concessões de papéis seguem `Sindico.Identity/Domain/Role.cs`.
+- Em Gestão → Funcionários, quem tem `members:manage` administra o diretório de zeladores, pessoal da limpeza e porteiros. O cadastro é de contato e fica separado do login. Com `building:read`, `GET /members/employees` lista nome e função e inclui o telefone quando Mostrar contato está marcado. A edição, o e-mail, a unidade e os telefones privados exigem `members:manage`.
 
 ## Dados
 
@@ -108,7 +109,8 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 |---|---|
 | `condos` | O condomínio |
 | `users` | A pessoa (e-mail único, pode estar em mais de um condomínio) |
-| `memberships` | O vínculo de uma pessoa com um condomínio. Cada vínculo guarda o papel dela ali (`role`: morador, conselheiro, equipe ou síndico) |
+| `memberships` | O vínculo de uma pessoa com um condomínio, com o papel dela ali |
+| `employees` | Diretório de funcionários por condomínio com nome, e-mail, telefone, função, unidade opcional e autorização para mostrar o telefone |
 | `login_codes` | Códigos de login (só o hash) |
 | `password_credentials` | A senha de uma pessoa (só o hash) e quando foi definida. Uma por pessoa, a mesma em todos os prédios dela; não pertence a um condomínio |
 | `password_locks` | Senhas erradas seguidas de um e-mail, cadastrado ou não, e até quando ele está bloqueado. Não pertence a um condomínio |

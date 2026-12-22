@@ -3,7 +3,7 @@ import Typography from '@mui/material/Typography'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import type { Theme } from '@mui/material/styles'
 import type { TFunction } from 'i18next'
-import { useState } from 'react'
+import { useState, type ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMembers, useSignInOptions, useUnits } from '../../api/queries'
 import { errorMessage } from '../../api/client'
@@ -30,8 +30,8 @@ import { NewPerson } from '../../components/features/people/NewPerson'
 import { PeopleCard, type PersonUnit } from '../../components/features/people/PeopleCard'
 import { folded, PageFooter, perPage } from '../../components/features/units/PageFooter'
 
-/** The people of the building, ten at a time: a table on a wide screen, a list on a phone, and the form to add one. The address keeps the search and the page. */
-export function PeoplePage() {
+/** Lists and registers the residents and their condo roles, ten at a time. The address keeps the search and the page. */
+export function PeoplePage(): ReactElement {
   const { t } = useTranslation()
   const me = useCurrentUser()
   const canManage = me.can(Permission.MembersManage)
@@ -67,7 +67,7 @@ export function PeoplePage() {
     )
   }
 
-  const all = members.data ?? []
+  const all = members.data?.filter((member) => member.role !== 'Staff') ?? []
   const corrected = all.find((m) => m.userId === editing)
   const unitsOf = new Map<string, PersonUnit[]>()
   for (const unit of units.data ?? [])

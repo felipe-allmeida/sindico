@@ -28,6 +28,7 @@ public sealed record CondoIds
     public Guid Resident { get; init; }
     public string ResidentEmail { get; init; } = "";
     public Guid Unit { get; init; }
+    public Guid Employee { get; init; }
     public Guid Ticket { get; init; }
     public Guid TicketAttachment { get; init; }
     public Guid File { get; init; }
@@ -136,6 +137,11 @@ public sealed record Condo(CondoIds Ids, HttpClient Manager, HttpClient Resident
         await Ok(await manager.PostAsJsonAsync("/units", new { block = "A", numbers = new[] { "101" } }));
         var unitId = (await manager.GetFromJsonAsync<JsonElement>("/units")).EnumerateArray().Single().GetProperty("id").GetGuid();
         await Ok(await manager.PutAsJsonAsync($"/units/{unitId}/residents/{residentId}", new { kind = "Owner" }));
+        var employeeId = (await Ok(await manager.PostAsJsonAsync("/members/employees", new
+        {
+            name = $"Employee {tag}", email = $"employee-{tag}@exemplo.test", jobFunction = "Caretaker",
+            phone = "51 99999-0000", unitId, showContact = true,
+        }))).GetProperty("id").GetGuid();
 
         var ticketId = await IdOf(await resident.PostAsJsonAsync("/tickets", new { subject = $"Vazamento {tag}", category = "Maintenance", body = $"Pinga no 101 {tag}." }));
         await Created(await manager.PostAsJsonAsync($"/tickets/{ticketId}/messages", new { body = $"Vamos olhar {tag}." }));
@@ -197,6 +203,7 @@ public sealed record Condo(CondoIds Ids, HttpClient Manager, HttpClient Resident
         return new Condo(new CondoIds
         {
             Today = today, Condo = condoId, Manager = managerId, Resident = residentId, ResidentEmail = residentEmail, Unit = unitId, Ticket = ticketId,
+            Employee = employeeId,
             TicketAttachment = attachmentId, File = fileId, Entry = entryId, Procurement = procurementId, Quote = quoteId,
             FindingKey = findingKey, FindingMonth = findingMonth, Area = areaId, AreaPhoto = photoId, Reservation = reservationId, Draw = drawId,
             Document = documentId, Info = infoId, Notice = notice.GetProperty("id").GetGuid(),

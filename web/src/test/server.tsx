@@ -61,11 +61,14 @@ export function renderAt(path: string) {
   )
 }
 
+const teamPermissions = ['tickets:open', 'finance:read', 'building:read', 'service:read', 'finance:write', 'building:write', 'service:write', 'tickets:handle', 'units:read', 'members:read', 'units:write', 'members:manage']
+
 const permissions: Record<Role, string[]> = {
   Resident: ['tickets:open', 'finance:read', 'building:read', 'service:read'],
   Counselor: ['tickets:open', 'finance:read', 'building:read', 'service:read', 'units:read', 'members:read'],
-  Staff: ['tickets:open', 'finance:read', 'building:read', 'service:read', 'finance:write', 'building:write', 'service:write', 'tickets:handle', 'units:read', 'members:read', 'units:write', 'members:manage'],
-  Manager: ['tickets:open', 'finance:read', 'building:read', 'service:read', 'finance:write', 'building:write', 'service:write', 'tickets:handle', 'units:read', 'members:read', 'units:write', 'members:manage', 'audit:read', 'contract:write'],
+  Staff: teamPermissions,
+  DeputyManager: teamPermissions,
+  Manager: [...teamPermissions, 'audit:read', 'contract:write'],
 }
 
 export function me(role: Role, name = 'Paula Souza'): Me {

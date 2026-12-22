@@ -1,7 +1,8 @@
 import { t } from '../../../i18n'
+import { employeeFunctions } from '../../../api/types'
 import type { ChangedKind, DocumentCategory, EntryCategory, ObligationCategory, RecordedChange, ResidentKind, TicketCategory, TicketStatus } from '../../../api/types'
 import { fullDate, timeOfDay, todayISO } from '../../../lib/dates'
-import { accountLabel, categoryLabel, documentCategoryLabel, entryCategoryLabel, kindLabel, obligationCategoryLabel, recurrenceLabel, roleLabel, ticketStatusLabel } from '../../../lib/labels'
+import { accountLabel, categoryLabel, documentCategoryLabel, employeeFunctionLabel, entryCategoryLabel, kindLabel, obligationCategoryLabel, recurrenceLabel, roleLabel, ticketStatusLabel } from '../../../lib/labels'
 import { formatCents } from '../../../lib/money'
 import { plain, sourceLabel } from './accessLog'
 
@@ -25,6 +26,7 @@ const kindText: Record<ChangedKind, () => string> = {
   CustomCommitment: () => t('Commitment'),
   Document: () => t('Document'),
   DrawDate: () => t('Draw'),
+  Employee: () => t('Employee'),
   FindingReview: () => t('Review of a finding'),
   LedgerEntry: () => t('Entry of the accounts'),
   Membership: () => t('Person of the building'),
@@ -101,6 +103,7 @@ const fieldText: Record<string, () => string> = {
   HasPipedGas: () => t('Piped gas'),
   HasPool: () => t('Pool'),
   Hours: () => t('Hours'),
+  JobFunction: () => t('Job function'),
   Justification: () => t('Justification'),
   Kept: () => t('Kept'),
   Kind: () => t('Relation'),
@@ -133,12 +136,14 @@ const fieldText: Record<string, () => string> = {
   Role: () => t('Role'),
   Rules: () => t('Rules'),
   ShiftList: () => t('Shifts'),
+  ShowContact: () => t('Show contact'),
   Status: () => t('Status'),
   Subject: () => t('Subject'),
   Supplier: () => t('Supplier'),
   Text: () => t('Text'),
   Title: () => t('Title'),
   Unit: () => t('Unit'),
+  UnitId: () => t('Unit'),
   Urgent: () => t('Urgent'),
   UseInAnswers: () => t('Used in the answers'),
   Verdict: () => t('Verdict'),
@@ -162,6 +167,10 @@ const choiceText: Record<string, (value: string) => string | undefined> = {
   'CommonArea.Booking': (value) => ({ None: t('No booking'), Team: t('With the team'), Elsewhere: t('In another place') })[value],
   'CommonArea.BookingPeriod': (value) => ({ Day: t('Whole day'), Shift: t('By shift') })[value],
   'Document.Reading': (value) => ({ NotRead: t('Not read'), Waiting: t('Waiting to be read'), Ready: t('Read'), Failed: t('Failed to read'), NoText: t('With no text') })[value],
+  'Employee.JobFunction': (value) => {
+    const job = employeeFunctions.find((job) => job === value)
+    return job ? employeeFunctionLabel(job) : undefined
+  },
   'FindingReview.Verdict': (value) => ({ Cleared: t('It is right'), Problem: t('It is a problem') })[value],
   'Membership.Role': roleLabel,
   'Occupancy.Kind': (value) => kindLabel(value as ResidentKind),

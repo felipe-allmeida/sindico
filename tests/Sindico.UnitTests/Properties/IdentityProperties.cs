@@ -10,12 +10,13 @@ namespace Sindico.UnitTests.Properties;
 public class IdentityProperties
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 5, 12, 0, 0, TimeSpan.Zero);
+    private static readonly Role[] RoleHierarchy = [Role.Resident, Role.Counselor, Role.Staff, Role.DeputyManager, Role.Manager];
     private static string Code(int n) => (Math.Abs(n % 1_000_000)).ToString("D6");
 
     [Property]
     public bool A_role_never_has_less_than_the_role_below(Role a, Role b)
     {
-        var (low, high) = a <= b ? (a, b) : (b, a);
+        var (low, high) = Array.IndexOf(RoleHierarchy, a) <= Array.IndexOf(RoleHierarchy, b) ? (a, b) : (b, a);
         return RolePermissions.Of(low).IsSubsetOf(RolePermissions.Of(high))
                && RolePermissions.Of(high).IsSubsetOf(Permissions.All);
     }
@@ -206,7 +207,7 @@ public class IdentityProperties
     [Property]
     public bool The_condo_never_loses_its_last_manager((byte Actor, byte Person, Role? Role)[] steps)
     {
-        var people = new List<Role> { Role.Manager, Role.Staff, Role.Resident, Role.Counselor };
+        var people = new List<Role> { Role.Manager, Role.Staff, Role.DeputyManager, Role.Resident, Role.Counselor };
         foreach (var (a, p, target) in steps ?? [])
         {
             if (people.Count == 0) return false;

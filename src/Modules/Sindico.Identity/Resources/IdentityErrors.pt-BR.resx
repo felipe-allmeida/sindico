@@ -135,4 +135,16 @@
   <data name="me.device_not_found" xml:space="preserve">
     <value>Aparelho não encontrado.</value>
   </data>
+  <data name="employees.invalid_function" xml:space="preserve">
+    <value>Escolha uma função.</value>
+  </data>
+  <data name="employees.not_found" xml:space="preserve">
+    <value>Este funcionário não está cadastrado no condomínio.</value>
+  </data>
+  <data name="employees.unit_not_found" xml:space="preserve">
+    <value>Esta unidade não está cadastrada no condomínio.</value>
+  </data>
+  <data name="employees.email_taken" xml:space="preserve">
+    <value>Outro funcionário já usa este e-mail no condomínio.</value>
+  </data>
 </root>

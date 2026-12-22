@@ -1,4 +1,5 @@
 using System.Reflection;
+using Sindico.Persistence;
 
 namespace Sindico.Api.Startup;
 
@@ -22,4 +23,9 @@ public static class Modules
         typeof(Sindico.Service.ServiceErrors).Assembly,
         typeof(Sindico.Conversation.ConversationErrors).Assembly,
     ];
+
+    /// <summary>
+    ///     Gets the assemblies with persistence mappings, including references between modules.
+    /// </summary>
+    public static readonly ModelAssemblies EntityMappings = new([.. Assemblies, typeof(Modules).Assembly]);
 }
