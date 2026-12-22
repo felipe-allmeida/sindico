@@ -177,10 +177,10 @@ describe('what search engines and AI assistants read', () => {
     const data = structuredData('management', contact('')) as { '@graph': Record<string, unknown>[] }
     const [organization, website, service] = data['@graph']
 
-    expect(organization).toMatchObject({ '@id': 'https://pampadevs.com/#organization', name: 'Pampa Devs', taxID: '61.102.377/0001-46', logo: 'https://sindico.pampadevs.com/apple-touch-icon.png',
+    expect(organization).toMatchObject({ '@id': 'https://pampadevs.com/#organization', name: 'Pampa Devs', taxID: '61.102.377/0001-46', logo: 'https://gestaointeligente.pampadevs.com/apple-touch-icon.png',
       address: { '@type': 'PostalAddress', addressLocality: 'Porto Alegre', addressRegion: 'RS', addressCountry: 'BR' },
     })
-    expect(website).toMatchObject({ url: 'https://sindico.pampadevs.com/', inLanguage: 'pt-BR', publisher: { '@id': 'https://pampadevs.com/#organization' } })
+    expect(website).toMatchObject({ url: 'https://gestaointeligente.pampadevs.com/', inLanguage: 'pt-BR', publisher: { '@id': 'https://pampadevs.com/#organization' } })
     expect(service).toMatchObject({
       provider: { '@id': 'https://pampadevs.com/#organization' },
       areaServed: [{ '@type': 'City', name: 'Porto Alegre' }, { '@type': 'AdministrativeArea', name: 'Região Metropolitana de Porto Alegre' }],
@@ -192,7 +192,7 @@ describe('what search engines and AI assistants read', () => {
     const page = management('')
 
     expect(page).toContain('<meta property="og:site_name" content="Pampa Devs - Gestão Inteligente" />')
-    expect(page).toContain('<meta property="og:image" content="https://sindico.pampadevs.com/og-image-sindicatura.png" />')
+    expect(page).toContain('<meta property="og:image" content="https://gestaointeligente.pampadevs.com/og-image-sindicatura.png" />')
     expect(page).toContain('<meta property="og:image:width" content="1200" />')
     expect(page).toContain('<meta property="og:image:height" content="630" />')
     expect(page).toContain('<meta name="twitter:card" content="summary_large_image" />')
@@ -211,11 +211,11 @@ describe('what search engines and AI assistants read', () => {
 
     expect(text).toMatch(/^# Pampa Devs - Gestão Inteligente\n\n> Cada prédio ganha um WhatsApp com uma assistente/)
     expect(text).toContain('Gestão Inteligente é um produto da Pampa Devs (CNPJ 61.102.377/0001-46), de Porto Alegre.')
-    expect(text).toContain('## Para Síndico\n\n[https://sindico.pampadevs.com/para-empresas-de-sindico]')
+    expect(text).toContain('## Para Síndico\n\n[https://gestaointeligente.pampadevs.com/para-empresas-de-sindico]')
     expect(text).toContain('1. **Conversa ou reunião**')
     expect(text).toMatch(/## O que o produto faz\n\n### O morador resolve no WhatsApp\. A equipe acompanha no site\.\n\n[^\n]+\n\n- Responde pela convenção/)
-    expect(text).toContain('## Para Condomínio\n\n[https://sindico.pampadevs.com/para-condominios]')
-    expect(text).toContain('## Sindicatura profissional\n\n[https://sindico.pampadevs.com/sindicatura]')
+    expect(text).toContain('## Para Condomínio\n\n[https://gestaointeligente.pampadevs.com/para-condominios]')
+    expect(text).toContain('## Sindicatura profissional\n\n[https://gestaointeligente.pampadevs.com/sindicatura]')
     expect(text).toContain('A sindicatura é um serviço da Pampa Devs (CNPJ 61.102.377/0001-46), em Porto Alegre e região metropolitana.')
     expect(text).toContain('#### Quanto custa o serviço?')
     expect(text).toContain('4. **Contratação e transição**')
@@ -223,7 +223,7 @@ describe('what search engines and AI assistants read', () => {
     expect(text).toContain('- **Morador:** Posso fazer obra no apartamento no sábado?')
     expect(text).toContain('](https://wa.me/5551000000000?text=')
     expect(text).toContain('- [Agendar uma reunião](https://agenda.exemplo.test/reuniao)')
-    expect(text).toContain('[Entrar no painel](https://sindico.pampadevs.com/app/)')
+    expect(text).toContain('[Entrar no painel](https://gestaointeligente.pampadevs.com/app/)')
   })
 
   it('llms.txt leaves out the meeting while there is no address', () => {
@@ -231,12 +231,12 @@ describe('what search engines and AI assistants read', () => {
   })
 
   it('robots.txt keeps the panel private but its built files, and points at the sitemap, which lists every page', () => {
-    expect(renderRobots()).toBe('User-agent: *\nAllow: /app/assets/\nDisallow: /app/\n\nSitemap: https://sindico.pampadevs.com/sitemap.xml\n')
+    expect(renderRobots()).toBe('User-agent: *\nAllow: /app/assets/\nDisallow: /app/\n\nSitemap: https://gestaointeligente.pampadevs.com/sitemap.xml\n')
     expect(Array.from(renderSitemap().matchAll(/<loc>([^<]+)<\/loc>/g), (m) => m[1])).toEqual([
-      'https://sindico.pampadevs.com/',
-      'https://sindico.pampadevs.com/para-empresas-de-sindico',
-      'https://sindico.pampadevs.com/para-condominios',
-      'https://sindico.pampadevs.com/sindicatura',
+      'https://gestaointeligente.pampadevs.com/',
+      'https://gestaointeligente.pampadevs.com/para-empresas-de-sindico',
+      'https://gestaointeligente.pampadevs.com/para-condominios',
+      'https://gestaointeligente.pampadevs.com/sindicatura',
     ])
   })
 })
@@ -259,10 +259,10 @@ describe('pages by audience', () => {
       'Sindicatura profissional para condomínios em Porto Alegre e região',
     ])
     expect(drawn.map(canonical)).toEqual([
-      'https://sindico.pampadevs.com/',
-      'https://sindico.pampadevs.com/para-empresas-de-sindico',
-      'https://sindico.pampadevs.com/para-condominios',
-      'https://sindico.pampadevs.com/sindicatura',
+      'https://gestaointeligente.pampadevs.com/',
+      'https://gestaointeligente.pampadevs.com/para-empresas-de-sindico',
+      'https://gestaointeligente.pampadevs.com/para-condominios',
+      'https://gestaointeligente.pampadevs.com/sindicatura',
     ])
     expect(new Set(drawn.map((page) => page.match(/<title>([^<]+)<\/title>/)?.[1])).size).toBe(4)
     expect(new Set(drawn.map((page) => page.match(/<meta property="og:image" content="([^"]+)"/)?.[1])).size).toBe(4)
@@ -438,7 +438,7 @@ describe('pages by audience', () => {
 
   it('the structured data describes each page with its own questions, and only the service names a region', () => {
     const service = (page: (typeof pages)[number]) => (structuredData(page, contact('')) as { '@graph': Record<string, unknown>[] })['@graph'][2]
-    expect(service('companies')).toMatchObject({ url: 'https://sindico.pampadevs.com/para-empresas-de-sindico', serviceType: 'Ferramenta para empresas de síndico profissional' })
+    expect(service('companies')).toMatchObject({ url: 'https://gestaointeligente.pampadevs.com/para-empresas-de-sindico', serviceType: 'Ferramenta para empresas de síndico profissional' })
     expect(service('companies')).not.toHaveProperty('areaServed')
     expect(service('home')).not.toHaveProperty('areaServed')
     expect(service('management')).toHaveProperty('areaServed')

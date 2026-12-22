@@ -100,7 +100,7 @@ function ConversationStage(): ReactElement {
         display: 'flex', flexDirection: 'column', pl: { md: 0.75 }, border: 1, borderColor: 'divider', borderRadius: 1.5,
         bgcolor: 'color-mix(in srgb, var(--mui-palette-background-paper) 52%, transparent)', backdropFilter: 'blur(16px)',
       }}>
-        <WindowBar name="sindico.pampadevs.com/app" />
+        <WindowBar name="gestaointeligente.pampadevs.com/app" />
         <Box sx={{ flex: 1, bgcolor: 'background.paper' }}>
           <Typography variant="title" component="p" sx={{ px: 2.25, py: 1.75, borderBottom: 1, borderColor: 'divider' }}>{t('Jacaranda Building')}</Typography>
           <Box sx={{ display: 'grid', gridTemplateColumns: { lg: '234px 250px' }, height: '100%' }}>
