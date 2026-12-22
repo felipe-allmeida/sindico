@@ -19,10 +19,9 @@ export const landingContainer = { maxWidth: 'clamp(1240px, 74vw, 1560px)' } as c
 
 /** A screen wide enough for the page to grow its titles with its width. */
 export const landingWideScreen = '@media (min-width: 1680px)'
-/** The height of the header, which the opening of a page goes under. */
-export const landingHeaderHeight = { xs: 61, lg: 69 } as const
 
-const keyboardFocus = { outline: '2px solid', outlineOffset: 3, outlineColor: 'primary.main' } as const
+/** The outline of what has the keyboard focus, white on the black of the header, where the blue would be hard to see. */
+const keyboardFocus = { outline: '2px solid', outlineOffset: 3, outlineColor: 'rail.contrastText' } as const
 
 /** A link of the navigation: a part of the same page (#id) or another page of the site. */
 export type NavLink = { href: string; label: string }
@@ -58,7 +57,7 @@ export function LandingLayout({ product, links, pages = [], articles = [], conta
     <>
       <GlobalStyles styles={({ shape: { borderRadius } }) => ({
         '@media (prefers-reduced-motion: no-preference)': { html: { scrollBehavior: 'smooth' } },
-        // The public pages wear the blue of Pampa Devs, and its black in the dark band between two parts and in the footer; the panel keeps its own.
+        // The public pages wear the blue of Pampa Devs, and its black in the header, in the dark band between two parts and in the footer; the panel keeps its own.
         'html:root': {
           '--mui-palette-primary-main': 'var(--mui-palette-accent-blue-main)', '--mui-palette-primary-mainChannel': '60 94 254',
           '--mui-palette-primary-dark': 'var(--mui-palette-accent-violet-main)',
@@ -73,27 +72,25 @@ export function LandingLayout({ product, links, pages = [], articles = [], conta
         'body .MuiButton-root': { borderRadius },
       })} />
       <Box component="header" data-landing-header sx={{
-        bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider',
-        position: 'relative', zIndex: 2, height: { xs: landingHeaderHeight.xs, lg: landingHeaderHeight.lg },
-        // Over the opening, its wave shows through.
-        '&:has(+ main > [data-landing-opening])': { bgcolor: 'transparent', borderColor: 'transparent' },
+        bgcolor: 'rail.main', color: 'rail.contrastText', position: 'relative', zIndex: 2, height: { xs: 60, lg: 68 },
       }}>
         <Container maxWidth={false} sx={{
           ...landingContainer, display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           gap: { xs: 1, lg: 2 }, py: { xs: 1, lg: 1.5 },
         }}>
           <Box sx={{ display: 'flex', alignItems: 'center', minHeight: 44, mr: { xs: 'auto', lg: 0 } }}>
-            <Brand product={product} />
+            <Brand on="rail" product={product} />
           </Box>
-          <Stack component="nav" aria-label={t('Main navigation')} direction="row" spacing={2.5}
+          <Stack component="nav" aria-label={t('Main navigation')} direction="row" spacing={{ lg: 1.5, xl: 2 }}
             sx={{ display: { xs: 'none', lg: 'flex' } }}>
             {links.map(({ href, label }) => (
-              <Link key={href} href={href} underline="hover" variant="body2" sx={{ py: 0.75 }}>{label}</Link>
+              <Link key={href} href={href} underline="hover" variant="body2" sx={{ py: 0.75, whiteSpace: 'nowrap', '&:focus-visible': keyboardFocus }}>{label}</Link>
             ))}
           </Stack>
           <Stack direction="row" spacing={{ xs: 0.75, lg: 1 }} sx={{ alignItems: 'center', flex: 'none' }}>
             <Button href="/app/" variant="outlined" sx={{
-              minHeight: { xs: 44, lg: 40 }, px: { xs: 1.25, lg: 2 }, bgcolor: 'background.paper', '&:focus-visible': keyboardFocus,
+              minHeight: { xs: 44, lg: 40 }, px: { xs: 1.25, lg: 2 }, color: 'rail.contrastText', borderColor: 'rail.muted',
+              '&:hover': { bgcolor: 'rail.soft', borderColor: 'rail.contrastText' }, '&:focus-visible': keyboardFocus,
             }}>
               {t('Sign in')}
             </Button>
@@ -183,11 +180,11 @@ function LandingMenu({ links }: LandingMenuProps): ReactElement {
   return (
     <Box component="details" data-landing-menu sx={{
       display: { xs: 'block', lg: 'none' },
-      '&[open] > summary': { bgcolor: 'primary.soft', color: 'primary.dark' },
+      '&[open] > summary': { bgcolor: 'rail.soft' },
     }}>
       <Box component="summary" aria-controls="landing-mobile-navigation" sx={{
         display: 'flex', alignItems: 'center', gap: 0.75, minHeight: 44, px: 1.5,
-        listStyle: 'none', cursor: 'pointer', border: 1, borderColor: 'divider', borderRadius: 1, bgcolor: 'background.paper',
+        listStyle: 'none', cursor: 'pointer', border: 1, borderColor: 'rail.muted', borderRadius: 1,
         '&::-webkit-details-marker': { display: 'none' },
         '&:focus-visible': keyboardFocus,
         '@media (max-width: 359px)': { px: 1, '& > svg': { display: 'none' } },
@@ -197,14 +194,14 @@ function LandingMenu({ links }: LandingMenuProps): ReactElement {
       </Box>
 
       <Box component="nav" id="landing-mobile-navigation" aria-label={t('Main navigation')} sx={{
-        position: 'absolute', top: '100%', insetInline: 0, bgcolor: 'background.paper',
-        borderTop: 1, borderBottom: 1, borderColor: 'divider', maxHeight: 'calc(100dvh - 60px)', overflowY: 'auto',
+        position: 'absolute', top: '100%', insetInline: 0, bgcolor: 'rail.main',
+        borderTop: 1, borderColor: 'rail.line', maxHeight: 'calc(100dvh - 60px)', overflowY: 'auto',
       }}>
         <Container maxWidth={false} sx={{ ...landingContainer, py: 1 }}>
           {links.map(({ href, label }) => (
             <Link key={href} href={href} underline="none" sx={{
               display: 'flex', alignItems: 'center', minHeight: 44, px: 1.5, py: 0.75, borderRadius: 1,
-              '&:hover': { bgcolor: 'primary.soft', color: 'primary.dark' },
+              '&:hover': { bgcolor: 'rail.soft' },
               '&:focus-visible': { ...keyboardFocus, outlineOffset: -2 },
             }}>
               {label}

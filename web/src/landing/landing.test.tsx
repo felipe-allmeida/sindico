@@ -144,7 +144,7 @@ describe('page of the management service', () => {
     expect(lightChats?.match(/<figure\b/g)).toHaveLength(2)
     expect(lightChats?.match(/Assistente do Condomínio/g)).toHaveLength(2)
     const avatars = [...(lightChats?.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/g) ?? [])]
-    expect(avatars.map((avatar) => avatar[1])).toEqual(Array(2).fill(`${import.meta.env.BASE_URL}favicon.svg`))
+    expect(avatars.map((avatar) => avatar[1])).toEqual(Array(2).fill(`${import.meta.env.BASE_URL}apple-touch-icon.png`))
     expect(whatsapp).toContain('Chamado aberto. Protocolo: <b>1042</b>.')
     expect(whatsapp).toContain('Posso fazer obra no apartamento no sábado?')
     expect(whatsapp).not.toMatch(/<(?:input|button|form)\b/)

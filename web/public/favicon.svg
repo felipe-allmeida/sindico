@@ -1,8 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#1f4e8c"/>
-  <g fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M18 51V22l14-9 14 9v29"/>
-    <path d="M12 51h40"/>
-    <path d="M24.5 34.5l5.5 5.5 10-11"/>
+  <!-- A house made of the bars and dots of the Pampa Devs gourd. The violet is lighter where the browser is dark. -->
+  <style>.violet { stroke: #374dbc } @media (prefers-color-scheme: dark) { .violet { stroke: #98a6ff } }</style>
+  <g fill="none" stroke-width="11" stroke-linecap="round">
+    <path class="violet" d="M32 10l24 17"/>
+    <path stroke="#3c5efe" d="M8 27l24-17"/>
   </g>
+  <rect x="12" y="34" width="40" height="11" rx="5.5" fill="#7dd3fc"/>
+  <circle cx="17.5" cy="53.5" r="5.5" fill="#ff8a4c"/>
+  <rect x="27" y="48" width="25" height="11" rx="5.5" fill="#3c5efe"/>
 </svg>
