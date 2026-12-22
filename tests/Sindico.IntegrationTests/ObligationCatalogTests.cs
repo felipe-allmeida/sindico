@@ -122,7 +122,7 @@ public class ObligationCatalogTests(ApiFixture api)
         var after = await CatalogItemAsync(manager, "elevator-ria");
         Assert.True(after.GetProperty("applies").GetBoolean());
         Assert.True(after.GetProperty("chosenByDefault").GetBoolean());
-        Assert.Equal("Standard", after.GetProperty("source").GetString());
+        Assert.Equal("Practice", after.GetProperty("source").GetString());
         Assert.StartsWith("Elevador:", after.GetProperty("title").GetString());
         var cnpj = await CatalogItemAsync(manager, "setup-cnpj");
         Assert.True(cnpj.GetProperty("applies").GetBoolean());

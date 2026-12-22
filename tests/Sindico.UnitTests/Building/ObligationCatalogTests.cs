@@ -36,7 +36,7 @@ public class ObligationCatalogTests
     {
         Assert.Equal(
             ["general-assembly", "building-insurance", "fire-permit", "extinguishers", "extinguishers-hydrostatic", "fire-hoses", "lightning",
-             "water-tank", "water-analysis", "pest-control", "building-inspection", "maintenance-plan", "elevator-ria", "gas-network",
+             "water-tank", "water-analysis", "pest-control", "building-inspection", "maintenance-plan", "elevator-maintenance", "elevator-ria", "gas-network",
              "generator", "pool", "gate-intercom", "grease-trap", "pgr", "pcmso",
              "setup-assembly", "setup-registry", "setup-cnpj", "setup-bank", "setup-handover", "setup-esocial"],
             ObligationCatalog.Items.Select(i => i.Key));
@@ -44,7 +44,8 @@ public class ObligationCatalogTests
         Assert.Equal((6, 15, CatalogSource.Law, ObligationCategory.Maintenance), Of("water-tank"));
         Assert.Equal((1, 5, CatalogSource.Practice, ObligationCategory.Inspection), Of("pool"));
         Assert.Equal((24, 30, CatalogSource.Law, ObligationCategory.Other), Of("pgr"));
-        Assert.Equal((12, 30, CatalogSource.Standard, ObligationCategory.Inspection), Of("elevator-ria"));
+        Assert.Equal((1, 5, CatalogSource.Law, ObligationCategory.Maintenance), Of("elevator-maintenance"));
+        Assert.Equal((12, 30, CatalogSource.Practice, ObligationCategory.Inspection), Of("elevator-ria"));
         Assert.Equal((0, 30, CatalogSource.Law, ObligationCategory.Assembly), Of("setup-assembly"));
 
         static (int, int, CatalogSource, ObligationCategory) Of(string key) =>
@@ -56,6 +57,7 @@ public class ObligationCatalogTests
     {
         Assert.False(ObligationCatalog.Applies(Item("elevator-ria"), Equipment.None));
         Assert.True(ObligationCatalog.Applies(Item("elevator-ria"), Equipment.Elevator | Equipment.Pool));
+        Assert.Equal(Equipment.Elevator, Item("elevator-maintenance").Requires);
         Assert.Equal(Equipment.OwnStaff, Item("pgr").Requires);
         Assert.Equal(Equipment.OwnStaff, Item("pcmso").Requires);
         Assert.Equal(Equipment.OwnStaff, Item("setup-esocial").Requires);
@@ -63,7 +65,7 @@ public class ObligationCatalogTests
         Assert.Equal(Equipment.Generator, Item("generator").Requires);
         Assert.Equal(Equipment.Pool, Item("pool").Requires);
         Assert.True(ObligationCatalog.Applies(Item("general-assembly"), Equipment.None));
-        Assert.Equal(7, ObligationCatalog.Items.Count(i => i.Requires != Equipment.None));
+        Assert.Equal(8, ObligationCatalog.Items.Count(i => i.Requires != Equipment.None));
     }
 
     [Fact]
