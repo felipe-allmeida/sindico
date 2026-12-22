@@ -26,7 +26,7 @@ A responsabilidade muda conforme o tipo de dado.
 
 **A Pampa Devs é a controladora**, ou seja, decide como o dado é tratado, em três casos:
 
-- **Sua conta de acesso:** nome, e-mail, senha (guardada de forma que ninguém consegue lê-la), a entrada pelo Google e os aparelhos que você pediu para lembrar. A mesma conta vale para todos os prédios em que você está cadastrado.
+- **Sua conta de acesso:** nome, e-mail, senha (guardada de forma que ninguém consegue lê-la), a forma de entrada que você usa (código por e-mail, senha, ou conta Google, Apple ou Facebook) e os aparelhos que você pediu para lembrar. A mesma conta vale para todos os prédios em que você está cadastrado.
 - **O site:** as visitas às páginas públicas e os contatos com a equipe comercial.
 - **A segurança do serviço:** registros técnicos e o registro de quem consultou dados pessoais.
 
@@ -38,7 +38,7 @@ A responsabilidade muda conforme o tipo de dado.
 
 ### Conta de acesso
 
-- **Dados:** nome, e-mail, papel em cada prédio (por exemplo, síndico ou morador), senha, identificador da conta Google quando você entra por ela, e os aparelhos lembrados por até 30 dias.
+- **Dados:** nome, e-mail, papel em cada prédio (por exemplo, síndico ou morador), senha e os aparelhos lembrados por até 30 dias. Quando você entra com Google, Apple ou Facebook, o provedor confirma o seu e-mail, e é por ele que a conta é encontrada: não guardamos a senha nem um identificador da conta no provedor.
 - **Para quê:** deixar você entrar, mostrar só o que o seu papel permite e proteger a conta.
 - **Base legal:** execução do contrato e legítimo interesse na segurança.
 
@@ -47,6 +47,8 @@ A responsabilidade muda conforme o tipo de dado.
 - **Dados:** nome, e-mail, telefone do WhatsApp, unidade e vínculo (morador, proprietário, inquilino) de cada pessoa cadastrada; chamados, reservas, avisos, votações e seus resultados; lançamentos financeiros, documentos e contratações; funcionários do prédio; visitas e as fotos registradas nelas.
 - **Para quê:** organizar a gestão do condomínio e o atendimento aos moradores.
 - **Base legal:** definida pelo condomínio, em geral a execução da convenção e do regimento e o legítimo interesse na administração do prédio.
+
+Os arquivos que a equipe do prédio importa, como a lista de unidades e moradores, a convenção, o regimento e as atas, são lidos por uma inteligência artificial que extrai o seu conteúdo para o cadastro e para as respostas da assistente (veja "Com quem compartilhamos").
 
 Um morador não vê os dados pessoais dos vizinhos. Nome, e-mail e telefone de outras pessoas só aparecem para quem o síndico autorizou.
 
@@ -61,7 +63,7 @@ Detalhes importantes:
 - Mensagem de um número que não está cadastrado em nenhum prédio não é guardada.
 - O histórico da conversa é o registro do atendimento do prédio, e a equipe do prédio pode lê-lo. Ele inclui o que você escreveu, inclusive um voto dado pelo WhatsApp. O número de telefone não fica gravado no histórico.
 - Fotos e documentos enviados viram anexos do chamado, e só a equipe e quem abriu o chamado podem vê-los.
-- Uma inteligência artificial lê a mensagem para entender o pedido (veja "Com quem compartilhamos").
+- Uma inteligência artificial lê a mensagem e os arquivos enviados para entender o pedido (veja "Com quem compartilhamos").
 
 ### Site e uso do painel
 
@@ -81,8 +83,8 @@ Os dados só são compartilhados com fornecedores que ajudam a prestar o serviç
 
 - **Microsoft Azure (Microsoft Corporation):** hospedagem do site, do banco de dados, dos arquivos e dos registros técnicos (Application Insights).
 - **Meta (WhatsApp Business):** entrega das mensagens entre você e o número do prédio.
-- **Anthropic:** a inteligência artificial que lê a mensagem para entender o pedido. A Anthropic não usa esses dados para treinar seus modelos.
-- **Google:** a entrada com conta Google, quando você escolhe essa opção.
+- **Anthropic:** a inteligência artificial que lê as mensagens do WhatsApp para entender o pedido e lê os arquivos que a equipe do prédio importa, como a lista de moradores e os documentos, para extrair o seu conteúdo. A Anthropic não usa esses dados para treinar seus modelos.
+- **Google, Apple e Meta (Facebook):** a entrada com a conta desses provedores, quando você escolhe uma delas. O provedor fica sabendo que você entrou no Gestão Inteligente.
 - **Microsoft Clarity:** análise de uso do site e do painel.
 - **Provedor de envio de e-mail (Resend):** códigos de acesso, links de senha e avisos por e-mail, quando o envio de e-mail está ativo.
 
@@ -120,16 +122,18 @@ Se o pedido for sobre dados de um prédio, como cadastro, conversas ou chamados,
 
 ## Como excluir seus dados {#exclusao}
 
-- **Se você é morador ou funcionário de um prédio:** peça ao síndico ou à administração do prédio que remova o seu cadastro. Se preferir, escreva para [privacidade@pampadevs.com](mailto:privacidade@pampadevs.com) e nós encaminhamos o pedido ao condomínio.
-- **Se você é síndico ou faz parte da equipe:** no painel, em Pessoas, você remove uma pessoa do prédio. Para apagar a sua própria conta de acesso, escreva para [privacidade@pampadevs.com](mailto:privacidade@pampadevs.com).
-- **Se você entrou com Google:** a exclusão da conta apaga também o vínculo com o Google. Você pode ainda retirar o acesso do Gestão Inteligente nas configurações da sua conta Google.
+Para apagar a sua conta e os seus dados pessoais, escreva para [privacidade@pampadevs.com](mailto:privacidade@pampadevs.com) a partir do e-mail cadastrado. A equipe da Pampa Devs atende o pedido e, quando ele envolve dados de um prédio, combina com o condomínio o que pode ser apagado.
+
+- **Se você é morador ou funcionário de um prédio:** você também pode pedir ao síndico que remova o seu cadastro do prédio.
+- **Se você é síndico ou faz parte da equipe:** no painel, em Pessoas, remover alguém tira a pessoa do prédio: ela perde o acesso a ele e os vínculos com as unidades. A conta de acesso continua existindo, porque pode valer para outros prédios. Para apagá-la de vez, a pessoa escreve para [privacidade@pampadevs.com](mailto:privacidade@pampadevs.com).
+- **Se você entrou com Google, Apple ou Facebook:** o Gestão Inteligente não guarda nada da sua conta no provedor além do e-mail, que sai junto com a conta de acesso. Você também pode retirar o acesso do Gestão Inteligente nas configurações da sua conta Google, Apple ou Facebook.
 
 **O que acontece depois do pedido:**
 
-- A conta de acesso e os dados pessoais são apagados em até 15 dias.
-- O que a lei manda guardar, como registros de acesso e documentos fiscais do condomínio, fica guardado pelo prazo legal e depois é apagado.
+- Respondemos em até 15 dias, dizendo o que foi apagado.
+- O que a lei manda guardar, como os documentos fiscais e a prestação de contas do condomínio, fica guardado pelo prazo legal e depois é apagado.
+- Registros que fazem parte da história do condomínio, como chamados, reservas, votos e o histórico das conversas, podem ser mantidos pelo condomínio quando houver uma base legal para isso. Nesse caso, dizemos o que ficou e por quê.
 - As cópias de segurança expiram em até 30 dias.
-- Registros que fazem parte da história do condomínio, como um chamado aberto ou um voto dado, podem continuar existindo, mas sem o seu nome.
 
 ## Segurança
 

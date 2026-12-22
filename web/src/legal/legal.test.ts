@@ -48,3 +48,32 @@ describe('the legal texts', () => {
     expect(legalDocument('terms').html).toContain('href="/privacidade"')
   })
 })
+
+describe('what the privacy policy promises, against what the system does', () => {
+  const privacy = legalDocument('privacy').html
+  const deletion = privacy.slice(privacy.indexOf('id="exclusao"'), privacy.indexOf('<h2', privacy.indexOf('id="exclusao"')))
+
+  it('names every way of signing in, and tells how to undo each in the deletion section', () => {
+    for (const provider of ['Google', 'Apple', 'Facebook']) {
+      expect(privacy).toContain(provider)
+      expect(deletion).toContain(provider)
+    }
+  })
+
+  it('claims no identifier of the Google account, which the system does not keep', () => {
+    expect(privacy).not.toContain('identificador da conta Google')
+  })
+
+  it('says the AI also reads the files the team of the building imports', () => {
+    expect(privacy).toContain('arquivos que a equipe do prédio importa')
+  })
+
+  it('says removing someone in Pessoas takes them out of the building and keeps the account', () => {
+    expect(deletion).toContain('tira a pessoa do prédio')
+    expect(deletion).not.toContain('sem o seu nome')
+  })
+
+  it('promises no legal period for access records, which the logs do not reach', () => {
+    expect(privacy).not.toContain('registros de acesso')
+  })
+})
