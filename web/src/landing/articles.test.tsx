@@ -27,9 +27,9 @@ const everyText = (id: ArticleId) => {
 describe('articles that answer a question', () => {
   it('each one has its own address, title, snippet and heading', () => {
     expect(articles.map(publicPath)).toEqual([
-      '/quanto-custa-sindico-profissional', '/obrigacoes-do-condominio-porto-alegre', '/reforma-em-apartamento-regras',
-      '/como-trocar-de-sindico', '/sindico-morador-ou-profissional', '/assembleia-de-condominio-quorum', '/prestacao-de-contas-do-condominio',
-      '/multa-por-barulho-no-condominio',
+      '/artigos/quanto-custa-sindico-profissional', '/artigos/obrigacoes-do-condominio-porto-alegre', '/artigos/reforma-em-apartamento-regras',
+      '/artigos/como-trocar-de-sindico', '/artigos/sindico-morador-ou-profissional', '/artigos/assembleia-de-condominio-quorum', '/artigos/prestacao-de-contas-do-condominio',
+      '/artigos/multa-por-barulho-no-condominio',
     ])
     for (const id of articles) {
       const page = draw(id)

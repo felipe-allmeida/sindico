@@ -1,6 +1,6 @@
 // Writes the landing page to dist/index.html after the panel was built to dist/app (see package.json "build").
 // The page uses the font files and FAQ module the frontend build copied to dist/app/assets.
-import { copyFileSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, copyFileSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'vite'
 
 // Vite empties only dist/app: what an older build left beside it goes.
@@ -24,6 +24,8 @@ try {
   const landing = await vite.ssrLoadModule('/src/landing/render.tsx')
   const { publicPages, publicPath } = await vite.ssrLoadModule('/src/landing/pages.ts')
   // The main page is index.html; each other page is a file named after its address, which nginx serves without .html.
+  // The articles are in a folder of their own.
+  mkdirSync('dist/artigos', { recursive: true })
   for (const page of publicPages) {
     const path = publicPath(page)
     const file = path === '/' ? 'dist/index.html' : `dist${path}.html`

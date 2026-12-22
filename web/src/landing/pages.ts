@@ -23,16 +23,20 @@ export const landingPaths: Record<LandingPageId, string> = {
   management: '/sindicatura',
 }
 
-/** The address of each article. A new one also goes in the expressions of nginx.conf. */
+/**
+ * The address of each article, under the list of them.
+ * @remarks It has no date: the texts are kept up to date, and a year in the address would make them look old. nginx.conf
+ * serves any address under /artigos the build wrote, so a new article needs no change there.
+ */
 const articlePaths: Record<ArticleId, string> = {
-  managerCost: '/quanto-custa-sindico-profissional',
-  obligations: '/obrigacoes-do-condominio-porto-alegre',
-  renovation: '/reforma-em-apartamento-regras',
-  replaceManager: '/como-trocar-de-sindico',
-  managerKind: '/sindico-morador-ou-profissional',
-  assembly: '/assembleia-de-condominio-quorum',
-  accounts: '/prestacao-de-contas-do-condominio',
-  noiseFine: '/multa-por-barulho-no-condominio',
+  managerCost: '/artigos/quanto-custa-sindico-profissional',
+  obligations: '/artigos/obrigacoes-do-condominio-porto-alegre',
+  renovation: '/artigos/reforma-em-apartamento-regras',
+  replaceManager: '/artigos/como-trocar-de-sindico',
+  managerKind: '/artigos/sindico-morador-ou-profissional',
+  assembly: '/artigos/assembleia-de-condominio-quorum',
+  accounts: '/artigos/prestacao-de-contas-do-condominio',
+  noiseFine: '/artigos/multa-por-barulho-no-condominio',
 }
 
 export const articleListPath = '/artigos'

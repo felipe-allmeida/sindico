@@ -455,7 +455,7 @@ export const articleText: Record<ArticleId, ArticleText> = {
             'documentos dos funcionários;',
             'chaves, senhas e acessos ao banco.',
           ] },
-          `Se ele se recusar, o caminho é uma notificação extrajudicial e, depois, a Justiça ([SíndicoNet](${dismissalSteps})). Confira também os prazos que estão vencendo: veja a [lista de obrigações do condomínio](/obrigacoes-do-condominio-porto-alegre).`,
+          `Se ele se recusar, o caminho é uma notificação extrajudicial e, depois, a Justiça ([SíndicoNet](${dismissalSteps})). Confira também os prazos que estão vencendo: veja a [lista de obrigações do condomínio](/artigos/obrigacoes-do-condominio-porto-alegre).`,
         ],
       },
       {
@@ -467,7 +467,7 @@ export const articleText: Record<ArticleId, ArticleText> = {
       {
         id: 'substituto', title: 'Escolha o substituto antes da assembleia',
         blocks: [
-          'A troca emperra quando ninguém quer assumir. Leve pelo menos um nome ou uma proposta pronta. Veja [quanto custa um síndico profissional](/quanto-custa-sindico-profissional) e como comparar propostas.',
+          'A troca emperra quando ninguém quer assumir. Leve pelo menos um nome ou uma proposta pronta. Veja [quanto custa um síndico profissional](/artigos/quanto-custa-sindico-profissional) e como comparar propostas.',
           'A Pampa Devs assume a sindicatura de prédios em Porto Alegre e na região metropolitana, inclusive no meio do mandato. Veja [como funciona a sindicatura profissional](/sindicatura).',
         ],
       },
@@ -539,7 +539,7 @@ export const articleText: Record<ArticleId, ArticleText> = {
       {
         id: 'custo', title: 'Quanto muda na conta do condomínio',
         blocks: [
-          'Como referência, o profissional custa de R$ 50 a R$ 100 por unidade ao mês, conforme o tamanho e a complexidade do prédio. Veja os exemplos e as fontes em [quanto custa um síndico profissional](/quanto-custa-sindico-profissional).',
+          'Como referência, o profissional custa de R$ 50 a R$ 100 por unidade ao mês, conforme o tamanho e a complexidade do prédio. Veja os exemplos e as fontes em [quanto custa um síndico profissional](/artigos/quanto-custa-sindico-profissional).',
           'Do outro lado, conte o que o prédio perde hoje: multa por prazo vencido, contrato que ninguém renegocia, conserto de emergência que a manutenção evitaria.',
         ],
       },
@@ -713,7 +713,7 @@ export const articleText: Record<ArticleId, ArticleText> = {
             '**1. Notifique por escrito**, com prazo para resposta.',
             `**2. Convoque a assembleia.** Um quarto dos condôminos pode fazer isso ([Código Civil, art. 1.350, § 1º](${civilCode})).`,
             '**3. Vote as contas.** Se elas não convencem, a assembleia pode rejeitar ou contratar uma auditoria.',
-            '**4. Decida sobre o cargo.** Não prestar contas é motivo previsto em lei para destituir. Veja [como trocar de síndico](/como-trocar-de-sindico).',
+            '**4. Decida sobre o cargo.** Não prestar contas é motivo previsto em lei para destituir. Veja [como trocar de síndico](/artigos/como-trocar-de-sindico).',
           ] },
         ],
       },
@@ -759,7 +759,7 @@ export const articleText: Record<ArticleId, ArticleText> = {
         id: 'horario', title: 'Existe horário em que o barulho é liberado?',
         blocks: [
           `Não. O dever de não prejudicar o sossego vale o dia inteiro ([Código Civil, art. 1.336, IV](${civilCode})). O regimento costuma marcar um período de silêncio, muitas vezes das 22h às 7h, em que a tolerância é menor.`,
-          'Barulho normal de morar, como passos, criança brincando de dia e móvel arrastado uma vez, em geral não é infração. O que pesa é a intensidade, a duração e a repetição. Obra tem regra própria: veja [os horários de reforma em apartamento](/reforma-em-apartamento-regras).',
+          'Barulho normal de morar, como passos, criança brincando de dia e móvel arrastado uma vez, em geral não é infração. O que pesa é a intensidade, a duração e a repetição. Obra tem regra própria: veja [os horários de reforma em apartamento](/artigos/reforma-em-apartamento-regras).',
         ],
       },
       {

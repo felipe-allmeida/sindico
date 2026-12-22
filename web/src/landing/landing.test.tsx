@@ -238,14 +238,14 @@ describe('what search engines and AI assistants read', () => {
       'https://gestaointeligente.pampadevs.com/para-condominios',
       'https://gestaointeligente.pampadevs.com/sindicatura',
       'https://gestaointeligente.pampadevs.com/artigos',
-      'https://gestaointeligente.pampadevs.com/quanto-custa-sindico-profissional',
-      'https://gestaointeligente.pampadevs.com/obrigacoes-do-condominio-porto-alegre',
-      'https://gestaointeligente.pampadevs.com/reforma-em-apartamento-regras',
-      'https://gestaointeligente.pampadevs.com/como-trocar-de-sindico',
-      'https://gestaointeligente.pampadevs.com/sindico-morador-ou-profissional',
-      'https://gestaointeligente.pampadevs.com/assembleia-de-condominio-quorum',
-      'https://gestaointeligente.pampadevs.com/prestacao-de-contas-do-condominio',
-      'https://gestaointeligente.pampadevs.com/multa-por-barulho-no-condominio',
+      'https://gestaointeligente.pampadevs.com/artigos/quanto-custa-sindico-profissional',
+      'https://gestaointeligente.pampadevs.com/artigos/obrigacoes-do-condominio-porto-alegre',
+      'https://gestaointeligente.pampadevs.com/artigos/reforma-em-apartamento-regras',
+      'https://gestaointeligente.pampadevs.com/artigos/como-trocar-de-sindico',
+      'https://gestaointeligente.pampadevs.com/artigos/sindico-morador-ou-profissional',
+      'https://gestaointeligente.pampadevs.com/artigos/assembleia-de-condominio-quorum',
+      'https://gestaointeligente.pampadevs.com/artigos/prestacao-de-contas-do-condominio',
+      'https://gestaointeligente.pampadevs.com/artigos/multa-por-barulho-no-condominio',
     ])
   })
 })
