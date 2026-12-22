@@ -121,7 +121,7 @@ public sealed class BuildingKnowledge(AppDbContext db) : IBuildingKnowledge
 {
     public async Task<IReadOnlyList<KnowledgeText>> InfoAsync(CancellationToken ct) =>
         await db.Set<BuildingInfo>().AsNoTracking().Where(i => i.RemovedAt == null).OrderBy(i => i.Title).ThenBy(i => i.Id)
-            .Select(i => new KnowledgeText(i.Title, i.Text)).ToListAsync(ct);
+            .Select(i => new KnowledgeText(i.Title, i.Text, true)).ToListAsync(ct);
 
     /// <summary>
     ///     The most documents offered to a conversation.

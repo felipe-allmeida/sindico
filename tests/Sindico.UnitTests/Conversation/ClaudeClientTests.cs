@@ -219,6 +219,43 @@ public class ClaudeClientTests
         Assert.DoesNotContain("mudança", first.GetRawText(), StringComparison.Ordinal);
     }
 
+    private static async Task<JsonElement> SystemOf(params KnowledgeText[] texts)
+    {
+        var stub = ClaudeStub.Answering("""{"found":true,"answer":"sim"}""");
+        var answerer = new ClaudeAnswerer(new ClaudeConnection(Using(stub)), new RecordingMeter(), NullLogger<ClaudeAnswerer>.Instance);
+        Assert.Equal("sim", await answerer.AnswerAsync("que horas fecha a piscina?", texts, default));
+        return JsonDocument.Parse(Assert.Single(stub.Requests)).RootElement.GetProperty("system");
+    }
+
+    [Fact]
+    public async Task A_change_to_what_the_team_wrote_leaves_the_instructions_and_the_documents_as_they_were()
+    {
+        KnowledgeText document = new("Regimento", "Art. 12. Piscina das 8h às 22h.");
+        var before = await SystemOf(document, new("Áreas comuns", "Piscina\nHorário: das 8h às 22h", true), new("Informações", "Internet\nVivo", true));
+        var after = await SystemOf(document, new("Áreas comuns", "Piscina\nHorário: das 9h às 20h", true), new("Informações", "Internet\nVivo", true));
+
+        Assert.Equal((3, 3), (before.GetArrayLength(), after.GetArrayLength()));
+        Assert.Equal(before[0].GetRawText(), after[0].GetRawText());
+        Assert.Equal(before[1].GetRawText(), after[1].GetRawText());
+        Assert.NotEqual(before[2].GetRawText(), after[2].GetRawText());
+        Assert.Equal(ClaudeAnswerer.Library([document]), after[1].GetProperty("text").GetString());
+        Assert.Equal(
+            "<team_text title=\"Áreas comuns\">\nPiscina\nHorário: das 9h às 20h\n</team_text>\n<team_text title=\"Informações\">\nInternet\nVivo\n</team_text>\n",
+            after[2].GetProperty("text").GetString());
+        Assert.All([after[1], after[2]], block => Assert.Equal("1h", block.GetProperty("cache_control").GetProperty("ttl").GetString()));
+    }
+
+    [Fact]
+    public async Task A_building_without_documents_is_answered_from_what_the_team_wrote_alone()
+    {
+        var system = await SystemOf(new KnowledgeText("Áreas comuns", "Piscina\nHorário: das 9h às 20h", true));
+
+        Assert.Equal(2, system.GetArrayLength());
+        Assert.Equal(ClaudeAnswerer.Instructions, system[0].GetProperty("text").GetString());
+        Assert.StartsWith("<team_text title=\"Áreas comuns\">", system[1].GetProperty("text").GetString());
+        Assert.Equal("1h", system[1].GetProperty("cache_control").GetProperty("ttl").GetString());
+    }
+
     [Fact]
     public async Task The_interpreter_keeps_the_five_minute_cache_of_its_instructions()
     {

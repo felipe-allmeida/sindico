@@ -60,6 +60,7 @@ A pergunta sobre documento manda a biblioteca inteira do prédio ao modelo. A es
 - [ ] Guardar a resposta: pergunta já respondida vira informação do prédio e a próxima igual sai do banco, sem modelo.
 - [ ] Escolher antes de ler: o Haiku aponta quais documentos importam e o Sonnet lê só esses.
 - [x] Cache da biblioteca com duração de uma hora em vez de minutos.
+- [ ] Cache separado para os documentos e para o que a equipe cadastra: mudar uma área ou uma informação deixa de regravar os documentos (num prédio grande, R$ 1,26 em vez de R$ 0,04 na dúvida seguinte). **Código pronto; falta ir ao ar.**
 - [ ] Teto de gasto por prédio no mês, com aviso ao administrador.
 
 **Pronto quando:** o custo de IA de um prédio fica abaixo de 10% da mensalidade dele, medido em um mês de uso real. O número de 10% é proposta; confirmar quando houver medição.
