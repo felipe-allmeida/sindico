@@ -1,6 +1,6 @@
 # Política de Privacidade e Termos de Serviço — desenho
 
-Data: 22/12/2026. Responsável: Felipe de Almeida.
+Data: 22/12/2026. Responsável: Felipe de Almeida. Aprovado em 22/12/2026.
 
 ## Por quê
 
@@ -54,7 +54,7 @@ O caminho 2 foi escolha do Claude, depois que o Felipe pediu para seguir: texto 
 
 ## Política de Privacidade — conteúdo
 
-1. **Quem somos:** Pampa Devs, CNPJ 61.102.377/0001-46. Encarregado: Felipe de Almeida. Contato: `privacidade@pampadevs.com`.
+1. **Quem somos:** PAMPA DEVS - CONSULTORIA E DESENVOLVIMENTO DE TI LTDA ("Pampa Devs"), CNPJ 61.102.377/0001-46. Encarregado: Felipe de Almeida. Contato: `privacidade@pampadevs.com`.
 2. **A quem vale:** visitantes do site, síndicos, equipe, conselheiros e moradores de prédios que usam o Gestão Inteligente, e quem escreve para o número do WhatsApp.
 3. **Os dois papéis:** a tabela acima, em linguagem simples, mais o parágrafo sobre a sindicatura profissional.
 4. **Que dados tratamos e por quê:** por grupo, com a base legal (execução de contrato, legítimo interesse, obrigação legal, consentimento só onde couber). Detalhes que o texto deve citar:
@@ -128,7 +128,6 @@ O caminho 2 foi escolha do Claude, depois que o Felipe pediu para seguir: texto 
 - Prazo de resposta de 15 dias aos pedidos do titular.
 - Foro de Porto Alegre/RS.
 - Idade mínima de 18 anos para ter conta.
-- Razão social: até ela chegar, o texto usa "Pampa Devs" com o CNPJ.
 
 ## Fica para quem implementa
 
