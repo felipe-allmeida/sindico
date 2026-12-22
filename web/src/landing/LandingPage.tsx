@@ -5,12 +5,13 @@ import Typography from '@mui/material/Typography'
 import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { meetingUrl, provider, salesContactUrl, type SalesContact } from './contact'
+import { articleLinks } from './articleLinks'
 import { ContactButtons } from './ContactButtons'
 import {
   assistantTasks, companiesSummary, companyPanel, companySteps, condoPlans, condoRoles, condosSummary, hiringSteps, pilotSteps,
 } from './content'
 import { LandingLayout, landingContainer, landingWideScreen } from './LandingLayout'
-import { landingPaths, type LandingPageId } from './pages'
+import { articleListPath, landingPaths, type LandingPageId } from './pages'
 import { AudiencesSection } from './sections/AudiencesSection'
 import { CardGridSection } from './sections/CardGridSection'
 import { FactsSection } from './sections/FactsSection'
@@ -54,9 +55,10 @@ export function NotFoundPage({ contact }: { contact: SalesContact }): ReactEleme
     { href: landingPaths.companies, label: t('For managers') },
     { href: landingPaths.condos, label: t('For condominiums') },
     { href: landingPaths.management, label: t('Professional management service') },
+    { href: articleListPath, label: t('Articles') },
   ]
   return (
-    <LandingLayout contactUrl={whatsAppUrl} meetingUrl={meetingUrl(contact.meeting)} note={useProductNote()} links={pages}
+    <LandingLayout contactUrl={whatsAppUrl} meetingUrl={meetingUrl(contact.meeting)} note={useProductNote()} links={pages} articles={articleLinks()}
       closing={{ title: t('Want to see it working?'), text: t('Tell us how you work and we show the assistant and the panel.') }}>
       <Container maxWidth={false} sx={{ ...landingContainer, py: { xs: 8, md: 12 } }}>
         <HeroTitle>{t('This page does not exist')}</HeroTitle>
@@ -71,15 +73,24 @@ export function NotFoundPage({ contact }: { contact: SalesContact }): ReactEleme
   )
 }
 
-/** The main heading of a page: it fits a phone in a few lines and grows with the screen. */
-function HeroTitle({ children }: { children: ReactNode }): ReactElement {
-  return <Typography variant="headline" component="h1" sx={{ typography: { sm: 'display', md: 'hero' }, [landingWideScreen]: { typography: 'poster' }, '&&': { fontWeight: 500 } }}>{children}</Typography>
+/**
+ * The main heading of a page: it fits a phone in a few lines and grows with the screen, less so on a page made to be
+ * read.
+ */
+export function HeroTitle({ children, reading }: { children: ReactNode; reading?: boolean }): ReactElement {
+  return <Typography variant="headline" component="h1" sx={{ typography: { sm: 'display', md: reading ? 'display' : 'hero' }, ...(!reading && { [landingWideScreen]: { typography: 'poster' } }), '&&': { fontWeight: 500 } }}>{children}</Typography>
 }
 
 /** The line that says who makes the product, on the pages that offer the tool. */
-function useProductNote(): string {
+export function useProductNote(): string {
   const { t } = useTranslation()
   return t('Gestao Inteligente is a product by Pampa Devs (CNPJ {{taxId}}), from Porto Alegre.', { taxId: provider.taxId })
+}
+
+/** The line that says who provides the management service. */
+export function useServiceNote(): string {
+  const { t } = useTranslation()
+  return t('The management service is by Pampa Devs (CNPJ {{taxId}}), serving Porto Alegre and its metropolitan region.', { taxId: provider.taxId })
 }
 
 /** The main page: what the product does, and a door for each audience. */
@@ -94,7 +105,9 @@ function HomePage({ whatsAppUrl, meetingUrl }: PageProps): ReactElement {
         { href: '#product', label: t('The product') },
         { href: '#connections', label: t('How it connects') },
         { href: '#faq', label: t('Frequent questions') },
+        { href: articleListPath, label: t('Articles') },
       ]}
+      pages={[{ href: landingPaths.management, label: t('Professional management service') }]} articles={articleLinks()}
       closing={{ title: t('Want to see it working?'), text: t('Tell us how you work and we show the assistant and the panel.') }}>
       <HeroSection
         title={(
@@ -169,8 +182,9 @@ function CondosPage({ whatsAppUrl, meetingUrl }: PageProps): ReactElement {
         { href: '#connections', label: t('How it connects') },
         { href: '#how-to-hire', label: t('How to hire') },
         { href: '#faq', label: t('Frequent questions') },
+        { href: articleListPath, label: t('Articles') },
       ]}
-      pages={[{ href: landingPaths.management, label: t('Professional management service') }]}
+      pages={[{ href: landingPaths.management, label: t('Professional management service') }]} articles={articleLinks()}
       closing={{ title: t('Want this in your building?'), text: t('Tell us how the building is and we show the panel working.') }}>
       <HeroSection
         title={<HeroTitle>{t('The service of your condominium on WhatsApp, at any hour')}</HeroTitle>}
@@ -195,18 +209,20 @@ function ManagementPage({ whatsAppUrl, meetingUrl }: PageProps): ReactElement {
   return (
     <LandingLayout
       contactUrl={whatsAppUrl} meetingUrl={meetingUrl}
-      note={t('The management service is by Pampa Devs (CNPJ {{taxId}}), serving Porto Alegre and its metropolitan region.', { taxId: provider.taxId })}
+      note={useServiceNote()}
       links={[
         { href: '#how-it-works', label: t('How it works') },
         { href: '#how-to-hire', label: t('How to hire') },
         { href: '#services', label: t('Services') },
         { href: '#whatsapp', label: t('WhatsApp') },
         { href: '#faq', label: t('Frequent questions') },
+        { href: articleListPath, label: t('Articles') },
       ]}
       pages={[
         { href: '#on-your-phone', label: t('What the building follows on the phone') },
         { href: landingPaths.condos, label: t('Only the tool for your building') },
       ]}
+      articles={articleLinks()}
       closing={{ title: t('Want this in your building?'), text: t('Tell us how the building is and we show the panel working.'), label: proposal }}>
       <HeroSection
         title={<HeroTitle>{t('Professional management for condominiums in Porto Alegre and its region')}</HeroTitle>}

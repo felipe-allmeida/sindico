@@ -1745,6 +1745,12 @@ export const ptBR: Record<string, string> = {
   'This page does not exist': 'Esta página não existe',
   'The address may be wrong or the page may have moved. These are the pages of the site:': 'O endereço pode estar errado ou a página mudou de lugar. Estas são as páginas do site:',
   'Main page': 'Página principal',
+  'Articles': 'Artigos',
+  'On this page': 'Nesta página',
+  'Sources': 'Fontes',
+  'Sources checked on {{date}}. This text informs and does not replace the advice of a lawyer or a technical officer.':
+    'Fontes conferidas em {{date}}. Este texto informa e não substitui a orientação de um advogado ou de um responsável técnico.',
+  'Questions about condominiums': 'Dúvidas sobre condomínio',
   'Tool for professional management companies': 'Ferramenta para empresas de síndico profissional',
   'Tool for condominiums': 'Ferramenta para condomínios',
   'Each building gets a WhatsApp with an assistant that answers residents from the convention and the internal rules, sends documents, books common areas and opens requests. The team follows deadlines and history in a panel.': 'Cada prédio ganha um WhatsApp com uma assistente que responde os moradores com base na convenção e no regimento, envia documentos, reserva áreas comuns e abre chamados. A equipe acompanha prazos e histórico num painel.',

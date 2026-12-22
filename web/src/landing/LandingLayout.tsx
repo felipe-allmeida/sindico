@@ -33,6 +33,8 @@ type LandingLayoutProps = {
   links: NavLink[]
   /** Other pages of the site, only in the footer. */
   pages?: NavLink[]
+  /** The articles of the site, in a column of their own in the footer. */
+  articles?: NavLink[]
   contactUrl: string | null
   meetingUrl: string | null
   /** The last call of the page, in the footer: its heading, a sentence and the text of the WhatsApp button. */
@@ -47,7 +49,7 @@ const footerLinks = { display: 'grid', rowGap: 1.25, justifyItems: 'start', mt: 
 type LandingMenuProps = { links: readonly NavLink[] }
 
 /** The site navigation and contact information around a public page. */
-export function LandingLayout({ product, links, pages = [], contactUrl, meetingUrl, closing, note, children }: LandingLayoutProps): ReactElement {
+export function LandingLayout({ product, links, pages = [], articles = [], contactUrl, meetingUrl, closing, note, children }: LandingLayoutProps): ReactElement {
   const { t } = useTranslation()
   // The name of a product and the links of its page leave no room in the header for the button.
   const headerContactUrl = product ? null : contactUrl
@@ -121,12 +123,20 @@ export function LandingLayout({ product, links, pages = [], contactUrl, meetingU
           {/* Four equal columns; the links take the two in the middle, with the same gap, so everything stays on one grid. */}
           <Box sx={{ display: 'grid', columnGap: 4, rowGap: 5, gridTemplateColumns: { md: 'repeat(4, minmax(0, 1fr))' } }}>
             <Box><Brand on="rail" /></Box>
-            <Box component="nav" aria-label={t('Footer navigation')} sx={{ gridColumn: { md: 'span 2' } }}>
+            <Box component="nav" aria-label={t('Footer navigation')} sx={articles.length > 0 ? undefined : { gridColumn: { md: 'span 2' } }}>
               <Typography variant="title" component="h2">{t('Explore')}</Typography>
-              <Box sx={{ ...footerLinks, columnGap: 4, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+              <Box sx={{ ...footerLinks, columnGap: 4, gridTemplateColumns: articles.length > 0 ? { xs: 'repeat(2, minmax(0, 1fr))', md: '1fr' } : 'repeat(2, minmax(0, 1fr))' }}>
                 {[...links, ...pages].map(({ href, label }) => <Link key={href} href={href} underline="hover">{label}</Link>)}
               </Box>
             </Box>
+            {articles.length > 0 && (
+              <Box component="nav" aria-label={t('Articles')}>
+                <Typography variant="title" component="h2">{t('Articles')}</Typography>
+                <Box sx={footerLinks}>
+                  {articles.map(({ href, label }) => <Link key={href} href={href} underline="hover">{label}</Link>)}
+                </Box>
+              </Box>
+            )}
             {(contactUrl || meetingUrl) && (
               <Box>
                 <Typography variant="title" component="h2">{t('Contact')}</Typography>

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { landingPageAt, type LandingPageId } from './pages'
+import { publicPageAt, type LandingPageId } from './pages'
 import { productFeatures } from './product/features'
 import { brandFiles, renderLanding, renderLlms, renderNotFound, renderRobots, renderSitemap, structuredData } from './render'
 
@@ -237,6 +237,15 @@ describe('what search engines and AI assistants read', () => {
       'https://gestaointeligente.pampadevs.com/para-empresas-de-sindico',
       'https://gestaointeligente.pampadevs.com/para-condominios',
       'https://gestaointeligente.pampadevs.com/sindicatura',
+      'https://gestaointeligente.pampadevs.com/artigos',
+      'https://gestaointeligente.pampadevs.com/artigos/quanto-custa-sindico-profissional',
+      'https://gestaointeligente.pampadevs.com/artigos/obrigacoes-do-condominio-porto-alegre',
+      'https://gestaointeligente.pampadevs.com/artigos/reforma-em-apartamento-regras',
+      'https://gestaointeligente.pampadevs.com/artigos/como-trocar-de-sindico',
+      'https://gestaointeligente.pampadevs.com/artigos/sindico-morador-ou-profissional',
+      'https://gestaointeligente.pampadevs.com/artigos/assembleia-de-condominio-quorum',
+      'https://gestaointeligente.pampadevs.com/artigos/prestacao-de-contas-do-condominio',
+      'https://gestaointeligente.pampadevs.com/artigos/multa-por-barulho-no-condominio',
     ])
   })
 })
@@ -307,6 +316,14 @@ describe('pages by audience', () => {
     expect(forWhom).toMatch(/Para Síndico[\s\S]*Para empresas de síndico profissional[\s\S]*href="\/para-empresas-de-sindico"/)
     expect(forWhom).toMatch(/Para Condomínio[\s\S]*href="\/para-condominios"/)
     expect(page).toContain('Gestão Inteligente é um produto da Pampa Devs (CNPJ 61.102.377/0001-46), de Porto Alegre.')
+  })
+
+  it('the main page points at the management service only in its footer', () => {
+    const page = draw('home', contact(''))
+    const footer = page.match(/<footer\b[^>]*>[\s\S]*?<\/footer>/)?.[0] ?? ''
+
+    expect(footer).toMatch(/href="\/sindicatura"[^>]*>Sindicatura profissional</)
+    expect(page.replace(footer, '')).not.toContain('href="/sindicatura"')
   })
 
   it('the header names the service on every page, and the product on the page of each one', () => {
@@ -444,12 +461,12 @@ describe('pages by audience', () => {
   })
 
   it('finds the page of an address, with or without a slash at the end or a query', () => {
-    expect(landingPageAt('/')).toBe('home')
-    expect(landingPageAt('/?utm_source=x')).toBe('home')
-    expect(landingPageAt('/para-empresas-de-sindico')).toBe('companies')
-    expect(landingPageAt('/para-condominios/')).toBe('condos')
-    expect(landingPageAt('/sindicatura#faq')).toBe('management')
-    expect(landingPageAt('/app/')).toBeNull()
-    expect(landingPageAt('/tickets')).toBeNull()
+    expect(publicPageAt('/')).toBe('home')
+    expect(publicPageAt('/?utm_source=x')).toBe('home')
+    expect(publicPageAt('/para-empresas-de-sindico')).toBe('companies')
+    expect(publicPageAt('/para-condominios/')).toBe('condos')
+    expect(publicPageAt('/sindicatura#faq')).toBe('management')
+    expect(publicPageAt('/app/')).toBeNull()
+    expect(publicPageAt('/tickets')).toBeNull()
   })
 })
