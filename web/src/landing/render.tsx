@@ -19,7 +19,7 @@ export type LandingFonts = { heading: string; body: string }
 type LandingAssets = LandingFonts & { faq: string }
 
 /** The public address of the site, for search engines and for previews of a shared link. */
-const siteAddress = 'https://sindico.pampadevs.com/'
+const siteAddress = 'https://gestaointeligente.pampadevs.com/'
 /** The public pages are always light, whatever the person chose for the panel. */
 const landingTheme = 'light'
 

@@ -2,7 +2,7 @@
 
 Hospedagem de produção: Azure, região West US 3 (Arizona, Estados Unidos). O plano era Brazil South, mas a assinatura usada tem cota zero de App Service lá e em outras 18 regiões; veja [Região e cota](#região-e-cota). Enquanto isso, os dados dos moradores ficam fora do Brasil.
 
-Estado em 10/12/2026: o painel está no ar no Azure, em `https://sindico.pampadevs.com` (site) e `https://api.sindico.pampadevs.com` (API), com os dados que estavam na Hetzner. O servidor da Hetzner, onde o painel rodou antes, foi desligado no mesmo dia; os volumes com o banco e os arquivos antigos continuam lá. O que falta conferir está no fim, em "Ainda não conferido".
+Estado em 10/12/2026: o painel está no ar no Azure, em `https://sindico.pampadevs.com` (site) e `https://api.sindico.pampadevs.com` (API), com os dados que estavam na Hetzner. Em 22/12/2026 o site passou para `https://gestaointeligente.pampadevs.com` e a API para `https://api.gestaointeligente.pampadevs.com`, cada um com o seu certificado gerenciado do App Service. Enquanto `sindico.pampadevs.com` continuar ligado ao app do site, o nginx manda cada endereço dele para a mesma página no endereço novo (301). O servidor da Hetzner, onde o painel rodou antes, foi desligado no mesmo dia; os volumes com o banco e os arquivos antigos continuam lá. O que falta conferir está no fim, em "Ainda não conferido".
 
 ## Como funciona
 
