@@ -57,15 +57,15 @@ const worksHours = 'https://prefeitura.poa.br/carta-de-servicos/fiscalizacao-pol
 export const articleText: Record<ArticleId, ArticleText> = {
   managerCost: {
     title: 'Quanto custa um síndico profissional? O que define o preço',
-    snippet: 'Não há tabela oficial. Veja os valores publicados, o que faz o preço subir ou descer, quem aprova e o que pedir na proposta de síndico profissional.',
+    snippet: 'De R$ 50 a R$ 100 por unidade ao mês, como referência. Veja exemplos por tamanho de prédio, o que muda o preço e o que pedir na proposta.',
     heading: 'Quanto custa um síndico profissional e o que define o preço',
     label: 'Quanto custa um síndico profissional',
-    answer: 'Não encontramos tabela oficial de preço para síndico profissional: o valor é combinado em contrato e depende do número de unidades, da estrutura do prédio, da frequência de visitas e do que o serviço inclui. Como referência, uma síndica profissional de São Paulo ouvida pelo SíndicoNet cobra de R$ 50 a R$ 100 por unidade, conforme o tamanho e a complexidade do condomínio, com piso de R$ 4.500 por mês nos pequenos que têm funcionários.',
+    answer: 'Um síndico profissional custa, como referência, de R$ 50 a R$ 100 por unidade ao mês. Isso dá cerca de R$ 6.000 por mês em um condomínio de 60 unidades e de R$ 10.000 a R$ 12.000 em um de 200. Em prédio de até 20 unidades com funcionários, o piso é de R$ 4.500. Os valores partem da tabela de uma síndica profissional de São Paulo, publicada pelo SíndicoNet, e mudam conforme a estrutura do prédio, as visitas e o que o serviço inclui.',
     sections: [
       {
         id: 'valores', title: 'Os valores publicados e o que eles medem',
         blocks: [
-          'Não achamos pesquisa que informe método e amostra sobre o preço do síndico **profissional**, nem no Brasil nem no Rio Grande do Sul. Estes são os números que circulam, com o cuidado que cada um pede:',
+          'O valor por unidade cai conforme o condomínio cresce: perto de R$ 100 nos de complexidade média e de R$ 50 a R$ 60 nos grandes. Os exemplos do começo da página multiplicam esses valores pelo número de unidades. Estas são as fontes, com o cuidado que cada uma pede:',
           {
             caption: 'Valores publicados sobre a remuneração de síndicos',
             columns: ['Fonte', 'O que diz', 'Cuidado ao usar'],
@@ -74,7 +74,7 @@ export const articleText: Record<ArticleId, ArticleText> = {
               [`[Censo Condominial 2025/26, da uCondo](${condoCensus})`, 'Média de R$ 1.520 por mês no Brasil e de R$ 1.286 no Rio Grande do Sul.', 'Não separa síndico morador de profissional e não informa a amostra. Quem publica é sócio da empresa que fez o levantamento.'],
             ],
           },
-          'A distância entre os dois mostra por que a média não serve para orçar: ela não diz quantos são moradores que recebem uma ajuda e quantos são profissionais contratados.',
+          'A média da uCondo é bem menor, mas conta juntos o morador que recebe uma ajuda e o profissional contratado. Para orçar um profissional, parta do valor por unidade e confirme com propostas: não existe tabela oficial, e o preço em Porto Alegre pode ser diferente do de São Paulo.',
         ],
       },
       {
