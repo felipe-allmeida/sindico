@@ -25,7 +25,7 @@ import { List } from '../../design-system/list/List'
 import { ListItem } from '../../design-system/list-item/ListItem'
 import { Skeleton } from '../../design-system/skeleton/Skeleton'
 import { StatusTag, type Tone } from '../../design-system/status-tag/StatusTag'
-import { currentMonth, monthName } from '../../../lib/dates'
+import { monthName } from '../../../lib/dates'
 import { CommitmentsMonthNav } from './CommitmentsMonthNav'
 import { ContractEditor } from './ContractEditor'
 import { linkSx } from './commitmentStyles'
@@ -39,12 +39,18 @@ const headSx = {
   '& th': { typography: 'caption', fontWeight: 600, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.04em', bgcolor: 'background.raised', whiteSpace: 'nowrap' },
 } as const
 
+export type ContractCommitmentsProps = {
+  /** The month shown, `YYYY-MM`. */
+  month: string
+  /** Called with the month the person moved to. */
+  onMonth: (month: string) => void
+}
+
 /** The commitments of the contract in a month: a table on a wide screen, a list on a phone; the manager changes the contract here. */
-export function ContractCommitments(): ReactElement {
+export function ContractCommitments({ month, onMonth }: ContractCommitmentsProps): ReactElement {
   const { t } = useTranslation()
   const me = useCurrentUser()
   const wide = useMediaQuery((theme: Theme) => theme.breakpoints.up('md'), { noSsr: true })
-  const [month, setMonth] = useState(currentMonth())
   const [editing, setEditing] = useState(false)
   const { contract, rows } = useCommitmentRows(month)
   const mark = useMarkCommitment(month)
@@ -54,7 +60,7 @@ export function ContractCommitments(): ReactElement {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 2 }}>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1.5 }}>
-        <CommitmentsMonthNav month={month} setMonth={setMonth} />
+        <CommitmentsMonthNav month={month} setMonth={onMonth} />
         {marks && contract.data && !editing && <Button variant="outlined" color="inherit" onClick={() => setEditing(true)}>{t('Change the contract')}</Button>}
       </Box>
 

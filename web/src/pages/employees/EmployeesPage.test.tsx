@@ -99,6 +99,38 @@ it('shows residents the directory and only the phone numbers returned for sharin
   expect(directory.getByText('Caio Alves')).toBeInTheDocument()
 })
 
+it('a link with the search opens the employees already searched, and clearing it brings them all back', async () => {
+  signIn()
+  fakeApi({
+    'GET /me': me('Resident'),
+    [`GET ${endpoint}`]: [
+      { id: ana.id, name: ana.name, jobFunction: ana.jobFunction, phone: null },
+      { id: 'employee-2', name: 'Caio Alves', jobFunction: 'Doorman', phone: null },
+    ],
+  })
+  const user = userEvent.setup()
+  renderAt('/employees?q=porteiro')
+
+  const directory = within(await screen.findByRole('list', { name: 'Funcionários' }))
+  expect(screen.getByRole('searchbox', { name: 'Buscar por nome ou função' })).toHaveValue('porteiro')
+  expect(directory.getByText('Caio Alves')).toBeInTheDocument()
+  expect(directory.queryByText('Ana Dias')).not.toBeInTheDocument()
+
+  await user.clear(screen.getByRole('searchbox', { name: 'Buscar por nome ou função' }))
+  expect(await within(screen.getByRole('list', { name: 'Funcionários' })).findByText('Ana Dias')).toBeInTheDocument()
+})
+
+it('a link with a page opens that page of the employees', async () => {
+  signIn()
+  const many = Array.from({ length: 12 }, (_, i) => ({ id: `e${i}`, name: `Pessoa ${String(i + 1).padStart(2, '0')}`, jobFunction: 'Cleaning', phone: null }))
+  fakeApi({ 'GET /me': me('Resident'), [`GET ${endpoint}`]: many })
+  renderAt('/employees?page=2')
+
+  const directory = within(await screen.findByRole('list', { name: 'Funcionários' }))
+  expect(directory.getByText('Pessoa 12')).toBeInTheDocument()
+  expect(directory.queryByText('Pessoa 01')).not.toBeInTheDocument()
+})
+
 it('lets the manager correct the existing management team accounts separately from the employee directory', async () => {
   signIn()
   const team = [{ userId: 'staff', name: 'Rui Alves', email: 'rui@predio.test', role: 'Staff', phone: null }]

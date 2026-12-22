@@ -93,6 +93,24 @@ describe('visits', () => {
     expect(screen.getByRole('button', { name: 'Mês seguinte' })).toBeEnabled()
   })
 
+  it('a link with a month opens the visits of that month, and a future or malformed month opens the current one', async () => {
+    signIn()
+    const previous = shiftMonth(month, -2)
+    const calls = fakeApi({ 'GET /me': me('Resident'), 'GET /service/visits': visits([]) })
+    const { unmount } = renderAt(`/visits?month=${previous}`)
+
+    expect(await screen.findByText('Nenhuma visita registrada nestas semanas.')).toBeInTheDocument()
+    expect(calls.map((c) => c.path)).toContain(`/service/visits?month=${previous}`)
+    expect(screen.getByRole('button', { name: 'Mês seguinte' })).toBeEnabled()
+    unmount()
+
+    calls.length = 0
+    renderAt(`/visits?month=${shiftMonth(month, 1)}`)
+    expect(await screen.findByText('Nenhuma visita registrada nestas semanas.')).toBeInTheDocument()
+    expect(calls.map((c) => c.path)).toEqual(expect.arrayContaining([`/service/visits?month=${month}`]))
+    expect(calls.map((c) => c.path)).not.toContain(`/service/visits?month=${shiftMonth(month, 1)}`)
+  })
+
   it('the team records a visit and its photos go up one at a time afterwards', async () => {
     signIn()
     const calls = fakeApi({

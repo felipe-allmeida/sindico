@@ -85,7 +85,7 @@ export function useCommitmentRows(month: string, enabled = true) {
     rows.push({
       key: 'visits', name: visitsTitle(terms.visitsCount, terms.visitsPeriod), promise: said.get('visits') ?? '', percent: data?.keptPercent ?? null, loading: visits.isPending,
       ...judged(data?.missed ?? 0, data ? (monthly ? data.required : data.kept + data.missed) : 0),
-      link: { to: '/visits', label: t('See visits') },
+      link: { to: `/visits?month=${month}`, label: t('See visits') },
       detail: data && <VisitsLine visits={data} />,
     })
   }

@@ -1,11 +1,11 @@
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { useState } from 'react'
-import { useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useAreas, useDraws, useMembers, useReservations, useTakenSlotsOf, useUnits } from '../../api/queries'
 import { errorMessage } from '../../api/client'
 import { Permission, type Reservation } from '../../api/types'
+import { useAddress } from '../../app/routing/address'
 import { useCurrentUser } from '../../app/session/me'
 import { Button } from '../../components/design-system/button/Button'
 import { Card } from '../../components/design-system/card/Card'
@@ -18,6 +18,7 @@ import { Split } from '../../components/design-system/split/Split'
 import { monthName, todayISO } from '../../lib/dates'
 import { unitLabel } from '../../lib/labels'
 import { AreaCards, areaDetails } from '../../components/features/reservations/AreaCards'
+import { dayFrom, monthFrom } from '../../components/features/reservations/bookingAddress'
 import { BookingCalendar, emptyDay, type BookingDay } from '../../components/features/reservations/BookingCalendar'
 import { BookingPanel, type PanelTab } from '../../components/features/reservations/BookingPanel'
 import { NewBookingCard } from '../../components/features/reservations/NewBookingCard'
@@ -26,19 +27,23 @@ import { drawOf, isOpen, rivalsOf, type OtherSlot } from '../../components/featu
 /**
  * The bookings of the common areas. The team sees first what waits for its answer, the areas, and the month with what
  * each day holds; a resident sees their own bookings and, of the other units, only which days are taken.
+ * @remarks The address keeps the area shown (`showing`), the month of the calendar, the day picked and the tab of the
+ * panel. `area` is another thing: a link from the areas that opens the request for that area.
  */
 export function ReservationsPage() {
   const { t } = useTranslation()
   const me = useCurrentUser()
   const team = me.can(Permission.BuildingWrite)
-  const [params, setParams] = useSearchParams()
-  const askedArea = params.get('area') ?? ''
+  const address = useAddress()
+  const askedArea = address.text('area')
   const today = todayISO()
   const [asking, setAsking] = useState(askedArea !== '')
-  const [areaId, setAreaId] = useState('')
-  const [month, setMonth] = useState(today.slice(0, 7))
-  const [day, setDay] = useState(today)
-  const [tab, setTab] = useState<PanelTab>('first')
+  const day = dayFrom(address.text('day')) ?? today
+  const month = monthFrom(address.text('month')) ?? day.slice(0, 7)
+  const tab = address.oneOf<PanelTab>('tab', ['first', 'day'], 'first')
+  const setMonth = (next: string) => address.change({ month: next })
+  const setTab = (next: PanelTab) => address.change({ tab: next === 'first' ? null : next })
+  const setAreaId = (next: string) => address.change({ showing: next })
 
   const areas = useAreas()
   const reservations = useReservations()
@@ -48,10 +53,13 @@ export function ReservationsPage() {
   const bookable = (areas.data ?? []).filter((a) => a.booking?.mode === 'Team')
   const elsewhere = (areas.data ?? []).filter((a) => a.booking?.mode === 'Elsewhere')
   const taken = useTakenSlotsOf(team ? [] : bookable.map((a) => a.id))
+  // An area that is not bookable here, from an old link, shows them all rather than nothing.
+  const showing = address.text('showing')
+  const areaId = bookable.some((a) => a.id === showing) ? showing : ''
 
   function close() {
     setAsking(false)
-    if (askedArea) setParams({}, { replace: true })
+    if (askedArea) address.change({ area: null })
   }
 
   if (asking) {
@@ -134,7 +142,7 @@ export function ReservationsPage() {
           }>
             <Card>
               <BookingCalendar month={month} onMonth={setMonth} days={days} selected={day} today={today} showTaken={!team}
-                onSelect={(chosenDay) => { setDay(chosenDay); setTab('day') }} />
+                onSelect={(chosenDay) => address.change({ day: chosenDay, tab: 'day' })} />
             </Card>
           </Split>
         </>
