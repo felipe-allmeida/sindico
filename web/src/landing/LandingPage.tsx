@@ -94,6 +94,7 @@ function HomePage({ whatsAppUrl, meetingUrl }: PageProps): ReactElement {
         { href: '#compare', label: t('What changes') },
         { href: '#faq', label: t('Frequent questions') },
       ]}
+      pages={[{ href: landingPaths.management, label: t('Professional management service') }]}
       closing={{ title: t('Want to see it working?'), text: t('Tell us how you work and we show the assistant and the panel.') }}>
       <HeroSection
         title={(

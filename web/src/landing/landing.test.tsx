@@ -309,6 +309,14 @@ describe('pages by audience', () => {
     expect(page).toContain('Gestão Inteligente é um produto da Pampa Devs (CNPJ 61.102.377/0001-46), de Porto Alegre.')
   })
 
+  it('the main page points at the management service only in its footer', () => {
+    const page = draw('home', contact(''))
+    const footer = page.match(/<footer\b[^>]*>[\s\S]*?<\/footer>/)?.[0] ?? ''
+
+    expect(footer).toMatch(/href="\/sindicatura"[^>]*>Sindicatura profissional</)
+    expect(page.replace(footer, '')).not.toContain('href="/sindicatura"')
+  })
+
   it('the header names the service on every page, and the product on the page of each one', () => {
     const header = (page: (typeof pages)[number]) => text(draw(page, contact('')).match(/<header\b[\s\S]*?<\/header>/)?.[0] ?? '')
 
