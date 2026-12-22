@@ -2,16 +2,18 @@ import createCache from '@emotion/cache'
 import { CacheProvider } from '@emotion/react'
 import createEmotionServer from '@emotion/server/create-instance'
 import { renderToString } from 'react-dom/server'
-import { t } from '../i18n'
+import { language, t } from '../i18n'
+import { articleText } from '../i18n/articles.pt-BR'
 import { company } from '../components/design-system/brand/company'
 import { SiteTheme } from '../theme/SiteTheme'
+import { ArticlePage } from './ArticlePage'
 import { defaultContact, meetingUrl, provider, salesContactUrl, type SalesContact } from './contact'
 import {
   assistantTasks, chats, companiesSummary, companyPanel, condosSummary, faqFor, features, hiringSteps, pilotSteps,
   productSummary, serviceSummary, services, steps, type Topic,
 } from './content'
 import { LandingPage, NotFoundPage } from './LandingPage'
-import { landingPages, landingPaths, type LandingPageId } from './pages'
+import { articles, isArticle, publicPages, publicPath, type ArticleId, type LandingPageId, type PublicPageId } from './pages'
 import { productFeatures } from './product/features'
 
 /** The addresses of the two font files the landing page uses: the headings and the text. */
@@ -27,8 +29,8 @@ const landingTheme = 'light'
 const panelAddress = `${siteAddress}app/`
 
 /** The whole address of a page. */
-export function pageAddress(page: LandingPageId): string {
-  return `${siteAddress}${landingPaths[page].slice(1)}`
+export function pageAddress(page: PublicPageId): string {
+  return `${siteAddress}${publicPath(page).slice(1)}`
 }
 
 /**
@@ -40,9 +42,12 @@ export const brandFiles = [
   'og-image.png', 'og-image-para-empresas-de-sindico.png', 'og-image-para-condominios.png', 'og-image-sindicatura.png',
 ] as const
 
-/** The picture shown when the address of a page is shared (WhatsApp, LinkedIn, search results), with its size in pixels. */
-function shareImage(page: LandingPageId): { address: string; width: number; height: number } {
-  const name = page === 'home' ? 'og-image.png' : `og-image-${landingPaths[page].slice(1)}.png`
+/**
+ * The picture shown when the address of a page is shared (WhatsApp, LinkedIn, search results), with its size in pixels.
+ * @remarks The articles share the one of the main page, which names the company and the product.
+ */
+function shareImage(page: PublicPageId): { address: string; width: number; height: number } {
+  const name = page === 'home' || isArticle(page) ? 'og-image.png' : `og-image-${publicPath(page).slice(1)}.png`
   return { address: `${siteAddress}${name}`, width: 1200, height: 630 }
 }
 
@@ -93,6 +98,11 @@ function pageMeta(page: LandingPageId): PageMeta {
   }
 }
 
+/** What the head of any public page needs: the title of the tab, the main heading and the snippet of the search result. */
+function headTexts(page: PublicPageId): Pick<PageMeta, 'title' | 'heading' | 'snippet'> {
+  return isArticle(page) ? articleText[page] : pageMeta(page)
+}
+
 /** Escapes a text placed inside an attribute or the title of the page. */
 function escape(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -101,20 +111,21 @@ function escape(text: string): string {
 /**
  * A public page as an HTML document with its styles inlined and a module that hydrates the interactive sections.
  */
-export function renderLanding(assets: LandingAssets, page: LandingPageId = 'home', contact: SalesContact = defaultContact): string {
+export function renderLanding(assets: LandingAssets, page: PublicPageId = 'home', contact: SalesContact = defaultContact): string {
   const cache = createCache({ key: 'lp' })
   const emotion = createEmotionServer(cache)
   const body = renderToString(
     <CacheProvider value={cache}>
       <SiteTheme>
-        <LandingPage page={page} contact={contact} />
+        {isArticle(page) ? <ArticlePage article={page} contact={contact} /> : <LandingPage page={page} contact={contact} />}
       </SiteTheme>
     </CacheProvider>,
   )
   const styles = emotion.constructStyleTagsFromChunks(emotion.extractCriticalToChunks(body))
-  const meta = pageMeta(page)
+  const meta = headTexts(page)
   const title = escape(meta.title)
-  const heading = escape(meta.heading)
+  // The picture of an article is the one of the main page, so it is described by what it shows.
+  const imageText = escape(isArticle(page) ? fullName : meta.heading)
   const description = escape(meta.snippet)
   const address = pageAddress(page)
   const image = shareImage(page)
@@ -136,7 +147,7 @@ export function renderLanding(assets: LandingAssets, page: LandingPageId = 'home
       })(window, document, "clarity", "script", "zwk9p4wmmt");
     </script>
     <link rel="canonical" href="${address}" />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content="${isArticle(page) ? 'article' : 'website'}" />
     <meta property="og:url" content="${address}" />
     <meta property="og:title" content="${title}" />
     <meta property="og:description" content="${description}" />
@@ -145,7 +156,7 @@ export function renderLanding(assets: LandingAssets, page: LandingPageId = 'home
     <meta property="og:image" content="${image.address}" />
     <meta property="og:image:width" content="${image.width}" />
     <meta property="og:image:height" content="${image.height}" />
-    <meta property="og:image:alt" content="${heading}" />
+    <meta property="og:image:alt" content="${imageText}" />
     <meta name="twitter:card" content="summary_large_image" />
     ${sharedHead(assets)}
     ${styles}
@@ -208,13 +219,10 @@ export function renderNotFound(assets: LandingFonts, contact: SalesContact = def
 
 /**
  * What search engines and AI assistants read about a page without reading it: what is offered, who provides it, how
- * to reach it and the frequent questions, in the schema.org vocabulary.
+ * to reach it and the frequent questions, or the article and its sources, in the schema.org vocabulary.
  */
-export function structuredData(page: LandingPageId = 'home', contact: SalesContact = defaultContact): object {
-  const contactUrl = salesContactUrl(contact.whatsApp, page)
+export function structuredData(page: PublicPageId = 'home', contact: SalesContact = defaultContact): object {
   const organization = `${provider.url}#organization`
-  const meta = pageMeta(page)
-  const address = pageAddress(page)
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -235,29 +243,59 @@ export function structuredData(page: LandingPageId = 'home', contact: SalesConta
         inLanguage: 'pt-BR',
         publisher: { '@id': organization },
       },
-      {
-        '@type': 'Service',
-        name: meta.offer,
-        serviceType: meta.serviceType,
-        description: meta.description,
-        url: address,
-        image: shareImage(page).address,
-        // Only the management service is bound to a region; the tool is not.
-        ...(page === 'management' ? {
-          areaServed: [
-            { '@type': 'City', name: 'Porto Alegre' },
-            { '@type': 'AdministrativeArea', name: t('Porto Alegre metropolitan region') },
-          ],
-        } : {}),
-        provider: { '@id': organization },
-        ...(contactUrl ? { availableChannel: { '@type': 'ServiceChannel', serviceUrl: contactUrl } } : {}),
-      },
-      {
-        '@type': 'FAQPage',
-        url: address,
-        mainEntity: faqFor(page).map((q) => ({ '@type': 'Question', name: q.title, acceptedAnswer: { '@type': 'Answer', text: q.text } })),
-      },
+      ...(isArticle(page) ? [articleData(page, organization)] : offerData(page, organization, contact)),
     ],
+  }
+}
+
+/** What a page offers and its frequent questions, as schema.org nodes. */
+function offerData(page: LandingPageId, organization: string, contact: SalesContact): object[] {
+  const contactUrl = salesContactUrl(contact.whatsApp, page)
+  const meta = pageMeta(page)
+  const address = pageAddress(page)
+  return [
+    {
+      '@type': 'Service',
+      name: meta.offer,
+      serviceType: meta.serviceType,
+      description: meta.description,
+      url: address,
+      image: shareImage(page).address,
+      // Only the management service is bound to a region; the tool is not.
+      ...(page === 'management' ? {
+        areaServed: [
+          { '@type': 'City', name: 'Porto Alegre' },
+          { '@type': 'AdministrativeArea', name: t('Porto Alegre metropolitan region') },
+        ],
+      } : {}),
+      provider: { '@id': organization },
+      ...(contactUrl ? { availableChannel: { '@type': 'ServiceChannel', serviceUrl: contactUrl } } : {}),
+    },
+    {
+      '@type': 'FAQPage',
+      url: address,
+      mainEntity: faqFor(page).map((q) => ({ '@type': 'Question', name: q.title, acceptedAnswer: { '@type': 'Answer', text: q.text } })),
+    },
+  ]
+}
+
+/**
+ * An article as a schema.org node, with the sources it cites.
+ * @remarks The date is the day the sources were last checked, written in the text, and never the day of the build.
+ */
+function articleData(article: ArticleId, organization: string): object {
+  const { heading, snippet, sources, checkedOn } = articleText[article]
+  return {
+    '@type': 'Article',
+    headline: heading,
+    description: snippet,
+    mainEntityOfPage: pageAddress(article),
+    image: shareImage(article).address,
+    inLanguage: language,
+    dateModified: checkedOn,
+    author: { '@id': organization },
+    publisher: { '@id': organization },
+    citation: sources.map(({ name, url }) => ({ '@type': 'CreativeWork', name, ...(url ? { url } : {}) })),
   }
 }
 
@@ -292,6 +330,7 @@ export function renderLlms(contact: SalesContact = defaultContact): string {
     `## ${t('For managers')}\n\n${link('companies')}\n\n${companiesSummary()}\n\n### ${t('The panel of your team')}\n\n${list(companyPanel())}\n\n### ${t('Pilot')}\n\n${numbered(pilotSteps())}\n\n### ${t('Frequent questions')}\n\n${faq('companies')}`,
     `## ${t('For condominiums')}\n\n${link('condos')}\n\n${condosSummary()}\n\n### ${t('What the building follows on the phone')}\n\n${list(features())}\n\n### ${t('Frequent questions')}\n\n${faq('condos')}`,
     `## ${t('Professional management service')}\n\n${link('management')}\n\n${serviceSummary()}\n\n${t('The management service is by Pampa Devs (CNPJ {{taxId}}), serving Porto Alegre and its metropolitan region.', { taxId: provider.taxId })}\n\n### ${t('How it works')}\n\n${list(steps())}\n\n### ${t('What our manager does')}\n\n${list(services())}\n\n### ${t('How to hire')}\n\n${numbered(hiringSteps())}\n\n### ${t('Frequent questions')}\n\n${faq('management')}`,
+    `## ${t('Questions about condominiums')}\n\n${articles.map((id) => `### [${articleText[id].heading}](${pageAddress(id)})\n\n${articleText[id].answer}`).join('\n\n')}`,
     `## ${t('Contact')}\n\n${contactLines}`,
   ].join('\n\n') + '\n'
 }
@@ -310,7 +349,7 @@ export function renderRobots(): string {
  * that changes when the page does not.
  */
 export function renderSitemap(): string {
-  const urls = landingPages.map((page) => `  <url><loc>${pageAddress(page)}</loc></url>`).join('\n')
+  const urls = publicPages.map((page) => `  <url><loc>${pageAddress(page)}</loc></url>`).join('\n')
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls}

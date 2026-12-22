@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { landingPageAt, type LandingPageId } from './pages'
+import { publicPageAt, type LandingPageId } from './pages'
 import { productFeatures } from './product/features'
 import { brandFiles, renderLanding, renderLlms, renderNotFound, renderRobots, renderSitemap, structuredData } from './render'
 
@@ -237,6 +237,9 @@ describe('what search engines and AI assistants read', () => {
       'https://gestaointeligente.pampadevs.com/para-empresas-de-sindico',
       'https://gestaointeligente.pampadevs.com/para-condominios',
       'https://gestaointeligente.pampadevs.com/sindicatura',
+      'https://gestaointeligente.pampadevs.com/quanto-custa-sindico-profissional',
+      'https://gestaointeligente.pampadevs.com/obrigacoes-do-condominio-porto-alegre',
+      'https://gestaointeligente.pampadevs.com/reforma-em-apartamento-regras',
     ])
   })
 })
@@ -455,12 +458,12 @@ describe('pages by audience', () => {
   })
 
   it('finds the page of an address, with or without a slash at the end or a query', () => {
-    expect(landingPageAt('/')).toBe('home')
-    expect(landingPageAt('/?utm_source=x')).toBe('home')
-    expect(landingPageAt('/para-empresas-de-sindico')).toBe('companies')
-    expect(landingPageAt('/para-condominios/')).toBe('condos')
-    expect(landingPageAt('/sindicatura#faq')).toBe('management')
-    expect(landingPageAt('/app/')).toBeNull()
-    expect(landingPageAt('/tickets')).toBeNull()
+    expect(publicPageAt('/')).toBe('home')
+    expect(publicPageAt('/?utm_source=x')).toBe('home')
+    expect(publicPageAt('/para-empresas-de-sindico')).toBe('companies')
+    expect(publicPageAt('/para-condominios/')).toBe('condos')
+    expect(publicPageAt('/sindicatura#faq')).toBe('management')
+    expect(publicPageAt('/app/')).toBeNull()
+    expect(publicPageAt('/tickets')).toBeNull()
   })
 })

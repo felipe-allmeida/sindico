@@ -1,10 +1,15 @@
 /**
- * The public pages of the site: the main page, which presents the product and leads each audience to its page, and the
- * pages made for each audience.
- * @remarks The page for professional management companies never links to the management service, so nothing on it
- * reads as competing with them.
+ * The public pages of the site: the main page, which presents the product and leads each audience to its page, the
+ * pages made for each audience, and the articles, which answer a question people search for.
+ * @remarks The page for professional management companies never links to the management service or to the articles,
+ * which talk about hiring a manager, so nothing on it reads as competing with them.
  */
 export type LandingPageId = 'home' | 'companies' | 'condos' | 'management'
+
+/** An article: a page that answers one question. Its text is in src/i18n/articles.pt-BR.ts. */
+export type ArticleId = 'managerCost' | 'obligations' | 'renovation'
+
+export type PublicPageId = LandingPageId | ArticleId
 
 /** The address of each page. The build writes each one as a plain HTML file (scripts/build-landing.mjs). */
 export const landingPaths: Record<LandingPageId, string> = {
@@ -14,10 +19,36 @@ export const landingPaths: Record<LandingPageId, string> = {
   management: '/sindicatura',
 }
 
+/** The address of each article. A new one also goes in the expressions of nginx.conf. */
+const articlePaths: Record<ArticleId, string> = {
+  managerCost: '/quanto-custa-sindico-profissional',
+  obligations: '/obrigacoes-do-condominio-porto-alegre',
+  renovation: '/reforma-em-apartamento-regras',
+}
+
 export const landingPages = Object.keys(landingPaths) as LandingPageId[]
 
-/** The page served at an address, or null when the address is not a landing page. */
-export function landingPageAt(path: string): LandingPageId | null {
+export const articles = Object.keys(articlePaths) as ArticleId[]
+
+export const publicPages: PublicPageId[] = [...landingPages, ...articles]
+
+export function isArticle(page: PublicPageId): page is ArticleId {
+  return page in articlePaths
+}
+
+export function publicPath(page: PublicPageId): string {
+  return isArticle(page) ? articlePaths[page] : landingPaths[page]
+}
+
+/** The page served at an address, or null when the address is not a public page. */
+export function publicPageAt(path: string): PublicPageId | null {
   const clean = path.split(/[?#]/)[0]!.replace(/(.)\/$/, '$1')
-  return landingPages.find((page) => landingPaths[page] === clean) ?? null
+  return publicPages.find((page) => publicPath(page) === clean) ?? null
+}
+
+/** Who an article speaks to: the page whose offer closes it and whose first message its WhatsApp button carries. */
+export const articleAudience: Record<ArticleId, 'management' | 'condos'> = {
+  managerCost: 'management',
+  obligations: 'management',
+  renovation: 'condos',
 }

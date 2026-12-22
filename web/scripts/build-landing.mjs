@@ -22,10 +22,11 @@ if (!faq) throw new Error('The frontend build has no landing FAQ module')
 const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error' })
 try {
   const landing = await vite.ssrLoadModule('/src/landing/render.tsx')
-  const { landingPages, landingPaths } = await vite.ssrLoadModule('/src/landing/pages.ts')
+  const { publicPages, publicPath } = await vite.ssrLoadModule('/src/landing/pages.ts')
   // The main page is index.html; each other page is a file named after its address, which nginx serves without .html.
-  for (const page of landingPages) {
-    const file = landingPaths[page] === '/' ? 'dist/index.html' : `dist${landingPaths[page]}.html`
+  for (const page of publicPages) {
+    const path = publicPath(page)
+    const file = path === '/' ? 'dist/index.html' : `dist${path}.html`
     writeFileSync(file, landing.renderLanding({ ...fonts, faq: `/app/${faq}` }, page))
   }
   // What nginx answers when an address does not exist.

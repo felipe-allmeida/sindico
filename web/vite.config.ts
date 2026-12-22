@@ -16,8 +16,8 @@ function landing(): Plugin {
     configureServer(server) {
       server.middlewares.use(async (request, response, next) => {
         try {
-          const { landingPageAt } = await server.ssrLoadModule('/src/landing/pages.ts')
-          const page = landingPageAt(request.url ?? '')
+          const { publicPageAt } = await server.ssrLoadModule('/src/landing/pages.ts')
+          const page = publicPageAt(request.url ?? '')
           if (!page) return next()
           const { renderLanding } = await server.ssrLoadModule('/src/landing/render.tsx')
           const { defaultContact } = await server.ssrLoadModule('/src/landing/contact.ts')

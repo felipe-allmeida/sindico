@@ -5,6 +5,7 @@ import Typography from '@mui/material/Typography'
 import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { meetingUrl, provider, salesContactUrl, type SalesContact } from './contact'
+import { articleLinks } from './articleLinks'
 import { ContactButtons } from './ContactButtons'
 import {
   assistantTasks, companiesSummary, companyPanel, companySteps, condoPlans, condoRoles, condosSummary, hiringSteps, pilotSteps,
@@ -53,6 +54,7 @@ export function NotFoundPage({ contact }: { contact: SalesContact }): ReactEleme
     { href: landingPaths.companies, label: t('For managers') },
     { href: landingPaths.condos, label: t('For condominiums') },
     { href: landingPaths.management, label: t('Professional management service') },
+    ...articleLinks(),
   ]
   return (
     <LandingLayout contactUrl={whatsAppUrl} meetingUrl={meetingUrl(contact.meeting)} note={useProductNote()} links={pages}
@@ -71,14 +73,20 @@ export function NotFoundPage({ contact }: { contact: SalesContact }): ReactEleme
 }
 
 /** The main heading of a page, larger on wide screens. */
-function HeroTitle({ children }: { children: ReactNode }): ReactElement {
+export function HeroTitle({ children }: { children: ReactNode }): ReactElement {
   return <Typography variant="display" component="h1" sx={{ typography: { md: 'hero' } }}>{children}</Typography>
 }
 
 /** The line that says who makes the product, on the pages that offer the tool. */
-function useProductNote(): string {
+export function useProductNote(): string {
   const { t } = useTranslation()
   return t('Gestao Inteligente is a product by Pampa Devs (CNPJ {{taxId}}), from Porto Alegre.', { taxId: provider.taxId })
+}
+
+/** The line that says who provides the management service. */
+export function useServiceNote(): string {
+  const { t } = useTranslation()
+  return t('The management service is by Pampa Devs (CNPJ {{taxId}}), serving Porto Alegre and its metropolitan region.', { taxId: provider.taxId })
 }
 
 /** The main page: what the product does, and a door for each audience. */
@@ -94,7 +102,7 @@ function HomePage({ whatsAppUrl, meetingUrl }: PageProps): ReactElement {
         { href: '#compare', label: t('What changes') },
         { href: '#faq', label: t('Frequent questions') },
       ]}
-      pages={[{ href: landingPaths.management, label: t('Professional management service') }]}
+      pages={[{ href: landingPaths.management, label: t('Professional management service') }, ...articleLinks()]}
       closing={{ title: t('Want to see it working?'), text: t('Tell us how you work and we show the assistant and the panel.') }}>
       <HeroSection
         title={(
@@ -170,7 +178,7 @@ function CondosPage({ whatsAppUrl, meetingUrl }: PageProps): ReactElement {
         { href: '#how-to-hire', label: t('How to hire') },
         { href: '#faq', label: t('Frequent questions') },
       ]}
-      pages={[{ href: landingPaths.management, label: t('Professional management service') }]}
+      pages={[{ href: landingPaths.management, label: t('Professional management service') }, ...articleLinks()]}
       closing={{ title: t('Want this in your building?'), text: t('Tell us how the building is and we show the panel working.') }}>
       <HeroSection
         title={<HeroTitle>{t('The service of your condominium on WhatsApp, at any hour')}</HeroTitle>}
@@ -195,7 +203,7 @@ function ManagementPage({ whatsAppUrl, meetingUrl }: PageProps): ReactElement {
   return (
     <LandingLayout
       contactUrl={whatsAppUrl} meetingUrl={meetingUrl}
-      note={t('The management service is by Pampa Devs (CNPJ {{taxId}}), serving Porto Alegre and its metropolitan region.', { taxId: provider.taxId })}
+      note={useServiceNote()}
       links={[
         { href: '#how-it-works', label: t('How it works') },
         { href: '#how-to-hire', label: t('How to hire') },
@@ -206,6 +214,7 @@ function ManagementPage({ whatsAppUrl, meetingUrl }: PageProps): ReactElement {
       pages={[
         { href: '#on-your-phone', label: t('What the building follows on the phone') },
         { href: landingPaths.condos, label: t('Only the tool for your building') },
+        ...articleLinks(),
       ]}
       closing={{ title: t('Want this in your building?'), text: t('Tell us how the building is and we show the panel working.'), label: proposal }}>
       <HeroSection
