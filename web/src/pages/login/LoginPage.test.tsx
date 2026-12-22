@@ -584,3 +584,14 @@ describe('too many attempts', () => {
     expect(session.token()).toBeNull()
   })
 })
+
+describe('the legal texts on the sign-in', () => {
+  it('says that signing in accepts the terms, with a link to each legal text', async () => {
+    fakeApi({ 'GET /auth/options': options() })
+    renderAt('/login')
+
+    expect(await screen.findByRole('link', { name: 'Termos de Serviço' })).toHaveAttribute('href', '/termos')
+    expect(screen.getByRole('link', { name: 'Política de Privacidade' })).toHaveAttribute('href', '/privacidade')
+    expect(screen.getByText(/Ao entrar, você concorda com os/)).toBeInTheDocument()
+  })
+})

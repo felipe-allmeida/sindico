@@ -17,6 +17,8 @@ import {
 import { LandingPage, NotFoundPage } from './LandingPage'
 import { articles, isArticle, isLandingPage, publicPages, publicPath, type ArticleId, type LandingPageId, type PublicPageId } from './pages'
 import { productFeatures } from './product/features'
+import { legalDocument, legalPages, legalPaths, type LegalPageId } from '../legal/legal'
+import { LegalPage } from '../legal/LegalPage'
 
 /** The addresses of the two font files the landing page uses: the headings and the text. */
 export type LandingFonts = { heading: string; body: string }
@@ -174,6 +176,61 @@ export function renderLanding(assets: LandingAssets, page: PublicPageId = 'home'
   <body>
     ${body}
     <script type="module" src="${escape(assets.faq)}"></script>
+  </body>
+</html>
+`
+}
+
+/** The whole address of the page of a legal text. */
+export function legalAddress(page: LegalPageId): string {
+  return `${siteAddress}${legalPaths[page].slice(1)}`
+}
+
+/** What search results show for each legal text. */
+function legalSnippet(page: LegalPageId): string {
+  return page === 'privacy'
+    ? t('How Pampa Devs treats personal data in Gestao Inteligente.')
+    : t('The rules for using Gestao Inteligente.')
+}
+
+/**
+ * The page of a legal text as an HTML document with its styles inlined.
+ * @remarks It runs no script of its own, the analytics included: it only has to be read, by people and by the review
+ * of the WhatsApp app.
+ */
+export function renderLegal(assets: LandingFonts, page: LegalPageId, contact: SalesContact = defaultContact): string {
+  const cache = createCache({ key: 'lp' })
+  const emotion = createEmotionServer(cache)
+  const body = renderToString(
+    <CacheProvider value={cache}>
+      <SiteTheme>
+        <LegalPage page={page} contact={contact} />
+      </SiteTheme>
+    </CacheProvider>,
+  )
+  const styles = emotion.constructStyleTagsFromChunks(emotion.extractCriticalToChunks(body))
+  const title = escape(`${legalDocument(page).title} | ${fullName}`)
+  const description = escape(legalSnippet(page))
+  const address = legalAddress(page)
+  return `<!doctype html>
+<html lang="pt-BR" data-theme="${landingTheme}">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>${title}</title>
+    <meta name="description" content="${description}" />
+    <link rel="canonical" href="${address}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="${address}" />
+    <meta property="og:title" content="${title}" />
+    <meta property="og:description" content="${description}" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:site_name" content="${escape(fullName)}" />
+    ${sharedHead(assets)}
+    ${styles}
+  </head>
+  <body>
+    ${body}
   </body>
 </html>
 `
@@ -380,7 +437,7 @@ export function renderRobots(): string {
  * that changes when the page does not.
  */
 export function renderSitemap(): string {
-  const urls = publicPages.map((page) => `  <url><loc>${pageAddress(page)}</loc></url>`).join('\n')
+  const urls = [...publicPages.map(pageAddress), ...legalPages.map(legalAddress)].map((address) => `  <url><loc>${address}</loc></url>`).join('\n')
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls}

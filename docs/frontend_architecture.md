@@ -150,6 +150,7 @@ web/src/
 | --- | --- |
 | `app/` | Composição da aplicação em `/app/`, rotas, sessão, flags do piloto e limite de erros de renderização. |
 | `landing/` | Página de apresentação servida em `/`, seu conteúdo e sua renderização estática. |
+| `legal/` | Política de Privacidade e Termos de Serviço: os textos em Markdown, em português, e a página que o build grava em `/privacidade` e `/termos`. O painel e o rodapé só importam os endereços, de `legal/paths.ts`. |
 | `layout/` | Layout autenticado do painel, moldura do login (`/login` e `/access`) e layout público da página não encontrada. |
 | `pages/<page>/` | Uma pasta por página da aplicação, com a composição da tela, parâmetros de rota, filtros na URL, navegação e estados da tela. |
 | `components/design-system/<component>/` | Componentes que encapsulam o MUI e componentes compostos de uso geral, como `Confirm` e `DetailHeader`. |

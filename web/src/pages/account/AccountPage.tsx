@@ -1,4 +1,5 @@
 import Box from '@mui/material/Box'
+import Link from '@mui/material/Link'
 import Typography from '@mui/material/Typography'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState, type ReactElement, type ReactNode } from 'react'
@@ -21,6 +22,7 @@ import { Row } from '../../components/design-system/row/Row'
 import { StatusTag } from '../../components/design-system/status-tag/StatusTag'
 import { ThemePicker } from '../../components/design-system/theme-picker/ThemePicker'
 import { PasswordCard } from '../../components/features/account/PasswordCard'
+import { legalPaths, privacyEmail } from '../../legal/paths'
 import { useGoToCondo } from '../../layout/useGoToCondo'
 import { useSignOut } from '../../layout/useSignOut'
 import { fullDate, todayISO } from '../../lib/dates'
@@ -178,6 +180,11 @@ export function AccountPage(): ReactElement {
                 : <Button variant="outlined" color="inherit" size="small" fullWidth={false} disabled={isPending} aria-label={t('Enter {{name}}', { name })} onClick={() => go(id)}>{t('Enter')}</Button>} />
             ))}
             {error && <ErrorNote>{errorMessage(error)}</ErrorNote>}
+          </Card>
+          <Card title={t('Privacy and terms')}>
+            <Line title={<Link href={legalPaths.privacy} underline="hover">{t('Privacy policy')}</Link>}
+              note={t('Requests about your data: {{email}}', { email: privacyEmail })} />
+            <Line title={<Link href={legalPaths.terms} underline="hover">{t('Terms of service')}</Link>} />
           </Card>
         </Column>
       </Row>

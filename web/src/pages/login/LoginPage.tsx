@@ -2,7 +2,7 @@ import Box from '@mui/material/Box'
 import MuiLink from '@mui/material/Link'
 import Typography from '@mui/material/Typography'
 import { useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { useSignInOptions } from '../../api/queries'
 import { Checkbox } from '../../components/design-system/checkbox/Checkbox'
 import type { CondoChoice } from '../../components/features/login/login'
@@ -12,6 +12,7 @@ import { EmailStep } from '../../components/features/login/EmailStep'
 import { ForgotStep } from '../../components/features/login/ForgotStep'
 import { PasswordStep } from '../../components/features/login/PasswordStep'
 import { ProviderSteps } from '../../components/features/login/ProviderSteps'
+import { legalPaths } from '../../legal/paths'
 
 /**
  * The sign-in, in the column of the frame of the sign-in: the providers the server has, then the e-mail and the password.
@@ -86,6 +87,10 @@ export function LoginPage() {
           )}
         </>
       )}
+      <Typography variant="caption" sx={{ display: 'block', mt: 3, color: 'text.secondary', '& a': { color: 'inherit', textUnderlineOffset: 3 } }}>
+        <Trans i18nKey="By signing in, you agree to the <terms>Terms of service</terms> and the <privacy>Privacy policy</privacy>."
+          components={{ terms: <MuiLink href={legalPaths.terms} />, privacy: <MuiLink href={legalPaths.privacy} /> }} />
+      </Typography>
     </>
   )
 }
