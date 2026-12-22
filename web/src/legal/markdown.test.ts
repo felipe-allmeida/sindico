@@ -44,4 +44,37 @@ describe('parseLegal', () => {
     expect(document.html).toContain('<a href="mailto:privacidade@pampadevs.com">e-mail</a>')
     expect(document.html).toContain('<li>item</li>')
   })
+
+  it('takes only the first title and the first date: a later one stays in the text', () => {
+    const document = parseLegal('# T\n\n\u00daltima atualiza\u00e7\u00e3o: 1.\n\n## A\n\n# Outro\n\n\u00daltima atualiza\u00e7\u00e3o: 2.')
+
+    expect(document.title).toBe('T')
+    expect(document.updated).toBe('\u00daltima atualiza\u00e7\u00e3o: 1.')
+    expect(document.html).toContain('<h1>Outro</h1>')
+    expect(document.html).toContain('atualiza\u00e7\u00e3o: 2.')
+  })
+
+  it('takes as the title only a heading of the first level', () => {
+    const document = parseLegal('## Antes\n\n# T')
+
+    expect(document.title).toBe('T')
+    expect(document.headings).toEqual([{ id: 'antes', text: 'Antes', level: 2 }])
+  })
+
+  it('joins the words of an id with one hyphen and drops the punctuation at its ends', () => {
+    const document = parseLegal('# T\n\n## Prazos  &  regras\n\n## (Contato.)')
+
+    expect(document.headings.map(({ id }) => id)).toEqual(['prazos-regras', 'contato'])
+  })
+
+  it('leaves headings below the third level without an id and out of the sections', () => {
+    const document = parseLegal('# T\n\n#### Nota')
+
+    expect(document.html).toContain('<h4>Nota</h4>')
+    expect(document.headings).toEqual([])
+  })
+
+  it('names the raw HTML it refused, without the line break after it', () => {
+    expect(() => parseLegal('# T\n\n<div>x</div>\n\nTexto')).toThrow(/^Legal text has raw HTML: <div>x<\/div>$/)
+  })
 })
