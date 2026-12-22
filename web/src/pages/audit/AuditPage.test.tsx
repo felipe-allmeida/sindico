@@ -104,6 +104,43 @@ describe('audit of the reads', () => {
 
     await user.type(screen.getByRole('searchbox', { name: 'Buscar por pessoa ou dado' }), 'e-mail')
     expect(await screen.findAllByText('Nenhum registro com esse filtro.')).toHaveLength(1)
+    expect(screen.getByRole('status', { name: 'address' })).toHaveTextContent('/audit?tab=reads&who=Marina+Dias&q=e-mail')
+  })
+
+  it('a link with the filters opens the reads already narrowed, and one with a person not on the page shows everyone', async () => {
+    fakeApi({
+      'GET /audit/access-log': [read('a1'), read('a2', { actorUserId: 'u2', resourceId: 'u1', fields: 'name' })],
+      'GET /members': members,
+    })
+    renderAudit('Manager', '/audit?tab=reads&who=Marina+Dias')
+    const table = await screen.findByRole('table', { name: 'Acessos a dados pessoais' })
+    await within(table).findByText('nome')
+    expect(within(table).getAllByRole('row')).toHaveLength(2)
+    expect(screen.getByRole('combobox', { name: 'Quem' })).toHaveTextContent('Marina Dias')
+  })
+
+  it('a person who is not on the page, as from an old link, is no filter', async () => {
+    fakeApi({ 'GET /audit/access-log': [read('a1'), read('a2', { actorUserId: 'u2', resourceId: 'u1', fields: 'name' })], 'GET /members': members })
+    renderAudit('Manager', '/audit?tab=reads&who=Beto+Reis')
+    const table = await screen.findByRole('table', { name: 'Acessos a dados pessoais' })
+    await within(table).findByText('Marina Dias')
+    expect(within(table).getAllByRole('row')).toHaveLength(3)
+    expect(screen.getByRole('combobox', { name: 'Quem' })).toHaveTextContent('Todos')
+  })
+
+  it('a new page of reads keeps the search and lets go of the person chosen in the page before', async () => {
+    const full = Array.from({ length: 50 }, (_, i) => read(`a${i}`))
+    fakeApi({
+      'GET /audit/access-log?page=1&pageSize=50': full,
+      'GET /audit/access-log?page=2&pageSize=50': [read('b1', { fields: 'name' })],
+      'GET /members': members,
+    })
+    const user = userEvent.setup()
+    renderAudit('Manager', '/audit?tab=reads&who=Paula+Souza&q=celular')
+    await screen.findByRole('table', { name: 'Acessos a dados pessoais' })
+
+    await user.click(screen.getByRole('button', { name: 'Próxima página' }))
+    expect(screen.getByRole('status', { name: 'address' })).toHaveTextContent('/audit?tab=reads&q=celular&page=2')
   })
 
   it('asks for the next page when this one is full, and keeps the page in the address', async () => {
@@ -193,6 +230,25 @@ describe('audit of the changes', () => {
     await user.type(screen.getByRole('searchbox', { name: 'Buscar por pessoa ou alteração' }), 'agua')
     expect(within(table).getAllByRole('row')).toHaveLength(2)
     expect(within(table).getByText('Beto Reis')).toBeInTheDocument()
+  })
+
+  it('keeps the search and the page in the address, since the search looks only at the page on the screen', async () => {
+    fakeApi({ 'GET /audit/changes?page=2&pageSize=50': [change('c1'), change('c2', { actorName: 'Beto Reis', subject: 'Água' })] })
+    const user = userEvent.setup()
+    renderAudit('Manager', '/audit?page=2')
+    const table = await screen.findByRole('table', { name: 'Alterações no prédio' })
+
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar por pessoa ou alteração' }), 'agua')
+    expect(screen.getByRole('status', { name: 'address' })).toHaveTextContent('/audit?page=2&q=agua')
+    expect(within(table).getAllByRole('row')).toHaveLength(2)
+  })
+
+  it('a kind of thing the screen does not know, as from an old link, never reaches the server', async () => {
+    const calls = fakeApi({ 'GET /audit/changes': [change('c1')] })
+    renderAudit('Manager', '/audit?kind=Spaceship')
+    await screen.findByRole('table', { name: 'Alterações no prédio' })
+    expect(calls.map((c) => c.path)).toEqual(['/audit/changes?page=1&pageSize=50'])
+    expect(screen.getByRole('combobox', { name: 'O quê' })).toHaveTextContent('Tudo')
   })
 
   it('goes to the reads and back, each from its first page', async () => {

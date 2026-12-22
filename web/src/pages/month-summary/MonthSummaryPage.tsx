@@ -1,11 +1,12 @@
 import { Row } from '../../components/design-system/row/Row'
-import { useState } from 'react'
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useSearchParams } from 'react-router'
 import { useMonthSummary } from '../../api/queries'
 import { errorMessage } from '../../api/client'
 import { Permission } from '../../api/types'
+import { useAddress } from '../../app/routing/address'
 import { useCurrentUser } from '../../app/session/me'
+import { accountFrom, accountText } from '../../components/features/accounts/accountAddress'
 import { t } from '../../i18n'
 import { ErrorNote } from '../../components/design-system/error-note/ErrorNote'
 import { Loading } from '../../components/design-system/loading/Loading'
@@ -35,21 +36,26 @@ export function MonthSummaryPage() {
   const { t } = useTranslation()
   const me = useCurrentUser()
   const writes = me.can(Permission.FinanceWrite)
-  const [params, setParams] = useSearchParams()
-  const asked = params.get('month')
-  const month = monthOrCurrent(asked)
-  const [account, setAccount] = useState<string | null>(null)
+  const address = useAddress()
+  const month = monthOrCurrent(address.text('month'))
+  const account = accountFrom(address.text('account'))
   const summary = useMonthSummary(month, account)
   const data = summary.data
   const before = monthName(shiftMonth(month, -1))
+  // An account the building does not have, as from an old link, would show an empty month: the address drops it.
+  const unknown = data !== undefined && account !== null && account !== '' && !data.accounts.includes(account)
+  const { change } = address
+  useEffect(() => {
+    if (unknown) change({ account: null })
+  }, [unknown, change])
 
   return (
     <Page>
       <PageHeader title={t('Summary of the month')}
         description={t('The month in a few lines: what came in, what went out, what changed and what departs from the usual.')} />
       <AccountsTabs current="flow" />
-      <MonthNav month={month} onChange={(next) => setParams({ month: next }, { replace: true })} />
-      <AccountChips accounts={data?.accounts ?? []} chosen={account} onChange={setAccount} />
+      <MonthNav month={month} onChange={(next) => address.change({ month: next })} />
+      <AccountChips accounts={data?.accounts ?? []} chosen={account} onChange={(next) => address.change({ account: accountText(next) })} />
 
       {summary.isPending && <Loading />}
       {summary.isError && <ErrorNote>{errorMessage(summary.error)}</ErrorNote>}

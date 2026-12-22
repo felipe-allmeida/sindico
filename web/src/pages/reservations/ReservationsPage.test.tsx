@@ -253,4 +253,38 @@ describe('bookings', () => {
     expect(await screen.findByRole('heading', { name: 'Nova reserva' })).toBeInTheDocument()
     expect(await screen.findByRole('combobox', { name: 'Área' })).toHaveTextContent('Churrasqueira')
   })
+
+  it('a link with the area, the day and the tab opens the calendar as it was left, and the month follows the day', async () => {
+    signIn()
+    fakeApi({
+      'GET /me': me('Staff'), 'GET /building/areas': [hall, grill], 'GET /building/draws': [], ...people,
+      'GET /building/reservations': [booking, { ...booking, id: 'r2', areaId: 'a4', areaName: 'Churrasqueira', shift: '', shiftHours: '', date: later }],
+    })
+    const user = userEvent.setup()
+    renderAt(`/reservations?showing=a3&day=${later}&tab=day`)
+
+    const areas = await screen.findByRole('group', { name: 'Áreas' })
+    expect(within(areas).getByRole('button', { name: /^Salão/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('heading', { name: monthName(later.slice(0, 7)) })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: `${fullDate(later)}: 1 aguardando` })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('tab', { name: /\(1\)$/ })).toHaveAttribute('aria-selected', 'true')
+    expect(within(screen.getByRole('region', { name: 'Dia escolhido' })).getAllByRole('heading', { name: /^Salão/ })).toHaveLength(1)
+
+    // Moving the calendar keeps the day picked and the area.
+    await user.click(screen.getByRole('button', { name: 'Mês seguinte' }))
+    expect(screen.getByRole('heading', { name: monthName(shiftMonth(later.slice(0, 7), 1)) })).toBeInTheDocument()
+    expect(within(areas).getByRole('button', { name: /^Salão/ })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('an area, a day or a tab that make no sense open the calendar of today with every area', async () => {
+    signIn()
+    fakeApi({ 'GET /me': me('Staff'), 'GET /building/areas': [hall, grill], 'GET /building/draws': [], 'GET /building/reservations': [booking], ...people })
+    renderAt('/reservations?showing=gone&day=2026-02-30&tab=other&month=2026-13')
+
+    const areas = await screen.findByRole('group', { name: 'Áreas' })
+    expect(within(areas).getByRole('button', { name: /^Todas/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('heading', { name: monthName(today.slice(0, 7)) })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: new RegExp(`^${fullDate(today)}: `) })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('tab', { name: 'Para aprovar (1 aguardando)' })).toHaveAttribute('aria-selected', 'true')
+  })
 })

@@ -5,24 +5,28 @@ import { useTranslation } from 'react-i18next'
 import { useVisits } from '../../api/queries'
 import { errorMessage } from '../../api/client'
 import { Permission } from '../../api/types'
+import { useAddress } from '../../app/routing/address'
 import { useCurrentUser } from '../../app/session/me'
 import { Button } from '../../components/design-system/button/Button'
 import { ErrorNote } from '../../components/design-system/error-note/ErrorNote'
 import { Loading } from '../../components/design-system/loading/Loading'
 import { PageHeader } from '../../components/design-system/page-header/PageHeader'
 import { EmptyState } from '../../components/design-system/empty-state/EmptyState'
-import { currentMonth, monthName, shiftMonth } from '../../lib/dates'
+import { currentMonth, monthName, monthOrCurrent, shiftMonth } from '../../lib/dates'
 import { NewVisit } from '../../components/features/visits/NewVisit'
 import { VisitWeeksCard } from '../../components/features/visits/VisitWeeksCard'
 import { VisitCard } from '../../components/features/visits/VisitCard'
 
 export { maxPhotos } from '../../components/features/visits/visits'
 
+/** The visits the manager recorded, a month at a time. The address keeps the month. */
 export function VisitsPage() {
   const { t } = useTranslation()
   const me = useCurrentUser()
   const writes = me.can(Permission.ServiceWrite)
-  const [month, setMonth] = useState(currentMonth())
+  const address = useAddress()
+  const month = monthOrCurrent(address.text('month'))
+  const setMonth = (month: string) => address.change({ month })
   const [adding, setAdding] = useState(false)
   const visits = useVisits(month)
 

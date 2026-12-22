@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { errorMessage } from '../../api/client'
 import { useEmployees, useUnits } from '../../api/queries'
 import { Permission, type EmployeeDetails } from '../../api/types'
+import { useAddress } from '../../app/routing/address'
 import { useCurrentUser } from '../../app/session/me'
 import { Button } from '../../components/design-system/button/Button'
 import { Card } from '../../components/design-system/card/Card'
@@ -23,6 +24,7 @@ import { folded, PageFooter, perPage } from '../../components/features/units/Pag
 import { employeeFunctionLabel, unitLabel } from '../../lib/labels'
 import { phoneLabel } from '../../lib/phone'
 
+/** The employees of the building, ten at a time, and the form to add or correct one. The address keeps the search and the page. */
 export function EmployeesPage(): ReactElement {
   const { t } = useTranslation()
   const me = useCurrentUser()
@@ -33,8 +35,11 @@ export function EmployeesPage(): ReactElement {
   const [form, setForm] = useState<'new' | EmployeeDetails | null>(null)
   const [notice, setNotice] = useDone()
   const [removed, setRemoved] = useDone()
-  const [query, setQuery] = useState('')
-  const [page, setPage] = useState(1)
+  const address = useAddress()
+  const query = address.text('q')
+  const page = address.page
+  const setQuery = (value: string) => address.change({ q: value })
+  const setPage = (next: number) => address.change({ page: next })
 
   if (!canRead) return <ErrorNote>{t('You do not have permission to do this.')}</ErrorNote>
 
@@ -47,7 +52,7 @@ export function EmployeesPage(): ReactElement {
           <EmployeeForm employee={employee} units={units.data} onClose={() => setForm(null)} onDone={(message) => {
             setForm(null)
             if (employee) setRemoved(message)
-            else { setNotice(message); setQuery(''); setPage(1) }
+            else { setNotice(message); setQuery('') }
           }} />
           {units.isError && <ErrorNote>{errorMessage(units.error)}</ErrorNote>}
         </Box>
@@ -79,11 +84,11 @@ export function EmployeesPage(): ReactElement {
       {employees.data?.length === 0 && <EmptyState action={add}>{t('No employees registered yet.')}</EmptyState>}
       {!!employees.data?.length && (
         <Box sx={{ display: 'flex' }}>
-          <SearchField label={t('Search by name or job function')} value={query} onChange={(value) => { setQuery(value); setPage(1) }} />
+          <SearchField label={t('Search by name or job function')} value={query} onChange={setQuery} />
         </Box>
       )}
       {!!employees.data?.length && !visible.length && (
-        <EmptyState action={<Button variant="outlined" color="inherit" onClick={() => { setQuery(''); setPage(1) }}>{t('Clear the search')}</Button>}>
+        <EmptyState action={<Button variant="outlined" color="inherit" onClick={() => setQuery('')}>{t('Clear the search')}</Button>}>
           {t('No employees found.')}
         </EmptyState>
       )}

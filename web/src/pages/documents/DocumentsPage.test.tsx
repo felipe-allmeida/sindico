@@ -71,6 +71,16 @@ describe('documents', () => {
     expect(screen.getByRole('button', { name: 'Ata de março' })).toBeInTheDocument()
   })
 
+  it('a link with the search opens the documents already searched', async () => {
+    signIn()
+    fakeApi({ 'GET /me': me('Resident'), 'GET /building/documents': [document(), regimento, ata] })
+    renderAt('/documents?q=mar%C3%A7o')
+
+    expect(await screen.findByRole('button', { name: 'Ata de março' })).toBeInTheDocument()
+    expect(screen.getByRole('searchbox', { name: 'Buscar documento' })).toHaveValue('março')
+    expect(screen.queryByRole('button', { name: 'Convenção do condomínio' })).not.toBeInTheDocument()
+  })
+
   it('shows the shape of the list while it loads, and a way to try again when it fails', async () => {
     signIn()
     let fail = true

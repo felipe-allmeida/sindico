@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { useState, type ReactElement } from 'react'
+import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { errorMessage } from '../../../api/client'
 import { useAccessLog, useMembers } from '../../../api/queries'
@@ -20,42 +20,55 @@ import { AuditPages, pageSize, pagesOf } from './AuditPages'
 
 const unique = (values: string[]) => [...new Set(values)].sort((a, b) => a.localeCompare(b))
 
-export type ReadsProps = { page: number; onMove: (page: number) => void }
+/** The filters of the reads, all of them looking only at the records of the page on the screen. */
+export type ReadsFilters = {
+  /** The text searched. */
+  q: string
+  /** The person who opened the data, or empty for everyone. */
+  who: string
+  /** What was opened, or empty for everything. */
+  what: string
+}
+
+export type ReadsProps = {
+  page: number
+  filters: ReadsFilters
+  /** Moves to another page; the people and the data of the page before are no longer choices there. */
+  onMove: (page: number) => void
+  onFilter: (filters: Partial<ReadsFilters>) => void
+}
 
 /** Who opened personal data of the building, newest first: the access log the LGPD asks for. */
-export function Reads({ page, onMove }: ReadsProps): ReactElement {
+export function Reads({ page, filters, onMove, onFilter }: ReadsProps): ReactElement {
   const { t } = useTranslation()
   const me = useCurrentUser()
-  const [query, setQuery] = useState('')
-  const [who, setWho] = useState('')
-  const [what, setWhat] = useState('')
   const log = useAccessLog(page, pageSize)
   const members = useMembers(me.can(Permission.MembersRead))
 
   const names = new Map((members.data ?? []).map((m) => [m.userId, m.name]))
   const rows = (log.data ?? []).map((entry) => describeAccess(entry, names, me.condoName))
+  const people = unique(rows.map((r) => r.who))
+  const data = unique(rows.map((r) => r.what))
+  // A person or a datum that is not on this page, as from an old link, is no filter: the choice shows everything.
+  const who = people.includes(filters.who) ? filters.who : ''
+  const what = data.includes(filters.what) ? filters.what : ''
+  const query = filters.q
   const shown = rows.filter((row) => (!who || row.who === who) && (!what || row.what === what) && matches(row, query))
   const pages = pagesOf(page, log.data)
   const filtered = query !== '' || who !== '' || what !== ''
 
-  const goTo = (next: number) => {
-    onMove(next)
-    setWho('')
-    setWhat('')
-  }
-
   return (
     <Stack sx={{ gap: 2, pt: 2 }}>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 1 }}>
-        <SearchField label={t('Search by person or data')} value={query} onChange={setQuery} />
+        <SearchField label={t('Search by person or data')} value={query} onChange={(q) => onFilter({ q })} />
         <Box sx={{ display: 'flex', gap: 1, flex: { xs: '1 0 100%', sm: '0 0 auto' } }}>
           <Box sx={{ flex: 1, minWidth: 150 }}>
-            <Select label={t('Who')} value={who} onChange={setWho}
-              options={[{ value: '', label: t('Everyone') }, ...unique(rows.map((r) => r.who)).map((v) => ({ value: v, label: v }))]} />
+            <Select label={t('Who')} value={who} onChange={(next) => onFilter({ who: next })}
+              options={[{ value: '', label: t('Everyone') }, ...people.map((v) => ({ value: v, label: v }))]} />
           </Box>
           <Box sx={{ flex: 1, minWidth: 150 }}>
-            <Select label={t('What')} value={what} onChange={setWhat}
-              options={[{ value: '', label: t('Everything') }, ...unique(rows.map((r) => r.what)).map((v) => ({ value: v, label: v }))]} />
+            <Select label={t('What')} value={what} onChange={(next) => onFilter({ what: next })}
+              options={[{ value: '', label: t('Everything') }, ...data.map((v) => ({ value: v, label: v }))]} />
           </Box>
         </Box>
       </Box>
@@ -74,7 +87,7 @@ export function Reads({ page, onMove }: ReadsProps): ReactElement {
         </Card>
       )}
 
-      <AuditPages page={page} pages={pages} onChange={goTo} />
+      <AuditPages page={page} pages={pages} onChange={onMove} />
     </Stack>
   )
 }

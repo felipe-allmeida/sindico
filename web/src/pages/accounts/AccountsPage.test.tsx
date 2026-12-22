@@ -268,6 +268,34 @@ describe('accounts of a building with parts', () => {
     await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ account: 'COMERCIAL', description: 'Vitrine', amountCents: 3000 }))
   })
 
+  it('a link with the account and the month opens the entries of that account in that month', async () => {
+    signIn()
+    const before = shiftMonth(month, -2)
+    const calls = fakeApi({ 'GET /me': me('Resident'), 'GET /finance/statement': statement(entries, { month: before, accounts: ['RESIDENCIAL'] }) })
+    renderAt(`/accounts?tab=entries&month=${before}&account=RESIDENCIAL`)
+
+    expect(await screen.findByText('Jardim')).toBeInTheDocument()
+    expect(screen.queryByText('Portaria')).not.toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Contas' })).toHaveTextContent('Residencial')
+    expect(screen.getByText(`1 lançamento em ${monthName(before)}`)).toBeInTheDocument()
+    expect(calls.map((c) => c.path)).toContain(`/finance/statement?month=${before}`)
+  })
+
+  it('the general account has a name in the link, and an account the month does not have shows them all', async () => {
+    signIn()
+    fakeApi({ 'GET /me': me('Resident'), 'GET /finance/statement': statement(entries, { accounts: ['RESIDENCIAL'] }) })
+    const { unmount } = renderAt('/accounts?tab=entries&account=general')
+    expect(await screen.findByText('Portaria')).toBeInTheDocument()
+    expect(screen.queryByText('Jardim')).not.toBeInTheDocument()
+    unmount()
+
+    renderAt('/accounts?tab=entries&account=COMERCIAL&month=2999-01')
+    expect(await screen.findByText('Portaria')).toBeInTheDocument()
+    expect(screen.getByText('Jardim')).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Contas' })).toHaveTextContent('Todas as contas')
+    expect(screen.getByText(`2 lançamentos em ${monthName(month)}`)).toBeInTheDocument()
+  })
+
   it('a building that is a single condo shows no account filter', async () => {
     signIn()
     fakeApi({ 'GET /me': me('Resident'), 'GET /finance/statement': statement([entry()]) })
@@ -401,6 +429,33 @@ describe('cash flow', () => {
     await waitFor(() => expect(screen.getAllByRole('button', { name: /Ver despesas/ })).toHaveLength(2))
     expect(calls.some((c) => c.path === `/finance/statement?month=${shiftMonth(now, -14)}`)).toBe(true)
     expect(figure('Entradas')[1]).toBe('R$ 24.000,00')
+  })
+
+  it('a link with the period, or with the months chosen by hand, opens the same months', async () => {
+    signIn()
+    const calls = fakeApi({ 'GET /me': me('Resident'), 'GET /finance/panel': panel, 'GET /finance/statement': month })
+    const { unmount } = renderAt('/accounts?period=three')
+
+    await screen.findByText('Saldo', { selector: 'dt' })
+    expect(screen.getByRole('combobox', { name: 'Período' })).toHaveTextContent('3 meses')
+    const asked = () => new Set(calls.filter((c) => c.path.startsWith('/finance/statement?month=')).map((c) => c.path.slice(-7)))
+    expect(asked()).toEqual(new Set(monthsBetween(...presetRange('three'))))
+    unmount()
+    calls.length = 0
+
+    renderAt(`/accounts?period=custom&from=${shiftMonth(now, -14)}&to=${shiftMonth(now, -13)}`)
+    await waitFor(() => expect(screen.getAllByRole('button', { name: /Ver despesas/ })).toHaveLength(2))
+    expect(screen.getByRole('combobox', { name: 'De' })).toHaveTextContent(monthName(shiftMonth(now, -14)))
+    expect(asked()).toEqual(new Set([shiftMonth(now, -14), shiftMonth(now, -13)]))
+  })
+
+  it('a period the screen does not know, as from an old link, opens the months of the year', async () => {
+    signIn()
+    fakeApi({ 'GET /me': me('Resident'), 'GET /finance/panel': panel, 'GET /finance/statement': month })
+    renderAt('/accounts?period=forever')
+
+    await screen.findByText('Saldo', { selector: 'dt' })
+    expect(screen.getByRole('combobox', { name: 'Período' })).toHaveTextContent('Este ano')
   })
 
   it('looks at one account, with what its units paid inside its income', async () => {

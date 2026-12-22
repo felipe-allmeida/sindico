@@ -154,6 +154,41 @@ describe('summary of the month', () => {
     expect(calls.some((c) => c.path === `/finance/summary?month=${month}&account=`)).toBe(true)
   })
 
+  it('a link with an account opens the summary of that account, and keeps it when the month changes', async () => {
+    signIn()
+    const calls = fakeApi({
+      'GET /me': me('Manager'),
+      [`GET /finance/summary?month=${month}&account=COMERCIAL`]: summary(),
+      [`GET /finance/summary?month=${before}&account=COMERCIAL`]: summary({ month: before }),
+      [`GET /finance/summary?month=${month}&account=`]: summary(),
+    })
+    const user = userEvent.setup()
+    const { unmount } = renderAt(`/accounts/summary?month=${month}&account=COMERCIAL`)
+
+    expect(await screen.findByRole('button', { name: 'Comercial' })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(screen.getByRole('button', { name: 'Mês anterior' }))
+    await waitFor(() => expect(calls.at(-1)!.path).toBe(`/finance/summary?month=${before}&account=COMERCIAL`))
+    unmount()
+
+    renderAt(`/accounts/summary?month=${month}&account=general`)
+    expect(await screen.findByRole('button', { name: 'Geral' })).toHaveAttribute('aria-pressed', 'true')
+    expect(calls.at(-1)!.path).toBe(`/finance/summary?month=${month}&account=`)
+  })
+
+  it('an account the building does not have, as from an old link, is let go and the summary shows every account', async () => {
+    signIn()
+    const calls = fakeApi({
+      'GET /me': me('Manager'),
+      [`GET /finance/summary?month=${month}&account=SALA`]: summary({ entries: 0 }),
+      [`GET /finance/summary?month=${month}`]: summary(),
+    })
+    renderAt(`/accounts/summary?month=${month}&account=SALA`)
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Todas as contas' })).toHaveAttribute('aria-pressed', 'true'))
+    await waitFor(() => expect(calls.at(-1)!.path).toBe(`/finance/summary?month=${month}`))
+    expect((await screen.findAllByText('Energia elétrica')).length).toBeGreaterThan(0)
+  })
+
   it('compares a number with the month before in words', () => {
     expect(against(100, 100, 'outubro')).toBe('Igual a outubro')
     expect(against(150, 100, 'outubro')).toBe('R$ 0,50 a mais que em outubro')

@@ -9,6 +9,7 @@ import { useMembers, useSignInOptions, useUnits } from '../../api/queries'
 import { errorMessage } from '../../api/client'
 import { language } from '../../i18n'
 import { Permission, type SignInOptions } from '../../api/types'
+import { useAddress } from '../../app/routing/address'
 import { useCurrentUser } from '../../app/session/me'
 import { Button } from '../../components/design-system/button/Button'
 import { Card } from '../../components/design-system/card/Card'
@@ -29,7 +30,7 @@ import { NewPerson } from '../../components/features/people/NewPerson'
 import { PeopleCard, type PersonUnit } from '../../components/features/people/PeopleCard'
 import { folded, PageFooter, perPage } from '../../components/features/units/PageFooter'
 
-/** Lists and registers the residents and their condo roles. */
+/** Lists and registers the residents and their condo roles, ten at a time. The address keeps the search and the page. */
 export function PeoplePage(): ReactElement {
   const { t } = useTranslation()
   const me = useCurrentUser()
@@ -39,8 +40,10 @@ export function PeoplePage(): ReactElement {
   const wide = useMediaQuery((theme: Theme) => theme.breakpoints.up('md'), { noSsr: true })
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<string | null>(null)
-  const [query, setQuery] = useState('')
-  const [page, setPage] = useState(1)
+  // The search and the page live in the address, so coming back to the list opens it as the person left it.
+  const address = useAddress()
+  const query = address.text('q')
+  const setPage = (next: number) => address.change({ page: next })
   const [notice, setNotice] = useDone()
   const options = useSignInOptions()
 
@@ -72,7 +75,7 @@ export function PeoplePage(): ReactElement {
   const text = (userId: string, ...more: string[]) => [...more, ...(unitsOf.get(userId) ?? []).flatMap((u) => [u.label, kindLabel(u.kind)])].join(' ')
   const found = query.trim() === '' ? all : all.filter((m) => folded(text(m.userId, m.name, m.email, roleLabel(m.role))).includes(folded(query.trim())))
   const pages = Math.max(1, Math.ceil(found.length / perPage))
-  const shown = Math.min(page, pages)
+  const shown = Math.min(address.page, pages)
   const list = found.slice((shown - 1) * perPage, shown * perPage)
 
   return (
@@ -94,10 +97,10 @@ export function PeoplePage(): ReactElement {
       {members.data && (
         <>
           <Box sx={{ display: 'flex' }}>
-            <SearchField label={t('Search by name or unit')} value={query} onChange={(value) => { setQuery(value); setPage(1) }} />
+            <SearchField label={t('Search by name or unit')} value={query} onChange={(value) => address.change({ q: value })} />
           </Box>
           {found.length === 0 ? (
-            <EmptyState action={query && <Button variant="outlined" color="inherit" onClick={() => setQuery('')}>{t('Clear the search')}</Button>}>
+            <EmptyState action={query && <Button variant="outlined" color="inherit" onClick={() => address.change({ q: null })}>{t('Clear the search')}</Button>}>
               {query ? t('Nobody found. Check the name or the unit typed.') : t('Nobody registered yet.')}
             </EmptyState>
           ) : (

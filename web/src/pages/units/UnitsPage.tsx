@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { useMembers, useUnits } from '../../api/queries'
 import { errorMessage } from '../../api/client'
 import { Permission, type Unit } from '../../api/types'
+import { useAddress } from '../../app/routing/address'
 import { useCurrentUser } from '../../app/session/me'
 import { Button } from '../../components/design-system/button/Button'
 import { Card } from '../../components/design-system/card/Card'
@@ -23,7 +24,7 @@ import { NewUnits } from '../../components/features/units/NewUnits'
 import { folded, PageFooter, perPage } from '../../components/features/units/PageFooter'
 import { UnitsTable } from '../../components/features/units/UnitsTable'
 
-/** The units of the building and who is linked to each one: a table on a wide screen, a list on a phone, ten at a time. */
+/** The units of the building and who is linked to each one: a table on a wide screen, a list on a phone, ten at a time. The address keeps the search and the page. */
 export function UnitsPage() {
   const { t } = useTranslation()
   const me = useCurrentUser()
@@ -35,8 +36,9 @@ export function UnitsPage() {
   const [adding, setAdding] = useState(false)
   const [linking, setLinking] = useState<string | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
-  const [query, setQuery] = useState('')
-  const [page, setPage] = useState(1)
+  // The search and the page live in the address, so coming back to the list opens it as the person left it.
+  const address = useAddress()
+  const query = address.text('q')
   const [notice, setNotice] = useDone()
 
   const all = units.data ?? []
@@ -44,7 +46,7 @@ export function UnitsPage() {
   const text = (unit: Unit) => [unitLabel(unit), unit.number, partLabel(unit.part), ...unit.residents.flatMap((r) => [names.get(r.userId) ?? '', kindLabel(r.kind)])].join(' ')
   const found = query.trim() === '' ? all : all.filter((unit) => folded(text(unit)).includes(folded(query.trim())))
   const pages = Math.max(1, Math.ceil(found.length / perPage))
-  const shown = Math.min(page, pages)
+  const shown = Math.min(address.page, pages)
   const list = found.slice((shown - 1) * perPage, shown * perPage)
   const linked = all.find((u) => u.id === linking)
   const corrected = all.find((u) => u.id === editing)
@@ -73,17 +75,17 @@ export function UnitsPage() {
       {all.length > 0 && (
         <>
           <Box sx={{ display: 'flex' }}>
-            <SearchField label={t('Search by unit or name')} value={query} onChange={(value) => { setQuery(value); setPage(1) }} />
+            <SearchField label={t('Search by unit or name')} value={query} onChange={(value) => address.change({ q: value })} />
           </Box>
           {found.length === 0 ? (
-            <EmptyState action={<Button variant="outlined" color="inherit" onClick={() => setQuery('')}>{t('Clear the search')}</Button>}>
+            <EmptyState action={<Button variant="outlined" color="inherit" onClick={() => address.change({ q: null })}>{t('Clear the search')}</Button>}>
               {t('No unit found. Check the number or the name typed.')}
             </EmptyState>
           ) : (
             <Card>
               <UnitsTable units={list} names={names} canWrite={canWrite} wide={wide} onLink={(unit) => { setLinking(unit.id); setEditing(null); setAdding(false) }}
                 onEdit={(unit) => { setEditing(unit.id); setLinking(null); setAdding(false); setNotice(null) }} />
-              <PageFooter page={shown} total={found.length} label={t('Pages of the units')} onPage={setPage} />
+              <PageFooter page={shown} total={found.length} label={t('Pages of the units')} onPage={(next) => address.change({ page: next })} />
             </Card>
           )}
         </>

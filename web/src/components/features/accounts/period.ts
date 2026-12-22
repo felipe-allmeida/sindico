@@ -6,6 +6,9 @@ import { totalsOf } from '../../../lib/money'
 /** A choice of months: the ones the owner reads most, or the person's own range. */
 export type Period = 'month' | 'previous' | 'three' | 'six' | 'year' | 'twelve' | 'custom'
 
+/** Every period, so one written in an address can be checked before it is used. */
+export const periods: readonly Period[] = ['month', 'previous', 'three', 'six', 'year', 'twelve', 'custom']
+
 /** The longest range of months a person picks by hand, so a screen never asks for years of statements at once. */
 export const longestRange = 24
 
