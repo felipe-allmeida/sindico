@@ -34,6 +34,7 @@ web/src/
   landing/
     LandingPage.tsx
     LandingLayout.tsx
+    Person.tsx
     hero/
       ConversationFlow.tsx
       flowState.ts
@@ -53,6 +54,7 @@ web/src/
       FactsSection.tsx
       ProductSection.tsx
       AudiencesSection.tsx
+      ConnectionsSection.tsx
       HowItWorksSection.tsx
       ServicesSection.tsx
       WhatsAppSection.tsx
@@ -60,6 +62,12 @@ web/src/
       HiringSection.tsx
       FaqSection.tsx
       LandingSection.tsx
+    wave/
+      Wave.tsx
+      shapes.ts
+      startWaves.ts
+      gl.ts
+      styles.ts
     contact.ts
     content.ts
     devFonts.ts
