@@ -127,6 +127,8 @@ public static class Probes
         Own("GET /building/profile", _ => Get("/building/profile")),
         Own("PUT /building/profile", _ => Json(HttpMethod.Put, "/building/profile",
             new { hasElevator = true, hasPipedGas = false, hasGenerator = false, hasPool = false, hasOwnStaff = false })),
+        Own("POST /building/onboarding", _ => Json(HttpMethod.Post, "/building/onboarding",
+            new { hasElevator = true, hasPipedGas = false, hasGenerator = false, hasPool = false, hasOwnStaff = false })),
         Foreign("PUT /building/obligations/{id:guid}/completion", (a, _) => Json(HttpMethod.Put, $"/building/obligations/{a.Obligation}/completion",
             new { doneOn = a.Today, note = "" })),
         Foreign("PUT /building/obligations/{id:guid}/completion", (a, b) => Json(HttpMethod.Put, $"/building/obligations/{b.Obligation}/completion",

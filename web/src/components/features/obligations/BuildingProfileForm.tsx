@@ -7,6 +7,7 @@ import type { BuildingProfile } from '../../../api/types'
 import { Card } from '../../design-system/card/Card'
 import { Checkbox } from '../../design-system/checkbox/Checkbox'
 import { ErrorNote } from '../../design-system/error-note/ErrorNote'
+import { equipmentQuestions } from './equipment'
 
 type BuildingProfileFormProps = { profile: BuildingProfile }
 
@@ -14,18 +15,11 @@ type BuildingProfileFormProps = { profile: BuildingProfile }
 export function BuildingProfileForm({ profile }: BuildingProfileFormProps): ReactElement {
   const { t } = useTranslation()
   const save = useSaveBuildingProfile()
-  const questions: { field: keyof BuildingProfile; label: string }[] = [
-    { field: 'hasElevator', label: t('Elevator') },
-    { field: 'hasPipedGas', label: t('Piped gas') },
-    { field: 'hasGenerator', label: t('Generator') },
-    { field: 'hasPool', label: t('Pool') },
-    { field: 'hasOwnStaff', label: t('Employees of its own') },
-  ]
 
   return (
     <Card title={t('The building has')}>
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, columnGap: 2 }}>
-        {questions.map(({ field, label }) => (
+        {equipmentQuestions(t).map(({ field, label }) => (
           <Checkbox key={field} label={label} checked={profile[field]} disabled={save.isPending}
             onChange={(_, checked) => save.mutate({ ...profile, [field]: checked })} />
         ))}

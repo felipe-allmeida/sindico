@@ -28,6 +28,14 @@ public sealed class BuildingProfile : ITenantOwned, IChangeTracked
     public DateTimeOffset CreatedAt { get; private set; }
 
     /// <summary>
+    ///     Gets when the team confirmed the answers in the first steps of the building, which filled its agenda.
+    /// </summary>
+    /// <remarks>
+    ///     Null for a building that has not gone through them, even if some answer was given in the catalog.
+    /// </remarks>
+    public DateTimeOffset? OnboardedAt { get; private set; }
+
+    /// <summary>
     ///     Gets the answers as the flags the catalog reads.
     /// </summary>
     public Equipment Equipment =>
@@ -45,4 +53,9 @@ public sealed class BuildingProfile : ITenantOwned, IChangeTracked
     /// </summary>
     public void Change(bool elevator, bool pipedGas, bool generator, bool pool, bool ownStaff) =>
         (HasElevator, HasPipedGas, HasGenerator, HasPool, HasOwnStaff) = (elevator, pipedGas, generator, pool, ownStaff);
+
+    /// <summary>
+    ///     Records that the first steps of the building are done; the first moment stays.
+    /// </summary>
+    public void Onboard(DateTimeOffset now) => OnboardedAt ??= now;
 }

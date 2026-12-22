@@ -119,6 +119,7 @@ const fieldText: Record<string, () => string> = {
   Notes: () => t('Notes'),
   Number: () => t('Number'),
   ObligationsEnabled: () => t('Deadlines in the contract'),
+  OnboardedAt: () => t('First steps done on'),
   Part: () => t('Part of the building'),
   Phone: () => t('Phone'),
   Question: () => t('Question'),
