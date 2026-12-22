@@ -9,6 +9,7 @@ import { Card } from '../components/design-system/card/Card'
 import { DataTable } from '../components/design-system/data-table/DataTable'
 import { articleText, type ArticleBlock } from '../i18n/articles.pt-BR'
 import { language } from '../i18n'
+import { ArticleCover } from './ArticleCover'
 import { articleLinks } from './articleLinks'
 import { meetingUrl, salesContactUrl, type SalesContact } from './contact'
 import { HeroTitle, useProductNote, useServiceNote } from './LandingPage'
@@ -43,10 +44,16 @@ export function ArticlePage({ article, contact }: ArticlePageProps): ReactElemen
         ...landingContainer, py: { xs: 5, md: 7 }, display: 'grid', columnGap: 7, rowGap: { xs: 4, md: 5 },
         gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 1fr) 280px' },
       }}>
-        <Stack spacing={2.5} sx={{ gridColumn: { lg: '1 / -1' }, maxWidth: 820 }}>
-          <HeroTitle reading>{heading}</HeroTitle>
-          <Typography variant="title" component="p" sx={{ fontWeight: 400 }}><RichText text={answer} /></Typography>
-        </Stack>
+        <Box sx={{
+          gridColumn: { lg: '1 / -1' }, display: 'grid', columnGap: 7, rowGap: 3, alignItems: 'center',
+          gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 1fr) minmax(0, 440px)' },
+        }}>
+          <Stack spacing={2.5} sx={{ maxWidth: 820 }}>
+            <HeroTitle reading>{heading}</HeroTitle>
+            <Typography variant="title" component="p" sx={{ fontWeight: 400 }}><RichText text={answer} /></Typography>
+          </Stack>
+          <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, overflow: 'hidden' }}><ArticleCover article={article} /></Box>
+        </Box>
         <Box component="nav" aria-label={t('On this page')} sx={{
           gridColumn: { lg: 2 }, gridRow: { lg: 2 }, alignSelf: 'start', position: { lg: 'sticky' }, top: { lg: 24 },
           p: 2.5, border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'background.paper',

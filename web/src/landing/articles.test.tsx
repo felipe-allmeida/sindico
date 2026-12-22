@@ -145,6 +145,16 @@ describe('the list of articles', () => {
     expect(articleListText.snippet.length).toBeLessThanOrEqual(160)
   })
 
+  it('each article has its own picture, in its card and at its top', () => {
+    const pictures = (page: string) => [...page.matchAll(/<svg [^>]*viewBox="0 0 480 240"[\s\S]*?<\/svg>/g)].map(([svg]) => svg.replace(/ class="[^"]*"/g, ''))
+    const listed = pictures(draw('articleList'))
+    expect(new Set(listed).size).toBe(articles.length)
+    for (const id of articles) {
+      expect(pictures(draw(id))).toHaveLength(1)
+      expect(listed).toContain(pictures(draw(id))[0])
+    }
+  })
+
   it('tells search engines the articles it lists', () => {
     const graph = (structuredData('articleList', contact) as { '@graph': Record<string, unknown>[] })['@graph']
     expect(graph[2]).toMatchObject({ '@type': 'CollectionPage', url: `${site}/artigos` })

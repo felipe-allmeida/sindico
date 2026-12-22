@@ -7,6 +7,7 @@ import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Card } from '../components/design-system/card/Card'
 import { articleListText, articleText } from '../i18n/articles.pt-BR'
+import { ArticleCover } from './ArticleCover'
 import { meetingUrl, salesContactUrl, type SalesContact } from './contact'
 import { HeroTitle, useProductNote } from './LandingPage'
 import { LandingLayout, landingContainer } from './LandingLayout'
@@ -35,13 +36,17 @@ export function ArticleListPage({ contact }: { contact: SalesContact }): ReactEl
             <Typography variant="heading" component="h2">{title}</Typography>
             <Box component="ul" role="list" sx={{
               m: 0, mt: 2, p: 0, listStyle: 'none', display: 'grid', gap: 2,
-              gridTemplateColumns: { md: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' }, '& > li > *': { height: 1 },
+              gridTemplateColumns: { md: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' },
+              // The link of the title covers the card, so a press anywhere on it opens the article.
+              '& > li': { position: 'relative', '& > section': { height: '100%' } },
+              '& > li:hover > section': { borderColor: 'primary.main' }, '& > li:hover a': { textDecoration: 'underline' },
+              '& > li:has(a:focus-visible) > section': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 3 },
             }}>
               {articles.map((id) => (
                 <li key={id}>
-                  <Card>
+                  <Card media={<ArticleCover article={id} />}>
                     <Typography variant="title" component="h3">
-                      <Link href={publicPath(id)} underline="hover">{articleText[id].heading}</Link>
+                      <Link href={publicPath(id)} underline="hover" sx={{ '&::after': { content: '""', position: 'absolute', inset: 0 }, '&:focus-visible': { outline: 'none' } }}>{articleText[id].heading}</Link>
                     </Typography>
                     <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{articleText[id].snippet}</Typography>
                   </Card>
