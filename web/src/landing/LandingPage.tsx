@@ -10,13 +10,13 @@ import { ContactButtons } from './ContactButtons'
 import {
   assistantTasks, companiesSummary, companyPanel, companySteps, condoPlans, condoRoles, condosSummary, hiringSteps, pilotSteps,
 } from './content'
-import { LandingLayout, landingContainer } from './LandingLayout'
-import { landingPaths, type LandingPageId } from './pages'
+import { LandingLayout, landingContainer, landingWideScreen } from './LandingLayout'
+import { articleListPath, landingPaths, type LandingPageId } from './pages'
 import { AudiencesSection } from './sections/AudiencesSection'
 import { CardGridSection } from './sections/CardGridSection'
 import { FactsSection } from './sections/FactsSection'
 import { FaqSection } from './sections/FaqSection'
-import { ComparisonSection } from './sections/ComparisonSection'
+import { ConnectionsSection } from './sections/ConnectionsSection'
 import { HeroSection } from './sections/HeroSection'
 import { HiringSection } from './sections/HiringSection'
 import { HowItWorksSection } from './sections/HowItWorksSection'
@@ -25,6 +25,7 @@ import { ProductSection } from './sections/ProductSection'
 import { ResidentOverviewSection } from './sections/ResidentOverviewSection'
 import { ServicesSection } from './sections/ServicesSection'
 import { WhatsAppSection } from './sections/WhatsAppSection'
+import { textOverWave } from './wave/styles'
 
 export type LandingPageProps = {
   page: LandingPageId
@@ -54,6 +55,7 @@ export function NotFoundPage({ contact }: { contact: SalesContact }): ReactEleme
     { href: landingPaths.companies, label: t('For managers') },
     { href: landingPaths.condos, label: t('For condominiums') },
     { href: landingPaths.management, label: t('Professional management service') },
+    { href: articleListPath, label: t('Articles') },
   ]
   return (
     <LandingLayout contactUrl={whatsAppUrl} meetingUrl={meetingUrl(contact.meeting)} note={useProductNote()} links={pages} articles={articleLinks()}
@@ -71,9 +73,12 @@ export function NotFoundPage({ contact }: { contact: SalesContact }): ReactEleme
   )
 }
 
-/** The main heading of a page, larger on wide screens. */
-export function HeroTitle({ children }: { children: ReactNode }): ReactElement {
-  return <Typography variant="display" component="h1" sx={{ typography: { md: 'hero' } }}>{children}</Typography>
+/**
+ * The main heading of a page: it fits a phone in a few lines and grows with the screen, less so on a page made to be
+ * read.
+ */
+export function HeroTitle({ children, reading }: { children: ReactNode; reading?: boolean }): ReactElement {
+  return <Typography variant="headline" component="h1" sx={{ typography: { sm: 'display', md: reading ? 'display' : 'hero' }, ...(!reading && { [landingWideScreen]: { typography: 'poster' } }), '&&': { fontWeight: 500 } }}>{children}</Typography>
 }
 
 /** The line that says who makes the product, on the pages that offer the tool. */
@@ -98,8 +103,9 @@ function HomePage({ whatsAppUrl, meetingUrl }: PageProps): ReactElement {
         { href: landingPaths.companies, label: t('For managers') },
         { href: landingPaths.condos, label: t('For condominiums') },
         { href: '#product', label: t('The product') },
-        { href: '#compare', label: t('What changes') },
+        { href: '#connections', label: t('How it connects') },
         { href: '#faq', label: t('Frequent questions') },
+        { href: articleListPath, label: t('Articles') },
       ]}
       pages={[{ href: landingPaths.management, label: t('Professional management service') }]} articles={articleLinks()}
       closing={{ title: t('Want to see it working?'), text: t('Tell us how you work and we show the assistant and the panel.') }}>
@@ -107,14 +113,14 @@ function HomePage({ whatsAppUrl, meetingUrl }: PageProps): ReactElement {
         title={(
           <HeroTitle>
             {t('The service of the condominium on WhatsApp.')}{' '}
-            <Box component="span" sx={{ display: 'block', color: 'text.secondary' }}>{t('The assistant answers, books and opens requests.')}</Box>
+            <Box component="span" sx={{ display: 'block', color: { xs: textOverWave(40), lg: 'text.secondary' } }}>{t('The assistant answers, books and opens requests.')}</Box>
           </HeroTitle>
         )}
         actions={<ContactButtons whatsAppUrl={whatsAppUrl} meetingUrl={meetingUrl} more={{ href: '#product', label: t('See how it works') }} />} />
       <FactsSection />
       <ProductSection salesUrl={whatsAppUrl} />
       <AudiencesSection />
-      <ComparisonSection page="home" />
+      <ConnectionsSection />
       <FaqSection page="home" />
     </LandingLayout>
   )
@@ -134,7 +140,7 @@ function CompaniesPage({ whatsAppUrl, meetingUrl }: PageProps): ReactElement {
         { href: '#how-it-works', label: t('How it works') },
         { href: '#assistant', label: t('The assistant') },
         { href: '#panel-tour', label: t('The panel') },
-        { href: '#compare', label: t('What changes') },
+        { href: '#connections', label: t('How it connects') },
         { href: '#pilot', label: t('Pilot') },
         { href: '#faq', label: t('Frequent questions') },
       ]}
@@ -153,7 +159,7 @@ function CompaniesPage({ whatsAppUrl, meetingUrl }: PageProps): ReactElement {
       <CardGridSection id="panel" title={t('The panel of your team')}
         lead={t('The tool works for your company: the report of the month carries your name and logo, and the relationship with the condominium stays yours.')}
         items={companyPanel()} />
-      <ComparisonSection page="companies" />
+      <ConnectionsSection />
       <HiringSection id="pilot" title={t('Pilot')}
         lead={t('In up to 3 buildings of your portfolio, with no commitment to go on.')}
         steps={pilotSteps()}
@@ -173,9 +179,10 @@ function CondosPage({ whatsAppUrl, meetingUrl }: PageProps): ReactElement {
         { href: '#for-whom', label: t('Who it is for') },
         { href: '#assistant', label: t('The assistant') },
         { href: '#panel-tour', label: t('The panel') },
-        { href: '#compare', label: t('What changes') },
+        { href: '#connections', label: t('How it connects') },
         { href: '#how-to-hire', label: t('How to hire') },
         { href: '#faq', label: t('Frequent questions') },
+        { href: articleListPath, label: t('Articles') },
       ]}
       pages={[{ href: landingPaths.management, label: t('Professional management service') }]} articles={articleLinks()}
       closing={{ title: t('Want this in your building?'), text: t('Tell us how the building is and we show the panel working.') }}>
@@ -188,7 +195,7 @@ function CondosPage({ whatsAppUrl, meetingUrl }: PageProps): ReactElement {
       <WhatsAppSection />
       <PanelTourSection title={t('A look inside the panel')} lead={t('Requests, conversations and deadlines of the building, in one place.')} />
       <ResidentOverviewSection />
-      <ComparisonSection page="condos" />
+      <ConnectionsSection />
       <CardGridSection id="how-to-hire" title={t('Two ways to hire')} items={condoPlans()} columns={2} />
       <FaqSection page="condos" />
     </LandingLayout>
@@ -209,6 +216,7 @@ function ManagementPage({ whatsAppUrl, meetingUrl }: PageProps): ReactElement {
         { href: '#services', label: t('Services') },
         { href: '#whatsapp', label: t('WhatsApp') },
         { href: '#faq', label: t('Frequent questions') },
+        { href: articleListPath, label: t('Articles') },
       ]}
       pages={[
         { href: '#on-your-phone', label: t('What the building follows on the phone') },

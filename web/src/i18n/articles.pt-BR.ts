@@ -63,6 +63,25 @@ const defenceRuling = 'https://portaldori.com.br/2015/11/05/stj-direito-civil-ap
 const noiseService = 'https://prefeitura.poa.br/carta-de-servicos/fiscalizacao-poluicao-sonora'
 const quietLaw = 'https://www.planalto.gov.br/ccivil_03/decreto-lei/del3688.htm'
 
+/** The page that lists the articles: its texts and the subjects, in the order they appear. */
+export const articleListText: {
+  title: string
+  snippet: string
+  heading: string
+  lead: string
+  subjects: { title: string; articles: ArticleId[] }[]
+} = {
+  title: 'Artigos sobre condomínio: síndico, assembleia e regras',
+  snippet: 'Respostas diretas sobre síndico, assembleia, contas, obrigações, reforma e barulho em condomínio, com prazos, valores e as leis que valem em Porto Alegre.',
+  heading: 'Artigos sobre condomínio',
+  lead: 'Respostas diretas para as dúvidas de quem mora, cuida ou administra um prédio, com a lei e a fonte de cada uma.',
+  subjects: [
+    { title: 'Síndico', articles: ['managerCost', 'replaceManager', 'managerKind'] },
+    { title: 'Assembleia e contas', articles: ['assembly', 'accounts'] },
+    { title: 'Regras e prazos do prédio', articles: ['obligations', 'renovation', 'noiseFine'] },
+  ],
+}
+
 export const articleText: Record<ArticleId, ArticleText> = {
   managerCost: {
     title: 'Quanto custa um síndico profissional? O que define o preço',

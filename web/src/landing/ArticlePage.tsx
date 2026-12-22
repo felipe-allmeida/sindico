@@ -13,7 +13,7 @@ import { articleLinks } from './articleLinks'
 import { meetingUrl, salesContactUrl, type SalesContact } from './contact'
 import { HeroTitle, useProductNote, useServiceNote } from './LandingPage'
 import { LandingLayout, landingContainer } from './LandingLayout'
-import { articleAudience, landingPaths, type ArticleId } from './pages'
+import { articleAudience, articleListPath, landingPaths, type ArticleId } from './pages'
 
 type ArticlePageProps = { article: ArticleId; contact: SalesContact }
 
@@ -32,6 +32,7 @@ export function ArticlePage({ article, contact }: ArticlePageProps): ReactElemen
         { href: landingPaths.home, label: t('Main page') },
         { href: landingPaths.condos, label: t('For condominiums') },
         { href: landingPaths.management, label: t('Professional management service') },
+        { href: articleListPath, label: t('Articles') },
       ]}
       articles={articleLinks(article)}
       closing={{
@@ -43,7 +44,7 @@ export function ArticlePage({ article, contact }: ArticlePageProps): ReactElemen
         gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 1fr) 280px' },
       }}>
         <Stack spacing={2.5} sx={{ gridColumn: { lg: '1 / -1' }, maxWidth: 820 }}>
-          <HeroTitle>{heading}</HeroTitle>
+          <HeroTitle reading>{heading}</HeroTitle>
           <Typography variant="title" component="p" sx={{ fontWeight: 400 }}><RichText text={answer} /></Typography>
         </Stack>
         <Box component="nav" aria-label={t('On this page')} sx={{

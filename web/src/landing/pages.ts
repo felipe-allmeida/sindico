@@ -10,7 +10,10 @@ export type LandingPageId = 'home' | 'companies' | 'condos' | 'management'
 export type ArticleId =
   'managerCost' | 'obligations' | 'renovation' | 'replaceManager' | 'managerKind' | 'assembly' | 'accounts' | 'noiseFine'
 
-export type PublicPageId = LandingPageId | ArticleId
+/** The page that lists every article, by subject. */
+export type ArticleListId = 'articleList'
+
+export type PublicPageId = LandingPageId | ArticleListId | ArticleId
 
 /** The address of each page. The build writes each one as a plain HTML file (scripts/build-landing.mjs). */
 export const landingPaths: Record<LandingPageId, string> = {
@@ -32,17 +35,24 @@ const articlePaths: Record<ArticleId, string> = {
   noiseFine: '/multa-por-barulho-no-condominio',
 }
 
+export const articleListPath = '/artigos'
+
 export const landingPages = Object.keys(landingPaths) as LandingPageId[]
 
 export const articles = Object.keys(articlePaths) as ArticleId[]
 
-export const publicPages: PublicPageId[] = [...landingPages, ...articles]
+export const publicPages: PublicPageId[] = [...landingPages, 'articleList', ...articles]
+
+export function isLandingPage(page: PublicPageId): page is LandingPageId {
+  return page in landingPaths
+}
 
 export function isArticle(page: PublicPageId): page is ArticleId {
   return page in articlePaths
 }
 
 export function publicPath(page: PublicPageId): string {
+  if (page === 'articleList') return articleListPath
   return isArticle(page) ? articlePaths[page] : landingPaths[page]
 }
 

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { articleText, type ArticleBlock } from '../i18n/articles.pt-BR'
+import { articleListText, articleText, type ArticleBlock } from '../i18n/articles.pt-BR'
 import { articles, publicPageAt, publicPages, publicPath, type ArticleId } from './pages'
 import { renderLanding, renderLlms, renderNotFound, renderSitemap, structuredData } from './render'
 
@@ -124,6 +124,38 @@ describe('articles that answer a question', () => {
 
   it('no article gives a price of Pampa Devs', () => {
     for (const id of articles) for (const text of everyText(id)) if (text.includes('Pampa Devs')) expect(text).not.toContain('R$')
+  })
+})
+
+describe('the list of articles', () => {
+  it('shows every article once, with its name and what it answers', () => {
+    const listed = articleListText.subjects.flatMap((subject) => subject.articles)
+    expect([...listed].sort()).toEqual([...articles].sort())
+    const page = draw('articleList')
+    const main = page.match(/<main\b[\s\S]*?<\/main>/)![0]
+    for (const id of articles) {
+      expect(main.split(`href="${publicPath(id)}"`)).toHaveLength(2)
+      expect(visible(main)).toContain(articleText[id].heading)
+      expect(visible(main)).toContain(articleText[id].snippet)
+    }
+    expect(page.match(/<h1\b/g)).toHaveLength(1)
+    expect(page).toContain(`<title>${articleListText.title}</title>`)
+    expect(page).toContain(`<link rel="canonical" href="${site}/artigos" />`)
+    expect(page).toContain('<meta property="og:type" content="website" />')
+    expect(articleListText.snippet.length).toBeLessThanOrEqual(160)
+  })
+
+  it('tells search engines the articles it lists', () => {
+    const graph = (structuredData('articleList', contact) as { '@graph': Record<string, unknown>[] })['@graph']
+    expect(graph[2]).toMatchObject({ '@type': 'CollectionPage', url: `${site}/artigos` })
+    expect((graph[2]!.mainEntity as { itemListElement: unknown[] }).itemListElement).toHaveLength(articles.length)
+  })
+
+  it('is in the menu of every page but the one for management companies', () => {
+    const header = (page: string) => page.match(/<header\b[\s\S]*?<\/header>/)?.[0] ?? ''
+    for (const from of ['home', 'condos', 'management', ...articles] as const) expect(header(draw(from))).toContain('href="/artigos"')
+    expect(header(renderNotFound(fonts, contact))).toContain('href="/artigos"')
+    expect(draw('companies')).not.toContain('/artigos')
   })
 })
 

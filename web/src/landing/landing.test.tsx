@@ -237,6 +237,7 @@ describe('what search engines and AI assistants read', () => {
       'https://gestaointeligente.pampadevs.com/para-empresas-de-sindico',
       'https://gestaointeligente.pampadevs.com/para-condominios',
       'https://gestaointeligente.pampadevs.com/sindicatura',
+      'https://gestaointeligente.pampadevs.com/artigos',
       'https://gestaointeligente.pampadevs.com/quanto-custa-sindico-profissional',
       'https://gestaointeligente.pampadevs.com/obrigacoes-do-condominio-porto-alegre',
       'https://gestaointeligente.pampadevs.com/reforma-em-apartamento-regras',
@@ -309,7 +310,7 @@ describe('pages by audience', () => {
   it('the main page leads each audience to its page', () => {
     const page = draw('home', contact(''))
 
-    expect(sectionIds(page)).toEqual(['product', 'for-whom', 'compare', 'faq'])
+    expect(sectionIds(page)).toEqual(['product', 'for-whom', 'connections', 'faq'])
     expect(section(page, 'product')?.match(/<h3\b/g)).toHaveLength(7)
     const forWhom = section(page, 'for-whom')
     expect(forWhom).toMatch(/Para Síndico[\s\S]*Para empresas de síndico profissional[\s\S]*href="\/para-empresas-de-sindico"/)
@@ -356,7 +357,7 @@ describe('pages by audience', () => {
   it('the page for management companies offers the pilot and the panel of the team', () => {
     const page = draw('companies', contact('5551000000000'))
 
-    expect(sectionIds(page)).toEqual(['how-it-works', 'assistant', 'whatsapp', 'panel-tour', 'panel', 'compare', 'pilot', 'faq'])
+    expect(sectionIds(page)).toEqual(['how-it-works', 'assistant', 'whatsapp', 'panel-tour', 'panel', 'connections', 'pilot', 'faq'])
     expect(page).toContain('Piloto em até 3 prédios')
     expect(section(page, 'pilot')).toMatch(/<ol\b[\s\S]*Conversa ou reunião[\s\S]*Depois do piloto[\s\S]*<\/ol>/)
     expect(section(page, 'pilot')).toContain('com desconto conforme o tamanho da carteira')
@@ -383,25 +384,22 @@ describe('pages by audience', () => {
   it('the page for condominiums offers the tool alone and points at the management service as the other way', () => {
     const page = draw('condos', contact(''))
 
-    expect(sectionIds(page)).toEqual(['for-whom', 'assistant', 'whatsapp', 'panel-tour', 'on-your-phone', 'compare', 'how-to-hire', 'faq'])
+    expect(sectionIds(page)).toEqual(['for-whom', 'assistant', 'whatsapp', 'panel-tour', 'on-your-phone', 'connections', 'how-to-hire', 'faq'])
     expect(section(page, 'for-whom')).toMatch(/Síndico morador[\s\S]*Conselho[\s\S]*Administração/)
     expect(section(page, 'how-to-hire')).toMatch(/A ferramenta para o seu prédio[\s\S]*A ferramenta com síndico profissional[\s\S]*href="\/sindicatura"/)
     expect(section(page, 'faq')).toContain('Precisamos trocar de síndico para usar?')
   })
 
-  it('the pages that offer the tool show the panel by its screens and what changes with the product', () => {
+  it('the pages that offer the tool show the panel by its screens and what the product joins', () => {
     for (const id of ['home', 'companies', 'condos'] as const) {
       const page = draw(id, contact(''))
       if (id !== 'home') expect(section(page, 'panel-tour')).toMatch(/id="landing-panel-tour"[\s\S]*Chamados[\s\S]*Conversas[\s\S]*Prazos[\s\S]*dados fictícios/)
-      const table = text(section(page, 'compare') ?? '')
-      expect(table).toMatch(/Situação\s+Sem a ferramenta\s+Com a ferramenta/)
-      expect(table).toMatch(/Pergunta que os moradores repetem\s+Cai no celular do síndico, a qualquer hora\s+A assistente responde pela convenção/)
-      expect(table).not.toMatch(/Avisos|Reservas/)
-      expect(table.includes('Vários prédios')).toBe(id === 'companies')
+      const map = text(section(page, 'connections') ?? '')
+      for (const piece of ['Morador', 'Posso fazer obra no sábado?', 'Chamado aberto', 'WhatsApp do prédio', 'Assistente com IA', 'Convenção', 'Relatório do mês', 'Painel da equipe', 'Conselho']) expect(map).toContain(piece)
     }
     const service = draw('management', contact(''))
     expect(sectionIds(service)).not.toContain('panel-tour')
-    expect(sectionIds(service)).not.toContain('compare')
+    expect(sectionIds(service)).not.toContain('connections')
   })
 
   it('the page of the management service points at the tool alone in its footer', () => {

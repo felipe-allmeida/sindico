@@ -34,7 +34,9 @@ web/src/
   landing/
     LandingPage.tsx
     ArticlePage.tsx
+    ArticleListPage.tsx
     LandingLayout.tsx
+    Person.tsx
     hero/
       ConversationFlow.tsx
       flowState.ts
@@ -54,6 +56,7 @@ web/src/
       FactsSection.tsx
       ProductSection.tsx
       AudiencesSection.tsx
+      ConnectionsSection.tsx
       HowItWorksSection.tsx
       ServicesSection.tsx
       WhatsAppSection.tsx
@@ -61,6 +64,12 @@ web/src/
       HiringSection.tsx
       FaqSection.tsx
       LandingSection.tsx
+    wave/
+      Wave.tsx
+      shapes.ts
+      startWaves.ts
+      gl.ts
+      styles.ts
     contact.ts
     content.ts
     devFonts.ts
@@ -219,7 +228,7 @@ Para uma lista que precisa de colunas responsivas, use `Row component="ul"` com 
 
 A raiz do endereço (`/`) serve a página principal, que apresenta o produto e leva cada público à sua página: `/para-empresas-de-sindico` (Para Síndico: empresas de síndico profissional, para quem o produto é a ferramenta; essa página não oferece nem aponta para a sindicatura), `/para-condominios` (Para Condomínio: o condomínio que contrata a ferramenta para o próprio prédio) e `/sindicatura` (o serviço de síndico profissional da Pampa Devs). As páginas e seus endereços ficam em `landing/pages.ts`, cada uma montada em `landing/LandingPage.tsx` e desenhada por `landing/render.tsx`, fora do roteador da aplicação. O painel responde em `/app/`, base do Vite e do roteador. O caminho interno `/` de `app/routing/routes.tsx` abre a página inicial do painel em `/app/`.
 
-Os artigos são páginas que respondem uma dúvida de quem pesquisa: os endereços estão em `landing/pages.ts`. O texto e as fontes de cada um ficam em `i18n/articles.pt-BR.ts`, e `landing/ArticlePage.tsx` desenha todos: a resposta primeiro, depois as partes e as fontes. `checkedOn` é o dia em que alguém conferiu as fontes, escrito à mão; o build nunca o muda. Uma coluna do rodapé da página principal, de `/para-condominios` e de `/sindicatura` leva aos artigos; `/para-empresas-de-sindico` não, porque eles falam de contratar síndico. Um artigo novo entra em `landing/pages.ts`, em `i18n/articles.pt-BR.ts` e nas três expressões de `nginx.conf` (um teste falha se faltar em alguma).
+Os artigos são páginas que respondem uma dúvida de quem pesquisa: os endereços estão em `landing/pages.ts`. O texto e as fontes de cada um ficam em `i18n/articles.pt-BR.ts`, e `landing/ArticlePage.tsx` desenha todos: a resposta primeiro, depois as partes e as fontes. `checkedOn` é o dia em que alguém conferiu as fontes, escrito à mão; o build nunca o muda. Uma coluna do rodapé da página principal, de `/para-condominios` e de `/sindicatura` leva aos artigos; `/para-empresas-de-sindico` não, porque eles falam de contratar síndico. `/artigos` (`landing/ArticleListPage.tsx`) reúne todos por assunto e está no menu dessas páginas. Um artigo novo entra em `landing/pages.ts`, em `i18n/articles.pt-BR.ts` (o texto e o assunto na lista) e nas três expressões de `nginx.conf` (um teste falha se faltar em alguma).
 
 `LandingPage` define a ordem das seções. Cada seção fica em um componente próprio em `landing/sections/`. As seções com título usam `LandingSection` para compartilhar a largura, o espaçamento e a alternância dos fundos. A abertura é a mesma em todas as páginas: mensagens soltas que viram uma lista de conversas (`landing/hero/`), sobre uma névoa colorida em WebGL. A lista já vem cheia no HTML; sem WebGL fica a névoa parada do CSS, e com movimento reduzido nada se mexe. O botão no canto da abertura pausa a névoa e as mensagens (`startMotion.ts`). Os cartões da página principal e a janela que cada um abre ficam em `landing/product/`, com os textos em `features.ts` (que também vão para o `llms.txt`).
 

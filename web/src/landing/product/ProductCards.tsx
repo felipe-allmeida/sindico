@@ -8,6 +8,8 @@ import { Icon } from '../../components/design-system/icon/Icon'
 import { theme } from '../../theme/theme'
 import { productFeatures, type ProductFeature } from './features'
 import { FeatureWindow } from './FeatureWindow'
+import { waveBox } from '../wave/styles'
+import { Wave } from '../wave/Wave'
 import { CardScene } from './scenes'
 
 /** The only shadow of the site: it lifts the card pointed at. */
@@ -46,22 +48,19 @@ function FeatureCard({ feature: { id, title, text, wide, lead, points, highlight
     <Box component="li" onClick={openFromCard} sx={{
       // In two columns the last card would leave a hole beside it.
       '&:last-of-type': { gridColumn: { md: 'span 2', lg: 'auto' } },
-      position: 'relative', isolation: 'isolate', overflow: 'hidden', display: 'flex', flexDirection: 'column', cursor: 'pointer',
+      ...waveBox, display: 'flex', flexDirection: 'column', cursor: 'pointer',
       gridColumn: { md: wide ? 'span 2' : 'auto' }, bgcolor: 'background.paper', border: 1, borderColor: 'divider', borderRadius: 2,
       transition: 'border-color 150ms, box-shadow 200ms', '&:hover': { borderColor: 'primary.main' },
       '@media (hover: hover)': { '&:hover': { boxShadow: lifted } }, '&:has(:focus-visible)': { boxShadow: lifted },
       '&:hover [data-feature-open]': { bgcolor: 'primary.main', color: 'primary.contrastText' },
-      '&::before': {
-        content: '""', position: 'absolute', zIndex: -1, inset: '30% 0 0',
-        background: 'url(/app/landing/facade.webp) 80% 100% / cover no-repeat', maskImage: 'linear-gradient(transparent, black 45%)',
-      },
     }}>
+      <Wave name={id} top="24%" />
       <Box sx={{ pt: { xs: 3, md: 3.75 }, pl: { xs: 2.75, md: 3.75 }, pr: 10 }}>
         <Typography variant="headline" component="h3" sx={{ fontWeight: 400, maxWidth: '18em' }}>{title}</Typography>
         {text && <Typography color="text.secondary" sx={{ mt: 1 }}>{text}</Typography>}
       </Box>
       <IconButton type="button" data-feature-open aria-haspopup="dialog" aria-label={t('Learn more: {{title}}', { title })} sx={{
-        position: 'absolute', top: { xs: 18, md: 24 }, right: { xs: 18, md: 24 }, width: 44, height: 44, borderRadius: 1, bgcolor: 'primary.soft', color: 'primary.main',
+        position: 'absolute', top: { xs: 18, md: 24 }, right: { xs: 18, md: 24 }, width: 44, height: 44, borderRadius: 1, bgcolor: 'primary.soft', color: 'primary.dark',
       }}>
         <Icon name="Expand" size={18} />
       </IconButton>

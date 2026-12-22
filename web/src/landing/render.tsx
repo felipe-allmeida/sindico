@@ -1,11 +1,13 @@
 import createCache from '@emotion/cache'
 import { CacheProvider } from '@emotion/react'
 import createEmotionServer from '@emotion/server/create-instance'
+import type { ReactElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { language, t } from '../i18n'
-import { articleText } from '../i18n/articles.pt-BR'
+import { articleListText, articleText } from '../i18n/articles.pt-BR'
 import { company } from '../components/design-system/brand/company'
 import { SiteTheme } from '../theme/SiteTheme'
+import { ArticleListPage } from './ArticleListPage'
 import { ArticlePage } from './ArticlePage'
 import { defaultContact, meetingUrl, provider, salesContactUrl, type SalesContact } from './contact'
 import {
@@ -13,7 +15,7 @@ import {
   productSummary, serviceSummary, services, steps, type Topic,
 } from './content'
 import { LandingPage, NotFoundPage } from './LandingPage'
-import { articles, isArticle, publicPages, publicPath, type ArticleId, type LandingPageId, type PublicPageId } from './pages'
+import { articles, isArticle, isLandingPage, publicPages, publicPath, type ArticleId, type LandingPageId, type PublicPageId } from './pages'
 import { productFeatures } from './product/features'
 
 /** The addresses of the two font files the landing page uses: the headings and the text. */
@@ -44,10 +46,10 @@ export const brandFiles = [
 
 /**
  * The picture shown when the address of a page is shared (WhatsApp, LinkedIn, search results), with its size in pixels.
- * @remarks The articles share the one of the main page, which names the company and the product.
+ * @remarks The articles and their list share the one of the main page, which names the company and the product.
  */
 function shareImage(page: PublicPageId): { address: string; width: number; height: number } {
-  const name = page === 'home' || isArticle(page) ? 'og-image.png' : `og-image-${publicPath(page).slice(1)}.png`
+  const name = page === 'home' || !isLandingPage(page) ? 'og-image.png' : `og-image-${publicPath(page).slice(1)}.png`
   return { address: `${siteAddress}${name}`, width: 1200, height: 630 }
 }
 
@@ -100,12 +102,19 @@ function pageMeta(page: LandingPageId): PageMeta {
 
 /** What the head of any public page needs: the title of the tab, the main heading and the snippet of the search result. */
 function headTexts(page: PublicPageId): Pick<PageMeta, 'title' | 'heading' | 'snippet'> {
+  if (page === 'articleList') return articleListText
   return isArticle(page) ? articleText[page] : pageMeta(page)
 }
 
 /** Escapes a text placed inside an attribute or the title of the page. */
 function escape(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
+/** The component of a public page. */
+function publicPage(page: PublicPageId, contact: SalesContact): ReactElement {
+  if (page === 'articleList') return <ArticleListPage contact={contact} />
+  return isArticle(page) ? <ArticlePage article={page} contact={contact} /> : <LandingPage page={page} contact={contact} />
 }
 
 /**
@@ -117,7 +126,7 @@ export function renderLanding(assets: LandingAssets, page: PublicPageId = 'home'
   const body = renderToString(
     <CacheProvider value={cache}>
       <SiteTheme>
-        {isArticle(page) ? <ArticlePage article={page} contact={contact} /> : <LandingPage page={page} contact={contact} />}
+        {publicPage(page, contact)}
       </SiteTheme>
     </CacheProvider>,
   )
@@ -125,7 +134,7 @@ export function renderLanding(assets: LandingAssets, page: PublicPageId = 'home'
   const meta = headTexts(page)
   const title = escape(meta.title)
   // The picture of an article is the one of the main page, so it is described by what it shows.
-  const imageText = escape(isArticle(page) ? fullName : meta.heading)
+  const imageText = escape(isLandingPage(page) ? meta.heading : fullName)
   const description = escape(meta.snippet)
   const address = pageAddress(page)
   const image = shareImage(page)
@@ -243,8 +252,30 @@ export function structuredData(page: PublicPageId = 'home', contact: SalesContac
         inLanguage: 'pt-BR',
         publisher: { '@id': organization },
       },
-      ...(isArticle(page) ? [articleData(page, organization)] : offerData(page, organization, contact)),
+      ...pageData(page, organization, contact),
     ],
+  }
+}
+
+/** What a page is about, as schema.org nodes. */
+function pageData(page: PublicPageId, organization: string, contact: SalesContact): object[] {
+  if (page === 'articleList') return [articleListData()]
+  return isArticle(page) ? [articleData(page, organization)] : offerData(page, organization, contact)
+}
+
+/** The list of articles as a schema.org node, in the order of the page. */
+function articleListData(): object {
+  const listed = articleListText.subjects.flatMap((subject) => subject.articles)
+  return {
+    '@type': 'CollectionPage',
+    name: articleListText.heading,
+    description: articleListText.snippet,
+    url: pageAddress('articleList'),
+    inLanguage: language,
+    mainEntity: {
+      '@type': 'ItemList',
+      itemListElement: listed.map((id, index) => ({ '@type': 'ListItem', position: index + 1, name: articleText[id].heading, url: pageAddress(id) })),
+    },
   }
 }
 

@@ -6,8 +6,12 @@ import Typography from '@mui/material/Typography'
 import type { ReactElement } from 'react'
 import { Card } from '../../components/design-system/card/Card'
 import { Icon } from '../../components/design-system/icon/Icon'
+import type { AccentName } from '../../theme/theme'
 import type { TopicWithIcon } from '../content'
 import { LandingSection } from './LandingSection'
+
+/** The colours of the wave, one for the icon of each card in turn. */
+const accents: AccentName[] = ['blue', 'cyan', 'violet']
 
 /** A card of the grid; with a path, it ends in a link to another page of the site. */
 export type GridItem = TopicWithIcon & { path?: string; action?: string }
@@ -54,12 +58,15 @@ export function CardGridSection({ id, title, lead, items, columns = 3 }: CardGri
           },
         },
       })}>
-        {items.map(({ icon, title: heading, text, path, action }) => (
+        {items.map(({ icon, title: heading, text, path, action }, index) => (
           <Box key={heading} component="li">
             <Card>
               <Stack spacing={1.5} sx={{ height: '100%' }}>
                 <Stack direction={{ xs: 'row', md: 'column' }} spacing={1.5} sx={{ alignItems: { xs: 'center', md: 'flex-start' } }}>
-                  <Box sx={{ display: 'grid', placeItems: 'center', width: 44, height: 44, flexShrink: 0, borderRadius: 1.5, bgcolor: 'primary.soft', color: 'primary.main' }}>
+                  <Box sx={{
+                    display: 'grid', placeItems: 'center', width: 44, height: 44, flexShrink: 0, borderRadius: 1.5, color: `accent.${accents[index % accents.length]!}.main`,
+                    bgcolor: `color-mix(in srgb, var(--mui-palette-accent-${accents[index % accents.length]!}-glow) 24%, var(--mui-palette-background-paper))`,
+                  }}>
                     <Icon name={icon} size={24} />
                   </Box>
                   <Typography variant="title" component="h3">{heading}</Typography>

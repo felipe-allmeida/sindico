@@ -320,22 +320,3 @@ export function panelViews(): PanelView[] {
   ]
 }
 
-/** One situation of the day to day of a building: how it goes without the product and how it goes with it. */
-export type Comparison = { situation: string; without: string; with: string }
-
-/** What changes with the product; the page for companies adds the line about having many buildings. */
-export function comparisons(page: 'home' | 'companies' | 'condos'): Comparison[] {
-  const lines: Comparison[] = [
-    { situation: t('A question residents ask again and again'), without: t('Lands on the phone of the manager, at any hour'), with: t('The assistant answers from the convention and the house rules, at any hour') },
-    { situation: t('A question the documents do not answer'), without: t('Gets lost among the messages'), with: t('Goes to the team, and nothing is left without an answer') },
-    { situation: t('A request for maintenance'), without: t('A loose message in the group or in private'), with: t('A request with protocol and a response deadline') },
-    { situation: t('Answering on time'), without: t('Nobody measures it'), with: t('The share answered on time, measured every month') },
-    { situation: t('Permits, reports and insurance'), without: t('A spreadsheet, or memory'), with: t('Due dates in the panel, with what is late in red') },
-    { situation: t('The report of the month for the board'), without: t('Put together by hand'), with: t('Comes out ready, with the brand of who manages') },
-    { situation: t('Proof of what was done'), without: t('Screenshots of conversations'), with: t('History with date and time recorded by the system') },
-    { situation: t('For the resident to use it'), without: t('One more app to install'), with: t('The WhatsApp they already use') },
-  ]
-  return page === 'companies'
-    ? [...lines, { situation: t('Many buildings'), without: t('One group to follow for each building'), with: t('One login, and the building is switched from the menu') }]
-    : lines
-}
