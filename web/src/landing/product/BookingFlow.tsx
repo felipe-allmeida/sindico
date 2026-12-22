@@ -80,7 +80,7 @@ export function BookingFlow(): ReactElement {
       <Box component="ol" role="list" sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1 }}>
         {[t('The resident asks'), t('The team confirms'), t('The notice arrives')].map((step, index) => (
           <Typography key={step} component="li" variant="body2" aria-current={index === part ? 'step' : undefined} sx={{
-            pt: 1, borderTop: 3, borderColor: index === part ? 'accent.amber.glow' : index < part ? 'primary.main' : 'divider',
+            pt: 1, borderTop: 3, borderColor: index === part ? 'accent.cyan.glow' : index < part ? 'primary.main' : 'divider',
             color: index === part ? 'text.primary' : 'text.secondary', fontWeight: index === part ? 600 : 400,
           }}>
             {step}
@@ -151,7 +151,7 @@ function PushNotice({ shown }: { shown: boolean }): ReactElement {
   return (
     <Box sx={{ position: 'absolute', zIndex: 1, top: 6, left: 6, right: 6 }}>
       <Appears shown={shown}>
-        <Box sx={{ bgcolor: 'background.paper', border: 1, borderColor: 'accent.amber.glow', borderRadius: 1.5, px: 1.5, py: 1.25 }}>
+        <Box sx={{ bgcolor: 'background.paper', border: 1, borderColor: 'accent.cyan.glow', borderRadius: 1.5, px: 1.5, py: 1.25 }}>
           <Typography variant="caption" component="p" sx={{ fontWeight: 600 }}>{t('Jacaranda Building')}</Typography>
           <Typography variant="caption" component="p">{t('Your booking of the party room was confirmed.')}</Typography>
         </Box>
@@ -170,7 +170,7 @@ function Choice({ pressed }: { pressed: boolean }): ReactElement {
     }}>
       <Box sx={{
         bgcolor: 'primary.main', color: 'primary.contrastText', transition: 'transform 200ms',
-        ...(pressed && { transform: 'scale(0.95)', outline: '3px solid', outlineColor: 'accent.amber.glow', outlineOffset: 2 }),
+        ...(pressed && { transform: 'scale(0.95)', outline: '3px solid', outlineColor: 'accent.cyan.glow', outlineOffset: 2 }),
       }}>
         {t('Confirm')}
       </Box>
@@ -184,12 +184,12 @@ function Wire({ moving, back }: { moving: boolean; back: boolean }): ReactElemen
   const move = (path: typeof across): string => `${path} 900ms ease-in-out both ${back ? 'reverse' : 'normal'}`
   return (
     <Box aria-hidden sx={{
-      position: 'relative', width: 2, height: 36, bgcolor: 'accent.amber.glow', opacity: moving ? 1 : 0, transition: 'opacity 300ms',
+      position: 'relative', width: 2, height: 36, bgcolor: 'accent.cyan.glow', opacity: moving ? 1 : 0, transition: 'opacity 300ms',
       [roomy]: { width: '100%', height: 2 },
     }}>
       {moving && (
         <Box sx={{
-          position: 'absolute', top: 0, left: -5, width: 12, height: 12, borderRadius: 999, bgcolor: 'accent.amber.glow',
+          position: 'absolute', top: 0, left: -5, width: 12, height: 12, borderRadius: 999, bgcolor: 'accent.cyan.glow',
           [withMotion]: { animation: move(down) },
           [roomy]: { top: -5, left: 0, [withMotion]: { animation: move(across) } },
         }} />

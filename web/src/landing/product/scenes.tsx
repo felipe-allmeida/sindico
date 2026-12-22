@@ -185,7 +185,7 @@ function Buildings(): ReactElement {
     <Box component="ul" role="list" sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, p: 1, mb: 2, borderRadius: 1, bgcolor: 'background.raised' }}>
       {drawnBuildings().map((name, index) => (
         <Typography key={name} component="li" variant="caption" sx={{
-          px: 1.25, py: 0.75, borderRadius: 1, ...(index === 0 ? { bgcolor: 'primary.soft', color: 'primary.main', fontWeight: 600 } : { color: 'text.secondary' }),
+          px: 1.25, py: 0.75, borderRadius: 1, ...(index === 0 ? { bgcolor: 'primary.soft', color: 'primary.dark', fontWeight: 600 } : { color: 'text.secondary' }),
         }}>
           {name}
         </Typography>

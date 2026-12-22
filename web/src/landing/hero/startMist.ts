@@ -1,41 +1,28 @@
 import { theme } from '../../theme/theme'
+import { painter, ramp } from '../wave/gl'
 import type { Motion } from './startMotion'
 
-const vertexShader = 'attribute vec2 p;varying vec2 q;void main(){q=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}'
-
-// Five soft circles of colour that drift; the colour of each point is their mix, kept bright so blue over yellow does
-// not turn brown. `aspect` is width over height. `stacked` is 1 where the opening has one column, with the mist at the
-// bottom, away from the text, and 0 where it has two, with the mist at the right.
+// A sheet of colour that comes in from the top, goes round the text and returns under the drawing. `edge` is where it
+// starts at each height; `inside` is how far a point is into it, which picks the colour, from pale blue at the edge, where
+// a text may cross it, to a bright sky. Thin lines along the sheet make it look like silk. `aspect` is width over height.
+// `stacked` is 1 where the opening has one column, with the text over the drawing, and 0 where it has two.
 const fragmentShader = `precision highp float;varying vec2 q;uniform float time,aspect,stacked;
-float noise(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+${ramp}
 void main(){
-float tall=stacked;vec2 p=vec2(q.x*aspect,q.y);
-vec2 u=p+.10*vec2(sin(p.y*4.+time*.23),cos(p.x*3.2-time*.19));vec3 sum=vec3(0.);float weight=0.;
-for(int i=0;i<5;i++){float n=float(i);
-vec2 c=vec2((mix(.74,.5,tall)+mix(.20,.45,tall)*sin(time*(.11+n*.023)+n*2.1))*aspect,mix(.50,.78,tall)+mix(.42,.20,tall)*cos(time*(.13+n*.019)+n*1.7));
-vec3 colour=i==0?vec3(.30,.54,.98):i==1?vec3(.58,.79,1.):i==2?vec3(1.,.78,.34):i==3?vec3(1.,.62,.46):vec3(.46,.47,.96);
-float d=length(u-c),w=exp(-d*d*(9.+n)*mix(1.,2.4,tall));sum+=colour*w;weight+=w;}
-vec3 k=sum/max(weight,.001);k/=max(max(k.r,k.g),max(k.b,.001));
-float grain=noise(q*917.+fract(time))-.5,v=1.-exp(-weight*1.9);
-k+=grain*.02;v=clamp(v+grain*.02*step(.004,v),0.,1.);
-v*=mix(smoothstep(.36,.74,q.x),smoothstep(.44,.60,q.y),tall);
-gl_FragColor=vec4(k*v,v);}`
+float up=max(0.,.37-q.y),down=max(0.,q.y-.37),far=q.y-.5;
+float tall=.96-2.3*pow(up,1.25)-2.6*down*down,wide=.57-.95*far*far;
+float edge=mix(wide,tall,stacked)+.022*sin(q.y*5.+time*.31)+.014*sin(q.y*9.-time*.23);
+float inside=(q.x-edge)*mix(1.,1.15,stacked);
+float fold=.10*sin(q.y*5.2-inside*4.+time*.21)+.05*sin(q.y*11.+inside*7.-time*.17);
+float x=inside*1.9+fold+.16*sin(q.y*3.1+time*.13);
+vec3 k=ramp(clamp(x,0.,1.));
+float silk=sin(inside*150.+fold*60.)*.5+sin(inside*67.-fold*38.)*.5;
+k+=silk*.018+.09*max(0.,sin(x*11.+q.y*4.))*smoothstep(.05,.3,inside);
+float v=smoothstep(0.,.035,inside);
+gl_FragColor=vec4(clamp(k,0.,1.)*v,v);}`
 
-/** The most pixels drawn for each pixel of the page: the mist is soft, so more would only cost battery. */
-const maxDensity = 1
-
-function program(gl: WebGLRenderingContext): WebGLProgram | null {
-  const built = gl.createProgram()
-  for (const [kind, source] of [[gl.VERTEX_SHADER, vertexShader], [gl.FRAGMENT_SHADER, fragmentShader]] as const) {
-    const shader = gl.createShader(kind)
-    if (!shader) return null
-    gl.shaderSource(shader, source)
-    gl.compileShader(shader)
-    gl.attachShader(built, shader)
-  }
-  gl.linkProgram(built)
-  return gl.getProgramParameter(built, gl.LINK_STATUS) ? built : null
-}
+/** The most pixels drawn for each pixel of the page: enough for a clean edge, and more would only cost battery. */
+const maxDensity = 2
 
 /**
  * Draws the coloured mist behind the opening, and returns what stops it.
@@ -43,21 +30,12 @@ function program(gl: WebGLRenderingContext): WebGLProgram | null {
  * same happens if the browser takes the drawing away. Without motion, it draws one frame.
  */
 export function startMist(canvas: HTMLCanvasElement, motion: Motion): () => void {
-  const gl = canvas.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: true })
-  const built = gl && program(gl)
-  if (!gl || !built) {
+  const paint = painter(canvas, fragmentShader)
+  if (!paint) {
     canvas.hidden = true
     return () => {}
   }
-  gl.useProgram(built)
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW)
-  const position = gl.getAttribLocation(built, 'p')
-  gl.enableVertexAttribArray(position)
-  gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0)
-  const time = gl.getUniformLocation(built, 'time')
-  const aspect = gl.getUniformLocation(built, 'aspect')
-  const stacked = gl.getUniformLocation(built, 'stacked')
+  const { gl, set } = paint
 
   let clock = 30
   let last = 0
@@ -65,11 +43,11 @@ export function startMist(canvas: HTMLCanvasElement, motion: Motion): () => void
   let visible = true
 
   function draw(): void {
-    gl!.viewport(0, 0, canvas.width, canvas.height)
-    gl!.uniform1f(time, clock)
-    gl!.uniform1f(aspect, canvas.width / canvas.height)
-    gl!.uniform1f(stacked, window.innerWidth < theme.breakpoints.values.lg ? 1 : 0)
-    gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4)
+    gl.viewport(0, 0, canvas.width, canvas.height)
+    set('time', clock)
+    set('aspect', canvas.width / canvas.height)
+    set('stacked', window.innerWidth < theme.breakpoints.values.lg ? 1 : 0)
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
   }
 
   function tick(now: number): void {
