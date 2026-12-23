@@ -3,6 +3,7 @@ import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { Link as RouterLink } from 'react-router'
 import { Column } from '../../design-system/column/Column'
+import { Icon } from '../../design-system/icon/Icon'
 import { Row } from '../../design-system/row/Row'
 import type { Change } from './home'
 
@@ -24,7 +25,10 @@ export function Kpi({ to, label, value, change, context }: KpiProps): ReactEleme
   return (
     <Box component={RouterLink} to={to}
       sx={{ display: 'grid', gap: 0.25, minWidth: 0, height: '100%', boxSizing: 'border-box', borderRadius: 2, border: 1, borderColor: 'divider', bgcolor: 'background.paper', px: 1.75, py: 1.5, color: 'inherit', textDecoration: 'none', '&:hover': { borderColor: 'primary.main' } }}>
-      <Typography component="span" variant="caption" sx={{ color: 'text.secondary' }}>{label}</Typography>
+      <Box component="span" sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'start', gap: 0.5, color: 'primary.main' }}>
+        <Typography component="span" variant="caption" sx={{ color: 'text.secondary' }}>{label}</Typography>
+        <Icon name="Chevron" size={20} />
+      </Box>
       <Typography component="span" variant="heading" noWrap sx={{ fontVariantNumeric: 'tabular-nums' }}>{value}</Typography>
       <Typography component="span" variant="caption" noWrap sx={{ color: 'text.secondary' }}>
         {change && <Box component="b" sx={{ mr: 0.75, fontWeight: 600, color: changeColor[change.tone] }}>{change.text}</Box>}
