@@ -73,6 +73,9 @@ below. Do **not** give it your opinion of the change. Ask it to return findings 
     - It is put together from the pieces of the design system in `web/src/components/design-system/<piece>/`: `Page` and `PageHeader`
       (or `DetailHeader`), `Card`, `List`, `EmptyState`, `StatusTag`, `Field` with `Input`/`Textarea`, `Select`, `Button`, `Icon`. Nothing a
       component already does is redone by hand inside a screen.
+    - Pages, layouts, feature components and the landing page may import `Box`, `Stack`, `Typography` and `Link`
+      directly from MUI. For all other MUI interface components, use an existing design-system wrapper or add one
+      before using the component.
     - MUI with `sx` and the names of the theme in `web/src/theme/theme.ts`: text variants (`body1`, `title`…),
       corners (`borderRadius` 0.75, 1, 1.5, 2 or 999), palette colours (`text.secondary`, `divider`, `success.soft`…),
       a reading width of 820px. No `className` or `style` in a screen, no `fontSize`, no colour written as a hex

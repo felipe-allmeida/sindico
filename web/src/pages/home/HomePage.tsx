@@ -9,15 +9,15 @@ import {
 import { Permission } from '../../api/types'
 import { features } from '../../app/features'
 import { useCurrentUser } from '../../app/session/me'
-import { BarChart } from '../../components/design-system/bar-chart/BarChart'
 import { Button } from '../../components/design-system/button/Button'
-import { Card } from '../../components/design-system/card/Card'
 import { Column } from '../../components/design-system/column/Column'
 import { Page } from '../../components/design-system/page/Page'
 import { PageHeader } from '../../components/design-system/page-header/PageHeader'
 import { Row } from '../../components/design-system/row/Row'
+import { shortMonth } from '../../components/features/accounts/period'
 import { AccountsCard } from '../../components/features/home/AccountsCard'
 import { BalanceKpi, LateFeesKpi } from '../../components/features/home/BalanceKpis'
+import { DashboardChart } from '../../components/features/home/DashboardChart'
 import { changeOf, compactCents, weeklyTickets } from '../../components/features/home/home'
 import { Kpi, KpiCell, KpiGrid } from '../../components/features/home/Kpi'
 import { NoticesCard } from '../../components/features/home/NoticesCard'
@@ -33,7 +33,6 @@ import { SummaryCard } from '../../components/features/home/SummaryCard'
 import { buildingSummary } from '../../components/features/home/summary'
 import { SurveyInvitationCard } from '../../components/features/home/SurveyInvitationCard'
 import { VisitsCard } from '../../components/features/home/VisitsCard'
-import { shortMonth } from '../../components/features/accounts/period'
 import { currentMonth, monthName, shiftMonth, shortDate, todayISO } from '../../lib/dates'
 import { greetingName, kindLabel, unitLabel } from '../../lib/labels'
 
@@ -90,7 +89,9 @@ function TeamHome(): ReactElement {
   const upcoming = (reservations.data ?? []).filter((r) => r.status === 'Pending' || r.status === 'Confirmed')
   const toApprove = upcoming.filter((r) => r.status === 'Pending').length
   const weeks = weeklyTickets(tickets.data ?? [])
-  const money = statements.every((s) => s.data) ? statements.map((s) => s.data!) : null
+  const monthlyStatements = statements.every(({ data }) => data)
+    ? statements.map(({ data }, index) => ({ month: months[index]!, statement: data! }))
+    : null
   const kept = obligations.data ? obligations.data.open - obligations.data.overdue - obligations.data.dueSoon - obligations.data.pending : 0
 
   return (
@@ -128,23 +129,35 @@ function TeamHome(): ReactElement {
 
       {openPolls.length > 0 && <OpenPollsCard polls={openPolls} team />}
 
-      {/* Side by side from a laptop up; one chart alone, as when the accounts are off, takes the whole width. */}
       <Row spacing={1.5} autoColumns={{ minWidth: 420 }}>
         <Column stretch>
-          <Card title={t('Requests per week')} action={{ label: t('See requests'), to: '/tickets' }}>
-            <BarChart compact title={t('Opened and resolved in the last {{count}} weeks', { count: weeks.length })} categoryLabel={t('Week of')}
-              series={[{ id: 'opened', label: t('Requests opened') }, { id: 'resolved', label: t('Requests resolved') }]}
-              data={weeks.map((w) => ({ category: shortDate(w.week), values: { opened: w.opened, resolved: w.resolved } }))} />
-          </Card>
+          <DashboardChart
+            title={t('Requests per week')}
+            action={{ label: t('See requests'), to: '/tickets' }}
+            chart={{
+              title: t('Opened and resolved in the last {{count}} weeks', { count: weeks.length }),
+              categoryLabel: t('Week of'),
+              series: [{ id: 'opened', label: t('Requests opened') }, { id: 'resolved', label: t('Requests resolved') }],
+              data: weeks.map(({ week, opened, resolved }) => ({ category: shortDate(week), values: { opened, resolved } })),
+            }}
+          />
         </Column>
-        {money && (
+        {monthlyStatements && (
           <Column stretch>
-            <Card title={t('Income and expenses')} action={{ label: t('Open accounts'), to: '/accounts' }}>
-              <BarChart compact title={t('Last {{count}} months, in reais', { count: monthsShown })} categoryLabel={t('Month')}
-                formatValue={(reais) => compactCents(reais * 100)}
-                series={[{ id: 'income', label: t('Income') }, { id: 'expense', label: t('Expenses') }]}
-                data={money.map((s, i) => ({ category: shortMonth(months[i]!), values: { income: Math.round(s.incomeCents / 100), expense: Math.round(s.expenseCents / 100) } }))} />
-            </Card>
+            <DashboardChart
+              title={t('Income and expenses')}
+              action={{ label: t('Open accounts'), to: '/accounts' }}
+              chart={{
+                title: t('Last {{count}} months, in reais', { count: monthlyStatements.length }),
+                categoryLabel: t('Month'),
+                formatValue: (reais) => compactCents(reais * 100),
+                series: [{ id: 'income', label: t('Income') }, { id: 'expense', label: t('Expenses') }],
+                data: monthlyStatements.map(({ month, statement }) => ({
+                  category: shortMonth(month),
+                  values: { income: Math.round(statement.incomeCents / 100), expense: Math.round(statement.expenseCents / 100) },
+                })),
+              }}
+            />
           </Column>
         )}
       </Row>

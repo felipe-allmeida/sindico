@@ -181,11 +181,11 @@ web/src/
 
 ## Sistema de design
 
-Importe os componentes visuais de `components/design-system/`. Os imports diretos de componentes do MUI, como `Box`, `Grid`, `Stack`, `Typography` e `Link`, ficam dentro dos wrappers do design system. A regra vale para páginas, layouts, feature components e a landing page. Os providers e a configuração do tema ficam em `theme/`.
+Páginas, layouts, feature components e a landing page usam os componentes do design system para compor a interface. `Box`, `Stack`, `Typography` e `Link` são as quatro exceções e podem ser importados diretamente do MUI. Importe os demais componentes de interface do MUI exclusivamente dentro de `components/design-system/<component>/`. Os providers e a configuração do tema ficam em `theme/`.
 
 Monte as telas com as peças compartilhadas e os tokens de texto, canto, espaço e largura previstos nas instruções do projeto. Ao reunir componentes em `components/design-system/`, preserve seus nomes e comportamentos, incluindo a confirmação no lugar da ação com `Confirm` e o aviso de sucesso junto ao botão com `Done` e `useDone`. Cada peça compartilhada do sistema de design ganha um exemplo em `/design`, que continua acessível só em desenvolvimento. Ao mover os arquivos, mantenha as verificações da página de referência e das regras de composição das telas. [Instruções do projeto](../AGENTS.md)
 
-Se uma tela precisar de uma peça visual que ainda não existe, adicione o componente ao design system. Se a peça já existe, exponha a propriedade necessária no wrapper e mantenha a composição da tela na API do projeto.
+Para um componente do MUI que exige abstração, reutilize o wrapper existente ou crie um em `components/design-system/` antes de montar a tela. Se o wrapper já existe e precisa de uma opção adicional, exponha a propriedade na API do componente do design system.
 
 ## Testes
 
@@ -211,7 +211,7 @@ Todo caminho sem rota correspondente deve exibir a página não encontrada (`pag
 
 ### Componentes de layout
 
-Use o `Stack` do MUI exclusivamente para organizar a estrutura interna de um componente do design system, como o espaçamento entre os elementos de um `Card`. Para compor o layout da página e distribuir suas seções, use `Page`, `Row`, `Column` ou `Split`.
+Use o `Stack` do MUI para organizar estruturas internas, como o espaçamento entre os elementos de um `Card`. Para compor o layout da página e distribuir suas seções, use `Page`, `Row`, `Column` ou `Split`.
 
 | Componente | Uso |
 | --- | --- |
