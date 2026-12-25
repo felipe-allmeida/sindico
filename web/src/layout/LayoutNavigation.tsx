@@ -1,6 +1,5 @@
 import Box from '@mui/material/Box'
 import ButtonBase from '@mui/material/ButtonBase'
-import Drawer from '@mui/material/Drawer'
 import Typography from '@mui/material/Typography'
 import { useState, type ReactElement } from 'react'
 import { NavLink, useLocation } from 'react-router'
@@ -9,6 +8,7 @@ import { Permission } from '../api/types'
 import { useCurrentUser } from '../app/session/me'
 import { isOn, menuGroupLabel, menuGroups, routes, type AppRoute, type MenuEntry, type MenuGroup } from '../app/routing/routes'
 import { noPrint } from '../theme/theme'
+import { BottomSheet } from '../components/design-system/bottom-sheet/BottomSheet'
 import { Icon } from '../components/design-system/icon/Icon'
 import { AccountMenu } from './AccountMenu'
 import { CondoSwitch } from './CondoSwitch'
@@ -143,13 +143,11 @@ export function LayoutNavigation(): ReactElement {
           <Box component="span" sx={{ position: 'absolute', top: 2, right: '14%' }}><Count value={moreCount} /></Box>
         </ButtonBase>
       </Box>
-      <Drawer anchor="bottom" open={open} onClose={close}
-        slotProps={{ paper: { role: 'dialog', 'aria-label': t('Menu'), sx: { bgcolor: 'rail.main', color: 'rail.contrastText', borderTopLeftRadius: 2, borderTopRightRadius: 2, maxHeight: '80dvh', px: 1.5, pt: 1, pb: 2.5 } } }}>
-        <Box aria-hidden sx={{ width: 44, height: 5, borderRadius: 999, bgcolor: 'rail.line', mx: 'auto', mb: 1 }} />
+      <BottomSheet open={open} onClose={close} label={t('Menu')} tone="rail">
         <MenuList onPick={close} />
-        <Typography component="span" sx={groupName}>{t('Account')}</Typography>
+        <Typography component="span" sx={{ ...groupName, display: 'block' }}>{t('Account')}</Typography>
         <AccountMenu onPick={close} />
-      </Drawer>
+      </BottomSheet>
     </>
   )
 }

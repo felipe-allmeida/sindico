@@ -16,6 +16,7 @@ import ChevronRightOutlined from '@mui/icons-material/ChevronRightOutlined'
 import CloseOutlined from '@mui/icons-material/CloseOutlined'
 import DeckOutlined from '@mui/icons-material/DeckOutlined'
 import DraftsOutlined from '@mui/icons-material/DraftsOutlined'
+import FilterListOutlined from '@mui/icons-material/FilterListOutlined'
 import FolderOutlined from '@mui/icons-material/FolderOutlined'
 import HomeOutlined from '@mui/icons-material/HomeOutlined'
 import InfoOutlined from '@mui/icons-material/InfoOutlined'
@@ -67,6 +68,7 @@ const icons = {
   Eye: VisibilityOutlined,
   EyeOff: VisibilityOffOutlined,
   Emoji: SentimentSatisfiedAltOutlined,
+  Filter: FilterListOutlined,
   Folder: FolderOutlined,
   Home: HomeOutlined,
   Info: InfoOutlined,
