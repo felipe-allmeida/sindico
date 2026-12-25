@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import type { Roster, RosterEntry } from '../../../api/types'
 import { Button } from '../../design-system/button/Button'
 import { Card } from '../../design-system/card/Card'
+import { Checkbox } from '../../design-system/checkbox/Checkbox'
 import { Confirm } from '../../design-system/confirm/Confirm'
 import { EmptyState } from '../../design-system/empty-state/EmptyState'
 import { ErrorNote } from '../../design-system/error-note/ErrorNote'
@@ -15,6 +16,7 @@ import { Loading } from '../../design-system/loading/Loading'
 import { RadioGroup } from '../../design-system/radio-group/RadioGroup'
 import { Split } from '../../design-system/split/Split'
 import { StatusTag } from '../../design-system/status-tag/StatusTag'
+import { partLabel } from '../../../lib/labels'
 import { summarize, toEntry } from '../../../lib/roster'
 import { listSx } from './import'
 import { EditLine } from './EditLine'
@@ -41,6 +43,9 @@ export function Preview({ roster, checking, saving, error, onChange, onSave, onD
   const attention = summary.blocked + summary.doubts
   const shown = lines.map((line, index) => ({ line, index })).filter(({ line }) => filter === 'all' || line.problems.length > 0)
   const busy = checking || saving
+  // A condo the building does not have yet is created only after the team says so, here, before saving.
+  const newParts = roster.newParts ?? []
+  const [agreed, setAgreed] = useState(false)
 
   async function replace(index: number, entry: RosterEntry | null) {
     const next = lines.map(toEntry)
@@ -92,10 +97,16 @@ export function Preview({ roster, checking, saving, error, onChange, onSave, onD
       <Card>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           {summary.blocked > 0 && <Typography variant="body2" sx={{ fontWeight: 600, color: 'error.main' }}>{t('Correct or remove the lines in red before saving.')}</Typography>}
+          {newParts.length > 0 && (
+            <Box>
+              <Typography variant="body2">{t('This file names condos the building does not have yet: {{names}}. Check the names before creating them.', { names: newParts.map(partLabel).join(', ') })}</Typography>
+              <Checkbox label={t('Create these condos', { count: newParts.length })} checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
+            </Box>
+          )}
           {error && <ErrorNote>{error}</ErrorNote>}
           {checking && <Loading label={t('Checking…')} />}
           <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
-            <Button variant="contained" onClick={onSave} disabled={busy || summary.blocked > 0 || lines.length === 0}>
+            <Button variant="contained" onClick={onSave} disabled={busy || summary.blocked > 0 || lines.length === 0 || (newParts.length > 0 && !agreed)}>
               {saving ? t('Saving…') : t('Save {{count}} lines', { count: lines.length })}
             </Button>
             <Confirm as="link" label={t('Choose another file')} question={t('The corrections made here are lost.')} yes={t('Yes, discard')} onConfirm={onDiscard} />

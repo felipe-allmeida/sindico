@@ -118,6 +118,8 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 | `remembered_devices` | Aparelho que a pessoa pediu para lembrar no prédio: o nome, o e-mail com que entrou, o hash do token de renovação, quando foi lembrado, usado pela última vez, vence e foi encerrado |
 | `units` | Unidade: parte do prédio (quando há mais de um condomínio no mesmo prédio), bloco e número, únicos no condomínio |
 | `occupancies` | Vínculo pessoa–unidade: proprietário, inquilino ou morador |
+| `parts` | Condomínios de um prédio que tem mais de um, com o nome e a ordem dada pela gestão; o nome é único no prédio |
+| `building_layouts` | Como o prédio chama as suas construções: torres ou blocos. Uma linha por prédio |
 | `tickets` | Chamado: assunto, categoria, situação, quem abriu, prazo de resposta e hora da primeira resposta |
 | `ticket_messages` | Mensagens do chamado, de quem abriu e da equipe |
 | `ticket_attachments` | Arquivo de um chamado (foto ou documento), enviado pelo site ou pelo WhatsApp |
@@ -273,11 +275,16 @@ Contratações, visitas e pesquisa de satisfação estão desligadas no site, po
 ## Partes do prédio
 
 - Um prédio pode ter mais de um condomínio com o mesmo síndico e a mesma assembleia (residencial, comercial, estacionamento). Cada um é uma parte. Prédio que é um condomínio só não tem parte e nada muda para ele.
-- A parte é um rótulo da unidade (`Unit.Part`), escrito do mesmo jeito que o bloco: maiúsculas, sem espaços sobrando. As partes do prédio são as que têm pelo menos uma unidade; não existe cadastro separado.
+- A parte é um rótulo da unidade (`Unit.Part`), escrito do mesmo jeito que o bloco: maiúsculas, sem espaços sobrando.
+- Os condomínios do prédio são um cadastro (`parts`, entidade `Part`), na ordem que a gestão deu, mantido em "Dados do prédio" (`GET` e `PUT /units/layout`, com `units:write` para alterar). A unidade só aceita uma parte cadastrada; prédio com um condomínio só não tem nenhuma linha e as unidades ficam sem parte. O cadastro tem zero ou de 2 a 20 nomes.
+- Quando um prédio com unidades passa a ter mais de um condomínio, as unidades sem parte vão para o primeiro da lista, para que nenhuma fique lendo só a conta geral. Voltar para um só é recusado enquanto houver unidades em mais de um.
+- Corrigir o nome de um condomínio muda, na mesma transação, as unidades e a conta dos lançamentos e dos extratos importados daquela parte, que são ligados pelo nome. O módulo de unidades avisa quem guarda o nome por `IPartObserver` (`Sindico.Common`), implementado pelo módulo de contas (`PartAccounts`). Remover só vale para condomínio sem unidade e sem lançamento.
+- A importação que traz um nome de condomínio que o prédio não tem devolve os nomes em `newParts` e só cria com `createParts`, depois de a gestão confirmar na tela.
+- O prédio guarda também como chama as construções, torres ou blocos (`building_layouts`, `BlockWord`). É só a palavra que a tela mostra.
 - Cada lançamento das contas pertence a uma conta (`LedgerEntry.Account`): a de uma parte ou a geral (vazio), que é o que todas dividem.
 - Quem registra as contas (`finance:write`) lê todas. Os outros leem a geral e as das partes em que têm unidade: no extrato, nos totais em dinheiro e no comprovante. Comprovante de conta que a pessoa não lê responde como não encontrado.
 - O percentual de despesas com comprovante é sempre do prédio inteiro, porque é um compromisso mostrado a todos e não revela valor.
-- O módulo de contas pergunta as partes por `IPartDirectory`, declarado em `Sindico.Common` e implementado pelo módulo de unidades, sem um referenciar o outro.
+- O módulo de contas pergunta as partes por `IPartDirectory`, declarado em `Sindico.Common` e implementado pelo módulo de unidades, sem um referenciar o outro. Ele responde pelo cadastro, na ordem da gestão.
 - Chamados, avisos, obrigações, visitas, pesquisa, enquetes, documentos e contratações continuam do prédio inteiro.
 
 ## Administrador do serviço
@@ -301,6 +308,8 @@ Quem recebe dados pessoais de outra pessoa deixa uma linha no registro de acesso
 | Lista de pessoas | `GET /members` | `member_list` | o prédio | `email`, `name`, `phone` |
 | Cadastro de uma pessoa | `GET /members/{userId}` | `member` | a pessoa | `email`, `name`, `phone` |
 | Contatos dos funcionários, como a equipe vê | `GET /members/employees` com `members:manage` | `employee_list` | o prédio | `email`, `name`, `phone`, `unit` |
+| Unidades com os nomes das pessoas (um andar, um filtro ou uma busca) | `GET /units/cards` | `unit_people` | o prédio | `name`, `unit` |
+| Uma unidade com as pessoas e os contatos | `GET /units/{unitId}` | `unit_people` | o prédio | `email`, `name`, `phone`, `unit` |
 | Conversa de uma pessoa com a assistente | `GET /conversations/{userId}` | `conversation` | a pessoa | `messages` |
 | Perguntas que a assistente não soube responder | `GET /conversations/summary` | `conversation_summary` | o prédio | `questions` |
 | Entrada do administrador do serviço | `POST /admin/condos/{id}/enter` | `condo` | o prédio | `admin_entry` |
