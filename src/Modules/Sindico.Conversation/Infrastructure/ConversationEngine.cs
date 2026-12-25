@@ -279,6 +279,29 @@ public sealed class ConversationEngine(
     }
 
     /// <summary>
+    ///     Returns a notice as it is sent by e-mail: the whole text, plain, with the names of its files.
+    /// </summary>
+    /// <param name="texts">The texts of the conversation.</param>
+    /// <param name="condoName">The name of the condo.</param>
+    /// <param name="notice">The notice.</param>
+    /// <param name="panel">The address of the notices on the site, or an empty text when the site has no address.</param>
+    /// <remarks>
+    ///     The files do not go with the e-mail: they are read on the panel, by who signs in. The text is never cut.
+    /// </remarks>
+    public static (string Subject, string Body) AnnouncedByEmail(IStringLocalizer texts, string condoName, NoticeLine notice, string panel)
+    {
+        string Text(string key, params object[] values) => string.Format(CultureInfo.CurrentCulture, texts[key].Value, values);
+        var body = string.Join("\n\n", [
+            notice.Title,
+            notice.Body,
+            .. notice.Files.Count == 0 ? Array.Empty<string>() : [string.Join("\n", [Text(Replies.NoticeMailFiles), .. notice.Files.Select(f => $"- {f.Name}")])],
+            .. panel.Length == 0 ? Array.Empty<string>() : [Text(Replies.NoticeMailPanel, panel)],
+            Text(Replies.NoticeMailWhy, condoName),
+        ]);
+        return (Text(Replies.NoticeMailSubject, condoName, notice.Title), body);
+    }
+
+    /// <summary>
     ///     Saves the files of the message in the file store and returns whether any was refused.
     /// </summary>
     /// <remarks>

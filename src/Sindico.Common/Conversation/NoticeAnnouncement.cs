@@ -27,14 +27,22 @@ public sealed record NoticeAnnouncement(Guid NoticeId, DateTimeOffset? Scheduled
 /// <param name="Waiting">People who receive it when they next write, because the channel only allows a free message to someone who wrote in the last day.</param>
 /// <param name="Failed">People the channel refused.</param>
 /// <param name="NoPhone">People of the condo without a registered phone.</param>
-public sealed record AnnouncementLine(int Sent, int Waiting, int Failed, int NoPhone);
+/// <param name="Emailed">People the notice was sent to by e-mail: who has no phone, who the channel refused and who did not get the whole text there.</param>
+/// <param name="EmailFailed">People the e-mail could not be sent to.</param>
+/// <param name="Missed">People who got the notice by no way at all.</param>
+public sealed record AnnouncementLine(int Sent, int Waiting, int Failed, int NoPhone, int Emailed = 0, int EmailFailed = 0, int Missed = 0);
 
 /// <summary>
 ///     Represents who a notice sent now would go to, counted before it is sent.
 /// </summary>
 /// <param name="ByPhone">People the notice goes to on WhatsApp.</param>
 /// <param name="NoPhone">People of the condo without a registered phone.</param>
-public sealed record AnnouncementReach(int ByPhone, int NoPhone);
+/// <param name="ByEmail">
+///     People the notice goes to by e-mail: who has no phone and who, not having written in the last day, gets only
+///     the title on WhatsApp. Zero when e-mail cannot be sent.
+/// </param>
+/// <param name="EmailOn">Whether e-mail can be sent. When it cannot, who has no phone does not get the notice.</param>
+public sealed record AnnouncementReach(int ByPhone, int NoPhone, int ByEmail = 0, bool EmailOn = false);
 
 /// <summary>
 ///     Reads how the sending of notices went, for the condo of the current request.

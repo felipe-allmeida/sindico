@@ -22,6 +22,54 @@ public class ConversationTests
         [.. Enumerable.Range(1, files).Select(i => new ChatFile($"key-{i}", $"file-{i}.pdf", "application/pdf"))]);
 
     [Fact]
+    public void The_e_mail_of_a_notice_carries_the_whole_text_and_names_its_files_without_sending_them()
+    {
+        var text = new string('a', ConversationEngine.AnnouncedBodyLength + 300);
+
+        var (subject, body) = ConversationEngine.AnnouncedByEmail(Texts, "Aurora", Notice(text, files: 2), "https://site.test/app/notices");
+        var bare = ConversationEngine.AnnouncedByEmail(Texts, "Aurora", Notice("Thursday, 9 to 12."), "");
+
+        Assert.Equal("Notice from Aurora: Water off", subject);
+        Assert.Equal(string.Join("\n\n", [
+            "Water off",
+            text,
+            "Files of the notice, on the panel:\n- file-1.pdf\n- file-2.pdf",
+            "See the notices on the panel: https://site.test/app/notices",
+            "You get this e-mail because you are registered in Aurora.",
+        ]), body);
+        Assert.Equal("Water off\n\nThursday, 9 to 12.\n\nYou get this e-mail because you are registered in Aurora.", bare.Body);
+    }
+
+    [Fact]
+    public void The_e_mail_goes_to_who_got_nothing_on_whatsapp_and_to_who_did_not_get_the_whole_text()
+    {
+        var reads = new HashSet<string> { Sindico.Common.Security.Permissions.BuildingRead };
+        Sindico.Common.Security.PhoneContact Phone(string key) => new(Guid.NewGuid(), key, key, reads);
+        var (sent, waiting, failed, stopped, skipped) = (Phone("1"), Phone("2"), Phone("3"), Phone("4"), Phone("5"));
+        var (phoneless, cannotRead) = (new Sindico.Common.Security.PhonelessMember(Guid.NewGuid(), reads), new Sindico.Common.Security.PhonelessMember(Guid.NewGuid(), new HashSet<string>()));
+        var contacts = new Sindico.Common.Security.CondoContacts("Aurora", [sent, waiting, failed, stopped, skipped], 2) { PeopleWithoutPhone = [phoneless, cannotRead] };
+        Sindico.Conversation.Domain.NoticeDelivery Ended(Sindico.Common.Security.PhoneContact person, Sindico.Conversation.Domain.NoticeOutcome? outcome)
+        {
+            var delivery = new Sindico.Conversation.Domain.NoticeDelivery(Guid.NewGuid(), person.PhoneKey, DateTimeOffset.UnixEpoch);
+            if (outcome is { } ended) delivery.Finish(ended);
+            return delivery;
+        }
+        var reached = new Dictionary<string, Sindico.Conversation.Domain.NoticeDelivery>
+        {
+            ["1"] = Ended(sent, Sindico.Conversation.Domain.NoticeOutcome.Sent), ["2"] = Ended(waiting, Sindico.Conversation.Domain.NoticeOutcome.Waiting),
+            ["3"] = Ended(failed, Sindico.Conversation.Domain.NoticeOutcome.Failed), ["4"] = Ended(stopped, null),
+        };
+
+        var whole = NoticeBroadcast.ByEmail(contacts, contacts.People, reached, cut: false);
+        var cut = NoticeBroadcast.ByEmail(contacts, contacts.People, reached, cut: true);
+
+        Assert.Equal([phoneless.UserId, failed.UserId, stopped.UserId, skipped.UserId], whole.Unreached);
+        Assert.Equal([waiting.UserId], whole.Partly);
+        Assert.Equal(whole.Unreached, cut.Unreached);
+        Assert.Equal([sent.UserId, waiting.UserId], cut.Partly);
+    }
+
+    [Fact]
     public void A_notice_is_one_message_with_the_condo_the_title_the_text_and_how_to_answer()
     {
         var reply = Assert.Single(ConversationEngine.Announced(Texts, "Aurora", Notice("Thursday, 9 to 12."), "https://site.test/app/notices"));

@@ -51,6 +51,18 @@
   <data name="The full text and the other files are on the panel" xml:space="preserve">
     <value>O texto completo e os outros arquivos estão no painel</value>
   </data>
+  <data name="Notice from {0}: {1}" xml:space="preserve">
+    <value>Aviso do {0}: {1}</value>
+  </data>
+  <data name="Files of the notice, on the panel:" xml:space="preserve">
+    <value>Arquivos do aviso, no painel:</value>
+  </data>
+  <data name="See the notices on the panel: {0}" xml:space="preserve">
+    <value>Veja os avisos no painel: {0}</value>
+  </data>
+  <data name="You get this e-mail because you are registered in {0}." xml:space="preserve">
+    <value>Você recebe este e-mail por fazer parte do cadastro do {0}.</value>
+  </data>
   <data name="Hello, {0}. I am the assistant of {1}. Tell me in your own words what you need: I can open a request for the management team, show your requests or the latest notices." xml:space="preserve">
     <value>Olá, {0}. Sou a assistente do {1}. Me conte com as suas palavras o que você precisa: posso abrir um chamado para a equipe do síndico, mostrar os seus chamados ou os últimos avisos.</value>
   </data>

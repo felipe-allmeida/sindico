@@ -8,7 +8,9 @@ import { fakeApi, me, renderAt, signIn } from '../../test/server'
 
 const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString()
 const notice = (id: string, title: string, body = 'Quinta, das 9h às 12h.', publishedAt = new Date().toISOString()): Notice => ({ id, title, body, publishedAt })
-const reach = { byPhone: 41, noPhone: 3 }
+// The server of these tests cannot send e-mail, as one without a provider.
+const reach = { byPhone: 41, noPhone: 3, byEmail: 0, emailOn: false }
+const reachWithEmail = { byPhone: 41, noPhone: 3, byEmail: 12, emailOn: true }
 
 afterEach(() => noticeDraft.clear())
 
@@ -44,7 +46,7 @@ describe('notices, as a resident reads them', () => {
 
   it('a resident sees neither who received a notice nor who sent it', async () => {
     signIn()
-    const sent: Notice = { ...notice('n1', 'Obra na garagem'), attachments: [{ id: 'a1', fileName: 'planta.pdf', contentType: 'application/pdf', size: 10 }], delivery: { sent: 12, waiting: 3, failed: 2, noPhone: 1 }, publishedBy: 'Paula Teixeira' }
+    const sent: Notice = { ...notice('n1', 'Obra na garagem'), attachments: [{ id: 'a1', fileName: 'planta.pdf', contentType: 'application/pdf', size: 10 }], delivery: { sent: 12, waiting: 3, failed: 2, noPhone: 1, emailed: 6, emailFailed: 0, missed: 0 }, publishedBy: 'Paula Teixeira' }
     fakeApi({ 'GET /me': me('Resident'), 'GET /building/notices': [sent] })
     renderAt('/notices')
 
@@ -58,7 +60,7 @@ describe('notices, as a resident reads them', () => {
 describe('notices, as the team sees them', () => {
   const old = notice('n1', 'Assembleia em janeiro', 'A assembleia será no dia 20,\nno salão de festas.', daysAgo(20))
   const recent: Notice = {
-    ...notice('n2', 'Falta de água'), publishedBy: 'Paula Teixeira', delivery: { sent: 12, waiting: 29, failed: 1, noPhone: 3 },
+    ...notice('n2', 'Falta de água'), publishedBy: 'Paula Teixeira', delivery: { sent: 12, waiting: 29, failed: 1, noPhone: 3, emailed: 0, emailFailed: 0, missed: 4 },
     attachments: [{ id: 'a1', fileName: 'planta.pdf', contentType: 'application/pdf', size: 10 }],
   }
 
@@ -127,6 +129,37 @@ describe('notices, as the team sees them', () => {
     expect(screen.queryByText(/leram|lido/)).not.toBeInTheDocument()
   })
 
+  it('says how many got the notice by e-mail and why, and that the e-mail was sent, never that it was read', async () => {
+    signIn()
+    const mailed: Notice = { ...recent, delivery: { sent: 12, waiting: 29, failed: 1, noPhone: 3, emailed: 32, emailFailed: 1, missed: 1 } }
+    fakeApi({ 'GET /me': me('Manager'), 'GET /building/notices': [mailed] })
+    renderAt('/notices')
+
+    const delivery = await screen.findByRole('complementary', { name: 'Entrega' })
+    expect(within(delivery).getByText('44 de 45 pessoas')).toBeInTheDocument()
+    expect(within(delivery).getAllByRole('listitem').map((line) => line.textContent)).toEqual([
+      '41pelo WhatsApp29 recebem quando escreverem',
+      '32por e-mail1 com falha no WhatsApp, 3 sem telefone, 1 e-mail com falhaCadastrar telefones',
+      '1não receberam',
+    ])
+    expect(within(delivery).getAllByRole('link', { name: 'Cadastrar telefones' })).toHaveLength(1)
+    expect(screen.queryByText(/leram|lido|entregue/)).not.toBeInTheDocument()
+  })
+
+  it('counts, before sending, who gets the whole notice by e-mail', async () => {
+    signIn()
+    fakeApi({ 'GET /me': me('Staff'), 'GET /building/notices': [old], 'GET /building/notices/reach': reachWithEmail })
+    renderAt('/notices?write')
+
+    const receives = await screen.findByRole('region', { name: 'Quem recebe' })
+    expect(within(receives).getByText('44 de 44 pessoas')).toBeInTheDocument()
+    expect(within(receives).getAllByRole('listitem').map((line) => line.textContent)).toEqual([
+      '41pelo WhatsApp', '12por e-mail3 sem telefone, 9 recebem só o título no WhatsAppCadastrar telefones',
+    ])
+    expect(screen.getByText(/O aviso completo vai também por e-mail para essas pessoas\./)).toBeInTheDocument()
+    expect(screen.queryByRole('note')).not.toBeInTheDocument()
+  })
+
   it('shows the message as it arrives on WhatsApp while it is written, and how many people receive it', async () => {
     signIn()
     fakeApi({ 'GET /me': me('Staff'), 'GET /building/notices': [old], 'GET /building/notices/reach': reach })
@@ -146,6 +179,9 @@ describe('notices, as the team sees them', () => {
     const receives = await screen.findByRole('region', { name: 'Quem recebe' })
     expect(within(receives).getByText('41 de 44 pessoas')).toBeInTheDocument()
     expect(within(receives).getAllByRole('listitem').map((line) => line.textContent)).toEqual(['41pelo WhatsApp', '3não recebem3 sem telefoneCadastrar telefones'])
+    // Without e-mail on the server, the screen says the notice does not go by e-mail.
+    expect(screen.getByRole('note')).toHaveTextContent('O e-mail não está configurado, então o aviso não sai por e-mail')
+    expect(screen.queryByText(/vai também por e-mail/)).not.toBeInTheDocument()
     // The list stays where it is, with no row marked as open.
     expect(screen.getByRole('link', { name: /Assembleia em janeiro/ })).not.toHaveAttribute('aria-current')
   })

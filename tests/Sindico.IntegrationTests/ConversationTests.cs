@@ -429,7 +429,10 @@ public class ConversationTests(ApiFixture api)
         var reach = await manager.GetFromJsonAsync<JsonElement>("/building/notices/reach");
         var delivery = await Notices.DeliveryAsync(manager, await Published(await Notices.PublishAsync(manager, "Aviso", "Texto.")));
 
-        Assert.Equal(["byPhone", "noPhone"], reach.EnumerateObject().Select(p => p.Name));
+        Assert.Equal(["byPhone", "noPhone", "byEmail", "emailOn"], reach.EnumerateObject().Select(p => p.Name));
+        // Nobody wrote to the number, so everyone gets the whole notice by e-mail: the two without a phone and the one who gets only the title.
+        Assert.Equal((3, true), (reach.GetProperty("byEmail").GetInt32(), reach.GetProperty("emailOn").GetBoolean()));
+        Assert.Equal((reach.GetProperty("byEmail").GetInt32(), 0, 0), (delivery.GetProperty("emailed").GetInt32(), delivery.GetProperty("emailFailed").GetInt32(), delivery.GetProperty("missed").GetInt32()));
         Assert.Equal(delivery.GetProperty("sent").GetInt32() + delivery.GetProperty("waiting").GetInt32() + delivery.GetProperty("failed").GetInt32(), reach.GetProperty("byPhone").GetInt32());
         Assert.Equal(delivery.GetProperty("noPhone").GetInt32(), reach.GetProperty("noPhone").GetInt32());
         Assert.Equal((1, 2), (reach.GetProperty("byPhone").GetInt32(), reach.GetProperty("noPhone").GetInt32()));
@@ -582,6 +585,108 @@ public class ConversationTests(ApiFixture api)
         Assert.Equal((HttpStatusCode.Conflict, "building.notice_already_sent"), (twice.StatusCode, await CodeOf(twice)));
         Assert.Equal(1, TimesSent(phone, "Sai agora"));
         Assert.True((await manager.GetFromJsonAsync<JsonElement>("/building/notices")).EnumerateArray().Single().GetProperty("sent").GetBoolean());
+    }
+
+    private int NoticeMails(string email) => api.Emails.SentTo(email).Count(m => m.Subject.StartsWith("Aviso do ", StringComparison.Ordinal));
+
+    private static (int Sent, int Waiting, int Failed, int NoPhone, int Emailed, int EmailFailed, int Missed) Counts(JsonElement delivery)
+    {
+        int Of(string name) => delivery.GetProperty(name).GetInt32();
+        return (Of("sent"), Of("waiting"), Of("failed"), Of("noPhone"), Of("emailed"), Of("emailFailed"), Of("missed"));
+    }
+
+    /// <summary>
+    ///     Registers a condo with the manager, without a phone, and a resident who wrote to the number in the last day.
+    /// </summary>
+    private async Task<(Guid CondoId, HttpClient Manager, string ManagerEmail, string ResidentEmail, string Phone)> CondoWithTalker(string condo)
+    {
+        var (managerEmail, residentEmail) = (Mail("sindico"), Mail("fala"));
+        var (condoId, _) = await api.RegisterCondoAsync(condo, managerEmail);
+        var manager = await api.LoginAsync(managerEmail);
+        var phone = NewPhone();
+        (await manager.PostAsJsonAsync("/members", new { name = "Rita Moradora", email = residentEmail, role = "Resident", phone = phone.Typed })).EnsureSuccessStatusCode();
+        await Say(phone.WhatsApp, "Oi");
+        return (condoId, manager, managerEmail, residentEmail, phone.WhatsApp);
+    }
+
+    [Fact]
+    public async Task Who_did_not_get_the_whole_notice_on_whatsapp_gets_it_by_e_mail_once_and_nobody_else_does()
+    {
+        var (quietEmail, phonelessEmail, outsiderEmail) = (Mail("quieta"), Mail("semfone"), Mail("fora"));
+        var (_, manager, managerEmail, talkerEmail, _) = await CondoWithTalker("Edifício Correio");
+        (await manager.PostAsJsonAsync("/members", new { name = "Nina Quieta", email = quietEmail, role = "Resident", phone = NewPhone().Typed })).EnsureSuccessStatusCode();
+        (await manager.PostAsJsonAsync("/members", new { name = "Leo Sem Fone", email = phonelessEmail, role = "Resident" })).EnsureSuccessStatusCode();
+        var (otherCondo, _) = await api.RegisterCondoAsync("Edifício Vizinho", Mail("vizinho"));
+        await api.AddMemberAsync(otherCondo, outsiderEmail, Sindico.Identity.Domain.Role.Resident);
+
+        var reach = await manager.GetFromJsonAsync<JsonElement>("/building/notices/reach");
+        var id = await Published(await Notices.PublishAsync(manager, "Portão novo", "Instalação na sexta.", ("planta.pdf", Pdf)));
+        var delivery = await Notices.DeliveryAsync(manager, id);
+        var mail = api.Emails.SentTo(phonelessEmail).Single(m => m.Subject.StartsWith("Aviso do ", StringComparison.Ordinal));
+
+        Assert.Equal((2, 2, 3, true), (reach.GetProperty("byPhone").GetInt32(), reach.GetProperty("noPhone").GetInt32(), reach.GetProperty("byEmail").GetInt32(), reach.GetProperty("emailOn").GetBoolean()));
+        Assert.Equal((1, 1, 0, 2, 3, 0, 0), Counts(delivery));
+        // Who got the whole notice on WhatsApp gets no e-mail. Who got only the title, or has no phone, gets one.
+        Assert.Equal((0, 1, 1, 1, 0), (NoticeMails(talkerEmail), NoticeMails(quietEmail), NoticeMails(phonelessEmail), NoticeMails(managerEmail), NoticeMails(outsiderEmail)));
+        Assert.Equal("Aviso do Edifício Correio: Portão novo", mail.Subject);
+        Assert.Equal(string.Join("\n\n", [
+            "Portão novo",
+            "Instalação na sexta.",
+            "Arquivos do aviso, no painel:\n- planta.pdf",
+            "Veja os avisos no painel: https://sindico.test/app/notices",
+            "Você recebe este e-mail por fazer parte do cadastro do Edifício Correio.",
+        ]), mail.Body);
+    }
+
+    [Fact]
+    public async Task A_text_too_long_for_whatsapp_goes_whole_by_e_mail_also_to_who_got_the_message()
+    {
+        var (_, manager, managerEmail, talkerEmail, phone) = await CondoWithTalker("Edifício Longo");
+        var text = new string('a', 701) + " fim do aviso";
+
+        var delivery = await Notices.DeliveryAsync(manager, await Published(await Notices.PublishAsync(manager, "Regulamento", text)));
+
+        Assert.Equal((1, 0, 0, 1, 2, 0, 0), Counts(delivery));
+        Assert.Equal(1, TimesSent(phone, "Regulamento"));
+        Assert.DoesNotContain("fim do aviso", api.Chat.SentTo(phone)[^1]);
+        Assert.Contains(text, api.Emails.SentTo(talkerEmail).Single(m => m.Subject == "Aviso do Edifício Longo: Regulamento").Body);
+        Assert.Equal(1, NoticeMails(managerEmail));
+    }
+
+    [Fact]
+    public async Task Who_the_channel_refuses_gets_the_e_mail_and_without_e_mail_is_counted_as_not_reached()
+    {
+        var (_, manager, managerEmail, talkerEmail, phone) = await CondoWithTalker("Edifício Recusa");
+        async Task<JsonElement> Send(string title) => await Notices.DeliveryAsync(manager, await Published(await Notices.PublishAsync(manager, title, "Texto.")));
+        api.Chat.Refusing[phone] = true;
+        api.Chat.RefuseTemplates = true;
+        try
+        {
+            var refused = await Send("Recusado");
+            var mailsAfterFirst = (NoticeMails(talkerEmail), NoticeMails(managerEmail));
+
+            api.Emails.Failure = new InvalidOperationException("The provider is down.");
+            var failing = await Send("Provedor fora");
+            api.Emails.Failure = null;
+
+            api.Emails.IsConfigured = false;
+            var reach = await manager.GetFromJsonAsync<JsonElement>("/building/notices/reach");
+            var off = await Send("Sem provedor");
+
+            Assert.Equal((0, 0, 1, 1, 2, 0, 0), Counts(refused));
+            Assert.Equal((1, 1), mailsAfterFirst);
+            Assert.Equal((0, 0, 1, 1, 0, 2, 2), Counts(failing));
+            Assert.Equal((1, 1, 0, false), (reach.GetProperty("byPhone").GetInt32(), reach.GetProperty("noPhone").GetInt32(), reach.GetProperty("byEmail").GetInt32(), reach.GetProperty("emailOn").GetBoolean()));
+            Assert.Equal((0, 0, 1, 1, 0, 0, 2), Counts(off));
+            Assert.Equal((1, 1), (NoticeMails(talkerEmail), NoticeMails(managerEmail)));
+        }
+        finally
+        {
+            api.Chat.Refusing.TryRemove(phone, out _);
+            api.Chat.RefuseTemplates = false;
+            api.Emails.Failure = null;
+            api.Emails.IsConfigured = true;
+        }
     }
 
     [Fact]

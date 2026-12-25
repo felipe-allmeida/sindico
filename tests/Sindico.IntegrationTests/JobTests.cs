@@ -169,6 +169,34 @@ public class JobTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task A_second_job_of_the_same_notice_e_mails_nobody_twice()
+    {
+        var (condoId, manager, residentEmail, _) = await CondoWithResident("Edifício Repetição");
+        int Mails() => api.Emails.SentTo(residentEmail).Count(m => m.Subject.EndsWith(": Caixa d'água", StringComparison.Ordinal));
+        var published = await Notices.PublishAsync(manager, "Caixa d'água", "Limpeza na terça.");
+        var id = (await published.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        await Notices.DeliveryAsync(manager, id);
+        var once = Mails();
+
+        // The counts were lost and the notice was queued again: the sending runs a second time from the start.
+        await using (var scope = api.Services.CreateAsyncScope())
+        {
+            scope.ServiceProvider.GetRequiredService<TenantContext>().Set(condoId);
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.RemoveRange(await db.Set<Announcement>().Where(a => a.NoticeId == id).ToListAsync());
+            scope.ServiceProvider.GetRequiredService<Sindico.Common.Jobs.IJobQueue>().Enqueue(new Sindico.Common.Conversation.NoticeAnnouncement(id));
+            await db.SaveChangesAsync();
+        }
+
+        await api.JobsDoneAsync(condoId);
+        var delivery = await Notices.DeliveryAsync(manager, id);
+
+        Assert.Equal((1, 1), (once, Mails()));
+        // Who had already been sent the e-mail still counts as sent to.
+        Assert.Equal((2, 0), (delivery.GetProperty("emailed").GetInt32(), delivery.GetProperty("emailFailed").GetInt32()));
+    }
+
+    [Fact]
     public async Task A_notice_taken_again_after_its_counts_were_written_is_not_sent_again()
     {
         var (condoId, manager, _, phone) = await CondoWithResident("Edifício Contado");

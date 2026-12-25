@@ -36,6 +36,10 @@ public static class Replies
     public const string NoticeRest = "The full text is on the panel";
     public const string NoticeOtherFiles = "The other files are on the panel";
     public const string NoticeRestAndFiles = "The full text and the other files are on the panel";
+    public const string NoticeMailSubject = "Notice from {0}: {1}";
+    public const string NoticeMailFiles = "Files of the notice, on the panel:";
+    public const string NoticeMailPanel = "See the notices on the panel: {0}";
+    public const string NoticeMailWhy = "You get this e-mail because you are registered in {0}.";
     public const string Label = "*Virtual assistant*";
     public const string LabelOf = "*Virtual assistant · {0}*";
     public const string GreetingFree = "Hello, {0}. I am the assistant of {1}. Tell me in your own words what you need: I can open a request for the management team, show your requests or the latest notices.";
