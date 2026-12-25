@@ -5,7 +5,7 @@ import { describeAccess } from './accessLog'
 const names = new Map([['u1', 'Paula Souza'], ['u2', 'Marina Dias']])
 
 const read = (overrides: Partial<AccessLogEntry>): AccessLogEntry => ({
-  id: 'a1', actorUserId: 'u1', source: 'api', resource: 'member', resourceId: 'u2', fields: 'email,name,phone', at: '2026-12-08T15:30:00Z', ...overrides,
+  id: 'a1', actorUserId: 'u1', actorName: 'Paula Souza', actorRole: 'Manager', resourceName: 'Marina Dias', source: 'api', resource: 'member', resourceId: 'u2', fields: 'email,name,phone', at: '2026-12-08T15:30:00Z', ...overrides,
 })
 
 const words = (overrides: Partial<AccessLogEntry>) => {

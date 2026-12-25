@@ -223,7 +223,7 @@ public class IdentityFlowTests(ApiFixture api)
         var asManager = await (await api.LoginAsync(managerEmail)).GetFromJsonAsync<JsonElement>("/audit/access-log");
 
         Assert.Equal(HttpStatusCode.Forbidden, asResident.StatusCode);
-        Assert.Equal("report", Assert.Single(asManager.EnumerateArray()).GetProperty("fields").GetString());
+        Assert.Equal("report", Assert.Single(asManager.GetProperty("items").EnumerateArray()).GetProperty("fields").GetString());
     }
 
     [Fact]

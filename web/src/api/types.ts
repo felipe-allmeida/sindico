@@ -776,15 +776,34 @@ export interface FieldChange {
   after: string | number | boolean | null
 }
 
-/** One thing created, changed or removed: who did it, from where, and what changed in it. */
+/** A page of the audit and how many records the filters leave in all. */
+export interface AuditList<T> {
+  total: number
+  items: T[]
+}
+
+/** Who acted, as the audit records it: a role of the building, an administrator of the service, or the system itself. */
+export type AuditRole = Role | 'Admin' | 'System'
+
+/** One line of the audit: what one action did to the things of one kind, with who did it and from where. */
 export interface RecordedChange {
   id: string
+  /** The number shared by everything the same action changed; null in a record older than the number. */
+  actionId: string | null
   /** Null when the system itself made the change. */
   actorUserId: string | null
   actorName: string | null
+  /** The role held when the change was made; null when it is not known. */
+  actorRole: AuditRole | null
   source: string
   entity: ChangedKind
+  /** The thing changed; null when the line is about several. */
+  entityId: string | null
   action: 'Added' | 'Modified' | 'Deleted'
+  /** How many things the line is about; with more than one there is no subject, person or fields. */
+  count: number
+  /** Whether the thing was removed, then or later, so it can no longer be opened. */
+  removed: boolean
   /** The name the thing had after the change, or null when it has none. */
   subject: string | null
   /** The person the change is about, or null when it is about nobody. */
@@ -799,11 +818,16 @@ export interface AccessLogEntry {
   id: string
   /** Null when the system itself read the data. */
   actorUserId: string | null
+  actorName: string | null
+  /** The role held at the moment of the read; null when it is not known. */
+  actorRole: AuditRole | null
   /** Where the read came from: api (the site), conversation (WhatsApp), the name of a job, or system. */
   source: string
   /** The kind of resource, such as condo or member. */
   resource: string
   resourceId: string
+  /** The person whose data was read; null when the read is not about one person. */
+  resourceName: string | null
   /** The fields read, separated by commas, such as admin_entry or email,phone. */
   fields: string
   at: string

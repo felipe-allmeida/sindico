@@ -17,6 +17,21 @@ public sealed class AuditContext
     ///     Gets or sets where the operation comes from, such as <c>api</c> or the name of a job.
     /// </summary>
     public string Source { get; set; } = "system";
+
+    /// <summary>
+    ///     Gets or sets the role the user holds while performing the operation, by its name, or <see
+    ///     cref="AuditRoles.Admin" /> for an administrator of the service; <see langword="null" /> when it is not known.
+    /// </summary>
+    public string? ActorRole { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the number shared by everything recorded during the operation.
+    /// </summary>
+    /// <remarks>
+    ///     One request, one job or one message of a conversation is one operation, so the audit shows what it changed
+    ///     together.
+    /// </remarks>
+    public Guid ActionId { get; set; } = Guid.CreateVersion7();
 }
 
 /// <summary>
