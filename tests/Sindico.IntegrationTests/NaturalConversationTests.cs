@@ -458,7 +458,10 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         Assert.True(ticket.GetProperty("number").GetInt64() > 0);
         var overview = await manager.GetFromJsonAsync<JsonElement>("/tickets/overview");
         Assert.Equal((1, 0, "Billing"), (overview.GetProperty("opened").GetInt32(), overview.GetProperty("stalled").GetInt32(), overview.GetProperty("byCategory")[0].GetProperty("category").GetString()));
-        Assert.Equal(1, (await manager.GetFromJsonAsync<JsonElement>("/conversations/summary")).GetProperty("requestsOpened").GetInt32());
+        // The question that went on to a request counts as the request; the one before it stays without an answer.
+        var summary = await manager.GetFromJsonAsync<JsonElement>("/conversations/summary");
+        Assert.Equal((1, 1, 0, 2), (summary.GetProperty("requestsOpened").GetInt32(), summary.GetProperty("noAnswer").GetInt32(), summary.GetProperty("answered").GetInt32(), summary.GetProperty("asks").GetInt32()));
+        Assert.Equal("quanto tá o condomínio esse mês?", Assert.Single(summary.GetProperty("unanswered").EnumerateArray()).GetProperty("text").GetString());
         Assert.Equal("mas quanto é o condomínio?\nnão era isso, abre um chamado", (await OnlyTicket(manager)).GetProperty("messages")[0].GetProperty("body").GetString());
     }
 
@@ -709,6 +712,14 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         Assert.Equal(0, nothingYet);
         Assert.StartsWith("Abri um chamado (Áreas comuns): \"Horário da piscina\". Protocolo: *", opened);
         Assert.Contains(api.Interpreter.Seen, s => s.Earlier == "até que horas vai a piscina?" && s.Awaiting == Awaiting.Offer);
+        // An ask that was answered and then became a request counts once, as a request, and the message links to it.
+        var ticket = (await OnlyTicket(manager)).GetProperty("ticket");
+        var summary = await manager.GetFromJsonAsync<JsonElement>("/conversations/summary");
+        var written = (await manager.GetFromJsonAsync<JsonElement>($"/conversations/{ticket.GetProperty("openedByUserId").GetGuid()}")).EnumerateArray().Where(m => m.GetProperty("fromPerson").GetBoolean()).ToList();
+        Assert.Equal((0, 1, 0, 1), (summary.GetProperty("answered").GetInt32(), summary.GetProperty("requestsOpened").GetInt32(), summary.GetProperty("noAnswer").GetInt32(), summary.GetProperty("asks").GetInt32()));
+        Assert.Equal([JsonValueKind.Null, JsonValueKind.String], written.Select(m => m.GetProperty("outcome").ValueKind));
+        Assert.Equal(("RequestOpened", ticket.GetProperty("id").GetGuid()), (written[1].GetProperty("outcome").GetString(), written[1].GetProperty("requestId").GetGuid()));
+        Assert.Equal(JsonValueKind.Null, written[0].GetProperty("requestId").ValueKind);
     }
 
     [Fact]
@@ -985,5 +996,133 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         Assert.StartsWith("Olá, Rita.", moved);
         Assert.Equal(["tem alguma enquete aberta?", "tem enquete?", "obrigada, era isso"], read);
         Assert.Equal(1, mine);
+        // The options and the vote are one ask; the poll seen again and left is another. The thanks is none.
+        var summary = await manager.GetFromJsonAsync<JsonElement>("/conversations/summary");
+        Assert.Equal((2, 2, 4), (summary.GetProperty("answered").GetInt32(), summary.GetProperty("asks").GetInt32(), summary.GetProperty("messages").GetInt32()));
+        Assert.Equal(2, Topics(summary)["DocumentsAndNotices"]);
+    }
+
+    private static Dictionary<string, int> Topics(JsonElement summary) =>
+        summary.GetProperty("answeredByTopic").EnumerateArray().ToDictionary(t => t.GetProperty("topic").GetString()!, t => t.GetProperty("count").GetInt32());
+
+    [Fact]
+    public async Task Each_ask_is_counted_once_under_its_topic_however_many_messages_it_took()
+    {
+        var (manager, phone) = await CondoWithResident("Edifício Contagem");
+        var day = api.Today.AddDays(10);
+        (await manager.PostAsJsonAsync("/building/areas", new { name = "Bar 1", booking = new { mode = "Team", period = "Day" } })).EnsureSuccessStatusCode();
+        await Library(manager, Scan, "regimento.jpg");
+        api.Knowledge.Answer = (question, _) => question.Contains("piscina") ? "Das 8h às 22h. (Regimento interno)" : null;
+        Interpretation Booking(Intent intent, DateOnly? date) => Understood(intent) with { Area = "Bar 1", Date = date };
+
+        // A booking in four messages: no day yet, the day is free, the person goes on, the booking is asked for.
+        Model(_ => Booking(Intent.BookArea, null));
+        await Say(phone, "quero reservar o bar 1");
+        Model(_ => Booking(Intent.AreaDay, day));
+        await Say(phone, "está livre nesse dia?");
+        Model(_ => Booking(Intent.BookArea, day));
+        await Say(phone, "quero sim");
+        // A document in two messages: which one, then the file.
+        Model(_ => Understood(Intent.SendDocument));
+        var which = Assert.Single(await Say(phone, "me manda um documento"));
+        Model(_ => Understood(Intent.SendDocument) with { Document = "Regimento interno" });
+        await Say(phone, "o regimento");
+        // Two questions in a row are two asks, and a greeting is none.
+        Model(_ => Understood(Intent.OfferRequest, subject: "Question"));
+        await Say(phone, "até que horas vai a piscina?");
+        await Say(phone, "tem vaga para visitante?");
+        Model(_ => Understood(Intent.Greeting));
+        await Say(phone, "obrigada");
+        Model(_ => Understood(Intent.Notices));
+        await Say(phone, "tem algum aviso?");
+        Model(_ => Understood(Intent.MyRequests));
+        await Say(phone, "e os meus chamados?");
+
+        var summary = await manager.GetFromJsonAsync<JsonElement>("/conversations/summary");
+        var person = (await manager.GetFromJsonAsync<JsonElement>("/conversations"))[0].GetProperty("userId").GetGuid();
+        var written = (await manager.GetFromJsonAsync<JsonElement>($"/conversations/{person}")).EnumerateArray().Where(m => m.GetProperty("fromPerson").GetBoolean())
+            .Select(m => (m.GetProperty("text").GetString(), m.GetProperty("outcome").GetString(), m.GetProperty("topic").GetString())).ToList();
+        var unanswered = Assert.Single(summary.GetProperty("unanswered").EnumerateArray());
+
+        Assert.StartsWith("Qual documento você quer?", which);
+        Assert.Equal((10, 5, 1, 0, 6), (summary.GetProperty("messages").GetInt32(), summary.GetProperty("answered").GetInt32(), summary.GetProperty("noAnswer").GetInt32(),
+            summary.GetProperty("requestsOpened").GetInt32(), summary.GetProperty("asks").GetInt32()));
+        Assert.Equal(["BuildingQuestion", "Booking", "DocumentsAndNotices", "Other"], summary.GetProperty("answeredByTopic").EnumerateArray().Select(t => t.GetProperty("topic").GetString()));
+        Assert.Equal((1, 1, 3, 0), (Topics(summary)["BuildingQuestion"], Topics(summary)["Booking"], Topics(summary)["DocumentsAndNotices"], Topics(summary)["Other"]));
+        Assert.Equal(
+        [
+            ("quero reservar o bar 1", null, null),
+            ("está livre nesse dia?", null, null),
+            ("quero sim", "Answered", "Booking"),
+            ("me manda um documento", null, null),
+            ("o regimento", "Answered", "DocumentsAndNotices"),
+            ("até que horas vai a piscina?", "Answered", "BuildingQuestion"),
+            ("tem vaga para visitante?", "NoAnswer", "BuildingQuestion"),
+            ("obrigada", null, null),
+            ("tem algum aviso?", "Answered", "DocumentsAndNotices"),
+            ("e os meus chamados?", "Answered", "DocumentsAndNotices"),
+        ], written);
+        Assert.Equal("tem vaga para visitante?", unanswered.GetProperty("text").GetString());
+        Assert.Contains(unanswered.GetProperty("id").GetGuid(), (await manager.GetFromJsonAsync<JsonElement>($"/conversations/{person}")).EnumerateArray().Select(m => m.GetProperty("id").GetGuid()));
+    }
+
+    [Fact]
+    public async Task A_day_asked_about_and_left_counts_as_answered_and_a_request_about_something_else_does_not_replace_it()
+    {
+        var (manager, phone) = await CondoWithResident("Edifício Dia Livre");
+        var day = api.Today.AddDays(10);
+        (await manager.PostAsJsonAsync("/building/areas", new { name = "Bar 1", booking = new { mode = "Team", period = "Day" } })).EnsureSuccessStatusCode();
+
+        Model(_ => Understood(Intent.AreaDay) with { Area = "Bar 1", Date = day });
+        await Say(phone, "o bar 1 está livre nesse dia?");
+        Model(_ => Understood(Intent.OpenRequest, "Maintenance", "Portão travando"));
+        await Say(phone, "aliás, o portão da garagem tá travando");
+
+        var summary = await manager.GetFromJsonAsync<JsonElement>("/conversations/summary");
+        Assert.Equal((1, 1, 2, 1), (summary.GetProperty("answered").GetInt32(), summary.GetProperty("requestsOpened").GetInt32(), summary.GetProperty("asks").GetInt32(), Topics(summary)["Booking"]));
+    }
+
+    [Fact]
+    public async Task By_the_numbers_a_request_the_notices_and_the_requests_of_the_person_each_count_as_one_ask()
+    {
+        var (manager, phone) = await CondoWithResident("Edifício Números");
+
+        await Say(phone, "Oi");
+        await Say(phone, "1");
+        await Say(phone, "1");
+        await Say(phone, "A lâmpada do corredor queimou");
+        await Say(phone, "2");
+        await Say(phone, "3");
+        await Say(phone, "0");
+
+        var summary = await manager.GetFromJsonAsync<JsonElement>("/conversations/summary");
+        Assert.Equal((7, 2, 1, 0, 3), (summary.GetProperty("messages").GetInt32(), summary.GetProperty("answered").GetInt32(), summary.GetProperty("requestsOpened").GetInt32(),
+            summary.GetProperty("noAnswer").GetInt32(), summary.GetProperty("asks").GetInt32()));
+        Assert.Equal(2, Topics(summary)["DocumentsAndNotices"]);
+    }
+
+    [Theory]
+    [InlineData("Manager", HttpStatusCode.OK)]
+    [InlineData("DeputyManager", HttpStatusCode.OK)]
+    [InlineData("Staff", HttpStatusCode.OK)]
+    [InlineData("Counselor", HttpStatusCode.Forbidden)]
+    [InlineData("Resident", HttpStatusCode.Forbidden)]
+    public async Task Only_who_handles_requests_reads_what_the_assistant_settled(string role, HttpStatusCode expected)
+    {
+        var (manager, phone) = await CondoWithResident($"Edifício Papel {role}");
+        Model(_ => Understood(Intent.OfferRequest, subject: "Question"));
+        await Say(phone, "tem vaga para visitante?");
+        var person = (await manager.GetFromJsonAsync<JsonElement>("/conversations"))[0].GetProperty("userId").GetGuid();
+        var email = Mail("papel");
+        (await manager.PostAsJsonAsync("/members", new { name = "Pessoa do Papel", email, role })).EnsureSuccessStatusCode();
+        var member = await api.LoginAsync(email);
+
+        var summary = await member.GetAsync("/conversations/summary");
+        var conversation = await member.GetAsync($"/conversations/{person}");
+        var anonymous = await api.Anonymous().GetAsync("/conversations/summary");
+
+        Assert.Equal((expected, expected, HttpStatusCode.Unauthorized), (summary.StatusCode, conversation.StatusCode, anonymous.StatusCode));
+        if (expected == HttpStatusCode.OK)
+            Assert.Equal(1, (await summary.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("noAnswer").GetInt32());
     }
 }

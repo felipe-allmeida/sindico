@@ -12,7 +12,11 @@ namespace Sindico.Conversation.Endpoints.Conversations;
 
 /// <param name="FileName">The name of the file the assistant sent, when it can be opened.</param>
 /// <param name="IsImage">Whether that file is an image, shown in place.</param>
-public sealed record ChatMessageResponse(Guid Id, bool FromPerson, string Text, int Files, DateTimeOffset At, string? FileName, bool IsImage);
+/// <param name="Outcome">How the ask ended, on the message of the person that ended it: <c>Answered</c>, <c>NoAnswer</c> or <c>RequestOpened</c>.</param>
+/// <param name="Topic">What the ask was about, when it was recorded.</param>
+/// <param name="RequestId">The request the message opened, when it was recorded.</param>
+public sealed record ChatMessageResponse(
+    Guid Id, bool FromPerson, string Text, int Files, DateTimeOffset At, string? FileName, bool IsImage, string? Outcome, string? Topic, Guid? RequestId);
 
 public sealed class GetConversation : IEndpoint
 {
@@ -36,10 +40,12 @@ public sealed class GetConversation : IEndpoint
             .Where(m => m.UserId == userId)
             .OrderByDescending(m => m.At)
             .Take(Listed)
-            .Select(m => new ChatMessageResponse(m.Id, m.FromPerson, m.Text, m.Files, m.At, m.FileKey == null ? null : m.FileName, m.FileType != null && m.FileType.StartsWith("image/")))
+            .Select(m => new { m.Id, m.FromPerson, m.Text, m.Files, m.At, FileName = m.FileKey == null ? null : m.FileName, IsImage = m.FileType != null && m.FileType.StartsWith("image/"), m.Outcome, m.Topic, m.RequestId })
             .ToListAsync(ct);
         if (latest.Count > 0) await log.RecordPersonAsync(AccessRecords.Conversation, userId, [AccessRecords.Messages], ct);
         latest.Reverse();
-        return Results.Ok(latest);
+        return Results.Ok(latest.Select(m => new ChatMessageResponse(
+            m.Id, m.FromPerson, m.Text, m.Files, m.At, m.FileName, m.IsImage,
+            m.Outcome == ChatOutcome.None ? null : m.Outcome.ToString(), m.Topic?.ToString(), m.RequestId)));
     }
 }
