@@ -39,6 +39,7 @@
 - O aviso de vencimento vai às 8h de Brasília no primeiro dia da antecedência e no dia do vencimento, uma vez por pessoa, e não vai se a obrigação foi concluída, encerrada ou mudou de vencimento antes.
 - Marcar uma obrigação como feita agenda a próxima para o dia em que foi feita mais a repetição, ou a encerra se acontece uma vez só.
 - No resumo, cada obrigação aberta é contada no máximo uma vez entre vencidas, a vencer e a informar.
+- Corrigir uma obrigação é aceito exatamente quando cadastrá-la com os mesmos valores seria, com o mesmo motivo quando recusado; e nunca muda o que foi registrado: o dia, o vencimento da época, se foi no prazo e a última vez.
 - Só o nome exato de um valor é aceito como categoria, papel ou situação; número em texto nunca.
 - As semanas de um mês são inteiras, de segunda a domingo, seguidas, e o mês seguinte começa onde este acaba.
 - Uma semana é visitada exatamente quando tem visita; semana que ainda não acabou nunca conta como sem visita; o percentual, quando existe, fica entre 0 e 100.
@@ -58,6 +59,7 @@
 - No site: para qualquer valor em centavos, ler o que é mostrado devolve o mesmo valor; para qualquer texto, o resultado é nulo ou um número inteiro de centavos não negativo.
 - No site: para qualquer mês, avançar e voltar o mesmo número de meses devolve o mês.
 - No site: para qualquer instante, o texto do prazo sempre diz a hora.
+- No site: para qualquer dia e repetição, informar a última vez de um prazo sem data é recusado se o dia for depois de hoje e, se não for, dá um vencimento depois dele.
 - No site: para qualquer texto digitado, a lista de unidades sai sem vazios e sem repetidos; um intervalo dentro do limite gera todos os números do início ao fim.
 
 ## Cobertura

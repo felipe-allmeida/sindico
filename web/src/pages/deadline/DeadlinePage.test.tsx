@@ -1,8 +1,8 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { building, deadline, deadlines, freezeToday, today } from '../../test/deadlines'
-import { fakeApi, me, renderAt, signIn } from '../../test/server'
+import { choose, fakeApi, me, renderAt, signIn } from '../../test/server'
 
 beforeEach(freezeToday)
 afterEach(() => { vi.useRealTimers() })
@@ -23,7 +23,7 @@ describe('one deadline, open', () => {
     const history = screen.getByRole('list', { name: 'Histórico' })
     expect(within(history).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
       '17/12/2025No prazo · Extintores Modelo · 14 extintores recarregadosVer comprovante',
-      '20/12/2024Com atraso · Elevadores Modelo'.replace('Elevadores Modelo', '').replace(' · ', '') + 'Falta o laudo',
+      '20/12/2024Com atrasoFalta o laudoAnexar comprovante',
     ])
     expect(within(history).getByRole('button', { name: 'Ver comprovante' })).toBeInTheDocument()
 
@@ -80,6 +80,105 @@ describe('one deadline, open', () => {
     expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ reason: 'Elevador desativado' })
   })
 
+  it('corrects what was written about the deadline, starting from what it says today, and tells that the history stays', async () => {
+    signIn()
+    const calls = fakeApi({
+      'GET /me': me('Manager'), 'GET /building/obligations': deadlines(building()),
+      'PUT /building/obligations/o2': () => ({ body: deadline({ id: 'o2' }) }),
+    })
+    const user = userEvent.setup()
+    renderAt('/commitments/deadlines/o2')
+
+    await user.click(await screen.findByRole('button', { name: 'Corrigir' }))
+    expect(screen.getByRole('heading', { name: 'Corrigir prazo' })).toBeInTheDocument()
+    expect(screen.getByText('O histórico não muda: o que foi registrado continua no prazo ou com atraso, como estava. O aviso por e-mail segue a data nova.')).toBeInTheDocument()
+    expect([screen.getByLabelText('O que precisa ser feito'), screen.getByLabelText('Vencimento'), screen.getByLabelText('Avisar quantos dias antes'), screen.getByLabelText('Observações (opcional)')].map((f) => (f as HTMLInputElement).value))
+      .toEqual(['Recarga dos extintores', '2026-12-17', '30', 'São 14 extintores.'])
+
+    await user.clear(screen.getByLabelText('O que precisa ser feito'))
+    await user.click(screen.getByRole('button', { name: 'Salvar correção' }))
+    expect(await screen.findByText('Informe o título.')).toBeInTheDocument()
+    expect(calls.some((c) => c.method === 'PUT')).toBe(false)
+
+    await user.type(screen.getByLabelText('O que precisa ser feito'), 'Recarga e teste dos extintores')
+    await choose(user, 'Categoria', 'Laudos e vistorias')
+    fireEvent.change(screen.getByLabelText('Vencimento'), { target: { value: '2027-01-15' } })
+    await choose(user, 'Repetição', 'A cada 6 meses')
+    await user.clear(screen.getByLabelText('Avisar quantos dias antes'))
+    await user.type(screen.getByLabelText('Avisar quantos dias antes'), '45')
+    await user.click(screen.getByRole('button', { name: 'Salvar correção' }))
+
+    await waitFor(() => expect(calls.find((c) => c.method === 'PUT')).toEqual({
+      method: 'PUT', path: '/building/obligations/o2',
+      body: { title: 'Recarga e teste dos extintores', category: 'Inspection', dueDate: '2027-01-15', recurrenceMonths: 6, notes: 'São 14 extintores.', leadDays: 45 },
+    }))
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Corrigir prazo' })).not.toBeInTheDocument())
+  })
+
+  it('keeps on the screen what the API refused of a correction, and leaves the form without saving', async () => {
+    signIn()
+    const calls = fakeApi({
+      'GET /me': me('Staff'), 'GET /building/obligations': deadlines(building()),
+      'PUT /building/obligations/o1': () => ({ status: 409, body: { title: 'Esta obrigação já está encerrada.', error_code: 'building.obligation_closed' } }),
+    })
+    const user = userEvent.setup()
+    renderAt('/commitments/deadlines/o1')
+
+    await user.click(await screen.findByRole('button', { name: 'Corrigir' }))
+    await user.click(screen.getByRole('button', { name: 'Salvar correção' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Esta obrigação já está encerrada.')
+    expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(1)
+
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.queryByRole('heading', { name: 'Corrigir prazo' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Corrigir' })).toBeInTheDocument()
+  })
+
+  it('attaches the report to a record left without one: the file becomes a document of the building and the proof of that record', async () => {
+    signIn()
+    const calls = fakeApi({
+      'GET /me': me('Staff'), 'GET /building/obligations': deadlines(building()),
+      'POST /building/documents': () => ({ status: 201, body: { id: 'doc9' } }),
+      'PUT /building/obligations/o1/completions/c-2026-09-28/proof': () => ({ body: deadline() }),
+    })
+    const user = userEvent.setup()
+    renderAt('/commitments/deadlines/o1')
+
+    const history = await screen.findByRole('list', { name: 'Histórico' })
+    expect(within(history).getAllByRole('button', { name: 'Anexar comprovante' })).toHaveLength(1)
+    await user.click(within(history).getByRole('button', { name: 'Anexar comprovante' }))
+    const form = within(history).getByRole('form', { name: 'Comprovante do registro de 28/09/2026' })
+    await user.click(within(form).getByRole('button', { name: 'Salvar laudo' }))
+    expect(within(form).getByText('Escolha um arquivo.')).toBeInTheDocument()
+    expect(calls.some((c) => c.method !== 'GET')).toBe(false)
+
+    await user.upload(within(form).getByLabelText('Laudo de 28/09/2026'), new File(['x'], 'laudo-setembro.pdf', { type: 'application/pdf' }))
+    await user.click(within(form).getByRole('button', { name: 'Salvar laudo' }))
+
+    await waitFor(() => expect(calls.find((c) => c.method === 'PUT')).toEqual({ method: 'PUT', path: '/building/obligations/o1/completions/c-2026-09-28/proof', body: { documentId: 'doc9' } }))
+    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ file: 'laudo-setembro.pdf' })
+  })
+
+  it('says what the API refused of a report, and the record of a closed deadline takes its report too', async () => {
+    signIn()
+    fakeApi({
+      'GET /me': me('Manager'), 'GET /building/obligations': deadlines(building().map((o) => (o.id === 'o5' ? { ...o, completions: [{ ...o.completions[0]!, documentId: null, fileName: null }] } : o))),
+      'POST /building/documents': () => ({ status: 201, body: { id: 'doc9' } }),
+      'PUT /building/obligations/o5/completions/c-2026-05-14/proof': () => ({ status: 409, body: { title: 'Este registro já tem comprovante.', error_code: 'building.completion_has_proof' } }),
+    })
+    const user = userEvent.setup()
+    renderAt('/commitments/deadlines/o5')
+
+    await user.click(await screen.findByRole('button', { name: 'Anexar comprovante' }))
+    expect(screen.queryByRole('button', { name: 'Corrigir' })).not.toBeInTheDocument()
+    await user.upload(screen.getByLabelText('Laudo de 14/05/2026'), new File(['x'], 'laudo.pdf', { type: 'application/pdf' }))
+    await user.click(screen.getByRole('button', { name: 'Salvar laudo' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Este registro já tem comprovante.')
+
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.queryByRole('form')).not.toBeInTheDocument()
+  })
+
   it('a resident reads the deadline and its history, with no button of the team', async () => {
     signIn()
     fakeApi({ 'GET /me': me('Resident'), 'GET /building/obligations': deadlines(building()) })
@@ -89,6 +188,9 @@ describe('one deadline, open', () => {
     expect(within(screen.getByRole('list', { name: 'Histórico' })).getAllByRole('listitem')).toHaveLength(3)
     expect(screen.queryByRole('button', { name: 'Registrar' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Não se aplica mais' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Corrigir' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Anexar comprovante' })).not.toBeInTheDocument()
+    expect(screen.getByText('Falta o laudo')).toBeInTheDocument()
     expect(screen.queryByText('Exigido por')).not.toBeInTheDocument()
   })
 

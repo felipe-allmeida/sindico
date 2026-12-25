@@ -57,6 +57,15 @@
   <data name="building.obligation_not_pending" xml:space="preserve">
     <value>Esta obrigação já tem vencimento.</value>
   </data>
+  <data name="building.obligation_not_dated" xml:space="preserve">
+    <value>Esta obrigação ainda não tem vencimento. Informe a data primeiro.</value>
+  </data>
+  <data name="building.completion_not_found" xml:space="preserve">
+    <value>Registro não encontrado.</value>
+  </data>
+  <data name="building.completion_has_proof" xml:space="preserve">
+    <value>Este registro já tem comprovante.</value>
+  </data>
   <data name="building.unknown_catalog_item" xml:space="preserve">
     <value>Escolha itens da lista oferecida.</value>
   </data>

@@ -107,4 +107,40 @@ public class BuildingProperties
             && ahead.Count == (leadDays > 0 && dueDate > today ? 1 : 0)
             && ahead.All(a => a.At <= dueAt);
     }
+
+    /// <summary>
+    ///     Verifies that a correction is accepted exactly when a new obligation with the same values would be, with the
+    ///     same reason when refused, and that an accepted one leaves the obligation as that new one would be.
+    /// </summary>
+    [Property]
+    public bool A_correction_is_accepted_exactly_when_a_new_obligation_is(string? title, byte category, ushort due, sbyte recurrence, string? notes, short lead)
+    {
+        var name = category % 8 == 7 ? "Taxes" : ((ObligationCategory)(category % 8)).ToString();
+        var dueDate = due % 7 == 0 ? (DateOnly?)null : Day(due);
+        var fresh = Obligation.Create(title, name, dueDate, recurrence, notes, Staff, Now, lead);
+        var o = New(100, 4);
+
+        var error = o.Correct(title, name, dueDate, recurrence, notes, lead);
+
+        if (!fresh.IsSuccess) return error == fresh.Error && o.Title == "x" && o.DueDate == Day(100);
+        var f = fresh.Value!;
+        return error is null
+            && (o.Title, o.Category, o.DueDate, o.RecurrenceMonths, o.Notes, o.LeadDays) == (f.Title, f.Category, f.DueDate, f.RecurrenceMonths, f.Notes, f.LeadDays);
+    }
+
+    /// <summary>
+    ///     Verifies that correcting an obligation never changes a record of when it was done: the day, the due date it
+    ///     had then, and so whether it was on time, nor the day it was last done.
+    /// </summary>
+    [Property]
+    public bool A_correction_never_changes_what_was_recorded(ushort due, ushort done, ushort corrected, byte recurrence, byte lead)
+    {
+        var o = Obligation.Create("x", "Other", Day(due), 12, null, Staff, Now).Value!;
+        var record = o.Complete(Day(done), "y", null, null, Staff, Origin.AddDays(3000), Now).Value!;
+        var before = (record.DoneOn, record.DueDate, record.OnTime, o.LastDoneOn);
+
+        var error = o.Correct("z", "Inspection", Day(corrected), Obligation.Recurrences[recurrence % Obligation.Recurrences.Count], null, lead % (Obligation.MaxLeadDays + 1));
+
+        return error is null && o.DueDate == Day(corrected) && before == (record.DoneOn, record.DueDate, record.OnTime, o.LastDoneOn);
+    }
 }

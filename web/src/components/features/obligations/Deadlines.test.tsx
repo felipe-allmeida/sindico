@@ -101,7 +101,8 @@ describe('the deadlines of the year, on a wide screen', () => {
     expect(within(open).getByRole('button', { name: 'Abrir' })).toBeInTheDocument()
     expect([fact('Repetição'), fact('Próximo'), fact('Aviso por e-mail'), fact('Observação')])
       .toEqual(['Todo mês', '28/12/2026, em 5 dias', 'Em 25/12/2026', 'A empresa deixa o relatório da visita na portaria.'])
-    expect(within(open).getByRole('link', { name: 'Ver histórico ›' })).toHaveAttribute('href', '/commitments/deadlines/o1')
+    expect(within(open).getByRole('link', { name: 'Ver histórico e corrigir ›' })).toHaveAttribute('href', '/commitments/deadlines/o1')
+    expect(within(open).queryByRole('button', { name: 'Salvar laudo' })).not.toBeInTheDocument()
 
     await user.click(within(open).getByRole('button', { name: 'Data anterior deste prazo' }))
     const before = screen.getByRole('group', { name: /^Feito em 28 de outubro/ })
@@ -109,6 +110,8 @@ describe('the deadlines of the year, on a wide screen', () => {
     const missing = screen.getByRole('group', { name: /^Feito em 28 de setembro/ })
     expect(within(missing).getByText('Falta o laudo')).toBeInTheDocument()
     expect(within(missing).getByText('Troca de cabo.')).toBeInTheDocument()
+    expect(within(missing).getByRole('form', { name: 'Comprovante do registro de 28/09/2026' })).toBeInTheDocument()
+    expect(within(missing).getByRole('button', { name: 'Salvar laudo' })).toBeInTheDocument()
     expect(within(missing).getByRole('button', { name: 'Data anterior deste prazo' })).toBeDisabled()
 
     await user.click(within(missing).getByRole('button', { name: 'Fechar' }))
@@ -221,6 +224,12 @@ describe('the deadlines of the year, on a wide screen', () => {
     await user.click(screen.getByRole('button', { name: 'Manutenção dos elevadores, 28/11/2026: Feito, com laudo' }))
     expect(screen.queryByText('Registrado por')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Abrir' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ver histórico ›' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Manutenção dos elevadores, 28/09/2026: Feito, falta o laudo' }))
+    expect(screen.getByText('O registro vale mesmo sem ele.')).toBeInTheDocument()
+    expect(screen.queryByRole('form')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Salvar laudo' })).not.toBeInTheDocument()
   })
 
   it('the deadlines without a date stay out of the list, behind a band that shows only while one is missing', async () => {
