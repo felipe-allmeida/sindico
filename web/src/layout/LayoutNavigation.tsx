@@ -20,9 +20,9 @@ type Entry = AppRoute & { menu: MenuEntry }
 const teamShortcuts = ['/', '/tickets', '/accounts']
 const residentShortcuts = ['/', '/tickets', '/reservations']
 
-/** An entry of the menu as a row: its name and, at the end, what waits in it. */
+/** An entry of the menu as a row: its icon, its name and, at the end, what waits in it. */
 const row = {
-  display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, width: '100%', minHeight: 40, px: 1, borderRadius: 1,
+  display: 'flex', alignItems: 'center', gap: 1.25, width: '100%', minHeight: 40, px: 1, borderRadius: 1,
   typography: 'body2', color: 'rail.contrastText', textDecoration: 'none', textAlign: 'left',
   '&:hover': { bgcolor: 'rail.soft' }, '&.active': { bgcolor: 'rail.soft', fontWeight: 600 },
 } as const
@@ -53,7 +53,7 @@ function useEntries() {
   return { entries, top, groups }
 }
 
-/** The parts of the menu with their entries; a resident sees one plain list, since their menu is short. */
+/** The parts of the menu with their entries, each with its icon before the name; a resident sees one plain list, since their menu is short. */
 function MenuList({ onPick }: { onPick?: () => void }): ReactElement {
   const { t } = useTranslation()
   const me = useCurrentUser()
@@ -61,9 +61,10 @@ function MenuList({ onPick }: { onPick?: () => void }): ReactElement {
   const { top, groups } = useEntries()
   const team = me.can(Permission.TicketsHandle)
 
-  const link = ({ path, menu: { label, end } }: Entry) => (
+  const link = ({ path, menu: { label, icon, end } }: Entry) => (
     <ButtonBase key={path} component={NavLink} to={path} end={end} onClick={onPick} sx={row}>
-      <span>{label(t, me.can)}</span>
+      <Icon name={icon} size={20} />
+      <Box component="span" sx={{ flex: 1, minWidth: 0 }}>{label(t, me.can)}</Box>
       <Count value={counts[path]} />
     </ButtonBase>
   )
