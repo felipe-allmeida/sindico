@@ -39,6 +39,8 @@ public static class Replies
     public const string InfoTitle = "About the building, as registered by the management team";
     public const string AreasTitle = "Common areas, as registered by the management team";
     public const string AreaHours = "Hours: {0}";
+    public const string AreaDayOpen = "{0}: from {1} to {2}";
+    public const string AreaDayClosed = "{0}: closed";
     public const string AreaCapacity = "Capacity: {0} people";
     public const string AreaBooked = "It has to be booked with the management team.";
     public const string AreaBookedElsewhere = "It has to be booked, outside this service.";
@@ -70,6 +72,10 @@ public static class Replies
     public const string DayFree = "*{0}* is *free* on {1:dddd, dd/MM}{2}. Do you want me to ask for the booking?";
     public const string DayAsked = "Someone already asked for *{0}* on {1:dddd, dd/MM}{2}, and the management team chooses which request to confirm. Do you want me to ask for you too?";
     public const string DayInDraw = "*{0}* on {1:dddd, dd/MM}{2} is given by a draw ({3}). Do you want me to put your request in it?";
+    public const string DayClosed = "*{0}* does not open on {1:dddd, dd/MM}. Which other day do you want?";
+    public const string DayClosedUntil = "*{0}* is closed until {1:dd/MM}. Which other day do you want?";
+    public const string AreaClosedFrom = "Closed from {0:dd/MM/yyyy} to {1:dd/MM/yyyy}; nobody books it on those days.";
+    public const string AreaClosedReason = "Reason of the closure: {0}";
     public const string DayTaken = "*{0}* is *already booked* on {1:dddd, dd/MM}{2}.";
     public const string DayByShift = "*{0}* on {1:dddd, dd/MM}, by shift:";
     public const string ShiftFree = "{0}: *free*";
@@ -82,8 +88,10 @@ public static class Replies
     public const string BookingRefused = "Your booking of {0} for {1} was not approved.";
     public const string BookingCancelled = "Your booking of {0} for {1} was cancelled by the management team.";
     public const string BookingNotDrawn = "Your booking of {0} for {1} went to a draw and was not drawn.";
+    public const string BookingAreaRemoved = "Your booking of {0} for {1} was cancelled: the area is no longer available.";
     public const string BookingGaveWay = "Your booking of {0} for {1} was not approved: another booking was confirmed for it.";
     public const string AreaMonthLimit = "Each person books it at most {0} times a month.";
+    public const string BookingAreaClosed = "Your booking of {0} for {1} was cancelled: the area will be closed on that day.";
     public const string BookingReason = "Reason: {0}";
     public const string AreaFree = "It does not have to be booked.";
     public const string AreaRules = "Rules: {0}";

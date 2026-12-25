@@ -25,6 +25,7 @@ public static class ChangeCatalog
 
     public static readonly IReadOnlyDictionary<string, ChangeKind> Shown = new Dictionary<string, ChangeKind>
     {
+        ["AreaClosure"] = new([], "CommonArea", "AreaId"),
         ["BuildingInfo"] = new(["Title"]),
         ["BuildingProfile"] = new([]),
         ["CommitmentMark"] = new([], "CustomCommitment", "CommitmentId"),

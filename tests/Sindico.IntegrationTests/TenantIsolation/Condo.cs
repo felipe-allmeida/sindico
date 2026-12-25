@@ -169,6 +169,8 @@ public sealed record Condo(CondoIds Ids, HttpClient Manager, HttpClient Resident
             .GetProperty("photos")[0].GetProperty("id").GetGuid();
         var reservationId = await IdOf(await resident.PostAsJsonAsync("/building/reservations", new { areaId, date = today.AddDays(20), note = $"Festa {tag}" }));
         var drawId = await IdOf(await manager.PostAsJsonAsync("/building/draws", new { areaId, date = today.AddDays(45), title = $"Sorteio {tag}" }));
+        await Ok(await manager.PutAsJsonAsync($"/building/areas/{areaId}/closure",
+            new { reason = $"Obra {tag}", firstDay = today.AddDays(60), lastDay = today.AddDays(61), bookings = Array.Empty<Guid>() }));
         var documentId = await IdOf(await manager.PostAsync("/building/documents",
             Form("file", $"ata-{tag}.pdf", Pdf(tag), ("title", $"Ata {tag}"), ("category", "Minutes"))));
         var infoId = await IdOf(await manager.PostAsJsonAsync("/building/info", new { title = $"Portaria {tag}", text = $"Ramal {tag}" }));

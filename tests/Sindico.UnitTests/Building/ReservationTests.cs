@@ -199,4 +199,32 @@ public class ReservationTests
         Assert.Null(elsewhere.BookingMaxPerMonth);
         Assert.Null(Area().BookingMaxPerMonth);
     }
+
+    [Fact]
+    public void What_happens_to_the_area_cancels_a_booking_that_stands_even_on_its_day_and_keeps_why()
+    {
+        var waiting = Reservation.Ask(Area(), Resident, Today, null, null, Today, Now).Value!;
+        var confirmed = Reservation.Ask(Area(approval: false), Resident, Today, null, null, Today, Now).Value!;
+        var later = Now.AddHours(2);
+
+        Assert.Null(waiting.CancelFor(ReservationCause.AreaRemoved, null, later));
+        Assert.Null(confirmed.CancelFor(ReservationCause.AreaRemoved, "  Obra. ", later));
+
+        Assert.Equal((ReservationStatus.Cancelled, ReservationCause.AreaRemoved, "", later, false), (waiting.Status, waiting.Cause, waiting.Answer, waiting.DecidedAt, waiting.IsOpen));
+        Assert.Equal((ReservationStatus.Cancelled, ReservationCause.AreaRemoved, "Obra."), (confirmed.Status, confirmed.Cause, confirmed.Answer));
+    }
+
+    [Fact]
+    public void What_happens_to_the_area_does_not_touch_a_booking_already_closed_or_take_a_reason_too_long()
+    {
+        var refused = Pending();
+        refused.Refuse("Sem vaga.", Now);
+        var open = Pending();
+
+        Assert.Equal(BuildingErrors.ReservationClosed, refused.CancelFor(ReservationCause.AreaRemoved, null, Now));
+        Assert.Equal(BuildingErrors.ReservationNoteTooLong, open.CancelFor(ReservationCause.AreaRemoved, new string('a', Reservation.NoteMaxLength + 1), Now));
+
+        Assert.Equal((ReservationStatus.Refused, ReservationCause.None, "Sem vaga."), (refused.Status, refused.Cause, refused.Answer));
+        Assert.Equal((ReservationStatus.Pending, ReservationCause.None), (open.Status, open.Cause));
+    }
 }
