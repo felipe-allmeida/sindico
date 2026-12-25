@@ -599,8 +599,8 @@ export interface Reservation {
   answer: string
   createdAt: string
   mine: boolean
-  /** Why a refused booking gave way: another one was confirmed, or it was not drawn. */
-  cause?: 'None' | 'OtherConfirmed' | 'NotDrawn'
+  /** Why a booking was refused or cancelled without the team deciding on it: another one was confirmed, it was not drawn, or the area was removed. */
+  cause?: 'None' | 'OtherConfirmed' | 'NotDrawn' | 'AreaRemoved' | 'AreaClosed'
 }
 
 /** A day or shift of an area that someone holds, or that people wait for when `waiting` is true. */
@@ -621,10 +621,38 @@ export interface Draw {
   entries: number | null
 }
 
+/** How an area stands now by the clock of the building; `at` is the time that changes it, as HH:mm, when there is one. */
+export interface AreaStatus {
+  state: 'MissingHours' | 'Open' | 'OpensLater' | 'ClosedToday' | 'ClosedUntil'
+  at: string | null
+  /** The last day the area is closed, when it is closed for a while. */
+  until?: string | null
+}
+
+/** The days an area is closed for a while, both closed; `reason` is empty when the team gave none. */
+export interface AreaClosure {
+  firstDay: string
+  lastDay: string
+  reason: string
+}
+
+/** The hours an area is open on one day of the week, as HH:mm; closing at or before the opening is on the next day. */
+export interface AreaDay {
+  day: 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday' | 'Sunday'
+  opens: string
+  closes: string
+}
+
 export interface CommonArea {
   id: string
   name: string
+  /** The hours as a text, from before they were told day by day; what is told while `schedule` is empty. */
   hours: string
+  /** The hours day by day, from Monday to Sunday. A day that is not here is a day the area is closed. */
+  schedule?: AreaDay[]
+  status?: AreaStatus
+  /** The closure of the area that is going on or the next one to start, when there is one. */
+  closure?: AreaClosure | null
   capacity: number | null
   needsBooking: boolean
   booking?: AreaBooking
@@ -764,7 +792,7 @@ export interface SurveyComment {
 
 /** The kinds of thing whose changes the audit shows, by the names the server gives them. */
 export type ChangedKind =
-  | 'BuildingInfo' | 'BuildingProfile' | 'CommitmentMark' | 'CommonArea' | 'Condo' | 'CustomCommitment' | 'Document' | 'DrawDate'
+  | 'AreaClosure' | 'BuildingInfo' | 'BuildingProfile' | 'CommitmentMark' | 'CommonArea' | 'Condo' | 'CustomCommitment' | 'Document' | 'DrawDate'
   | 'Employee' | 'FindingReview' | 'LedgerEntry' | 'Membership' | 'Notice' | 'Obligation' | 'ObligationCompletion' | 'Occupancy' | 'Poll'
   | 'Procurement' | 'Quote' | 'Reservation' | 'ServiceBrand' | 'ServiceContract' | 'StatementImport' | 'StoredFile' | 'Survey'
   | 'Ticket' | 'Unit' | 'User' | 'Visit' | 'VisitPhoto'

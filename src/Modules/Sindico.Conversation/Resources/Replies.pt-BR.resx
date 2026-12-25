@@ -42,6 +42,12 @@
   <data name="Hours: {0}" xml:space="preserve">
     <value>Horário: {0}</value>
   </data>
+  <data name="{0}: from {1} to {2}" xml:space="preserve">
+    <value>{0}: das {1} às {2}</value>
+  </data>
+  <data name="{0}: closed" xml:space="preserve">
+    <value>{0}: fechada</value>
+  </data>
   <data name="Capacity: {0} people" xml:space="preserve">
     <value>Capacidade: {0} pessoas</value>
   </data>
@@ -201,6 +207,9 @@
   <data name="Your booking of {0} for {1} was cancelled by the management team." xml:space="preserve">
     <value>A sua reserva de *{0}* para {1} foi cancelada pela administração.</value>
   </data>
+  <data name="Your booking of {0} for {1} was cancelled: the area is no longer available." xml:space="preserve">
+    <value>A sua reserva de *{0}* para {1} foi cancelada: a área não está mais disponível.</value>
+  </data>
   <data name="Reason: {0}" xml:space="preserve">
     <value>Motivo: {0}</value>
   </data>
@@ -248,6 +257,21 @@
   </data>
   <data name="*{0}* on {1:dddd, dd/MM}{2} is given by a draw ({3}). Do you want me to put your request in it?" xml:space="preserve">
     <value>*{0}* em {1:dddd, dd/MM}{2} é por sorteio ({3}). Quer que eu coloque seu pedido nele?</value>
+  </data>
+  <data name="*{0}* does not open on {1:dddd, dd/MM}. Which other day do you want?" xml:space="preserve">
+    <value>*{0}* não abre em {1:dddd, dd/MM}. Que outro dia você quer?</value>
+  </data>
+  <data name="Your booking of {0} for {1} was cancelled: the area will be closed on that day." xml:space="preserve">
+    <value>A sua reserva de *{0}* para {1} foi cancelada: a área vai estar fechada nesse dia.</value>
+  </data>
+  <data name="*{0}* is closed until {1:dd/MM}. Which other day do you want?" xml:space="preserve">
+    <value>*{0}* está fechada até {1:dd/MM}. Que outro dia você quer?</value>
+  </data>
+  <data name="Closed from {0:dd/MM/yyyy} to {1:dd/MM/yyyy}; nobody books it on those days." xml:space="preserve">
+    <value>Fechada de {0:dd/MM/yyyy} a {1:dd/MM/yyyy}; ninguém reserva nesses dias.</value>
+  </data>
+  <data name="Reason of the closure: {0}" xml:space="preserve">
+    <value>Motivo do fechamento: {0}</value>
   </data>
   <data name="*{0}* is *already booked* on {1:dddd, dd/MM}{2}." xml:space="preserve">
     <value>*{0}* *já está reservado* em {1:dddd, dd/MM}{2}.</value>

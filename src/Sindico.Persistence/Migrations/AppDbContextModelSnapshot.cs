@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225193024_AskResults";
+    public override string LastMigrationId => "20261225202500_AreaClosures";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -170,6 +170,54 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_change_log_condo_id_entity_entity_id_at");
 
                 b.ToTable("change_log");
+            });
+
+        modelBuilder.Entity("Sindico.Building.Domain.AreaClosure", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("AreaId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("area_id");
+
+                b.Property<Guid>("CondoId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("condo_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("created_at");
+
+                b.Property<DateOnly>("FirstDay")
+                    .HasColumnType("date")
+                    .HasColumnName("first_day");
+
+                b.Property<DateOnly>("LastDay")
+                    .HasColumnType("date")
+                    .HasColumnName("last_day");
+
+                b.Property<string>("Reason")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("nvarchar(80)")
+                    .HasColumnName("reason");
+
+                b.HasKey("Id")
+                    .HasName("pk_area_closures");
+
+                b.HasIndex("AreaId")
+                    .HasDatabaseName("ix_area_closures_area_id");
+
+                b.HasIndex("CondoId")
+                    .HasDatabaseName("ix_area_closures_condo_id");
+
+                b.HasIndex("CondoId", "AreaId", "LastDay")
+                    .HasDatabaseName("ix_area_closures_condo_id_area_id_last_day");
+
+                b.ToTable("area_closures");
             });
 
         modelBuilder.Entity("Sindico.Building.Domain.AreaPhoto", b =>
@@ -377,6 +425,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(200)
                     .HasColumnType("nvarchar(200)")
                     .HasColumnName("hours");
+
+                b.Property<string>("HoursByDay")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)")
+                    .HasColumnName("hours_by_day");
 
                 b.Property<string>("Name")
                     .IsRequired()
@@ -3050,6 +3104,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_units_condo_id_part_block_number");
 
                 b.ToTable("units");
+            });
+
+        modelBuilder.Entity("Sindico.Building.Domain.AreaClosure", b =>
+            {
+                b.HasOne("Sindico.Building.Domain.CommonArea", null)
+                    .WithMany()
+                    .HasForeignKey("AreaId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_area_closures_common_area_area_id");
             });
 
         modelBuilder.Entity("Sindico.Building.Domain.AreaPhoto", b =>

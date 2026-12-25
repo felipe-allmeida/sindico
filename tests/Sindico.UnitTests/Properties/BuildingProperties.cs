@@ -107,4 +107,126 @@ public class BuildingProperties
             && ahead.Count == (leadDays > 0 && dueDate > today ? 1 : 0)
             && ahead.All(a => a.At <= dueAt);
     }
+
+    private static readonly DayOfWeek[] Weekdays = Enum.GetValues<DayOfWeek>();
+
+    private static TimeOnly Minute(ushort minute) => TimeOnly.FromTimeSpan(TimeSpan.FromMinutes(minute % 1440));
+
+    /// <summary>
+    ///     Returns a week of hours out of generated numbers: each bit of <paramref name="open" /> tells whether a day
+    ///     opens, and its times come from the seeds.
+    /// </summary>
+    private static WeekHours Week(byte open, ushort opens, ushort closes) =>
+        WeekHours.Create(Weekdays.Where(d => (open >> (int)d & 1) == 1).Select(d => new DayHours(d, Minute((ushort)(opens + 97 * (int)d)), Minute((ushort)(closes + 211 * (int)d))))).Value!;
+
+    private static DateTime Moment(ushort day, ushort minute) => Origin.AddDays(day % 3000).ToDateTime(Minute(minute));
+
+    /// <summary>
+    ///     Tells, minute by minute and without the rule under test, whether an area is open at a moment: inside the
+    ///     hours of its own day, or inside the night that started the day before.
+    /// </summary>
+    private static bool OpenAt(WeekHours week, DateTime at)
+    {
+        var minute = at.Hour * 60 + at.Minute;
+        bool Inside(DayHours? d, int from) =>
+            d is not null && from >= d.Opens.Hour * 60 + d.Opens.Minute && from < d.Closes.Hour * 60 + d.Closes.Minute + (d.Closes <= d.Opens ? 1440 : 0);
+        return Inside(week.On(at.DayOfWeek), minute) || Inside(week.On(at.AddDays(-1).DayOfWeek), minute + 1440);
+    }
+
+    /// <summary>
+    ///     Verifies that an area is told as open exactly at the moments inside its hours, the night that started the
+    ///     day before included, and that one without hours is never told as open or closed.
+    /// </summary>
+    [Property]
+    public bool An_area_is_open_exactly_inside_its_hours(byte open, ushort opens, ushort closes, ushort day, ushort minute)
+    {
+        var week = Week(open, opens, closes);
+        var state = AreaSituation.Of(week, Moment(day, minute)).State;
+
+        return week.IsEmpty ? state == AreaState.MissingHours : state == AreaState.Open == OpenAt(week, Moment(day, minute));
+    }
+
+    /// <summary>
+    ///     Verifies that the time told with the situation is the one that changes it: an open area is still open a
+    ///     minute before it and is not open by the same hours at it, and one that opens later is open at it.
+    /// </summary>
+    [Property]
+    public bool The_time_told_is_the_one_the_situation_changes_at(byte open, ushort opens, ushort closes, ushort day, ushort minute)
+    {
+        var week = Week(open, opens, closes);
+        var now = Moment(day, minute);
+        var situation = AreaSituation.Of(week, now);
+        if (situation.At is not { } at) return situation.State is AreaState.MissingHours or AreaState.ClosedToday;
+
+        var next = now.Date.Add(at.ToTimeSpan());
+        if (next <= now) next = next.AddDays(1);
+        return situation.State switch
+        {
+            AreaState.Open => OpenAt(week, next.AddMinutes(-1)),
+            AreaState.OpensLater => next.Date == now.Date && OpenAt(week, next) && !OpenAt(week, now),
+            _ => false,
+        };
+    }
+
+    /// <summary>
+    ///     Verifies that the hours of a week read back from the text they are kept as are the same, in at most the
+    ///     length the column takes.
+    /// </summary>
+    [Property]
+    public bool The_hours_of_a_week_are_read_back_as_they_were_kept(byte open, ushort opens, ushort closes)
+    {
+        var week = Week(open, opens, closes);
+
+        return week.Stored.Length <= WeekHours.StoredMaxLength && WeekHours.Parse(week.Stored).Days.SequenceEqual(week.Days);
+    }
+
+    /// <summary>
+    ///     Verifies that a date takes a booking by the hours exactly when its day of the week opens, or when no hours
+    ///     were told.
+    /// </summary>
+    [Property]
+    public bool A_date_opens_exactly_when_its_day_of_the_week_does(byte open, ushort opens, ushort closes, ushort day)
+    {
+        var week = Week(open, opens, closes);
+        var date = Day(day);
+
+        return week.OpensOn(date) == (week.IsEmpty || week.Days.Any(d => d.Day == date.DayOfWeek));
+    }
+
+    /// <summary>
+    ///     Verifies that a closure covers exactly the days from its first to its last, and that on those days an area
+    ///     with hours is closed until the last one, whatever the hours and the time.
+    /// </summary>
+    [Property]
+    public bool A_closure_closes_exactly_its_days(byte open, ushort opens, ushort closes, ushort first, byte length, ushort day, ushort minute)
+    {
+        var week = Week(open, opens, closes);
+        var (from, moment) = (Day(first), Moment(day, minute));
+        var closure = AreaClosure.Create(Guid.NewGuid(), from, from.AddDays(length), null, from, Now).Value!;
+        var date = DateOnly.FromDateTime(moment);
+        var inside = from <= date && date <= from.AddDays(length);
+        var area = CommonArea.Create("x", "", null, BookingRules.NotBooked, "", Now).Value!;
+        area.ChangeHours(week);
+        var situation = area.SituationAt(moment, closure);
+
+        if (closure.Covers(date) != inside) return false;
+        if (week.IsEmpty) return situation.State == AreaState.MissingHours;
+        return inside ? situation == new AreaSituation(AreaState.ClosedUntil, Until: closure.LastDay) : situation == AreaSituation.Of(week, moment);
+    }
+
+    /// <summary>
+    ///     Verifies that after reopening on a day the closure never covers that day or a later one, and still covers
+    ///     the days it had already closed.
+    /// </summary>
+    [Property]
+    public bool A_reopened_closure_never_covers_today_or_later(ushort first, byte length, byte after, byte ahead)
+    {
+        var from = Day(first);
+        var closure = AreaClosure.Create(Guid.NewGuid(), from, from.AddDays(length), null, from, Now).Value!;
+        var today = from.AddDays(after % (length + 2));
+        var kept = closure.Reopen(today);
+
+        if (!kept) return today <= from;
+        return !closure.Covers(today.AddDays(ahead)) && closure.Covers(from) && closure.LastDay == (today <= from.AddDays(length) ? today.AddDays(-1) : from.AddDays(length));
+    }
 }
