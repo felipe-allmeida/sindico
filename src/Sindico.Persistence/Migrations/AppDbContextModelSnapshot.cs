@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225193024_AskResults";
+    public override string LastMigrationId => "20261225200844_AreaHoursByDay";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -377,6 +377,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(200)
                     .HasColumnType("nvarchar(200)")
                     .HasColumnName("hours");
+
+                b.Property<string>("HoursByDay")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)")
+                    .HasColumnName("hours_by_day");
 
                 b.Property<string>("Name")
                     .IsRequired()

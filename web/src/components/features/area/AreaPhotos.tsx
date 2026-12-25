@@ -10,10 +10,10 @@ import { Photo, acceptedPhotos } from '../files/Photo'
 import { ErrorNote } from '../../design-system/error-note/ErrorNote'
 import { visuallyHidden } from '../../../theme/theme'
 import { Confirm } from '../../design-system/confirm/Confirm'
-import { photoPath, pill, muted } from '../areas/look'
+import { photoPath, pill } from '../areas/look'
 
 /** How many photos an area takes, as the API enforces. */
-const maxPhotos = 6
+export const maxPhotos = 6
 
 type AreaPhotosProps = {
   area: CommonArea
@@ -54,7 +54,6 @@ export function AreaPhotos({ area, writes }: AreaPhotosProps): ReactElement | nu
             }} />
         </Typography>
       )}
-      {writes && <Typography variant="caption" component="p" sx={muted}>{t('Up to {{count}} photos. The assistant sends them on WhatsApp to who asks about the area.', { count: maxPhotos })}</Typography>}
       {add.isError && <ErrorNote>{errorMessage(add.error)}</ErrorNote>}
       {remove.isError && <ErrorNote>{errorMessage(remove.error)}</ErrorNote>}
     </Stack>

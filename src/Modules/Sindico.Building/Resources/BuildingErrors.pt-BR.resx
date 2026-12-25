@@ -105,6 +105,12 @@
   <data name="building.area_shifts_required" xml:space="preserve">
     <value>Informe os turnos em que a área é reservada.</value>
   </data>
+  <data name="building.area_hours_invalid" xml:space="preserve">
+    <value>Cada dia da semana vem uma vez, com a hora em que abre e a hora em que fecha.</value>
+  </data>
+  <data name="building.reservation_day_closed" xml:space="preserve">
+    <value>A área está fechada nesse dia.</value>
+  </data>
   <data name="building.area_shift_invalid" xml:space="preserve">
     <value>Cada turno leva um nome próprio, um início e um fim depois dele.</value>
   </data>

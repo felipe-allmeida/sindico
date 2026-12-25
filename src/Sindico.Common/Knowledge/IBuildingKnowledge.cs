@@ -45,7 +45,17 @@ public sealed record DocumentFile(string Title, Sindico.Common.Conversation.Chat
 /// </summary>
 /// <param name="Hours">The opening hours as written by the team, or an empty text.</param>
 /// <param name="Capacity">How many people fit, when the team told it.</param>
-public sealed record AreaLine(Guid Id, string Name, string Hours, int? Capacity, bool NeedsBooking, string Rules, IReadOnlyList<Sindico.Common.Conversation.ChatFile> Files, AreaBookingLine? Booking = null);
+/// <param name="Days">The hours day by day, from Monday to Sunday. When there is any, they are what is told instead of <paramref name="Hours" />, and a day that is not here is a day the area is closed.</param>
+public sealed record AreaLine(
+    Guid Id, string Name, string Hours, int? Capacity, bool NeedsBooking, string Rules, IReadOnlyList<Sindico.Common.Conversation.ChatFile> Files, AreaBookingLine? Booking = null,
+    IReadOnlyList<AreaDayLine>? Days = null);
+
+/// <summary>
+///     Represents the hours an area is open on one day of the week.
+/// </summary>
+/// <param name="Opens">The time it opens, as HH:mm.</param>
+/// <param name="Closes">The time it closes, as HH:mm; one that is not after the opening is on the next day.</param>
+public sealed record AreaDayLine(DayOfWeek Day, string Opens, string Closes);
 
 /// <summary>
 ///     Represents how an area that has to be booked is booked.

@@ -164,7 +164,7 @@ const choiceText: Record<string, (value: string) => string | undefined> = {
   'Ticket.Status': (value) => ticketStatusLabel(value as TicketStatus),
   'Procurement.Status': (value) => ({ Collecting: t('Collecting quotes'), Decided: t('Decided') })[value],
   'Reservation.Status': (value) => ({ Pending: t('Waiting for an answer'), Confirmed: t('Confirmed'), Refused: t('Refused'), Cancelled: t('Cancelled') })[value],
-  'Reservation.Cause': (value) => ({ None: t('None'), OtherConfirmed: t('Another booking was confirmed'), NotDrawn: t('Not drawn') })[value],
+  'Reservation.Cause': (value) => ({ None: t('None'), OtherConfirmed: t('Another booking was confirmed'), NotDrawn: t('Not drawn'), AreaRemoved: t('Area removed') })[value],
   'CommonArea.Booking': (value) => ({ None: t('No booking'), Team: t('With the team'), Elsewhere: t('In another place') })[value],
   'CommonArea.BookingPeriod': (value) => ({ Day: t('Whole day'), Shift: t('By shift') })[value],
   'Document.Reading': (value) => ({ NotRead: t('Not read'), Waiting: t('Waiting to be read'), Ready: t('Read'), Failed: t('Failed to read'), NoText: t('With no text') })[value],
