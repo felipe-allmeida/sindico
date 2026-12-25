@@ -1,6 +1,5 @@
 import Box from '@mui/material/Box'
 import ButtonBase from '@mui/material/ButtonBase'
-import Drawer from '@mui/material/Drawer'
 import Typography from '@mui/material/Typography'
 import { useState, type ReactElement } from 'react'
 import { NavLink, useLocation } from 'react-router'
@@ -9,6 +8,7 @@ import { Permission } from '../api/types'
 import { useCurrentUser } from '../app/session/me'
 import { isOn, menuGroupLabel, menuGroups, routes, type AppRoute, type MenuEntry, type MenuGroup } from '../app/routing/routes'
 import { noPrint } from '../theme/theme'
+import { BottomSheet } from '../components/design-system/bottom-sheet/BottomSheet'
 import { Icon } from '../components/design-system/icon/Icon'
 import { AccountMenu } from './AccountMenu'
 import { CondoSwitch } from './CondoSwitch'
@@ -20,9 +20,9 @@ type Entry = AppRoute & { menu: MenuEntry }
 const teamShortcuts = ['/', '/tickets', '/accounts']
 const residentShortcuts = ['/', '/tickets', '/reservations']
 
-/** An entry of the menu as a row: its name and, at the end, what waits in it. */
+/** An entry of the menu as a row: its icon, its name and, at the end, what waits in it. */
 const row = {
-  display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, width: '100%', minHeight: 40, px: 1, borderRadius: 1,
+  display: 'flex', alignItems: 'center', gap: 1.25, width: '100%', minHeight: 40, px: 1, borderRadius: 1,
   typography: 'body2', color: 'rail.contrastText', textDecoration: 'none', textAlign: 'left',
   '&:hover': { bgcolor: 'rail.soft' }, '&.active': { bgcolor: 'rail.soft', fontWeight: 600 },
 } as const
@@ -53,7 +53,7 @@ function useEntries() {
   return { entries, top, groups }
 }
 
-/** The parts of the menu with their entries; a resident sees one plain list, since their menu is short. */
+/** The parts of the menu with their entries, each with its icon before the name; a resident sees one plain list, since their menu is short. */
 function MenuList({ onPick }: { onPick?: () => void }): ReactElement {
   const { t } = useTranslation()
   const me = useCurrentUser()
@@ -61,9 +61,10 @@ function MenuList({ onPick }: { onPick?: () => void }): ReactElement {
   const { top, groups } = useEntries()
   const team = me.can(Permission.TicketsHandle)
 
-  const link = ({ path, menu: { label, end } }: Entry) => (
+  const link = ({ path, menu: { label, icon, end } }: Entry) => (
     <ButtonBase key={path} component={NavLink} to={path} end={end} onClick={onPick} sx={row}>
-      <span>{label(t, me.can)}</span>
+      <Icon name={icon} size={20} />
+      <Box component="span" sx={{ flex: 1, minWidth: 0 }}>{label(t, me.can)}</Box>
       <Count value={counts[path]} />
     </ButtonBase>
   )
@@ -142,13 +143,11 @@ export function LayoutNavigation(): ReactElement {
           <Box component="span" sx={{ position: 'absolute', top: 2, right: '14%' }}><Count value={moreCount} /></Box>
         </ButtonBase>
       </Box>
-      <Drawer anchor="bottom" open={open} onClose={close}
-        slotProps={{ paper: { role: 'dialog', 'aria-label': t('Menu'), sx: { bgcolor: 'rail.main', color: 'rail.contrastText', borderTopLeftRadius: 2, borderTopRightRadius: 2, maxHeight: '80dvh', px: 1.5, pt: 1, pb: 2.5 } } }}>
-        <Box aria-hidden sx={{ width: 44, height: 5, borderRadius: 999, bgcolor: 'rail.line', mx: 'auto', mb: 1 }} />
+      <BottomSheet open={open} onClose={close} label={t('Menu')} tone="rail">
         <MenuList onPick={close} />
-        <Typography component="span" sx={groupName}>{t('Account')}</Typography>
+        <Typography component="span" sx={{ ...groupName, display: 'block' }}>{t('Account')}</Typography>
         <AccountMenu onPick={close} />
-      </Drawer>
+      </BottomSheet>
     </>
   )
 }
