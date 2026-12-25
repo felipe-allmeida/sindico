@@ -6,8 +6,8 @@ import { Button } from '../../design-system/button/Button'
 import { Card } from '../../design-system/card/Card'
 import { EmptyState } from '../../design-system/empty-state/EmptyState'
 import { List } from '../../design-system/list/List'
+import { ListRow } from '../../design-system/list-row/ListRow'
 import { Skeleton } from '../../design-system/skeleton/Skeleton'
-import { ActionRow } from './ActionRow'
 import type { PendingItem } from './pending'
 
 /** The items shown before the list is opened in full. */
@@ -33,7 +33,7 @@ export function PendingCard({ items, pending }: PendingCardProps): ReactElement 
       {items.length > 0 && (
         <List dividers aria-label={t('To resolve')}>
           {shown.map((item) => (
-            <li key={item.key}><ActionRow to={item.to} title={item.title} detail={item.detail} tone={item.tone} /></li>
+            <ListRow key={item.key} to={item.to} title={item.title} {...(item.tone === 'bad' ? { alert: item.detail } : { detail: item.detail })} />
           ))}
         </List>
       )}

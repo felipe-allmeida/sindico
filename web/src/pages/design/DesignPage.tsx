@@ -19,9 +19,14 @@ import { DataTable } from '../../components/design-system/data-table/DataTable'
 import { LinearProgress } from '../../components/design-system/linear-progress/LinearProgress'
 import { Link as AppLink } from '../../components/design-system/link/Link'
 import { Pagination } from '../../components/design-system/pagination/Pagination'
+import { Pager, usePage } from '../../components/design-system/pager/Pager'
+import { PeriodFilter, usePeriod } from '../../components/design-system/period-filter/PeriodFilter'
 import { SearchField } from '../../components/design-system/search-field/SearchField'
 import { Skeleton } from '../../components/design-system/skeleton/Skeleton'
 import { Tabs } from '../../components/design-system/tabs/Tabs'
+import { AddButton } from '../../components/design-system/add-button/AddButton'
+import { BottomSheet } from '../../components/design-system/bottom-sheet/BottomSheet'
+import { Filters } from '../../components/design-system/filters/Filters'
 import { MoreMenu } from '../../components/design-system/more-menu/MoreMenu'
 import { Segmented } from '../../components/design-system/segmented/Segmented'
 import { Accordion } from '../../components/design-system/accordion/Accordion'
@@ -37,7 +42,9 @@ import { ErrorNote } from '../../components/design-system/error-note/ErrorNote'
 import { Field } from '../../components/design-system/field/Field'
 import { Input } from '../../components/design-system/input/Input'
 import { List } from '../../components/design-system/list/List'
+import { ListGroup } from '../../components/design-system/list-group/ListGroup'
 import { ListItem } from '../../components/design-system/list-item/ListItem'
+import { ListRow } from '../../components/design-system/list-row/ListRow'
 import { Loading } from '../../components/design-system/loading/Loading'
 import { Page } from '../../components/design-system/page/Page'
 import { PageHeader } from '../../components/design-system/page-header/PageHeader'
@@ -87,6 +94,11 @@ export function DesignPage() {
   const [day, setDay] = useState(today)
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
+  const [role, setRole] = useState('')
+  const [peoplePage, setPeoplePage] = usePage(role)
+  const chosenPeriod = usePeriod(['month', 'thirty', 'previous', 'year'] as const, 'month')
+  const [sheet, setSheet] = useState(false)
+  const [who, setWho] = useState('')
   const [filter, setFilter] = useState<'open' | 'progress' | 'closed' | 'all'>('open')
   const sample = currentMonth()
   const marks: Record<string, DayMarks> = {
@@ -290,6 +302,34 @@ export function DesignPage() {
           </List>
         </Card>
       </Piece>
+              <Piece names="ListRow, ListGroup" use={t('ListRow is a line of a list that opens something: another screen or, right below it, what it holds. It takes an icon or a date at the start and a part of the detail in red, for what is urgent or overdue. ListGroup puts rows under a thin band with a name and a count.')}>
+        <Card title={t('To resolve')}>
+          <List dividers aria-label={t('To resolve')}>
+            <ListRow to="/tickets" start="MailOpen" title={t('Leak in the garage, space 12')} detail={t('Urgent request')} alert={t('answer by 13:41')} />
+            <ListRow to="/accounts" start="Wallet" title={t('3 expenses without a receipt')} detail={t('In December')} />
+            <ListRow to="/units" title={t('2 units without anyone')} detail={t('Nobody in these units can open a request yet.')} wrap />
+          </List>
+        </Card>
+        <Card title={t('Deadlines')}>
+          <Stack spacing={1}>
+            <ListGroup name={t('Late deadlines')} count={1}>
+              <ListRow to="/commitments?tab=deadlines" start={{ day: '17', month: t('Dec') }} title={t('Refill of the fire extinguishers')} detail={t('Every year')} alert={t('overdue for 6 days')} />
+            </ListGroup>
+            <ListGroup name={t('Deadlines to do')} count={2}>
+              <ListRow to="/commitments?tab=deadlines" start={{ day: '28', month: t('Dec') }} title={t('Maintenance of the lifts')} detail={t('Every month, in 5 days')} />
+              <ListRow start={{ day: '8', month: t('Jan') }} title={t('Cleaning of the water tank')} detail={t('Opens right here')}>
+                <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('What the row holds shows under it, in the list, and the arrow turns down.')}</Typography>
+              </ListRow>
+            </ListGroup>
+          </Stack>
+        </Card>
+        <Card title={t('Summary of the month')}>
+          <List dividers aria-label={t('Summary of the month')}>
+            <ListRow to="/accounts" overline={t('How is the cash?')} title={t('R$ 69,850, 14% more than on 30/11')} detail={t('R$ 48,200 came in and R$ 39,750 went out.')} wrap />
+            <ListRow to="/tickets" overline={t('Does the team answer in time?')} title={t('Yes, every answer of December')} detail={t('The agreed time is 8 working hours.')} wrap />
+          </List>
+        </Card>
+      </Piece>
               <Piece names="EmptyState" use={t('What a list says when it has nothing, with the action that fills it. A screen does not stay blank.')}>
         <EmptyState action={<Button variant="outlined" color="inherit">{t('Add person')}</Button>}>{t('Nobody registered yet.')}</EmptyState>
       </Piece>
@@ -447,6 +487,17 @@ export function DesignPage() {
         <SearchField label={t('Search')} value={search} onChange={setSearch} />
         <Pagination label={t('Pages')} count={5} page={page} onChange={(_, next) => setPage(next)} />
       </Piece>
+              <Piece names="Pager, usePage, PeriodFilter, usePeriod" use={t('Pager ends a long list, twenty lines at a time: which lines are shown, the numbers of the pages and the arrows, or "1 of 28" between the arrows on a phone. usePage goes back to the first page when the filter or the search changes. PeriodFilter picks the period a screen adds up, ready or set by hand, and usePeriod keeps it in the address. A Select with hideLabel is a filter over a list.')}>
+        <PeriodFilter {...chosenPeriod} options={[
+          { value: 'month', label: t('This month'), detail: t('1 to 23 December') }, { value: 'thirty', label: t('30 days'), detail: t('24 November to 23 December') },
+          { value: 'previous', label: t('Last month'), detail: t('1 to 30 November') }, { value: 'year', label: t('This year'), detail: t('January to December') },
+        ]} />
+        <Box sx={{ maxWidth: 220 }}>
+          <Select id="design-role" label={t('Role')} hideLabel value={role} onChange={setRole}
+            options={[{ value: '', label: t('All roles') }, { value: 'resident', label: t('Resident') }, { value: 'counselor', label: t('Board member') }]} />
+        </Box>
+        <Pager label={t('Pages of the people')} page={peoplePage} total={role === '' ? 554 : 61} onChange={setPeoplePage} />
+      </Piece>
               <Piece names="DataTable" use={t('A table for a wide screen, with a caption for screen readers. On a phone the same rows become a list.')}>
         <DataTable caption={t('Units')} getRowId={(row) => row.unit}
           columns={[{ id: 'unit', header: t('Unit'), renderCell: (row) => row.unit, rowHeader: true }, { id: 'people', header: t('People'), renderCell: (row) => row.people, align: 'right' }]}
@@ -464,6 +515,26 @@ export function DesignPage() {
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>{t('Protocol {{number}}', { number: 41 })}</Typography>
           <Box sx={{ ml: 'auto' }}><MoreMenu label={t('More actions')} items={[{ label: t('Close the request'), onClick: () => {} }]} /></Box>
         </Box>
+      </Piece>
+              <Piece names="AddButton" use={t('AddButton is the action that creates something on a screen: the button with its text on a wide screen, a round plus above the bar of the menu on a phone. One for each screen, and it leaves the phone while a form or an item is open.')}>
+        {/* The frame holds the round button inside the sample, as the screen of a phone would. */}
+        <Box sx={{ position: 'relative', transform: 'translateZ(0)', minHeight: { xs: 160, md: 0 }, display: 'flex', alignItems: 'start' }}>
+          <AddButton label={t('Add deadline')} onClick={() => {}} />
+        </Box>
+      </Piece>
+              <Piece names="Filters, BottomSheet" use={t('Filters keeps the filters of a list beside its search: in a row on a wide screen, behind a button with the number of filters on and in a sheet from below on a phone. BottomSheet is that sheet, for anything a phone opens over the screen; it closes on a tap outside it or on Escape.')}>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'end', gap: 1.5 }}>
+          <SearchField label={t('Search')} value={search} onChange={setSearch} />
+          <Filters label={t('Filters')} active={who ? 1 : 0} result={t('See {{count}} records', { count: who ? 12 : 56 })}>
+            <Select label={t('Who')} value={who} onChange={setWho} fullWidth={false}
+              options={[{ value: '', label: t('Everyone') }, { value: 'team', label: t('The team') }]} />
+          </Filters>
+        </Box>
+        <Box><Button variant="outlined" color="inherit" onClick={() => setSheet(true)}>{t('Open the sheet')}</Button></Box>
+        <BottomSheet open={sheet} onClose={() => setSheet(false)} label={t('Period')} title={t('Period')}
+          action={<Button variant="contained" onClick={() => setSheet(false)}>{t('Close')}</Button>}>
+          <Typography variant="body2" sx={{ px: 0.5 }}>{t('The content scrolls, and what is at the foot stays in sight.')}</Typography>
+        </BottomSheet>
       </Piece>
               <Piece names="Skeleton, LinearProgress, Link" use={t('Skeleton holds the shape of a list while it loads. LinearProgress shows how far a share has gone. Link takes to another screen inside a text.')}>
         <Skeleton rows={2} label={t('Loading')} />
