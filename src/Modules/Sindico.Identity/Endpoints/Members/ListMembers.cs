@@ -1,3 +1,4 @@
+using Sindico.Common.Audit;
 using Sindico.Common.Endpoints;
 using Sindico.Common.Security;
 using Sindico.Identity.Domain;
@@ -19,7 +20,15 @@ public sealed class ListMembers : IEndpoint
     public void Map(IEndpointRouteBuilder app) =>
         app.MapGet("/members", Handle).RequirePermission(Permissions.MembersRead).WithTags("Members");
 
-    private static async Task<IResult> Handle(AppDbContext db, CancellationToken ct)
+    /// <summary>
+    ///     The fields of each person that the list carries, as written to the access log.
+    /// </summary>
+    public static readonly IReadOnlyCollection<string> Fields = [AccessRecords.Name, AccessRecords.Email, AccessRecords.Phone];
+
+    /// <summary>
+    ///     Lists the people of the condo with their contacts and records the read once for the whole list.
+    /// </summary>
+    private static async Task<IResult> Handle(AppDbContext db, IAccessLog log, CancellationToken ct)
     {
         var members = await (
             from m in db.Set<Membership>()
@@ -27,6 +36,7 @@ public sealed class ListMembers : IEndpoint
             orderby u.Name, u.Id
             select new { u.Id, u.Name, u.Email, m.Role, m.Phone }).ToListAsync(ct);
 
+        await log.RecordListAsync(AccessRecords.MemberList, members.Select(m => m.Id), Fields, ct);
         return Results.Ok(members.Select(m => new MemberResponse(m.Id, m.Name, m.Email, m.Role.ToString(), m.Phone)));
     }
 }
