@@ -1572,7 +1572,7 @@ export const ptBR: Record<string, string> = {
   'Icon draws an icon by its name, in the colour of the text around it. 16 beside a word, 22 in the menu. An icon never goes without words.': 'Icon desenha um ícone pelo nome, na cor do texto em volta. 16 ao lado de uma palavra, 22 no menu. Ícone nunca vai sem palavras.',
   'Layout and depth': 'Layout e profundidade',
   'How a screen sits on a display, and how one surface is told from another.': 'Como uma tela se acomoda no monitor, e como se separa uma superfície da outra.',
-  'A screen read or filled in from top to bottom: a form, one item.': 'Uma tela lida ou preenchida de cima a baixo: um formulário, um item.',
+  'Every screen takes the whole width, in columns. Only long text and short fields have a maximum width.': 'Toda tela ocupa a largura toda, em colunas. Só texto longo e campo curto têm largura máxima.',
   'From here the menu goes to the side.': 'A partir daqui o menu vai para o lado.',
   'From here a screen may have two columns.': 'A partir daqui uma tela pode ter duas colunas.',
   'From here a grid of cards gets one more column.': 'A partir daqui uma grade de cartões ganha mais uma coluna.',

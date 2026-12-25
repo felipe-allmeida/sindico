@@ -1,9 +1,9 @@
-import Stack from '@mui/material/Stack'
 import { useTranslation } from 'react-i18next'
 import { useConversations } from '../../api/queries'
 import { errorMessage } from '../../api/client'
 import { ErrorNote } from '../../components/design-system/error-note/ErrorNote'
 import { Loading } from '../../components/design-system/loading/Loading'
+import { Page } from '../../components/design-system/page/Page'
 import { PageHeader } from '../../components/design-system/page-header/PageHeader'
 import { EmptyState } from '../../components/design-system/empty-state/EmptyState'
 import { usePeople } from '../../components/features/conversations/usePeople'
@@ -15,7 +15,7 @@ export function ConversationsPage() {
   const { names, unitsOf } = usePeople()
 
   return (
-    <Stack spacing={2.5} sx={{ maxWidth: 820 }}>
+    <Page>
       <PageHeader title={t('Conversations')} description={t('What people asked the WhatsApp assistant and what it answered.')} />
 
       {conversations.isPending && <Loading />}
@@ -24,6 +24,6 @@ export function ConversationsPage() {
       {conversations.data && conversations.data.length > 0 && (
         <ConversationsCard conversations={conversations.data} names={names} unitsOf={unitsOf} />
       )}
-    </Stack>
+    </Page>
   )
 }

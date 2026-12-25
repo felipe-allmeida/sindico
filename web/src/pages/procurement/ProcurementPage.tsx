@@ -11,6 +11,8 @@ import { useCurrentUser } from '../../app/session/me'
 import { ErrorNote } from '../../components/design-system/error-note/ErrorNote'
 import { Loading } from '../../components/design-system/loading/Loading'
 import { DetailHeader } from '../../components/design-system/detail-header/DetailHeader'
+import { Page } from '../../components/design-system/page/Page'
+import { Split } from '../../components/design-system/split/Split'
 import { whenLabel } from '../../lib/dates'
 import { QuotesBadge } from '../../components/features/procurements/QuotesBadge'
 import { QuoteJustificationCard } from '../../components/features/procurement/QuoteJustificationCard'
@@ -35,10 +37,11 @@ export function ProcurementPage() {
   const procurement = details.data
   const decided = procurement.status === 'Decided'
   const writes = me.can(Permission.FinanceWrite) && !decided
+  const quotes = <ProcurementQuotesCard procurement={procurement} writes={writes} choosing={choosing} setChoosing={setChoosing} />
   const missing = procurement.requiredQuotes - procurement.quotes.length
 
   return (
-    <Box sx={{ maxWidth: 820, display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+    <Page>
       <DetailHeader back="/procurements" backLabel={t('Back to hirings')} title={procurement.title}>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1.5, rowGap: 1, typography: 'body2', color: 'text.secondary' }}>
           <span>{decided ? t('Decided {{when}}', { when: whenLabel(procurement.decidedAt!) }) : t('Gathering quotes')}</span>
@@ -54,9 +57,7 @@ export function ProcurementPage() {
         <QuoteJustificationCard justification={procurement.justification} />
       )}
 
-      <ProcurementQuotesCard procurement={procurement} writes={writes} choosing={choosing} setChoosing={setChoosing} />
-
-      {writes && <NewQuote id={procurement.id} />}
-    </Box>
+      {writes ? <Split aside={<NewQuote id={procurement.id} />}>{quotes}</Split> : quotes}
+    </Page>
   )
 }

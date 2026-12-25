@@ -78,7 +78,7 @@ below. Do **not** give it your opinion of the change. Ask it to return findings 
       before using the component.
     - MUI with `sx` and the names of the theme in `web/src/theme/theme.ts`: text variants (`body1`, `title`…),
       corners (`borderRadius` 0.75, 1, 1.5, 2 or 999), palette colours (`text.secondary`, `divider`, `success.soft`…),
-      a reading width of 820px. No `className` or `style` in a screen, no `fontSize`, no colour written as a hex
+      screens as wide as the panel, laid out in columns (`Row`, `Split`), with a maximum width only on long text, chat bubbles and short fields. No `className` or `style` in a screen, no `fontSize`, no colour written as a hex
       or rgb, no shadow.
     - What is not taken back (remove, close, run a draw) asks with `Confirm`, in the place of its own button.
       No modal, no window over the screen, no `window.confirm`.

@@ -8,15 +8,15 @@ import { errorMessage } from '../../api/client'
 import { Permission, type CatalogItem } from '../../api/types'
 import { useCurrentUser } from '../../app/session/me'
 import { Button } from '../../components/design-system/button/Button'
+import { Column } from '../../components/design-system/column/Column'
 import { DetailHeader } from '../../components/design-system/detail-header/DetailHeader'
 import { EmptyState } from '../../components/design-system/empty-state/EmptyState'
 import { ErrorNote } from '../../components/design-system/error-note/ErrorNote'
+import { Page } from '../../components/design-system/page/Page'
+import { Row } from '../../components/design-system/row/Row'
 import { Skeleton } from '../../components/design-system/skeleton/Skeleton'
 import { BuildingProfileForm } from '../../components/features/obligations/BuildingProfileForm'
 import { CatalogPicker } from '../../components/features/obligations/CatalogPicker'
-
-/** The screen read from top to bottom, no wider than a line is comfortable to read. */
-const readingSx = { maxWidth: 820, display: 'flex', flexDirection: 'column', gap: 2.5 } as const
 
 const deadlines = '/commitments?tab=deadlines'
 
@@ -26,9 +26,9 @@ export function ObligationCatalogPage(): ReactElement {
   const me = useCurrentUser()
   const header = <DetailHeader back={deadlines} backLabel={t('Building deadlines')} title={t('Catalog of obligations')} />
   if (!me.can(Permission.BuildingWrite)) {
-    return <Box sx={readingSx}>{header}<EmptyState>{t('Only the team builds the agenda of the building.')}</EmptyState></Box>
+    return <Page>{header}<EmptyState>{t('Only the team builds the agenda of the building.')}</EmptyState></Page>
   }
-  return <Box sx={readingSx}>{header}<Catalog /></Box>
+  return <Page>{header}<Catalog /></Page>
 }
 
 function Catalog(): ReactElement {
@@ -66,8 +66,10 @@ function Catalog(): ReactElement {
       {profile.data && <BuildingProfileForm profile={profile.data} />}
       {catalog.data && (
         <>
-          <CatalogPicker title={t('Recurring')} items={shown.filter((i) => i.stage === 'Recurring')} isChecked={isChecked} onToggle={toggle} />
-          <CatalogPicker title={t('Setup (newly delivered building)')} items={shown.filter((i) => i.stage === 'Setup')} isChecked={isChecked} onToggle={toggle} />
+          <Row autoColumns={{ minWidth: 420 }} alignItems="flex-start">
+            <Column><CatalogPicker title={t('Recurring')} items={shown.filter((i) => i.stage === 'Recurring')} isChecked={isChecked} onToggle={toggle} /></Column>
+            <Column><CatalogPicker title={t('Setup (newly delivered building)')} items={shown.filter((i) => i.stage === 'Setup')} isChecked={isChecked} onToggle={toggle} /></Column>
+          </Row>
           {noneChosen && <ErrorNote>{t('Choose at least one deadline.')}</ErrorNote>}
           {add.isError && <ErrorNote>{errorMessage(add.error)}</ErrorNote>}
           <Box>

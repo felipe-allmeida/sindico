@@ -44,4 +44,12 @@ describe('the screens are built from the shared components and the MUI theme', (
     // The home greets the person, the report is laid out for print, the sign-in and the access page sit in the frame of the sign-in, and the public pages of the site (landing pages, the missing page, the legal texts) sit outside the panel, so they keep their own header.
     expect(offenders(/<h1[\s>]|component="h1"/).filter((path) => !/(HomePage|ReportPage|LoginPage|AccessPage|LandingPage|NotFoundPage|LegalPage)\.tsx$/.test(path))).toEqual([])
   })
+
+  it('no screen limits its own width: it takes the whole panel, in columns', () => {
+    // Fields and small tables stay under 480px. The report is laid out for print.
+    const wide = (source: string) => [...source.matchAll(/maxWidth\s*:\s*(\{[^}]*\}|[^,}\n]+)/g)]
+      .some(([, value]) => [...value!.matchAll(/(\d+)(?!\d|ch|%|\w*\s*:)/g)].some(([, size]) => Number(size) >= 480))
+    const limited = [...sources('src/pages'), ...sources('src/components/features')].filter((path) => wide(readFileSync(path, 'utf8')))
+    expect(limited.map((path) => path.split(sep).join('/')).filter((path) => !path.endsWith('/ReportPage.tsx'))).toEqual([])
+  })
 })

@@ -1,4 +1,3 @@
-import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useTheme } from '@mui/material/styles'
@@ -84,9 +83,7 @@ export function TicketsScreen({ selectedId }: TicketsScreenProps): ReactElement 
   if (opening) return (
     <Page>
       <PageHeader title={title} />
-      <Box sx={{ maxWidth: 820 }}>
-        <NewTicket onSubmit={send} onClose={() => setOpening(false)} pending={open.isPending} error={open.isError ? errorMessage(open.error) : undefined} />
-      </Box>
+      <NewTicket onSubmit={send} onClose={() => setOpening(false)} pending={open.isPending} error={open.isError ? errorMessage(open.error) : undefined} />
     </Page>
   )
 

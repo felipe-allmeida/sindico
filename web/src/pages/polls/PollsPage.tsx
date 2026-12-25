@@ -1,16 +1,16 @@
-import Box from '@mui/material/Box'
-import Stack from '@mui/material/Stack'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { usePolls } from '../../api/queries'
 import { errorMessage } from '../../api/client'
 import { Permission } from '../../api/types'
 import { useCurrentUser } from '../../app/session/me'
+import { Column } from '../../components/design-system/column/Column'
 import { Button } from '../../components/design-system/button/Button'
 import { EmptyState } from '../../components/design-system/empty-state/EmptyState'
 import { ErrorNote } from '../../components/design-system/error-note/ErrorNote'
 import { Page } from '../../components/design-system/page/Page'
 import { PageHeader } from '../../components/design-system/page-header/PageHeader'
+import { Row } from '../../components/design-system/row/Row'
 import { Skeleton } from '../../components/design-system/skeleton/Skeleton'
 import { NewPoll } from '../../components/features/polls/NewPoll'
 import { PollCard } from '../../components/features/polls/PollCard'
@@ -35,16 +35,16 @@ export function PollsPage() {
         {team && !opening && <Button variant="contained" onClick={() => setOpening(true)}>{t('New poll')}</Button>}
       </PageHeader>
 
-      {opening && <Box sx={{ maxWidth: 820 }}><NewPoll onClose={() => setOpening(false)} /></Box>}
+      {opening && <NewPoll onClose={() => setOpening(false)} />}
 
       {polls.isPending && <Skeleton rows={4} label={t('Loading the polls')} />}
       {polls.isError && <ErrorNote>{errorMessage(polls.error)}</ErrorNote>}
       {polls.data?.length === 0 && <EmptyState>{t('No poll has been opened yet.')}</EmptyState>}
       {polls.data && polls.data.length > 0 && open.length === 0 && <EmptyState>{t('There is no open poll at the moment.')}</EmptyState>}
 
-      <Stack sx={{ gap: 1.5, maxWidth: 820 }}>
-        {[...open, ...closed].map((poll) => <PollCard key={poll.id} poll={poll} team={team} />)}
-      </Stack>
+      <Row autoColumns={{ minWidth: 420 }} alignItems="flex-start">
+        {[...open, ...closed].map((poll) => <Column key={poll.id}><PollCard poll={poll} team={team} /></Column>)}
+      </Row>
     </Page>
   )
 }

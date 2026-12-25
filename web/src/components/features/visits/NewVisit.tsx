@@ -1,11 +1,14 @@
 import { type ReactElement, useState } from 'react'
 import Box from '@mui/material/Box'
+import Stack from '@mui/material/Stack'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslation } from 'react-i18next'
 import { useRecordVisit } from '../../../api/queries'
 import { errorMessage } from '../../../api/client'
 import { Button } from '../../design-system/button/Button'
+import { Column } from '../../design-system/column/Column'
+import { Row } from '../../design-system/row/Row'
 import { Card } from '../../design-system/card/Card'
 import { ErrorNote } from '../../design-system/error-note/ErrorNote'
 import { Field } from '../../design-system/field/Field'
@@ -51,16 +54,22 @@ export function NewVisit({ onClose }: NewVisitProps): ReactElement {
   return (
     <Card title={t('Record visit')}>
       <Box component="form" onSubmit={submit} noValidate sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <Box sx={{ maxWidth: 200 }}>
-          <Field label={t('Day of the visit')} htmlFor="visit-date" error={errors.date?.message}>
-            <Input id="visit-date" type="date" max={todayISO()} aria-invalid={!!errors.date} {...form.register('date')} />
-          </Field>
-        </Box>
-        <Field label={t('What was seen')} htmlFor="visit-notes" error={errors.notes?.message}
-          hint={t('The whole building reads this. A visit cannot be edited afterwards, only cancelled.')}>
-          <Textarea id="visit-notes" rows={5} aria-invalid={!!errors.notes} {...form.register('notes')} />
-        </Field>
-        <PhotosField id="visit-photos" room={maxPhotos} onChange={setPhotos} />
+        <Row autoColumns={{ minWidth: 360 }} alignItems="flex-start">
+          <Column><Stack spacing={2}>
+            <Box sx={{ maxWidth: 200 }}>
+              <Field label={t('Day of the visit')} htmlFor="visit-date" error={errors.date?.message}>
+                <Input id="visit-date" type="date" max={todayISO()} aria-invalid={!!errors.date} {...form.register('date')} />
+              </Field>
+            </Box>
+            <Field label={t('What was seen')} htmlFor="visit-notes" error={errors.notes?.message}
+              hint={t('The whole building reads this. A visit cannot be edited afterwards, only cancelled.')}>
+              <Textarea id="visit-notes" rows={5} aria-invalid={!!errors.notes} {...form.register('notes')} />
+            </Field>
+          </Stack></Column>
+          <Column><Stack spacing={2}>
+            <PhotosField id="visit-photos" room={maxPhotos} onChange={setPhotos} />
+          </Stack></Column>
+        </Row>
         {record.isError && <ErrorNote>{errorMessage(record.error)}</ErrorNote>}
         <Box sx={actions}>
           <Button variant="contained" type="submit" fullWidth={false} disabled={record.isPending}>{record.isPending ? t('Sending…') : t('Save visit')}</Button>

@@ -39,7 +39,7 @@ export function NoticesPage() {
       </PageHeader>
 
       {/* The notice is written on top of the list, which stays in its place below. */}
-      {writing && <Box sx={{ maxWidth: 820 }}><NewNotice onClose={() => setWriting(false)} /></Box>}
+      {writing && <NewNotice onClose={() => setWriting(false)} />}
 
       {notices.isPending && <Skeleton rows={4} />}
       {notices.isError && <ErrorNote>{errorMessage(notices.error)}</ErrorNote>}
