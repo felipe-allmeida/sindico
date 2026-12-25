@@ -1,3 +1,4 @@
+using Sindico.Common.Audit;
 using Sindico.Common.Endpoints;
 using Sindico.Common.Security;
 using Sindico.Conversation.Domain;
@@ -31,7 +32,10 @@ public sealed class GetConversationSummary : IEndpoint
     ///     Returns how the assistant was used in the last days: who wrote, what it settled alone and what it could
     ///     not answer.
     /// </summary>
-    private static async Task<IResult> Handle(AppDbContext db, TimeProvider clock, CancellationToken ct)
+    /// <remarks>
+    ///     The questions listed are words of other people, so the read is recorded once for the list.
+    /// </remarks>
+    private static async Task<IResult> Handle(AppDbContext db, TimeProvider clock, IAccessLog log, CancellationToken ct)
     {
         var from = clock.GetUtcNow().AddDays(-Days);
         var written = db.Set<ChatMessage>().AsNoTracking().Where(m => m.FromPerson && m.At >= from);
@@ -40,6 +44,8 @@ public sealed class GetConversationSummary : IEndpoint
         var unanswered = await written.Where(m => m.Outcome == ChatOutcome.NoAnswer && m.Text != "")
             .OrderByDescending(m => m.At).Take(ListedUnanswered)
             .Select(m => new UnansweredResponse(m.UserId, m.Text, m.At)).ToListAsync(ct);
+
+        await log.RecordListAsync(AccessRecords.ConversationSummary, unanswered.Select(u => u.UserId), [AccessRecords.Questions], ct);
 
         int Of(ChatOutcome outcome) => counts.FirstOrDefault(c => c.Outcome == outcome)?.Count ?? 0;
         return Results.Ok(new ConversationSummaryResponse(
