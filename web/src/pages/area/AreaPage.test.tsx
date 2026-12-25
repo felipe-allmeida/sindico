@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { fakeApi, me, renderAt, signIn } from '../../test/server'
@@ -280,5 +280,91 @@ describe('the page of an area', () => {
     expect(screen.getByRole('tab', { name: 'Dados' })).toHaveAttribute('aria-selected', 'true')
     await user.click(screen.getByRole('tab', { name: 'Horário' }))
     expect(screen.queryByText('A área foi salva, mas as fotos não foram enviadas. Adicione de novo.')).not.toBeInTheDocument()
+  })
+  it('the team closes an area for a while after seeing the bookings of those days, and a list that changed is read again', async () => {
+    signIn()
+    let area: object = hall
+    let refusals = 1
+    const closure = { firstDay: '2099-01-02', lastDay: '2099-01-05', reason: 'Pintura' }
+    const calls = fakeApi({
+      'GET /me': me('Manager'), 'GET /building/areas': () => ({ body: [area] }), 'GET /building/reservations': [],
+      'GET /building/areas/a1/closure/bookings': [booking('r1', 'a1', 'Confirmed'), { ...booking('r2', 'a1', 'Pending'), date: '2099-01-03', shift: 'Noite' }],
+      'PUT /building/areas/a1/closure': () => {
+        if (refusals-- > 0) return { status: 409, body: { title: 'As reservas desses dias mudaram. Veja a lista de novo antes de fechar.', error_code: 'building.closure_bookings_changed' } }
+        area = { ...hall, closure }
+        return { body: area }
+      },
+    })
+    const user = userEvent.setup()
+    renderAt('/areas/a1')
+
+    await user.click(await screen.findByRole('button', { name: 'Fechar por um tempo' }))
+    expect(screen.getByRole('tab', { name: 'Horário' })).toHaveAttribute('aria-selected', 'true')
+    // On the tab of the hours the card is the way in, so the button of the header leaves.
+    expect(screen.queryByRole('button', { name: 'Fechar por um tempo' })).not.toBeInTheDocument()
+    await user.type(screen.getByLabelText('Motivo (opcional)'), 'Pintura')
+    fireEvent.change(screen.getByLabelText('Primeiro dia'), { target: { value: '2099-01-02' } })
+    fireEvent.change(screen.getByLabelText('Último dia'), { target: { value: '2099-01-05' } })
+    expect(await screen.findByText('2 reservas nesses dias são canceladas, e as pessoas são avisadas: 02/01, 03/01 (Noite).')).toBeInTheDocument()
+    expect(calls.some((c) => c.path === '/building/areas/a1/closure/bookings?firstDay=2099-01-02&lastDay=2099-01-05')).toBe(true)
+
+    // With bookings on those days, closing asks once more before anything is sent.
+    await user.click(screen.getByRole('button', { name: 'Fechar a área' }))
+    expect(within(screen.getByRole('group', { name: 'Confirmar' })).getByText('Fechar e cancelar 2 reservas? Não dá para desfazer.')).toBeInTheDocument()
+    expect(calls.some((c) => c.method === 'PUT')).toBe(false)
+    await user.click(screen.getByRole('button', { name: 'Fechar e avisar' }))
+    await waitFor(() => expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ ...closure, bookings: ['r1', 'r2'] }))
+
+    // The bookings changed in between: nothing was closed, the reason is said and the list is read again.
+    expect(await screen.findByText('As reservas desses dias mudaram. Veja a lista de novo antes de fechar.')).toBeInTheDocument()
+    await waitFor(() => expect(calls.filter((c) => c.path.startsWith('/building/areas/a1/closure/bookings')).length).toBeGreaterThan(1))
+    await user.click(await screen.findByRole('button', { name: 'Fechar a área' }))
+    await user.click(screen.getByRole('button', { name: 'Fechar e avisar' }))
+
+    expect(await screen.findByText('02/01 a 05/01')).toBeInTheDocument()
+    expect(screen.getByText('Pintura')).toBeInTheDocument()
+    // The closure did not start yet, so it is called off and not reopened.
+    expect(screen.getByRole('button', { name: 'Desmarcar' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Primeiro dia')).not.toBeInTheDocument()
+    expect(calls.filter((c) => c.method === 'PUT' && c.path === '/building/areas/a1/closure')).toHaveLength(2)
+    expect(calls.some((c) => c.method === 'PUT' && c.path === '/building/areas/a1')).toBe(false)
+  })
+
+  it('an area closed now says until when, tells the resident so, is changed and reopens today', async () => {
+    signIn()
+    const shut = {
+      ...hall, schedule: [{ day: 'Monday', opens: '09:00', closes: '22:00' }], status: { state: 'ClosedUntil', at: null, until: '2099-01-05' },
+      closure: { firstDay: '2020-01-01', lastDay: '2099-01-05', reason: '' },
+    }
+    const calls = fakeApi({
+      'GET /me': me('Manager'), 'GET /building/areas': [shut], 'GET /building/reservations': [], 'GET /building/areas/a1/closure/bookings': [],
+      'PUT /building/areas/a1/reopen': { ...shut, closure: null }, 'PUT /building/areas/a1/closure': shut,
+    })
+    const user = userEvent.setup()
+    renderAt('/areas/a1?tab=hours')
+
+    expect(await screen.findByText('Fechada até 05/01')).toBeInTheDocument()
+    expect(preview().getByText(/Está fechada até 05\/01\./)).toBeInTheDocument()
+    expect(preview().getByText(/Depois disso, funciona seg, das 9h às 22h\./)).toBeInTheDocument()
+    expect(preview().queryByText(/Quer reservar\?/)).not.toBeInTheDocument()
+    expect(screen.getByText('01/01 a 05/01')).toBeInTheDocument()
+    expect(screen.getByText('Sem motivo informado')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Alterar' }))
+    expect(screen.getByRole('heading', { name: 'Alterar o fechamento' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Último dia')).toHaveValue('2099-01-05')
+    expect(await screen.findByText('Nenhuma reserva nesses dias.')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Último dia'), { target: { value: '2019-12-31' } })
+    expect(screen.getByText('O último dia é o primeiro dia ou um depois dele, e não pode ser antes de hoje.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Salvar o fechamento' })).toBeDisabled()
+    fireEvent.change(screen.getByLabelText('Último dia'), { target: { value: '2099-02-01' } })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Salvar o fechamento' })).toBeEnabled())
+    // No booking on those days: it is saved without asking again.
+    await user.click(screen.getByRole('button', { name: 'Salvar o fechamento' }))
+    await waitFor(() => expect(calls.find((c) => c.path === '/building/areas/a1/closure' && c.method === 'PUT')?.body)
+      .toEqual({ reason: '', firstDay: '2020-01-01', lastDay: '2099-02-01', bookings: [] }))
+
+    await user.click(await screen.findByRole('button', { name: 'Reabrir hoje' }))
+    await waitFor(() => expect(calls.some((c) => c.method === 'PUT' && c.path === '/building/areas/a1/reopen')).toBe(true))
   })
 })

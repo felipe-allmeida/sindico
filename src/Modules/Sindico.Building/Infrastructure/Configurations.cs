@@ -91,6 +91,17 @@ internal sealed class AreaPhotoConfiguration : IEntityTypeConfiguration<AreaPhot
     }
 }
 
+internal sealed class AreaClosureConfiguration : IEntityTypeConfiguration<AreaClosure>
+{
+    public void Configure(EntityTypeBuilder<AreaClosure> b)
+    {
+        b.ToTable("area_closures");
+        b.Property(x => x.Reason).HasMaxLength(AreaClosure.ReasonMaxLength);
+        b.HasOne<CommonArea>().WithMany().HasForeignKey(x => x.AreaId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => new { x.CondoId, x.AreaId, x.LastDay });
+    }
+}
+
 internal sealed class ReservationConfiguration : IEntityTypeConfiguration<Reservation>
 {
     public void Configure(EntityTypeBuilder<Reservation> b)

@@ -726,6 +726,33 @@ export function useRemoveAreaPhoto() {
   return useMutation({ mutationFn: ({ id, photoId }: { id: string; photoId: string }) => api<void>(`/building/areas/${id}/photos/${photoId}`, { method: 'DELETE' }), onSuccess })
 }
 
+/** The bookings of an area that still stand between two days, which closing it on those days cancels. */
+export function useClosureBookings(areaId: string, firstDay: string, lastDay: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...keys.building, 'closure-bookings', areaId, firstDay, lastDay],
+    queryFn: () => api<Reservation[]>(`/building/areas/${areaId}/closure/bookings?firstDay=${firstDay}&lastDay=${lastDay}`),
+    enabled,
+  })
+}
+
+/** Closes an area for a while, or changes the closure it has; `bookings` are the ones seen, which are cancelled. */
+export function useCloseArea() {
+  const onSuccess = useRefreshBuilding()
+  const onError = useRefreshBuilding()
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: { reason: string; firstDay: string; lastDay: string; bookings: string[] } }) =>
+      api<CommonArea>(`/building/areas/${id}/closure`, { method: 'PUT', body }),
+    onSuccess,
+    // A refusal can be that the bookings changed, so the list is read again either way.
+    onError,
+  })
+}
+
+export function useReopenArea() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({ mutationFn: (id: string) => api<CommonArea>(`/building/areas/${id}/reopen`, { method: 'PUT' }), onSuccess })
+}
+
 export function useRemoveArea() {
   const onSuccess = useRefreshBuilding()
   return useMutation({ mutationFn: (id: string) => api<void>(`/building/areas/${id}/remove`, { method: 'PUT' }), onSuccess })

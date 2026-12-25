@@ -749,6 +749,131 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
     }
 
     [Fact]
+    public async Task Closing_an_area_for_a_while_cancels_only_the_bookings_of_those_days_tells_each_person_once_and_reopening_ends_it()
+    {
+        var (manager, phone) = await CondoWithResident("Edifício em Obra");
+        var resident = await api.LoginAsync((await manager.GetFromJsonAsync<JsonElement>("/members")).EnumerateArray()
+            .First(m => m.GetProperty("role").GetString() == "Resident").GetProperty("email").GetString()!);
+        Model(_ => Understood(Intent.Greeting));
+        await Say(phone, "oi");
+        var culture = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+        var today = api.Today;
+        string Iso(DateOnly d) => d.ToString("yyyy-MM-dd", culture);
+        string Full(DateOnly d) => d.ToString("dd/MM/yyyy", culture);
+        async Task<JsonElement> Json(HttpResponseMessage response) => await response.Content.ReadFromJsonAsync<JsonElement>();
+        async Task<Guid> Id(HttpResponseMessage response) => (await Json(response)).GetProperty("id").GetGuid();
+        object Closure(int first, int last, string? reason, params Guid[] bookings) => new { reason, firstDay = today.AddDays(first), lastDay = today.AddDays(last), bookings };
+        (string?, string?) Status(JsonElement area) =>
+            (area.GetProperty("status").GetProperty("state").GetString(), area.GetProperty("status").GetProperty("until").GetString());
+        var everyDay = Enum.GetNames<DayOfWeek>().Select(day => new { day, opens = "00:00", closes = "00:00" }).ToArray();
+        var hall = await Id(await manager.PostAsJsonAsync("/building/areas", new { name = "Salão", booking = new { mode = "Team", period = "Day", needsApproval = false }, schedule = everyDay }));
+        var inside = await Id(await resident.PostAsJsonAsync("/building/reservations", new { areaId = hall, date = today.AddDays(5) }));
+        var ownInside = await Id(await manager.PostAsJsonAsync("/building/reservations", new { areaId = hall, date = today.AddDays(6) }));
+        var outside = await Id(await resident.PostAsJsonAsync("/building/reservations", new { areaId = hall, date = today.AddDays(20) }));
+        var before = api.Chat.SentTo(phone).Count;
+
+        var affected = (await manager.GetFromJsonAsync<JsonElement>($"/building/areas/{hall}/closure/bookings?firstDay={Iso(today.AddDays(4))}&lastDay={Iso(today.AddDays(7))}"))
+            .EnumerateArray().Select(r => r.GetProperty("id").GetGuid()).ToList();
+        // Another booking appeared between seeing the list and confirming: nothing is closed or cancelled.
+        var stale = await manager.PutAsJsonAsync($"/building/areas/{hall}/closure", Closure(4, 7, "Pintura", inside));
+        var afterStale = Assert.Single((await manager.GetFromJsonAsync<JsonElement>("/building/areas")).EnumerateArray());
+        var backwards = await manager.PutAsJsonAsync($"/building/areas/{hall}/closure", Closure(7, 4, null));
+        var longReason = await manager.PutAsJsonAsync($"/building/areas/{hall}/closure", Closure(40, 41, new string('a', 81)));
+        var closed = await manager.PutAsJsonAsync($"/building/areas/{hall}/closure", Closure(4, 7, " Pintura ", inside, ownInside));
+        var closedArea = await Json(closed);
+        var told = await Told(phone, before + 1);
+        await api.JobsDoneAsync(_condoOf[phone]);
+        var left = (await manager.GetFromJsonAsync<JsonElement>("/building/reservations")).EnumerateArray()
+            .ToDictionary(r => r.GetProperty("id").GetGuid(), r => (r.GetProperty("status").GetString(), r.GetProperty("cause").GetString()));
+        var onClosedDay = await resident.PostAsJsonAsync("/building/reservations", new { areaId = hall, date = today.AddDays(5) });
+        var closedDay = await Json(onClosedDay);
+        var afterLastDay = await resident.PostAsJsonAsync("/building/reservations", new { areaId = hall, date = today.AddDays(8) });
+
+        Model(_ => Understood(Intent.BookArea) with { Area = "Salão", Date = today.AddDays(6) });
+        var refused = Assert.Single(await Say(phone, "reserva o salão nesse dia"));
+        Model(_ => Understood(Intent.OfferRequest, subject: "Question"));
+        api.Knowledge.Answer = (_, documents) => documents.FirstOrDefault(d => d.Title == "Áreas comuns, cadastro da administração")?.Text;
+        var known = Assert.Single(await Say(phone, "o salão está aberto?"));
+
+        // The closure is changed to start today: the area is closed now, and it is still one closure.
+        var sent = api.Chat.SentTo(phone).Count;
+        var changed = await Json(await manager.PutAsJsonAsync($"/building/areas/{hall}/closure", Closure(0, 7, "Pintura")));
+        var listed = Assert.Single((await manager.GetFromJsonAsync<JsonElement>("/building/areas")).EnumerateArray());
+        var reopened = await manager.PutAsync($"/building/areas/{hall}/reopen", null);
+        var reopenedArea = await Json(reopened);
+        var twice = await manager.PutAsync($"/building/areas/{hall}/reopen", null);
+        var afterReopening = await resident.PostAsJsonAsync("/building/reservations", new { areaId = hall, date = today.AddDays(5) });
+        var stillCancelled = (await manager.GetFromJsonAsync<JsonElement>("/building/reservations")).EnumerateArray()
+            .First(r => r.GetProperty("id").GetGuid() == inside).GetProperty("status").GetString();
+
+        Assert.Equal([inside, ownInside], affected);
+        Assert.Equal((HttpStatusCode.Conflict, "building.closure_bookings_changed"), (stale.StatusCode, (await Json(stale)).GetProperty("error_code").GetString()));
+        Assert.Equal(JsonValueKind.Null, afterStale.GetProperty("closure").ValueKind);
+        Assert.Equal((HttpStatusCode.BadRequest, "building.closure_days_invalid"), (backwards.StatusCode, (await Json(backwards)).GetProperty("error_code").GetString()));
+        Assert.Equal((HttpStatusCode.BadRequest, "building.closure_reason_too_long"), (longReason.StatusCode, (await Json(longReason)).GetProperty("error_code").GetString()));
+
+        Assert.Equal(HttpStatusCode.OK, closed.StatusCode);
+        Assert.Equal((Iso(today.AddDays(4)), Iso(today.AddDays(7)), "Pintura"),
+            (closedArea.GetProperty("closure").GetProperty("firstDay").GetString(), closedArea.GetProperty("closure").GetProperty("lastDay").GetString(), closedArea.GetProperty("closure").GetProperty("reason").GetString()));
+        // The closure is still to come, so today the hours are what says how the area stands.
+        Assert.Equal(("Open", null), Status(closedArea));
+        Assert.Equal($"A sua reserva de *Salão* para {Full(today.AddDays(5))} foi cancelada: a área vai estar fechada nesse dia.\nMotivo: Pintura", told);
+        // One notice for the one booking of the resident on those days; the manager is not told about their own.
+        Assert.Equal(before + 1, sent - 2);
+        Assert.Equal(("Cancelled", "AreaClosed"), left[inside]);
+        Assert.Equal(("Cancelled", "AreaClosed"), left[ownInside]);
+        Assert.Equal(("Confirmed", "None"), left[outside]);
+        Assert.Equal((HttpStatusCode.Conflict, "building.reservation_day_closed"), (onClosedDay.StatusCode, closedDay.GetProperty("error_code").GetString()));
+        Assert.Equal(HttpStatusCode.Created, afterLastDay.StatusCode);
+        Assert.Equal($"*Salão* está fechada até {today.AddDays(7).ToString("dd/MM", culture)}. Que outro dia você quer?", refused);
+        Assert.Contains($"Fechada de {Full(today.AddDays(4))} a {Full(today.AddDays(7))}; ninguém reserva nesses dias.\nMotivo do fechamento: Pintura\n", known);
+
+        Assert.Equal(("ClosedUntil", Iso(today.AddDays(7))), Status(changed));
+        Assert.Equal(("ClosedUntil", Iso(today.AddDays(7))), Status(listed));
+        Assert.Equal(Iso(today), listed.GetProperty("closure").GetProperty("firstDay").GetString());
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.NotFound), (reopened.StatusCode, twice.StatusCode));
+        Assert.Equal("building.closure_not_found", (await Json(twice)).GetProperty("error_code").GetString());
+        Assert.Equal(JsonValueKind.Null, reopenedArea.GetProperty("closure").ValueKind);
+        Assert.Equal(("Open", null), Status(reopenedArea));
+        Assert.Equal(HttpStatusCode.Created, afterReopening.StatusCode);
+        // What the closure cancelled stays cancelled, and reopening tells nobody.
+        Assert.Equal("Cancelled", stillCancelled);
+        Assert.Equal(sent, api.Chat.SentTo(phone).Count);
+    }
+
+    [Theory]
+    [InlineData(Role.Resident, HttpStatusCode.Forbidden)]
+    [InlineData(Role.Counselor, HttpStatusCode.Forbidden)]
+    [InlineData(Role.Staff, HttpStatusCode.OK)]
+    [InlineData(Role.DeputyManager, HttpStatusCode.OK)]
+    public async Task Only_the_team_and_the_manager_close_and_reopen_an_area_and_everyone_sees_it_closed(Role role, HttpStatusCode expected)
+    {
+        var managerEmail = Mail("sindico");
+        var (condoId, _) = await api.RegisterCondoAsync("Edifício Papéis do Fechamento", managerEmail);
+        var manager = await api.LoginAsync(managerEmail);
+        var email = Mail("pessoa");
+        await api.AddMemberAsync(condoId, email, role);
+        var person = await api.LoginAsync(email, condoId);
+        var today = api.Today;
+        var body = new { reason = "Limpeza", firstDay = today, lastDay = today.AddDays(2), bookings = Array.Empty<Guid>() };
+        var everyDay = Enum.GetNames<DayOfWeek>().Select(day => new { day, opens = "00:00", closes = "00:00" }).ToArray();
+        async Task<Guid> Area(string name) =>
+            (await (await manager.PostAsJsonAsync("/building/areas", new { name, schedule = everyDay })).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        var (free, shut) = (await Area("Quadra"), await Area("Salão"));
+        (await manager.PutAsJsonAsync($"/building/areas/{shut}/closure", body)).EnsureSuccessStatusCode();
+
+        var seen = await person.GetAsync($"/building/areas/{free}/closure/bookings?firstDay={today:yyyy-MM-dd}&lastDay={today.AddDays(2):yyyy-MM-dd}");
+        var closed = await person.PutAsJsonAsync($"/building/areas/{free}/closure", body);
+        var reopened = await person.PutAsync($"/building/areas/{shut}/reopen", null);
+        var listed = (await person.GetFromJsonAsync<JsonElement>("/building/areas")).EnumerateArray()
+            .ToDictionary(a => a.GetProperty("name").GetString()!, a => a.GetProperty("status").GetProperty("state").GetString());
+
+        Assert.Equal((expected, expected, expected), (seen.StatusCode, closed.StatusCode, reopened.StatusCode));
+        var allowed = expected == HttpStatusCode.OK;
+        Assert.Equal((allowed ? "ClosedUntil" : "Open", allowed ? "Open" : "ClosedUntil"), (listed["Quadra"], listed["Salão"]));
+    }
+
+    [Fact]
     public async Task Bookings_that_compete_for_a_day_give_way_and_a_monthly_limit_and_a_draw_decide_who_gets_it()
     {
         var (manager, phone) = await CondoWithResident("Edifício Sorteio");

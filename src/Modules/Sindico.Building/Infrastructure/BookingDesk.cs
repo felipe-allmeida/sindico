@@ -34,6 +34,7 @@ public sealed class BookingDesk(AppDbContext db, TimeProvider clock) : IBookingD
         var inDraw = await db.Set<DrawDate>().AnyAsync(d => d.AreaId == area.Id && d.Date == date && d.DrawnAt == null, ct);
         var asked = Reservation.Ask(area, userId, date, shift, note, CondoCalendar.Today(clock), clock.GetUtcNow(), inDraw);
         if (!asked.IsSuccess) return asked.Error!;
+        if (await db.ClosedOnAsync(area.Id, date, ct)) return BuildingErrors.ReservationDayClosed;
 
         var reservation = asked.Value!;
         var open = await db.Set<Reservation>().AsNoTracking()

@@ -50,6 +50,10 @@ public static class BuildingErrors
     public static readonly Error AreaShiftsRequired = new("building.area_shifts_required", "Tell the shifts the area is booked for.");
     public static readonly Error AreaHoursInvalid = new("building.area_hours_invalid", "Each day of the week comes once, with the time it opens and the time it closes.");
     public static readonly Error ReservationDayClosed = new("building.reservation_day_closed", "The area is closed on that day.", ErrorKind.Conflict);
+    public static readonly Error ClosureDaysInvalid = new("building.closure_days_invalid", "The last day of the closure is the first day or a later one, and not before today.");
+    public static readonly Error ClosureReasonTooLong = new("building.closure_reason_too_long", "The reason takes at most 80 characters.");
+    public static readonly Error ClosureNotFound = new("building.closure_not_found", "The area is not closed.", ErrorKind.NotFound);
+    public static readonly Error ClosureBookingsChanged = new("building.closure_bookings_changed", "The bookings on those days changed. See the list again before closing.", ErrorKind.Conflict);
     public static readonly Error AreaShiftInvalid = new("building.area_shift_invalid", "Each shift takes a name of its own, a start and a later end.");
     public static readonly Error TooManyShifts = new("building.too_many_shifts", "An area takes at most 4 shifts.");
     public static readonly Error BookingLinkInvalid = new("building.booking_link_invalid", "The address of the booking is not valid.");

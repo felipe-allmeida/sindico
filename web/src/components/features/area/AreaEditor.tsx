@@ -6,7 +6,7 @@ import { errorMessage } from '../../../api/client'
 import { useRemoveArea, useReservations, useSaveArea } from '../../../api/queries'
 import type { CommonArea } from '../../../api/types'
 import { useAddress } from '../../../app/routing/address'
-import { areaStatus, bodyOf, draftOf, openBookings, scheduleComplete, type AreaDraft } from '../../../lib/areas'
+import { areaStatus, bodyOf, closedOn, draftOf, openBookings, scheduleComplete, type AreaDraft } from '../../../lib/areas'
 import { todayISO } from '../../../lib/dates'
 import { Button } from '../../design-system/button/Button'
 import { Card } from '../../design-system/card/Card'
@@ -19,6 +19,7 @@ import { Tabs } from '../../design-system/tabs/Tabs'
 import { AreaCover } from '../areas/AreaCover'
 import { muted } from '../areas/look'
 import { AreaBookingCards } from './AreaBookingCards'
+import { AreaClosureCard } from './AreaClosureCard'
 import { AreaDataCard } from './AreaDataCard'
 import { AreaHoursCard } from './AreaHoursCard'
 import { AreaPhotos, maxPhotos } from './AreaPhotos'
@@ -67,9 +68,10 @@ export function AreaEditor({ area }: AreaEditorProps): ReactElement {
     if (saved) setDone(t('Saved'))
   }
 
-  const panel = (children: ReactNode, beside?: ReactNode) => (
+  const closing = address.text('closing') === '1'
+  const panel = (children: ReactNode, beside?: ReactNode, after?: ReactNode) => (
     <Box sx={{ pt: 2 }}>
-      <Split aside={<AreaPreview draft={draft} cover={area.photos?.length ? <AreaCover area={area} still /> : undefined} />}>
+      <Split aside={<AreaPreview draft={draft} closed={closedOn(area, todayISO())} cover={area.photos?.length ? <AreaCover area={area} still /> : undefined} />}>
         {children}
         {save.isError && <ErrorNote>{errorMessage(save.error)}</ErrorNote>}
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
@@ -77,6 +79,7 @@ export function AreaEditor({ area }: AreaEditorProps): ReactElement {
           {done && <Done>{done}</Done>}
           {beside && <Box sx={{ ml: 'auto' }}>{beside}</Box>}
         </Box>
+        {after}
       </Split>
     </Box>
   )
@@ -87,11 +90,16 @@ export function AreaEditor({ area }: AreaEditorProps): ReactElement {
         <DetailHeader back="/areas" backLabel={t('Back to common areas')} title={area.name}>
           {status && <Box><StatusTag tone={status.tone}>{status.text}</StatusTag></Box>}
         </DetailHeader>
-        {area.booking?.mode === 'Team' && <Button variant="outlined" to={`/reservations?area=${area.id}`}>{t('See bookings')}</Button>}
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+          {tab !== 'hours' && !area.closure && (
+            <Button variant="outlined" color="inherit" fullWidth={false} onClick={() => address.change({ tab: 'hours', closing: '1', photos: null })}>{t('Close for a while')}</Button>
+          )}
+          {area.booking?.mode === 'Team' && <Button variant="outlined" to={`/reservations?area=${area.id}`}>{t('See bookings')}</Button>}
+        </Box>
       </Box>
       {address.text('photos') === 'failed' && <ErrorNote>{t('The area was saved, but the photos were not sent. Add them again.')}</ErrorNote>}
       <Box component="form" onSubmit={submit} noValidate>
-        <Tabs label={t('Parts of the area')} value={tab} onChange={(value) => address.change({ tab: value === 'data' ? null : value, photos: null })} items={[
+        <Tabs label={t('Parts of the area')} value={tab} onChange={(value) => address.change({ tab: value === 'data' ? null : value, photos: null, closing: null })} items={[
           {
             value: 'data', label: t('Data'), content: tab === 'data' && panel(
               <>
@@ -104,7 +112,10 @@ export function AreaEditor({ area }: AreaEditorProps): ReactElement {
               <RemoveArea area={area} bookings={bookings} pending={remove.isPending} onRemove={() => remove.mutate(area.id, { onSuccess: () => navigate('/areas') })} />,
             ),
           },
-          { value: 'hours', label: t('Hours'), content: tab === 'hours' && panel(<AreaHoursCard draft={draft} onChange={change} incomplete={incomplete} />) },
+          { value: 'hours', label: t('Hours'), content: tab === 'hours' && panel(
+            <AreaHoursCard draft={draft} onChange={change} incomplete={incomplete} />, undefined,
+            <AreaClosureCard area={area} open={closing} onOpen={(open) => address.change({ closing: open ? '1' : null })} />,
+          ) },
           { value: 'booking', label: t('Booking'), content: tab === 'booking' && panel(<AreaBookingCards draft={draft} onChange={change} />) },
         ]} />
       </Box>

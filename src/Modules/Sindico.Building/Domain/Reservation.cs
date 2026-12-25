@@ -33,6 +33,11 @@ public enum ReservationCause
     ///     The area was removed from the building while the booking still stood.
     /// </summary>
     AreaRemoved,
+
+    /// <summary>
+    ///     The area was closed for a while on the day of the booking.
+    /// </summary>
+    AreaClosed,
 }
 
 /// <summary>

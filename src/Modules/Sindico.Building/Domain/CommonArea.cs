@@ -129,7 +129,9 @@ public sealed class CommonArea : ITenantOwned, IChangeTracked
     /// <summary>
     ///     Returns how the area stands at a moment of the clock of the building.
     /// </summary>
-    public AreaSituation SituationAt(DateTime now) => AreaSituation.Of(Schedule, now);
+    /// <param name="closure">The closure of the area that is going on or still to come, when there is one.</param>
+    public AreaSituation SituationAt(DateTime now, AreaClosure? closure = null) =>
+        AreaSituation.Of(Schedule, now, closure is not null && closure.Covers(DateOnly.FromDateTime(now)) ? closure.LastDay : null);
 
     public Error? Remove(DateTimeOffset now)
     {

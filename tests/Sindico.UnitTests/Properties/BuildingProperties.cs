@@ -192,4 +192,41 @@ public class BuildingProperties
 
         return week.OpensOn(date) == (week.IsEmpty || week.Days.Any(d => d.Day == date.DayOfWeek));
     }
+
+    /// <summary>
+    ///     Verifies that a closure covers exactly the days from its first to its last, and that on those days an area
+    ///     with hours is closed until the last one, whatever the hours and the time.
+    /// </summary>
+    [Property]
+    public bool A_closure_closes_exactly_its_days(byte open, ushort opens, ushort closes, ushort first, byte length, ushort day, ushort minute)
+    {
+        var week = Week(open, opens, closes);
+        var (from, moment) = (Day(first), Moment(day, minute));
+        var closure = AreaClosure.Create(Guid.NewGuid(), from, from.AddDays(length), null, from, Now).Value!;
+        var date = DateOnly.FromDateTime(moment);
+        var inside = from <= date && date <= from.AddDays(length);
+        var area = CommonArea.Create("x", "", null, BookingRules.NotBooked, "", Now).Value!;
+        area.ChangeHours(week);
+        var situation = area.SituationAt(moment, closure);
+
+        if (closure.Covers(date) != inside) return false;
+        if (week.IsEmpty) return situation.State == AreaState.MissingHours;
+        return inside ? situation == new AreaSituation(AreaState.ClosedUntil, Until: closure.LastDay) : situation == AreaSituation.Of(week, moment);
+    }
+
+    /// <summary>
+    ///     Verifies that after reopening on a day the closure never covers that day or a later one, and still covers
+    ///     the days it had already closed.
+    /// </summary>
+    [Property]
+    public bool A_reopened_closure_never_covers_today_or_later(ushort first, byte length, byte after, byte ahead)
+    {
+        var from = Day(first);
+        var closure = AreaClosure.Create(Guid.NewGuid(), from, from.AddDays(length), null, from, Now).Value!;
+        var today = from.AddDays(after % (length + 2));
+        var kept = closure.Reopen(today);
+
+        if (!kept) return today <= from;
+        return !closure.Covers(today.AddDays(ahead)) && closure.Covers(from) && closure.LastDay == (today <= from.AddDays(length) ? today.AddDays(-1) : from.AddDays(length));
+    }
 }
