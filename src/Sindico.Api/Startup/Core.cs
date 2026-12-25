@@ -33,6 +33,7 @@ public static class Core
         services.AddScoped<ChangeLogInterceptor>();
         services.AddScoped<IAccessLog, AccessLog>();
         services.AddScoped<ChangeHistory>();
+        services.AddScoped<IChangeTrail, ChangeTrail>();
         services.AddScoped<Sindico.Common.Security.IMemberDirectory, Sindico.Identity.Infrastructure.MemberDirectory>();
         services.AddScoped<Sindico.Common.Security.IPartDirectory, Sindico.Units.Infrastructure.PartDirectory>();
         services.AddScoped<Sindico.Common.Security.IUnitCensus, Sindico.Units.Infrastructure.UnitCensus>();

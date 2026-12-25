@@ -142,7 +142,7 @@ public sealed class SearchTickets : IEndpoint
         if (more) tickets.RemoveAt(PageSize);
 
         var ids = tickets.Select(t => t.Id).ToList();
-        var lastMessages = (await db.Set<TicketMessage>().AsNoTracking().Where(m => ids.Contains(m.TicketId))
+        var lastMessages = (await db.Set<TicketMessage>().AsNoTracking().Where(m => ids.Contains(m.TicketId) && m.Origin != MessageOrigin.Assistant)
                 .GroupBy(m => m.TicketId)
                 .Select(g => g.OrderByDescending(m => m.At).ThenByDescending(m => m.Id).First())
                 .ToListAsync(ct))
@@ -153,7 +153,7 @@ public sealed class SearchTickets : IEndpoint
         if (team)
         {
             var openers = tickets.Select(t => t.OpenedByUserId).Distinct().ToList();
-            var writers = lastMessages.Values.Where(m => m.FromTeam).Select(m => m.AuthorUserId);
+            var writers = lastMessages.Values.Where(m => m.Origin == MessageOrigin.Team).Select(m => m.AuthorUserId);
             names = await members.NamesAsync([.. openers.Concat(writers).Distinct()], ct);
             units = await unitLabels.OfPeopleAsync(openers, ct);
         }
@@ -164,8 +164,8 @@ public sealed class SearchTickets : IEndpoint
             names.GetValueOrDefault(t.OpenedByUserId),
             units.GetValueOrDefault(t.OpenedByUserId) ?? [],
             lastMessages.GetValueOrDefault(t.Id) is { } m
-                ? new LastMessageResponse(m.FromTeam, m.AuthorUserId == me,
-                    m.FromTeam && names.TryGetValue(m.AuthorUserId, out var author) ? TicketList.FirstName(author) : null,
+                ? new LastMessageResponse(m.Origin == MessageOrigin.Team, m.AuthorUserId == me,
+                    m.Origin == MessageOrigin.Team && names.TryGetValue(m.AuthorUserId, out var author) ? TicketList.FirstName(author) : null,
                     TicketList.Excerpt(m.Body), m.At)
                 : null))], more ? tickets[^1].Number : null));
     }

@@ -81,8 +81,8 @@ public class TicketProperties
             now = now.AddMinutes(step);
             switch (step % 3)
             {
-                case 0: ticket.RegisterMessage(fromTeam: true, now); expected ??= now; break;
-                case 1: ticket.RegisterMessage(fromTeam: false, now); break;
+                case 0: ticket.RegisterMessage(MessageOrigin.Team, now); expected ??= now; break;
+                case 1: ticket.RegisterMessage(MessageOrigin.Person, now); break;
                 default: ticket.Resolve(now); break;
             }
 
@@ -103,7 +103,7 @@ public class TicketProperties
         var tickets = (answersAfterMinutes ?? []).Select(minutes =>
         {
             var t = Ticket.Open(Guid.CreateVersion7(), "x", "Other", opened).Value!;
-            if (minutes % 2 == 0) t.RegisterMessage(fromTeam: true, opened.AddMinutes(minutes * 4));
+            if (minutes % 2 == 0) t.RegisterMessage(MessageOrigin.Team, opened.AddMinutes(minutes * 4));
             return t;
         }).ToList();
 
