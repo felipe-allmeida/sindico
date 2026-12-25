@@ -46,6 +46,8 @@
 - A contagem de uma enquete aberta nunca anda por menos de 5 pessoas, e a final conta o último voto de cada unidade uma vez.
 - Toda unidade tem quem vote ou aparece como sem votante, ninguém aparece duas vezes e operador de temporada não vota.
 - O resultado de uma pesquisa conta cada resposta uma vez, a média fica entre a menor e a maior nota e o percentual de satisfeitos entre 0 e 100.
+- Todo pedido feito à assistente que terminou é contado exatamente uma vez, pelo resultado e pelo assunto; mensagem que não terminou pedido nenhum nunca é contada, e a ordem não muda a contagem.
+- Um resultado só dá lugar a outro resultado do mesmo pedido, e fica sem resultado depois; duas perguntas seguidas são sempre dois pedidos.
 - No site: para qualquer foto, o tamanho reduzido cabe no limite, nunca cresce e mantém a proporção.
 - No site: para qualquer média, o texto é um dígito de 1 a 5, vírgula e uma casa.
 - No site: para qualquer tamanho de arquivo, o texto é um número seguido de kB ou MB.

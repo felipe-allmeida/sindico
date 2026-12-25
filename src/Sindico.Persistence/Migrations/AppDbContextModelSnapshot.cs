@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222140347_BuildingOnboarding";
+    public override string LastMigrationId => "20261225183037_AskResults";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1092,11 +1092,20 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(20)")
                     .HasColumnName("outcome");
 
+                b.Property<Guid?>("RequestId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("request_id");
+
                 b.Property<string>("Text")
                     .IsRequired()
                     .HasMaxLength(4000)
                     .HasColumnType("nvarchar(4000)")
                     .HasColumnName("text");
+
+                b.Property<string>("Topic")
+                    .HasMaxLength(30)
+                    .HasColumnType("nvarchar(30)")
+                    .HasColumnName("topic");
 
                 b.Property<Guid>("UserId")
                     .HasColumnType("uniqueidentifier")
@@ -1160,6 +1169,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("PollId")
                     .HasColumnType("uniqueidentifier")
                     .HasColumnName("poll_id");
+
+                b.Property<Guid?>("ResultMessageId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("result_message_id");
 
                 b.Property<string>("Step")
                     .IsRequired()

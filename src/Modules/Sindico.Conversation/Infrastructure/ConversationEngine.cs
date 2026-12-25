@@ -38,8 +38,15 @@ public sealed class ConversationEngine(
     // Whether the model could not read this message, so the numbered options take over.
     private bool _modelFailed;
 
-    // What became of this message, for the history the team reads.
+    // How this message ended what the person asked, for the history the team reads and the counts of the assistant.
     private ChatOutcome _outcome;
+    private ChatTopic? _topic;
+    private Guid? _requestId;
+
+    // The message that holds the result of the ask the person may be going on with.
+    private Guid? _earlier;
+
+    private void Ended(ChatOutcome outcome, ChatTopic? topic = null, Guid? requestId = null) => (_outcome, _topic, _requestId) = (outcome, topic, requestId);
 
     /// <summary>
     ///     Gets a value indicating whether the person is guided by the numbered options: always without the model,
@@ -77,6 +84,7 @@ public sealed class ConversationEngine(
         }
 
         session.Touch(now, new string([.. (phone ?? "").Where(char.IsAsciiDigit)]));
+        _earlier = session.ResultMessageId;
         var input = (text ?? "").Trim();
         var many = people.Count > 1;
         var person = many ? people.FirstOrDefault(p => p.CondoId == session.CondoId) : people[0];
@@ -119,7 +127,7 @@ public sealed class ConversationEngine(
                     .. await StepAsync(session, person, people, input, key, unreadable, refused, ct)],
             };
             // The poll was told to them; they did not ask for it.
-            if (woke) _outcome = ChatOutcome.None;
+            if (woke) Ended(ChatOutcome.None);
 
             // A file that joined no request waits for the request the person is about to describe.
             db.AddRange(_incoming.Select(f => new DraftFile(f.Id, key, f.Name, f.ContentType, f.Size, now)));
@@ -128,11 +136,26 @@ public sealed class ConversationEngine(
         var answer = OneMessage(replies);
 
         // The team reads what was asked and answered. Nothing is kept before the person is inside a condo.
+        ChatMessage? written = null;
         if (keep && person is not null && tenant.CondoId == person.CondoId)
         {
-            db.Add(new ChatMessage(person.UserId, fromPerson: true, input, (files ?? []).Count, now, _outcome));
+            written = new ChatMessage(person.UserId, fromPerson: true, input, (files ?? []).Count, now, _outcome, topic: _topic, requestId: _requestId);
+            db.Add(written);
             for (var i = 0; i < answer.Count; i++)
                 db.Add(new ChatMessage(person.UserId, fromPerson: false, answer[i].Text, answer[i].File is null ? 0 : 1, now.AddMilliseconds(i + 1), file: answer[i].File));
+        }
+
+        // Each ask is counted once, by how it ended: the result of an ask that went on moves to this message.
+        if (_outcome != ChatOutcome.None)
+        {
+            if (written is not null && _earlier is { } id && await db.Set<ChatMessage>().FirstOrDefaultAsync(m => m.Id == id, ct) is { } earlier
+                && earlier.GivesWayTo(_outcome, _topic))
+                earlier.GiveWay();
+            session.KeepResult(written is null || session.Step == ChatStep.Menu ? null : written.Id);
+        }
+        else if (session.Step == ChatStep.Menu)
+        {
+            session.KeepResult(null);
         }
 
         await db.SaveChangesAsync(ct);
@@ -300,7 +323,7 @@ public sealed class ConversationEngine(
                 var went = await AttachFilesAsync(person, key, opened.Value!.Id, ct);
                 session.ToMenu();
                 session.Remember(opened.Value.Id);
-                _outcome = ChatOutcome.RequestOpened;
+                Ended(ChatOutcome.RequestOpened, requestId: opened.Value.Id);
                 replies.Add(T(Replies.RequestOpenedAs, T(Replies.Category(read.Category)), subject, Local(opened.Value.ResponseDueAt), opened.Value.Number)
                     + (went > 0 ? "\n" + T(Replies.FilesWent) : ""));
                 return replies;
@@ -342,7 +365,7 @@ public sealed class ConversationEngine(
                     if (answer is not null || photos.Count > 0)
                     {
                         session.Offer(input);
-                        _outcome = ChatOutcome.Answered;
+                        Ended(ChatOutcome.Answered, ChatTopic.BuildingQuestion);
                         replies.Add(answer is null
                             ? T(Replies.PhotosOf, string.Join(", ", photos.Select(p => p.Text).Distinct()))
                             : answer);
@@ -352,25 +375,25 @@ public sealed class ConversationEngine(
                 }
 
                 session.Offer(input.Length > 0 ? input : full);
-                _outcome = ChatOutcome.NoAnswer;
+                Ended(ChatOutcome.NoAnswer, ChatTopic.BuildingQuestion);
                 replies.Add(T(Replies.NoAnswer));
                 return replies;
 
             case Intent.SendDocument when library.FirstOrDefault(d => d.Title == read.Document) is { } wanted:
                 session.ToMenu();
-                _outcome = ChatOutcome.Answered;
+                Ended(ChatOutcome.Answered, ChatTopic.DocumentsAndNotices);
                 replies.Add(new ChatReply(T(Replies.DocumentSent, wanted.Title), wanted.File));
                 return replies;
 
             case Intent.SendDocument when library.Count > 0:
+                // Asking which document is a step of the ask, not its answer.
                 session.Clarify(full);
-                _outcome = ChatOutcome.Answered;
                 replies.Add(T(Replies.DocumentWhich) + "\n" + string.Join("\n", library.Select(d => d.Title).Distinct().Take(DocumentsListed).Select(t => "- " + t)));
                 return replies;
 
             case Intent.SendDocument:
                 session.Offer(input.Length > 0 ? input : full);
-                _outcome = ChatOutcome.NoAnswer;
+                Ended(ChatOutcome.NoAnswer, ChatTopic.DocumentsAndNotices);
                 replies.Add(T(Replies.DocumentNone));
                 return replies;
 
@@ -384,7 +407,7 @@ public sealed class ConversationEngine(
 
             case Intent.BookArea or Intent.AreaDay or Intent.CancelBooking:
                 session.Offer(input.Length > 0 ? input : full);
-                _outcome = ChatOutcome.NoAnswer;
+                Ended(ChatOutcome.NoAnswer, ChatTopic.Booking);
                 replies.Add(T(Replies.NoAnswer));
                 return replies;
 
@@ -431,7 +454,7 @@ public sealed class ConversationEngine(
                 if (Choice(input, open.Count) is { } poll)
                 {
                     session.AskVote(open[poll - 1].Id);
-                    _outcome = ChatOutcome.Answered;
+                    Ended(ChatOutcome.Answered, ChatTopic.DocumentsAndNotices);
                     return [BallotText(open[poll - 1])];
                 }
 
@@ -475,7 +498,7 @@ public sealed class ConversationEngine(
                 var joined = await AttachFilesAsync(person, key, written.Value!.Id, ct);
                 session.ToMenu();
                 session.Remember(written.Value.Id);
-                _outcome = ChatOutcome.RequestOpened;
+                Ended(ChatOutcome.RequestOpened, requestId: written.Value.Id);
                 return [T(Replies.RequestOpened, Local(written.Value.ResponseDueAt), written.Value.Number) + (joined > 0 ? "\n" + T(Replies.FilesWent) : "") + "\n" + T(Replies.BackHint)];
 
             default:
@@ -559,7 +582,7 @@ public sealed class ConversationEngine(
             var open = slots.Any(s => s.State != SlotState.Taken);
             if (open) session.Clarify(Known(said, area.Name, date, "", true));
             else session.ToMenu();
-            _outcome = ChatOutcome.Answered;
+            Ended(ChatOutcome.Answered, ChatTopic.Booking);
             return string.Join("\n", [
                 T(Replies.DayByShift, area.Name, day),
                 .. slots.Select(s => T(s.State switch
@@ -574,7 +597,7 @@ public sealed class ConversationEngine(
         if (!book)
         {
             var slot = slots.FirstOrDefault(s => s.Shift == shift);
-            _outcome = ChatOutcome.Answered;
+            Ended(ChatOutcome.Answered, ChatTopic.Booking);
             if (slot is null || slot.State == SlotState.Taken)
             {
                 session.ToMenu();
@@ -592,6 +615,7 @@ public sealed class ConversationEngine(
 
         var asked = await bookings.AskAsync(person.UserId, person.Permissions.Contains(Permissions.BuildingWrite), area.Id, date, shift, null, ct);
         session.ToMenu();
+        Ended(ChatOutcome.Answered, ChatTopic.Booking);
         if (!asked.IsSuccess) return T(Replies.BookRefused, area.Name, day, errors.Localize(asked.Error!));
         var made = T(asked.Value!.Confirmed ? Replies.BookConfirmed : asked.Value.InDraw ? Replies.BookInDraw : Replies.BookAsked, area.Name, day, part);
         return string.Join("\n", [made, .. area.Booking.Notes.Length > 0 ? [T(Replies.BookNotes, area.Booking.Notes)] : Array.Empty<string>(), T(Replies.BookCancelHint)]);
@@ -610,9 +634,9 @@ public sealed class ConversationEngine(
         var shift = read.Shift.Trim();
         var meant = mine.Where(b => (read.Area.Length == 0 || b.AreaName == read.Area) && (read.Date is null || b.Date == read.Date)
             && (shift.Length == 0 || string.Equals(b.Shift, shift, StringComparison.OrdinalIgnoreCase))).ToList();
-        _outcome = ChatOutcome.Answered;
         if (mine.Count == 0)
         {
+            Ended(ChatOutcome.Answered, ChatTopic.Booking);
             session.ToMenu();
             return T(Replies.CancelNone);
         }
@@ -627,6 +651,7 @@ public sealed class ConversationEngine(
         var booking = meant[0];
         var day = booking.Date.ToDateTime(TimeOnly.MinValue);
         session.ToMenu();
+        Ended(ChatOutcome.Answered, ChatTopic.Booking);
         return await bookings.CancelAsync(person.UserId, person.Permissions.Contains(Permissions.BuildingWrite), booking.Id, ct) is { } error
             ? T(Replies.CancelRefused, booking.AreaName, day, errors.Localize(error))
             : T(Replies.CancelDone, booking.AreaName, day, Part(booking));
@@ -649,6 +674,7 @@ public sealed class ConversationEngine(
     private async Task<string> RequestsAsync(PhonePerson person, CancellationToken ct)
     {
         var requests = await desk.OpenedByAsync(person.UserId, ListedRequests, ct);
+        Ended(ChatOutcome.Answered, ChatTopic.DocumentsAndNotices);
         if (requests.Count == 0) return string.Join("\n", [T(Replies.NoRequests), .. Hint()]);
         var lines = requests.Select(r => T(Replies.RequestLine, Local(r.OpenedAt), r.Subject, T(Replies.Status(r.Status))));
         return string.Join("\n", [T(Replies.RequestsHeader), .. lines, .. Hint()]);
@@ -657,6 +683,7 @@ public sealed class ConversationEngine(
     private async Task<IReadOnlyList<ChatReply>> NoticesAsync(CancellationToken ct)
     {
         var notices = await board.LatestAsync(ListedNotices, ct);
+        Ended(ChatOutcome.Answered, ChatTopic.DocumentsAndNotices);
         if (notices.Count == 0) return [string.Join("\n", [T(Replies.NoNotices), .. Hint()])];
         var blocks = notices.Select(n => T(Replies.NoticeHeading, Local(n.PublishedAt), n.Title) + "\n" + Shorten(n.Body, NoticeBodyLength));
         var files = notices.SelectMany(n => n.Files.Select(f => new ChatReply(n.Title, f)));
@@ -669,7 +696,7 @@ public sealed class ConversationEngine(
     private async Task<ChatReply> PollsAsync(ChatSession session, PhonePerson person, CancellationToken ct)
     {
         var open = await ballots.OpenAsync(person.UserId, ct);
-        _outcome = ChatOutcome.Answered;
+        Ended(ChatOutcome.Answered, ChatTopic.DocumentsAndNotices);
         switch (open.Count)
         {
             case 0:
@@ -724,7 +751,7 @@ public sealed class ConversationEngine(
         if (option is null) return await ElsewhereAsync(session, person, people, input, key, ct) ?? [BallotText(ballot)];
 
         session.ToMenu();
-        _outcome = ChatOutcome.Answered;
+        Ended(ChatOutcome.Answered, ChatTopic.DocumentsAndNotices);
         return await ballots.VoteAsync(person.UserId, ballot.Id, option.Id, ct) is { } error
             ? [string.Join("\n", [T(Replies.PollRefused, errors.Localize(error)), .. Hint()])]
             : [string.Join("\n", [T(Replies.PollVoted, option.Text, Local(ballot.EndsAt)), .. Hint()])];
@@ -738,7 +765,9 @@ public sealed class ConversationEngine(
         ChatSession session, PhonePerson person, IReadOnlyList<PhonePerson> people, string input, string key, CancellationToken ct)
     {
         if (!interpreter.IsConfigured || (input.Length == 0 && _incoming.Count == 0)) return null;
+        // What the person wrote is another ask, so the result of the poll they were at stays where it is.
         session.ToMenu();
+        _earlier = null;
         return await NaturalAsync(session, person, people, input, key, ct);
     }
 

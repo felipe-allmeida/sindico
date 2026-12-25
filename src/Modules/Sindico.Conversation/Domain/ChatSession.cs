@@ -88,6 +88,7 @@ public sealed class ChatSession
             ToMenu();
             LastRequestId = null;
             IntroducedAt = null;
+            ResultMessageId = null;
         }
 
         UpdatedAt = now;
@@ -127,6 +128,17 @@ public sealed class ChatSession
     public void Offer(string draft) => (Step, Category, Draft, PollId) = (ChatStep.Offering, null, Cut(draft), null);
 
     public void Remember(Guid requestId) => LastRequestId = requestId;
+
+    /// <summary>
+    ///     Gets the message that holds the result of what the person asked, while they can still go on with the same
+    ///     ask. A result reached next can take its place, so the ask is counted once.
+    /// </summary>
+    /// <remarks>
+    ///     It is cleared when the conversation is back at the options and after the idle limit.
+    /// </remarks>
+    public Guid? ResultMessageId { get; private set; }
+
+    public void KeepResult(Guid? messageId) => ResultMessageId = messageId;
 
     /// <summary>
     ///     Gets when the person was told, in this conversation, that an artificial intelligence answers. It is
