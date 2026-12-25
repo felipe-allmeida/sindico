@@ -1,69 +1,137 @@
 import { t } from '../../../i18n'
 import { employeeFunctions } from '../../../api/types'
-import type { ChangedKind, DocumentCategory, EntryCategory, ObligationCategory, RecordedChange, ResidentKind, TicketCategory, TicketStatus } from '../../../api/types'
+import type { ChangedKind, DocumentCategory, EntryCategory, FieldChange, ObligationCategory, RecordedChange, ResidentKind, TicketCategory, TicketStatus } from '../../../api/types'
+import { features, type Feature } from '../../../app/features'
 import { fullDate, timeOfDay, todayISO } from '../../../lib/dates'
 import { accountLabel, categoryLabel, documentCategoryLabel, employeeFunctionLabel, entryCategoryLabel, kindLabel, obligationCategoryLabel, recurrenceLabel, roleLabel, ticketStatusLabel } from '../../../lib/labels'
 import { formatCents } from '../../../lib/money'
-import { plain, sourceLabel } from './accessLog'
+import { actorOf, plain, type AuditLine } from './auditLine'
 
-/** A change in words: when, who, from where, what was done to what, and each value before and after. */
-export interface ChangeRow {
-  id: string
-  when: string
-  who: string
-  source: string
-  action: string
-  what: string
-  details: string[]
+/** One datum of a change: its name and how it was before and is now; a side that had nothing is null. */
+export interface ChangedValue {
+  label: string
+  before: string | null
+  after: string | null
 }
 
-const kindText: Record<ChangedKind, () => string> = {
-  BuildingInfo: () => t('Building information'),
-  BuildingProfile: () => t('What the building has'),
-  CommitmentMark: () => t('Mark of a commitment'),
-  CommonArea: () => t('Common area'),
-  Condo: () => t('Condo'),
-  CustomCommitment: () => t('Commitment'),
-  Document: () => t('Document'),
-  DrawDate: () => t('Draw'),
-  Employee: () => t('Employee'),
-  FindingReview: () => t('Review of a finding'),
-  LedgerEntry: () => t('Entry of the accounts'),
-  Membership: () => t('Person of the building'),
-  Notice: () => t('Notice'),
-  Obligation: () => t('Deadline'),
-  ObligationCompletion: () => t('Deadline met'),
-  Occupancy: () => t('Person of a unit'),
-  Poll: () => t('Poll'),
-  Procurement: () => t('Hiring'),
-  Quote: () => t('Quote'),
-  Reservation: () => t('Reservation'),
-  ServiceBrand: () => t('Brand of the report'),
-  ServiceContract: () => t('Contract'),
-  StatementImport: () => t('Imported statement'),
-  StoredFile: () => t('File'),
-  Survey: () => t('Survey'),
-  Ticket: () => t('Request'),
-  Unit: () => t('Unit'),
-  User: () => t('Registration of a person'),
-  Visit: () => t('Visit'),
-  VisitPhoto: () => t('Photo of a visit'),
+/** A change in words: the line of the audit and each value before and after. */
+export interface ChangeLine extends AuditLine {
+  values: ChangedValue[]
 }
 
-export const changedKindLabel = (kind: string): string => (kindText as Record<string, (() => string) | undefined>)[kind]?.() ?? plain(kind)
-
-/** The kinds of thing whose changes are recorded, in the order of their names. */
-export const changedKinds = (): { value: string; label: string }[] =>
-  Object.keys(kindText).map((value) => ({ value, label: changedKindLabel(value) })).sort((a, b) => a.label.localeCompare(b.label))
-
-/** The dates that end something: setting one is said by the verb and not as a value that changed. */
-const endings: Record<string, () => string> = {
-  WithdrawnAt: () => t('Withdrew'),
-  RemovedAt: () => t('Removed it'),
-  VoidedAt: () => t('Voided'),
-  ClosedAt: () => t('Closed it'),
-  DrawnAt: () => t('Drew'),
+/** A screen of the menu, where a kind of thing is changed. */
+type Screen = {
+  label: () => string
+  path: string
+  /** The part of the site the screen belongs to; while it is off the screen is not offered and nothing links to it. */
+  feature?: Feature
+  kinds: readonly ChangedKind[]
+  /** The address of one item, for the kinds that have a screen of their own. */
+  item?: Partial<Record<ChangedKind, (id: string) => string>>
 }
+
+/** The screens of the menu and the kinds of thing each one changes, in the order of the menu. */
+const screens = {
+  tickets: { label: () => t('Requests'), path: '/tickets', kinds: ['Ticket'], item: { Ticket: (id) => `/tickets/${id}` } },
+  notices: { label: () => t('Notices'), path: '/notices', kinds: ['Notice'] },
+  polls: { label: () => t('Polls'), path: '/polls', kinds: ['Poll'] },
+  commitments: { label: () => t('Commitments'), path: '/commitments', kinds: ['CustomCommitment', 'CommitmentMark', 'Obligation', 'ObligationCompletion', 'BuildingProfile', 'ServiceContract', 'ServiceBrand', 'Condo'] },
+  accounts: { label: () => t('Accounts'), path: '/accounts', feature: 'accounts', kinds: ['LedgerEntry', 'StatementImport', 'FindingReview', 'StoredFile'] },
+  procurements: { label: () => t('Hirings'), path: '/procurements', feature: 'procurements', kinds: ['Procurement', 'Quote'], item: { Procurement: (id) => `/procurements/${id}` } },
+  visits: { label: () => t('Visits'), path: '/visits', feature: 'visits', kinds: ['Visit', 'VisitPhoto'] },
+  survey: { label: () => t('Survey'), path: '/survey', feature: 'survey', kinds: ['Survey'] },
+  documents: { label: () => t('Documents'), path: '/documents', feature: 'documents', kinds: ['Document'] },
+  employees: { label: () => t('Employees'), path: '/employees', kinds: ['Employee'] },
+  info: { label: () => t('Information'), path: '/info', kinds: ['BuildingInfo'] },
+  areas: { label: () => t('Common areas'), path: '/areas', kinds: ['CommonArea', 'DrawDate'], item: { CommonArea: (id) => `/areas/${id}` } },
+  reservations: { label: () => t('Bookings'), path: '/reservations', kinds: ['Reservation'] },
+  units: { label: () => t('Units'), path: '/units', kinds: ['Unit', 'Occupancy'] },
+  people: { label: () => t('People'), path: '/people', kinds: ['Membership', 'User'] },
+} satisfies Record<string, Screen>
+
+const shown = (screen: Screen) => screen.feature === undefined || features[screen.feature]
+
+const screenOf = (kind: string): Screen | undefined => Object.values<Screen>(screens).find((screen) => screen.kinds.some((k) => k === kind))
+
+/** The screens a person can filter the changes by: those of the menu, in its order. */
+export const changedScreens = (): { value: string; label: string }[] =>
+  Object.entries<Screen>(screens).filter(([, screen]) => shown(screen)).map(([value, screen]) => ({ value, label: screen.label() }))
+
+/** The kinds of thing a screen changes, as the server names them; none for a screen that does not exist. */
+export const kindsOf = (screen: string): readonly ChangedKind[] => (screens as Record<string, Screen | undefined>)[screen]?.kinds ?? []
+
+/** What is said of one kind of thing: that it was added, changed or removed, and how several of them are counted. */
+type Words = { added: () => string; changed: () => string; removed: () => string; many: (count: number) => string }
+
+const words: Record<ChangedKind, Words> = {
+  BuildingInfo: { added: () => t('Added the information'), changed: () => t('Corrected the information'), removed: () => t('Removed the information'), many: (count) => t('{{count}} pieces of information', { count }) },
+  BuildingProfile: { added: () => t('Told what the building has'), changed: () => t('Changed what the building has'), removed: () => t('Removed what the building has'), many: (count) => t('{{count}} facts of the building', { count }) },
+  CommitmentMark: { added: () => t('Marked the commitment'), changed: () => t('Changed the mark of the commitment'), removed: () => t('Unmarked the commitment'), many: (count) => t('{{count}} marks of commitments', { count }) },
+  CommonArea: { added: () => t('Added the area'), changed: () => t('Changed the area'), removed: () => t('Removed the area'), many: (count) => t('{{count}} common areas', { count }) },
+  Condo: { added: () => t('Registered the condo'), changed: () => t('Changed the data of the condo'), removed: () => t('Removed the condo'), many: (count) => t('{{count}} condos', { count }) },
+  CustomCommitment: { added: () => t('Added the commitment'), changed: () => t('Changed the commitment'), removed: () => t('Removed the commitment'), many: (count) => t('{{count}} commitments', { count }) },
+  Document: { added: () => t('Added the document'), changed: () => t('Changed the document'), removed: () => t('Removed the document'), many: (count) => t('{{count}} documents', { count }) },
+  DrawDate: { added: () => t('Set the draw'), changed: () => t('Changed the draw'), removed: () => t('Removed the draw'), many: (count) => t('{{count}} draws', { count }) },
+  Employee: { added: () => t('Added the employee'), changed: () => t('Changed the data of'), removed: () => t('Removed the employee'), many: (count) => t('{{count}} employees', { count }) },
+  FindingReview: { added: () => t('Reviewed a finding of the accounts'), changed: () => t('Changed the review of a finding'), removed: () => t('Removed the review of a finding'), many: (count) => t('{{count}} reviews of findings', { count }) },
+  LedgerEntry: { added: () => t('Recorded the entry'), changed: () => t('Corrected the entry'), removed: () => t('Removed the entry'), many: (count) => t('{{count}} entries', { count }) },
+  Membership: { added: () => t('Added to the building'), changed: () => t('Changed the bond of'), removed: () => t('Removed from the building'), many: (count) => t('{{count}} people', { count }) },
+  Notice: { added: () => t('Sent the notice'), changed: () => t('Changed the notice'), removed: () => t('Removed the notice'), many: (count) => t('{{count}} notices', { count }) },
+  Obligation: { added: () => t('Added the deadline'), changed: () => t('Changed the deadline'), removed: () => t('Removed the deadline'), many: (count) => t('{{count}} deadlines', { count }) },
+  ObligationCompletion: { added: () => t('Recorded the deadline'), changed: () => t('Corrected the record of the deadline'), removed: () => t('Undid the record of the deadline'), many: (count) => t('{{count}} records of deadlines', { count }) },
+  Occupancy: { added: () => t('Linked to the unit'), changed: () => t('Changed the bond with the unit'), removed: () => t('Unlinked from the unit'), many: (count) => t('{{count}} bonds with units', { count }) },
+  Poll: { added: () => t('Opened the poll'), changed: () => t('Changed the poll'), removed: () => t('Removed the poll'), many: (count) => t('{{count}} polls', { count }) },
+  Procurement: { added: () => t('Opened the hiring'), changed: () => t('Changed the hiring'), removed: () => t('Removed the hiring'), many: (count) => t('{{count}} hirings', { count }) },
+  Quote: { added: () => t('Added the quote'), changed: () => t('Changed the quote'), removed: () => t('Removed the quote'), many: (count) => t('{{count}} quotes', { count }) },
+  Reservation: { added: () => t('Asked for the booking'), changed: () => t('Changed the booking'), removed: () => t('Removed the booking'), many: (count) => t('{{count}} bookings', { count }) },
+  ServiceBrand: { added: () => t('Set the brand of the report'), changed: () => t('Changed the brand of the report'), removed: () => t('Removed the brand of the report'), many: (count) => t('{{count}} brands of the report', { count }) },
+  ServiceContract: { added: () => t('Registered the contract'), changed: () => t('Changed the contract'), removed: () => t('Removed the contract'), many: (count) => t('{{count}} contracts', { count }) },
+  StatementImport: { added: () => t('Imported the statement'), changed: () => t('Changed the imported statement'), removed: () => t('Removed the imported statement'), many: (count) => t('{{count}} statements', { count }) },
+  StoredFile: { added: () => t('Sent the file'), changed: () => t('Changed the file'), removed: () => t('Removed the file'), many: (count) => t('{{count}} files', { count }) },
+  Survey: { added: () => t('Opened the survey'), changed: () => t('Changed the survey'), removed: () => t('Removed the survey'), many: (count) => t('{{count}} surveys', { count }) },
+  Ticket: { added: () => t('Opened the request'), changed: () => t('Changed the request'), removed: () => t('Removed the request'), many: (count) => t('{{count}} requests', { count }) },
+  Unit: { added: () => t('Added the unit'), changed: () => t('Corrected the unit'), removed: () => t('Removed the unit'), many: (count) => t('{{count}} units', { count }) },
+  User: { added: () => t('Registered'), changed: () => t('Corrected the registration of'), removed: () => t('Removed the registration of'), many: (count) => t('{{count}} registrations', { count }) },
+  Visit: { added: () => t('Recorded the visit'), changed: () => t('Changed the visit'), removed: () => t('Removed the visit'), many: (count) => t('{{count}} visits', { count }) },
+  VisitPhoto: { added: () => t('Added the photo of the visit'), changed: () => t('Changed the photo of the visit'), removed: () => t('Removed the photo of the visit'), many: (count) => t('{{count}} photos of visits', { count }) },
+}
+
+/** A change of one kind that is said by what it means, when the fields that changed tell it. */
+type Meaning = { field: string; to?: string; say: () => string }
+
+/**
+ * The edits that have a name of their own: the date that ends something set for the first time, or a choice that
+ * became a given one. The first that fits is the one said, and the date that tells it is not repeated as a value.
+ */
+const meanings: Partial<Record<ChangedKind, Meaning[]>> = {
+  BuildingInfo: [{ field: 'RemovedAt', say: () => t('Removed the information') }],
+  CommonArea: [{ field: 'RemovedAt', say: () => t('Removed the area') }],
+  Document: [{ field: 'RemovedAt', say: () => t('Removed the document') }],
+  DrawDate: [{ field: 'DrawnAt', say: () => t('Drew the booking of') }],
+  LedgerEntry: [{ field: 'VoidedAt', say: () => t('Cancelled the entry') }],
+  Membership: [{ field: 'Role', say: () => t('Changed the role of') }],
+  Notice: [{ field: 'WithdrawnAt', say: () => t('Withdrew the notice') }],
+  Obligation: [{ field: 'ClosedAt', say: () => t('Closed the deadline') }],
+  Poll: [{ field: 'ClosedAt', say: () => t('Closed the poll') }],
+  Reservation: [
+    { field: 'Status', to: 'Confirmed', say: () => t('Approved the booking') },
+    { field: 'Status', to: 'Refused', say: () => t('Refused the booking') },
+    { field: 'Status', to: 'Cancelled', say: () => t('Cancelled the booking') },
+  ],
+  ServiceContract: [{ field: 'RemovedAt', say: () => t('Removed the contract') }],
+  Survey: [{ field: 'ClosedAt', say: () => t('Closed the survey') }],
+  Ticket: [
+    { field: 'Status', to: 'Resolved', say: () => t('Closed the request') },
+    { field: 'FirstResponseAt', say: () => t('Answered the request') },
+  ],
+  Visit: [{ field: 'VoidedAt', say: () => t('Voided the visit') }],
+}
+
+/** The dates that end something: once the verb says it, the date is not shown as a value. */
+const endings = new Set(['WithdrawnAt', 'RemovedAt', 'VoidedAt', 'ClosedAt', 'DrawnAt'])
+
+const fits = (meaning: Meaning, fields: readonly FieldChange[]): FieldChange | undefined =>
+  fields.find((f) => f.field === meaning.field && (meaning.to === undefined ? (endings.has(f.field) || f.field === 'FirstResponseAt' ? f.before === null && f.after !== null : true) : f.after === meaning.to))
 
 const fieldText: Record<string, () => string> = {
   Account: () => t('Account'),
@@ -204,30 +272,47 @@ export function valueLabel(entity: string, field: string, value: string | number
   return value.length > longest ? `${value.slice(0, longest).trimEnd()}…` : value
 }
 
-const actionText: Record<RecordedChange['action'], () => string> = {
-  Added: () => t('Created it'),
-  Modified: () => t('Changed it'),
-  Deleted: () => t('Removed it'),
+/** One side of a change in words, or null when there was nothing there. */
+const side = (entity: string, field: string, raw: FieldChange['before']): string | null =>
+  raw === null || raw === '' ? (field === 'Account' && raw === '' ? valueLabel(entity, field, raw) : null) : valueLabel(entity, field, raw)
+
+/** What was done to several things at once, when the kind of thing is one the site does not know. */
+const severalText: Record<RecordedChange['action'], () => string> = {
+  Added: () => t('Added'),
+  Modified: () => t('Changed'),
+  Deleted: () => t('Took out'),
 }
 
-/** The words of one change. An edit says each value before and after; what was created or removed, only the value. */
-export function describeChange(change: RecordedChange): ChangeRow {
-  const ending = change.action === 'Modified' ? change.fields.find((f) => f.field in endings && f.before === null && f.after !== null) : undefined
+/**
+ * The words of one line of the changes: who did it, what was done to what, on which screen, and each value before and
+ * after. A line about several things says how many they are; one about a thing that was removed opens nothing.
+ */
+export function describeChange(change: RecordedChange): ChangeLine {
+  const kind = (words as Record<string, Words | undefined>)[change.entity]
+  const screen = screenOf(change.entity)
+  const several = change.count > 1
+  const edited = change.action === 'Modified'
+  const meaning = edited && !several ? meanings[change.entity]?.find((m) => fits(m, change.fields)) : undefined
+  const told = meaning && endings.has(meaning.field) ? fits(meaning, change.fields) : undefined
+  const verb = change.action === 'Added' ? kind?.added() : change.action === 'Deleted' ? kind?.removed() : kind?.changed()
   const name = [change.subject, change.personName].filter(Boolean).join(' · ')
-  const value = (field: string, raw: string | number | boolean | null) => valueLabel(change.entity, field, raw)
+  const open = screen && shown(screen) && !change.removed && change.action !== 'Deleted'
+    ? (!several && change.entityId ? screen.item?.[change.entity]?.(change.entityId) : undefined) ?? screen.path
+    : undefined
 
   return {
     id: change.id,
-    when: moment(change.at),
-    who: change.actorUserId === null ? t('System') : (change.actorName ?? t('Someone outside the building')),
-    source: sourceLabel(change.source),
-    action: ending ? endings[ending.field]!() : actionText[change.action](),
-    what: name ? `${changedKindLabel(change.entity)} · ${name}` : changedKindLabel(change.entity),
-    details: change.fields.filter((f) => f !== ending).map(({ field, before, after }) => {
-      const label = fieldText[field]?.() ?? plain(field)
-      return change.action === 'Modified'
-        ? t('{{field}}: from {{before}} to {{after}}', { field: label, before: value(field, before), after: value(field, after) })
-        : `${label}: ${value(field, change.action === 'Added' ? after : before)}`
-    }),
+    at: change.at,
+    ...actorOf(change),
+    phrase: several ? severalText[change.action]() : meaning?.say() ?? verb ?? `${severalText[change.action]()} ${plain(change.entity)}`,
+    item: several ? (kind?.many(change.count) ?? t('{{count}} items', { count: change.count })) : name,
+    under: screen?.label() ?? '',
+    to: open,
+    opens: screen?.label() ?? '',
+    values: change.fields.filter((f) => f !== told).map(({ field, before, after }) => ({
+      label: fieldText[field]?.() ?? plain(field),
+      before: side(change.entity, field, before),
+      after: side(change.entity, field, after),
+    })).filter((value) => value.before !== null || value.after !== null),
   }
 }

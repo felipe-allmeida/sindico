@@ -16,6 +16,8 @@ type DataTableColumn<TRow> = {
   renderCell: (row: TRow) => ReactNode
   align?: TableCellProps['align']
   rowHeader?: boolean
+  /** Keeps the name of the column for a screen reader only, for a column of actions that needs no title. */
+  hideHeader?: boolean
 }
 
 export type DataTableProps<TRow> = {
@@ -28,10 +30,12 @@ export type DataTableProps<TRow> = {
   screenReaderOnly?: boolean
   /** What a row shows under it once opened, the whole width of the table, or null while it is closed. */
   details?: (row: TRow) => ReactNode | null
+  /** The name of the group a row belongs to, such as its day: each run of rows of one group comes under a line with its name. */
+  group?: (row: TRow) => string
 }
 
 export function DataTable<TRow>({
-  caption, columns, rows, getRowId, emptyMessage, screenReaderOnly = false, details,
+  caption, columns, rows, getRowId, emptyMessage, screenReaderOnly = false, details, group,
 }: DataTableProps<TRow>): ReactElement {
   const captionId = useId()
 
@@ -42,16 +46,23 @@ export function DataTable<TRow>({
         <Box component="caption" id={captionId} sx={visuallyHidden}>{caption}</Box>
         <TableHead>
           <TableRow>
-            {columns.map(({ id, header, align }) => (
-              <TableCell key={id} scope="col" align={align}>{header}</TableCell>
+            {columns.map(({ id, header, align, hideHeader }) => (
+              <TableCell key={id} scope="col" align={align}>{hideHeader ? <Box component="span" sx={visuallyHidden}>{header}</Box> : header}</TableCell>
             ))}
           </TableRow>
         </TableHead>
         <TableBody>
-          {rows.map((row) => {
+          {rows.map((row, index) => {
             const more = details?.(row) ?? null
+            const name = group?.(row)
+            const starts = name !== undefined && (index === 0 || group?.(rows[index - 1]!) !== name)
             return (
               <Fragment key={getRowId(row)}>
+                {starts && (
+                  <TableRow>
+                    <TableCell component="th" scope="colgroup" colSpan={columns.length} sx={{ pt: index === 0 ? 1.5 : 3, pb: 0.5, borderBottom: 0, typography: 'body2', fontWeight: 600 }}>{name}</TableCell>
+                  </TableRow>
+                )}
                 <TableRow sx={more === null ? undefined : { '& > *': { borderBottom: 0 } }}>
                   {columns.map(({ id, align, rowHeader, renderCell }) => (
                     <TableCell key={id} component={rowHeader ? 'th' : 'td'} scope={rowHeader ? 'row' : undefined} align={align}>

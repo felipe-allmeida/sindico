@@ -1,7 +1,7 @@
-import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { session } from '../app/session/session'
 import { api, upload, submitForm } from './client'
-import type { AccessLogEntry, AuditList, DayRange, EmployeeContact, EmployeeDetails, EmployeeFunction, RecordedChange, RememberedDevice } from './types'
+import type { AccessLogEntry, AuditList, DayRange, EmployeeContact, EmployeeDetails, EmployeeFunction, RecordedChange, RememberedDevice, AuditQuery } from './types'
 import type { Brand, BuildingInfo, BuildingProfile, CatalogItem, Draw, Reservation, TakenSlot, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Poll, PollCounting, PollTurnout, Entry, EntryCategory, FinancePanel, FindingVerdict, ImportRecord, MonthSummary, Procurement, Statement, StatementImport, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Roster, RosterEntry, RosterOutcome, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit, ChatOutcome, ConversationList } from './types'
 
 // The panel reloads data every minute; there are no live updates.
@@ -943,21 +943,29 @@ export function useStatements(months: readonly string[], enabled = true) {
   })
 }
 
-/**
- * What was created, changed and removed, newest first, one page at a time; an empty kind lists every kind of thing.
- * The server also tells the total and takes a period, roles, actions and a text, which the screen of today does not ask for.
- */
-export function useChanges(page: number, pageSize: number, kind: string) {
-  return useQuery({
-    queryKey: ['audit', 'changes', page, pageSize, kind],
-    queryFn: async () => (await api<AuditList<RecordedChange>>(`/audit/changes?page=${page}&pageSize=${pageSize}${kind ? `&entity=${encodeURIComponent(kind)}` : ''}`)).items,
-  })
+/** The address of a list of the audit, with only the filters that are on. */
+function auditPath(list: string, query: AuditQuery, more: Record<string, readonly string[]>): string {
+  const params = new URLSearchParams({ page: String(query.page) })
+  if (query.from) params.set('from', query.from)
+  if (query.to) params.set('to', query.to)
+  for (const role of query.roles) params.append('role', role)
+  for (const [name, values] of Object.entries(more)) for (const value of values) params.append(name, value)
+  if (query.q.trim()) params.set('q', query.q.trim())
+  return `/audit/${list}?${params}`
 }
 
-/** The reads of personal data, newest first, one page at a time; pages start at 1. */
-export function useAccessLog(page: number, pageSize: number) {
-  return useQuery({
-    queryKey: ['audit', 'access-log', page, pageSize],
-    queryFn: async () => (await api<AuditList<AccessLogEntry>>(`/audit/access-log?page=${page}&pageSize=${pageSize}`)).items,
-  })
+/**
+ * What was created, changed and removed, newest first, twenty lines at a time, with how many the filters leave. The
+ * filters and the search look at every record: `entities` are the kinds of thing and `actions` what was done to them.
+ * The page before stays on the screen while the next one loads.
+ */
+export function useChanges(query: AuditQuery & { entities: readonly string[]; actions: readonly string[] }, enabled = true) {
+  const path = auditPath('changes', query, { entity: query.entities, action: query.actions })
+  return useQuery({ queryKey: ['audit', path], queryFn: () => api<AuditList<RecordedChange>>(path), placeholderData: keepPreviousData, enabled })
+}
+
+/** The reads of personal data, newest first, twenty lines at a time; `resources` are the kinds of thing opened. */
+export function useAccessLog(query: AuditQuery & { resources: readonly string[] }, enabled = true) {
+  const path = auditPath('access-log', query, { resource: query.resources })
+  return useQuery({ queryKey: ['audit', path], queryFn: () => api<AuditList<AccessLogEntry>>(path), placeholderData: keepPreviousData, enabled })
 }
