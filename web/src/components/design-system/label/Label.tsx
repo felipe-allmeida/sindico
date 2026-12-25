@@ -11,15 +11,20 @@ export type LabelProps = {
   disabled?: boolean
   error?: boolean
   fullWidth?: boolean
+  /** Keeps the label out of sight and still read by a screen reader. */
+  hidden?: boolean
   children: ReactNode
 } & ({ htmlFor: string; labelId?: string } | { htmlFor?: never; labelId: string })
+
+/** Out of sight, and still read by a screen reader. */
+const visuallyHidden = { position: 'absolute', width: '1px', height: '1px', margin: '-1px', padding: 0, border: 0, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' } as const
 
 export function hasLabelHelperText(helperText: ReactNode): boolean {
   return helperText != null && helperText !== '' && typeof helperText !== 'boolean'
 }
 
 export function Label({
-  htmlFor, labelId, label, helperText, helperTextId, required, disabled, error, fullWidth = true, children,
+  htmlFor, labelId, label, helperText, helperTextId, required, disabled, error, fullWidth = true, hidden = false, children,
 }: LabelProps): ReactElement {
   const hasHelperText = hasLabelHelperText(helperText)
   return (
@@ -31,7 +36,7 @@ export function Label({
         required={required}
         disabled={disabled}
         error={error}
-        sx={{ mb: 0.5, fontSize: 'body2.fontSize' }}
+        sx={hidden ? visuallyHidden : { mb: 0.5, fontSize: 'body2.fontSize' }}
       >
         {label}
       </FormLabel>
