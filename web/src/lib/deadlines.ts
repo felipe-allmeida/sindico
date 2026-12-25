@@ -153,3 +153,28 @@ export function reminderDate(obligation: Pick<Obligation, 'dueDate' | 'leadDays'
 export function lastCompany(obligation: Pick<Obligation, 'completions'>): string {
   return obligation.completions.find((c) => c.company)?.company ?? ''
 }
+
+/** How the team answers for a deadline without a date: it was done before, it never was, or it does not apply. */
+export type DateAnswer = { mode: 'done' | 'never' | 'na'; value: string }
+
+/**
+ * What saving that answer does, said before it is saved.
+ * @remarks An empty answer saves nothing and the deadline stays without a date. The last time is never after today.
+ * A deadline done before is due again its repetition after that day, and one that happens once is closed.
+ */
+export type DateOutcome =
+  | { kind: 'blank' }
+  | { kind: 'future' }
+  | { kind: 'closed' }
+  | { kind: 'once' }
+  | { kind: 'due'; date: string; past: boolean }
+
+export function dateOutcome(recurrenceMonths: number, { mode, value }: DateAnswer, today: string): DateOutcome {
+  const given = value.trim()
+  if (!given) return { kind: 'blank' }
+  if (mode === 'na') return { kind: 'closed' }
+  if (mode === 'never') return { kind: 'due', date: given, past: given < today }
+  if (given > today) return { kind: 'future' }
+  const next = nextDueDate(recurrenceMonths, given)
+  return next ? { kind: 'due', date: next, past: next < today } : { kind: 'once' }
+}

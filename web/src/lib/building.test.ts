@@ -4,7 +4,7 @@ import {
   documentCategories, documentCategoryLabel, fileSize, obligationCategories, obligationCategoryLabel, obligationLabel, obligationTone,
   recurrenceLabel, recurrences,
 } from './labels'
-import { completionSchema, newDocumentSchema, newNoticeSchema, newObligationSchema } from './schemas'
+import { recordSchema, newDocumentSchema, newNoticeSchema, newObligationSchema } from './schemas'
 
 describe('building labels', () => {
   it('names the categories of obligations and documents', () => {
@@ -70,9 +70,13 @@ describe('building forms', () => {
   })
 
   it('validates a completion, a notice and a document', () => {
-    expect(first(completionSchema.safeParse({ doneOn: '', note: '' }))).toBe('Informe a data.')
-    expect(first(completionSchema.safeParse({ doneOn: '2026-12-07', note: 'x'.repeat(501) }))).toBe('As observações estão longas demais.')
-    expect(completionSchema.safeParse({ doneOn: '2026-12-07', note: ' ok ' }).data).toEqual({ doneOn: '2026-12-07', note: 'ok' })
+    const done = { doneOn: '2026-12-07', company: 'Empresa Modelo', note: '' }
+    expect(first(recordSchema.safeParse({ ...done, doneOn: '' }))).toBe('Informe a data.')
+    expect(first(recordSchema.safeParse({ ...done, doneOn: '2999-01-01' }))).toBe('Escolha um dia até hoje.')
+    expect(first(recordSchema.safeParse({ ...done, company: ' ' }))).toBe('Informe quem fez o serviço.')
+    expect(first(recordSchema.safeParse({ ...done, company: 'x'.repeat(121) }))).toBe('O nome da empresa leva no máximo 120 caracteres.')
+    expect(first(recordSchema.safeParse({ ...done, note: 'x'.repeat(501) }))).toBe('As observações estão longas demais.')
+    expect(recordSchema.safeParse({ ...done, company: ' Empresa Modelo ', note: ' ok ' }).data).toEqual({ doneOn: '2026-12-07', company: 'Empresa Modelo', note: 'ok' })
     expect(first(newNoticeSchema.safeParse({ title: ' ', body: 'x' }))).toBe('Informe o título.')
     expect(first(newNoticeSchema.safeParse({ title: 'x', body: ' \n ' }))).toBe('Escreva o aviso.')
     expect(first(newNoticeSchema.safeParse({ title: 'x', body: 'x'.repeat(4001) }))).toBe('O aviso está longo demais.')
