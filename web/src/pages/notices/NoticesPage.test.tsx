@@ -121,7 +121,7 @@ describe('notices, as the team sees them', () => {
     expect(within(delivery).getByText('41 de 45 pessoas')).toBeInTheDocument()
     const lines = within(delivery).getAllByRole('listitem').map((line) => line.textContent)
     expect(lines).toEqual(['41pelo WhatsApp29 recebem quando escreverem', '4não receberam1 com falha no WhatsApp, 3 sem telefoneCadastrar telefones'])
-    expect(within(delivery).getByRole('link', { name: 'Cadastrar telefones' })).toHaveAttribute('href', '/units?filter=no-phone')
+    expect(within(delivery).getByRole('link', { name: 'Cadastrar telefones' })).toHaveAttribute('href', '/units?filter=MissingPhone')
     expect(within(delivery).getByText('Paula Teixeira')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'planta.pdf' })).toBeInTheDocument()
     expect(screen.queryByText(/leram|lido/)).not.toBeInTheDocument()
