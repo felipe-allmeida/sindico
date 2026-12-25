@@ -17,7 +17,7 @@ type TicketsCardProps = {
 /** The requests one under the other, with no box around them and no line between them. */
 export function TicketsCard({ lines, team, selectedId, search, label }: TicketsCardProps): ReactElement {
   return (
-    <Box component="ul" aria-label={label} sx={{ m: 0, p: 0, listStyle: 'none', display: 'grid', gap: 0.25 }}>
+    <Box component="ul" aria-label={label} sx={{ m: 0, p: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 0.25 }}>
       {lines.map((line) => (
         <TicketRow key={line.ticket.id} line={line} team={team} to={`/tickets/${line.ticket.id}${search}`} selected={line.ticket.id === selectedId} />
       ))}

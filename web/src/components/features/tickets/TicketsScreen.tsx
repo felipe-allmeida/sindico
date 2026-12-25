@@ -173,7 +173,8 @@ export function TicketsScreen({ selectedId }: TicketsScreenProps): ReactElement 
   )
 
   const listColumn = (
-    <Stack spacing={1.5} sx={{ minWidth: 0, ...(wide && { position: 'sticky', top: 20, maxHeight: 'calc(100dvh - 40px)' }) }}>
+    // On a wide screen the column is as high as the window: what is above the list keeps its height and only the list scrolls.
+    <Stack spacing={1.5} sx={{ minWidth: 0, ...(wide && { position: 'sticky', top: 20, maxHeight: 'calc(100dvh - 40px)', '& > *': { flexShrink: 0 } }) }}>
       <PageHeader title={title}>
         <AddButton label={t('New request')} onClick={() => setOpening(true)} />
       </PageHeader>
@@ -203,7 +204,7 @@ export function TicketsScreen({ selectedId }: TicketsScreenProps): ReactElement 
       <FilterTags label={t('Filters on')} tags={tags} removeLabel={(name) => t('Remove the filter {{name}}', { name })}
         clearLabel={t('Clear filters')} onClear={() => update(cleared(filters))} />
       {wide
-        ? <Box ref={scroller} sx={{ minHeight: 0, flex: 1, overflowY: 'auto', mx: -1, px: 1 }}>{content}</Box>
+        ? <Box ref={scroller} sx={{ minHeight: 0, '&&': { flexShrink: 1 }, overflowY: 'auto', mx: -1, px: 1 }}>{content}</Box>
         : <Box ref={scroller}>{content}</Box>}
     </Stack>
   )
