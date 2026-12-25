@@ -83,4 +83,14 @@ public static class ChangeCatalog
         "Id", "CondoId", "PhoneKey", "ImportKey", "ImportId", "FindingKey", "CatalogKey", "Topic", "ContentType", "Size",
         "LogoContentType", "LogoSize", "Position", "CreatedAt", "UpdatedAt", "MarkedAt", "ReviewedAt",
     };
+
+    /// <summary>
+    ///     The dates that take a thing out of use without deleting it: setting one is a removal or a cancellation.
+    /// </summary>
+    public static readonly IReadOnlySet<string> Endings = new HashSet<string> { "WithdrawnAt", "RemovedAt", "VoidedAt" };
+
+    /// <summary>
+    ///     The name of the choice that says a thing was cancelled, in any property that is a choice.
+    /// </summary>
+    public const string Cancelled = "Cancelled";
 }

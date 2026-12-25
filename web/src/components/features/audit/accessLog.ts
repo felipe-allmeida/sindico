@@ -1,78 +1,64 @@
-import { t } from '../../../i18n'
+import i18n, { t } from '../../../i18n'
 import type { AccessLogEntry } from '../../../api/types'
-import { fullDate, timeOfDay, todayISO } from '../../../lib/dates'
+import { actorOf, plain, type AuditLine } from './auditLine'
 
-/** A read of personal data in words: when, who, from where, what was opened and which data. */
-export interface AccessRow {
-  id: string
-  when: string
-  who: string
-  source: string
-  what: string
-  fields: string
+/** A read of personal data in words: the line of the audit and which data were seen. */
+export interface AccessLine extends AuditLine {
+  data: string
 }
 
 /** What the server writes when the administrator of the service enters a building. */
 const adminEntry = 'admin_entry'
 
-const sourceText: Record<string, () => string> = {
-  api: () => t('on the site'),
-  conversation: () => t('on WhatsApp'),
-  documents: () => t('reading of documents'),
-  system: () => t('automatic'),
+/** What was opened, as a person filters by it and as the line says it. */
+type Opened = { label: () => string; phrase: () => string; item?: () => string; to?: (id: string) => string; opens?: () => string }
+
+const opened: Record<string, Opened> = {
+  member: { label: () => t('Registration of a person'), phrase: () => t('Opened the registration of'), to: () => '/people', opens: () => t('People') },
+  member_list: { label: () => t('List of people'), phrase: () => t('Saw the'), item: () => t('list of people'), to: () => '/people', opens: () => t('People') },
+  employee_list: { label: () => t('Contacts of the employees'), phrase: () => t('Viewed the'), item: () => t('contacts of the employees'), to: () => '/employees', opens: () => t('Employees') },
+  conversation: { label: () => t('Conversation with the assistant'), phrase: () => t('Read the conversation of'), to: (id) => `/conversations/${id}`, opens: () => t('Conversations') },
+  conversation_summary: { label: () => t('Questions the assistant could not answer'), phrase: () => t('Looked at the'), item: () => t('questions the assistant could not answer'), to: () => '/conversations', opens: () => t('Conversations') },
+  condo: { label: () => t('Entry in the building'), phrase: () => t('Entered the building') },
 }
 
-/** Where something came from, in words. */
-export const sourceLabel = (source: string): string => sourceText[source]?.() ?? plain(source)
+/** The kinds of thing opened a person can filter the reads by. */
+export const openedKinds = (): { value: string; label: string }[] => Object.entries(opened).map(([value, kind]) => ({ value, label: kind.label() }))
 
-const resourceText: Record<string, () => string> = {
-  condo: () => t('Condo'),
-  member: () => t('Person'),
-  member_list: () => t('List of people'),
-  employee_list: () => t('Contacts of the employees'),
-  conversation: () => t('Conversation with the assistant'),
-  conversation_summary: () => t('Questions the assistant could not answer'),
-}
+/** Whether a kind of thing opened is one the screen knows, so a mistyped link filters by nothing. */
+export const isOpenedKind = (value: string): boolean => value in opened
 
 const fieldText: Record<string, () => string> = {
-  [adminEntry]: () => t('entry of the service administrator'),
+  [adminEntry]: () => t('entered to give support'),
   email: () => t('e-mail'),
   phone: () => t('phone'),
   name: () => t('name'),
   unit: () => t('unit'),
-  messages: () => t('messages'),
+  messages: () => t('the whole conversation'),
   questions: () => t('questions'),
 }
 
-/** A name the server gave in code, such as move_out, made readable when there is no text for it. */
-export const plain = (code: string) => code.replace(/_/g, ' ')
+/** The data seen, as one sentence: "Name, phone and e-mail". */
+function dataSeen(fields: string[]): string {
+  const said = new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(fields.map((field) => fieldText[field]?.() ?? plain(field)))
+  return said.charAt(0).toUpperCase() + said.slice(1)
+}
 
 /**
- * The words of one read. Names come from the people of the building; the administrator of the service, who is not
- * one of them, is named by what the read was.
+ * The words of one line of the reads: who opened what, how many times in the day and which data were seen. The entry
+ * of the administrator of the service opens nothing.
  */
-export function describeAccess(entry: AccessLogEntry, names: ReadonlyMap<string, string>, condoName: string): AccessRow {
-  const fields = entry.fields.split(',').filter(Boolean)
-  const known = entry.actorUserId === null ? t('System') : names.get(entry.actorUserId)
-  const who = known ?? (fields.includes(adminEntry) ? t('Service administrator') : t('Someone outside the building'))
-  const item = entry.resource === 'condo' ? condoName : names.get(entry.resourceId)
-  const kind = resourceText[entry.resource]?.() ?? plain(entry.resource)
-
+export function describeAccess(entry: AccessLogEntry): AccessLine {
+  const kind = opened[entry.resource]
   return {
     id: entry.id,
-    when: t('{{date}} at {{time}}', { date: fullDate(todayISO(new Date(entry.at))), time: timeOfDay(entry.at) }),
-    who,
-    source: sourceLabel(entry.source),
-    what: item ? `${kind} · ${item}` : kind,
-    fields: fields.map((field) => fieldText[field]?.() ?? plain(field)).join(', '),
+    at: entry.at,
+    ...actorOf({ ...entry, source: 'api' }),
+    phrase: kind?.phrase() ?? t('Opened'),
+    item: kind ? kind.item?.() ?? (kind.to ? entry.resourceName ?? t('a person who left the building') : '') : plain(entry.resource),
+    under: entry.times > 1 ? t('{{count}} times in the day', { count: entry.times }) : '',
+    to: kind?.to?.(entry.resourceId),
+    opens: kind?.opens?.() ?? '',
+    data: dataSeen(entry.fields.split(',').filter(Boolean)),
   }
 }
-
-/** Whether what was typed in a search is in one of the texts, ignoring case and accents. */
-export function containsText(texts: string[], query: string): boolean {
-  const fold = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
-  return fold(texts.join(' ')).includes(fold(query.trim()))
-}
-
-/** Whether a read matches what was typed in the search. */
-export const matches = (row: AccessRow, query: string): boolean => containsText([row.who, row.source, row.what, row.fields], query)

@@ -334,6 +334,59 @@ public class ChangeHistoryTests
     }
 
     [Fact]
+    public async Task What_was_removed_or_cancelled_is_one_action_and_what_was_only_changed_is_another()
+    {
+        var notice = Published("Portão");
+        Save(db => Assert.Null(db.Set<Notice>().Single(n => n.Id == notice.Id).Withdraw(_db.Clock.GetUtcNow())));
+        var today = Sindico.Common.Time.CondoCalendar.Today(_db.Clock);
+        var area = CommonArea.Create("Salão", "8h às 22h", null, false, "", _db.Clock.GetUtcNow()).Value!;
+        Save(db => db.Add(area));
+        Save(db => Assert.Null(db.Set<CommonArea>().Single().Change("Salão", "8h às 20h", null, false, "")));
+        var entry = Sindico.Finance.Domain.LedgerEntry.Create(today, "Pintura", "Maintenance", 48000, null, null, Guid.CreateVersion7(), today, _db.Clock.GetUtcNow()).Value!;
+        Save(db => db.Add(entry));
+        Save(db => Assert.Null(db.Set<Sindico.Finance.Domain.LedgerEntry>().Single().Void("Lançado duas vezes", Guid.CreateVersion7(), _db.Clock.GetUtcNow())));
+        Save(db => db.Remove(db.Set<Notice>().Single()));
+
+        Assert.Equal(
+            [("Notice", "Deleted"), ("LedgerEntry", "Modified"), ("Notice", "Modified")],
+            (await PageAsync(Only(action: ChangeActions.Ended))).Items.Select(c => (c.Entity, c.Action)));
+        Assert.Equal([("CommonArea", "Modified")], (await PageAsync(Only(action: ChangeActions.Changed))).Items.Select(c => (c.Entity, c.Action)));
+        Assert.Equal(3, (await PageAsync(Only(action: "Modified"))).Total);
+
+        var two = new ChangeFilter(new AuditPeriod(null, null), [], [], ["Added", ChangeActions.Ended], null);
+        Assert.Equal(6, (await PageAsync(two)).Total);
+    }
+
+    [Fact]
+    public async Task A_choice_that_became_cancelled_is_a_cancellation_only_in_its_own_kind_of_thing()
+    {
+        var today = Sindico.Common.Time.CondoCalendar.Today(_db.Clock);
+        var area = CommonArea.Create("Salão", "8h às 22h", null, true, "", _db.Clock.GetUtcNow()).Value!;
+        Save(db => db.Add(area));
+        var booking = Reservation.Ask(area, Guid.CreateVersion7(), today.AddDays(2), null, null, today, _db.Clock.GetUtcNow()).Value!;
+        Save(db => db.Add(booking));
+        Save(db => Assert.Null(db.Set<Reservation>().Single().Cancel(null, _db.Clock.GetUtcNow(), today, byTeam: false)));
+
+        Assert.Equal([("Reservation", "Modified")], (await PageAsync(Only(action: ChangeActions.Ended))).Items.Select(c => (c.Entity, c.Action)));
+        Assert.Equal(0, (await PageAsync(Only(action: ChangeActions.Changed))).Total);
+    }
+
+    [Fact]
+    public async Task A_value_is_found_as_the_screen_writes_it()
+    {
+        var today = new DateOnly(2026, 12, 5);
+        var entry = Sindico.Finance.Domain.LedgerEntry.Create(today.AddDays(-15), "Material elétrico", "Maintenance", 31000, null, null, Guid.CreateVersion7(), today, _db.Clock.GetUtcNow()).Value!;
+        Save(db => db.Add(entry));
+        Published("Aviso de R$ 12 e nada mais");
+
+        Assert.Equal(["LedgerEntry"], (await PageAsync(Only(text: "R$ 310,00"))).Items.Select(c => c.Entity));
+        Assert.Equal(["LedgerEntry"], (await PageAsync(Only(text: "310,00"))).Items.Select(c => c.Entity));
+        Assert.Equal(["LedgerEntry"], (await PageAsync(Only(text: "20/11/2026"))).Items.Select(c => c.Entity));
+        Assert.Equal(0, (await PageAsync(Only(text: "R$ 31,00"))).Total);
+        Assert.Equal(["Notice"], (await PageAsync(Only(text: "R$ 12"))).Items.Select(c => c.Entity));
+    }
+
+    [Fact]
     public async Task Who_left_and_what_was_renamed_keep_the_name_of_that_time()
     {
         var person = Person("Sérgio Pinto");

@@ -124,6 +124,55 @@ public class AuditTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task A_cancellation_is_filtered_apart_from_an_edit_and_a_value_is_found_as_the_screen_writes_it()
+    {
+        var managerEmail = Mail("dona");
+        await api.RegisterCondoAsync("Edifício Cancelado", managerEmail);
+        var manager = await api.LoginAsync(managerEmail);
+        var areaId = await IdOf(await manager.PostAsJsonAsync("/building/areas", new { name = "Salão", hours = "8h às 22h", rules = "" }));
+        (await manager.PutAsJsonAsync($"/building/areas/{areaId}", new { name = "Salão", hours = "8h às 20h", rules = "" })).EnsureSuccessStatusCode();
+        var entryId = await IdOf(await manager.PostAsJsonAsync("/finance/entries", new
+        {
+            date = api.Today.ToString("yyyy-MM-dd"), description = "Pintura do portão", category = "Maintenance", amountCents = 48050,
+        }));
+        (await manager.PutAsJsonAsync($"/finance/entries/{entryId}/void", new { reason = "Lançado duas vezes" })).EnsureSuccessStatusCode();
+
+        var ended = Assert.Single(await ChangesAsync(manager, "action=Ended"));
+        Assert.Equal(("LedgerEntry", "Modified", "Pintura do portão"), (Text(ended, "entity"), Text(ended, "action"), Text(ended, "subject")));
+        Assert.Equal("CommonArea", Text(Assert.Single(await ChangesAsync(manager, "action=Changed")), "entity"));
+        Assert.Equal(2, await TotalAsync(manager, "/audit/changes?action=Modified"));
+        Assert.Equal(3, await TotalAsync(manager, "/audit/changes?action=Added&action=Ended&entity=LedgerEntry&entity=CommonArea"));
+
+        // The amount is in the record of when the entry was made; voiding it did not change the amount.
+        Assert.Equal("Added", Text(Assert.Single(await ChangesAsync(manager, "q=" + Uri.EscapeDataString("R$ 480,50"))), "action"));
+        Assert.Equal(1, await TotalAsync(manager, "/audit/changes?q=" + Uri.EscapeDataString("480,50")));
+        Assert.Equal(0, await TotalAsync(manager, "/audit/changes?q=" + Uri.EscapeDataString("R$ 48,05")));
+        Assert.Equal(1, await TotalAsync(manager, "/audit/changes?entity=LedgerEntry&action=Added&q=" + Uri.EscapeDataString(api.Today.ToString("dd/MM/yyyy"))));
+    }
+
+    [Fact]
+    public async Task What_was_opened_again_in_the_day_is_one_line_of_the_reads()
+    {
+        var managerEmail = Mail("dona");
+        await api.RegisterCondoAsync("Edifício Relido", managerEmail);
+        var manager = await api.LoginAsync(managerEmail);
+        var response = await manager.PostAsJsonAsync("/members", new { name = "Ana Lima", email = Mail("ana"), role = "Resident" });
+        response.EnsureSuccessStatusCode();
+        var ana = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("userId").GetGuid();
+
+        for (var i = 0; i < 3; i++) (await manager.GetAsync("/members")).EnsureSuccessStatusCode();
+        (await manager.GetAsync($"/members/{ana}")).EnsureSuccessStatusCode();
+
+        var log = await manager.GetFromJsonAsync<JsonElement>("/audit/access-log");
+        Assert.Equal(2, log.GetProperty("total").GetInt32());
+        Assert.Equal(
+            [("member", 1, "Ana Lima"), ("member_list", 3, null)],
+            log.GetProperty("items").EnumerateArray().Select(r => (Text(r, "resource"), r.GetProperty("times").GetInt32(), Text(r, "resourceName"))).OrderBy(r => r.Item1));
+        Assert.Equal(1, await TotalAsync(manager, "/audit/access-log?q=ana%20lima"));
+        Assert.Equal(1, await TotalAsync(manager, "/audit/access-log?resource=member_list&role=Manager"));
+    }
+
+    [Fact]
     public async Task What_one_request_did_to_many_things_is_one_line_and_what_was_removed_is_marked()
     {
         var email = Mail("dona");

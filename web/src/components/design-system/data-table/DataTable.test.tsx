@@ -30,4 +30,27 @@ describe('DataTable', () => {
     render(<DataTable caption="Notices" columns={columns} getRowId={(row) => row.id} rows={[]} emptyMessage="No notices." />)
     expect(screen.getByRole('cell', { name: 'No notices.' })).toHaveAttribute('colspan', '2')
   })
+
+  it('puts each run of rows of one group under a line with its name', () => {
+    const day = (notice: Notice) => (notice.views > 10 ? 'Today' : 'Yesterday')
+    render(<DataTable caption="Notices" columns={columns} getRowId={(row) => row.id} group={day} rows={[
+      { id: 'a', title: 'Elevator', views: 28 }, { id: 'b', title: 'Gate', views: 12 }, { id: 'c', title: 'Pool', views: 3 },
+    ]} />)
+
+    const rows = screen.getAllByRole('row').slice(1).map((row) => row.textContent)
+    expect(rows).toEqual(['Today', 'Elevator28', 'Gate12', 'Yesterday', 'Pool3'])
+    const group = screen.getByRole('columnheader', { name: 'Today' })
+    expect(group).toHaveAttribute('scope', 'colgroup')
+    expect(group).toHaveAttribute('colspan', '2')
+  })
+
+  it('keeps the name of a column of actions for a screen reader only', () => {
+    render(<DataTable caption="Notices" getRowId={(row) => row.id} rows={[{ id: 'a', title: 'Elevator', views: 28 }]}
+      columns={[...columns, { id: 'open', header: 'Open', hideHeader: true, renderCell: () => null }]} />)
+
+    const header = screen.getByRole('columnheader', { name: 'Open' })
+    expect(header.firstElementChild).toHaveStyle({ position: 'absolute' })
+    expect(screen.getByRole('columnheader', { name: 'Views' }).firstElementChild).toBeNull()
+  })
 })
+

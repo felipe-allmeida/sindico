@@ -7,12 +7,14 @@ import { EmptyState } from '../../components/design-system/empty-state/EmptyStat
 import { Page } from '../../components/design-system/page/Page'
 import { PageHeader } from '../../components/design-system/page-header/PageHeader'
 import { Tabs } from '../../components/design-system/tabs/Tabs'
+import { auditPeriods, openingPeriod } from '../../components/features/audit/auditFilters'
 import { Changes } from '../../components/features/audit/Changes'
 import { Reads } from '../../components/features/audit/Reads'
 
 /**
- * What happened in the building, read only by the manager: what was created, changed and removed, which opens first,
- * and who opened personal data. The address says which tab, page, kind of thing, search and choices are open.
+ * What happened in the building, read only by the manager: what was added, changed and removed, which opens first,
+ * and who opened personal data. The address says which tab, period, filters, search and page are open, so a reload or a
+ * link sent to someone opens the same records.
  */
 export function AuditPage(): ReactElement {
   const { t } = useTranslation()
@@ -20,23 +22,27 @@ export function AuditPage(): ReactElement {
   const address = useAddress()
   const tab = address.oneOf('tab', ['changes', 'reads'], 'changes')
   const page = address.page
+  const filters = {
+    period: address.oneOf('period', auditPeriods, openingPeriod), from: address.text('from'), to: address.text('to'),
+    who: address.text('who'), q: address.text('q'),
+  }
   // A tab and a page are places the back button returns to; the filters of one tab do not follow into the other.
   const openTab = (next: string) => address.change({ tab: next === 'reads' ? 'reads' : null }, { clear: true, push: true })
-  // The search and the choices look only at the records of the page on the screen, so they keep it.
-  const filter = (values: Record<string, string>) => address.change(values, { keepPage: true })
+  const clear = () => address.change({ tab: tab === 'reads' ? 'reads' : null }, { clear: true })
+  // Every filter looks at all the records, so a new one starts from the first page.
+  const filter = (values: Record<string, string>) => address.change(values)
+  const turn = (next: number) => address.change({ page: next }, { push: true })
 
   return (
     <Page>
-      <PageHeader title={t('Audit')} description={t('What was created, changed and removed in the building, and who opened personal data, newest first.')} />
+      <PageHeader title={t('Audit')} description={t('Only the manager sees it. No record can be changed or deleted here.')} />
       {!me.can(Permission.AuditRead) ? <EmptyState>{t('Only the manager reads the audit of the building.')}</EmptyState> : (
         <Tabs label={t('Audit')} value={tab} onChange={openTab} items={[
           { value: 'changes', label: t('Changes'), content: tab === 'changes' && (
-            <Changes page={page} kind={address.text('kind')} query={address.text('q')}
-              onMove={(next, kind) => address.change({ page: next, kind }, { push: true })} onSearch={(q) => filter({ q })} />
+            <Changes page={page} filters={{ ...filters, screen: address.text('screen'), action: address.text('action') }} onFilter={filter} onClear={clear} onPage={turn} />
           ) },
           { value: 'reads', label: t('Reads of personal data'), content: tab === 'reads' && (
-            <Reads page={page} filters={{ q: address.text('q'), who: address.text('who'), what: address.text('what') }}
-              onMove={(next) => address.change({ page: next, who: null, what: null }, { push: true })} onFilter={filter} />
+            <Reads page={page} filters={{ ...filters, what: address.text('what') }} onFilter={filter} onClear={clear} onPage={turn} />
           ) },
         ]} />
       )}
