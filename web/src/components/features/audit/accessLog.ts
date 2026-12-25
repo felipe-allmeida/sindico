@@ -31,6 +31,7 @@ const resourceText: Record<string, () => string> = {
   member_list: () => t('List of people'),
   employee_list: () => t('Contacts of the employees'),
   conversation: () => t('Conversation with the assistant'),
+  conversation_list: () => t('List of conversations with the assistant'),
   conversation_summary: () => t('Questions the assistant could not answer'),
 }
 

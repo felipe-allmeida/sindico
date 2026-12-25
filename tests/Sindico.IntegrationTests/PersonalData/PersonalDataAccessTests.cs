@@ -126,15 +126,19 @@ public class PersonalDataAccessTests(ApiFixture api)
         await SayAsync(condoId, ana, "E no salão?");
         var deputy = await api.LoginAsync(deputyEmail);
 
-        Assert.Equal(1, (await deputy.GetFromJsonAsync<JsonElement>("/conversations")).GetArrayLength());
+        Assert.Equal(1, (await deputy.GetFromJsonAsync<JsonElement>("/conversations")).GetProperty("items").GetArrayLength());
         Assert.Equal(2, (await deputy.GetFromJsonAsync<JsonElement>($"/conversations/{ana}")).GetArrayLength());
         Assert.Equal(0, (await deputy.GetFromJsonAsync<JsonElement>($"/conversations/{silent}")).GetArrayLength());
         Assert.Equal(1, (await deputy.GetFromJsonAsync<JsonElement>("/conversations/summary")).GetProperty("unanswered").GetArrayLength());
 
-        // Newest first: the conversation of one person, then the questions of the summary. The list of who talked
-        // carries no words, and the conversation of who never wrote has nothing to read.
+        // Newest first: the questions of the summary, the conversation of one person, then the list of who talked,
+        // which carries the last message of each person. The conversation of who never wrote has nothing to read.
         Assert.Equal(
-            [new Read(deputyId, "api", AccessRecords.ConversationSummary, condoId, "questions"), new Read(deputyId, "api", AccessRecords.Conversation, ana, "messages")],
+            [
+                new Read(deputyId, "api", AccessRecords.ConversationSummary, condoId, "questions"),
+                new Read(deputyId, "api", AccessRecords.Conversation, ana, "messages"),
+                new Read(deputyId, "api", AccessRecords.ConversationList, condoId, "messages"),
+            ],
             await ReadsAsync(manager));
     }
 

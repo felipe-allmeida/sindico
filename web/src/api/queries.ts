@@ -2,7 +2,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/rea
 import { session } from '../app/session/session'
 import { api, upload, submitForm } from './client'
 import type { AccessLogEntry, AuditList, EmployeeContact, EmployeeDetails, EmployeeFunction, RecordedChange, RememberedDevice } from './types'
-import type { Brand, BuildingInfo, BuildingProfile, CatalogItem, Draw, Reservation, TakenSlot, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Poll, PollCounting, PollTurnout, Entry, EntryCategory, FinancePanel, FindingVerdict, ImportRecord, MonthSummary, Procurement, Statement, StatementImport, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Roster, RosterEntry, RosterOutcome, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
+import type { Brand, BuildingInfo, BuildingProfile, CatalogItem, Draw, Reservation, TakenSlot, ChatMessage, ChatOutcome, ConversationList, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Poll, PollCounting, PollTurnout, Entry, EntryCategory, FinancePanel, FindingVerdict, ImportRecord, MonthSummary, Procurement, Statement, StatementImport, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Roster, RosterEntry, RosterOutcome, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
 
 // The panel reloads data every minute; there are no live updates.
 const everyMinute = 60_000
@@ -618,8 +618,17 @@ export function useTicketOverview(enabled = true) {
   return useQuery({ enabled, queryKey: [...keys.tickets, 'overview'], queryFn: () => api<TicketOverview>('/tickets/overview'), refetchInterval: everyMinute })
 }
 
-export function useConversations() {
-  return useQuery({ queryKey: ['conversations'], queryFn: () => api<Conversation[]>('/conversations'), refetchInterval: everyMinute })
+/**
+ * The conversations with the assistant that a result and a search leave, filtered by the server.
+ * @remarks Each read is recorded in the audit, so the list is not asked again every minute. While a new search is on its way the list of the one before stays.
+ */
+export function useConversations(outcome: ChatOutcome | '' = '', q = '') {
+  const search = new URLSearchParams({ ...(outcome && { outcome }), ...(q && { q }) }).toString()
+  return useQuery({
+    queryKey: ['conversations', 'list', outcome, q],
+    queryFn: () => api<ConversationList>(`/conversations${search ? `?${search}` : ''}`),
+    placeholderData: (previous) => previous,
+  })
 }
 
 export function useConversation(userId: string) {
