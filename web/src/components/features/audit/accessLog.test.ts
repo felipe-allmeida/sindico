@@ -45,7 +45,7 @@ describe('reads of personal data in words', () => {
 
   it('filters only by the kinds of thing it knows', () => {
     expect(openedKinds().map((kind) => kind.label)).toEqual([
-      'Cadastro de pessoa', 'Lista de pessoas', 'Contatos dos funcionários', 'Conversa com a assistente', 'Perguntas que a assistente não soube responder', 'Entrada no prédio',
+      'Cadastro de pessoa', 'Lista de pessoas', 'Contatos dos funcionários', 'Conversa com a assistente', 'Lista de conversas com a assistente', 'Perguntas que a assistente não soube responder', 'Entrada no prédio',
     ])
     expect([isOpenedKind('member'), isOpenedKind('spaceship'), isOpenedKind('')]).toEqual([true, false, false])
   })

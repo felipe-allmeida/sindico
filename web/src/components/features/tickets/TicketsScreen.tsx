@@ -48,7 +48,7 @@ function useSettled<T>(value: T, wait: number): T {
 }
 
 const openedText: Record<OpenedWithin, () => string> = {
-  Last30Days: () => t('Last 30 days'),
+  Last30Days: () => t('30 days'),
   Last3Months: () => t('Last 3 months'),
   ThisYear: () => t('This year'),
 }

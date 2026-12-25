@@ -99,7 +99,7 @@ export function YearGrid({ obligations, writes, year, onYear }: YearGridProps): 
                       </Box>
                       {slots.length === 0 ? (
                         <Typography component="td" colSpan={12} variant="body2" sx={{ color: 'text.secondary', px: 1, py: 0 }}>
-                          {obligation.dueDate && t('Next on {{date}}', { date: fullDate(obligation.dueDate) })}
+                          {obligation.dueDate && t('Next due on {{date}}', { date: fullDate(obligation.dueDate) })}
                         </Typography>
                       ) : months.map((month) => (
                         <Box key={month} component="td" sx={{ textAlign: 'center', verticalAlign: 'middle', px: 0, py: 0.5, ...monthSx(month) }}>
