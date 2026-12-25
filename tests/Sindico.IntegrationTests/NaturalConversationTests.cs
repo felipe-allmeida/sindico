@@ -720,6 +720,8 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         Assert.Equal([JsonValueKind.Null, JsonValueKind.String], written.Select(m => m.GetProperty("outcome").ValueKind));
         Assert.Equal(("RequestOpened", ticket.GetProperty("id").GetGuid()), (written[1].GetProperty("outcome").GetString(), written[1].GetProperty("requestId").GetGuid()));
         Assert.Equal(JsonValueKind.Null, written[0].GetProperty("requestId").ValueKind);
+        Assert.Equal(ticket.GetProperty("number").GetInt64(), written[1].GetProperty("requestNumber").GetInt64());
+        Assert.Equal(JsonValueKind.Null, written[0].GetProperty("requestNumber").ValueKind);
     }
 
     [Fact]

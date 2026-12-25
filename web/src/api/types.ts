@@ -580,6 +580,12 @@ export interface ChatMessage {
   at: string
   fileName?: string | null
   isImage?: boolean
+  /** How the ask ended, on the message of the person that ended it; a step in the middle of an ask has none. */
+  outcome?: ChatOutcome | null
+  /** The request the message opened; a message kept before this was recorded has none. */
+  requestId?: string | null
+  /** The protocol number of that request, while it exists. */
+  requestNumber?: number | null
 }
 
 export interface AreaShift {
