@@ -85,7 +85,7 @@ export const routes: readonly AppRoute[] = [
     menu: { group: 'service', label: (t, can) => (can(Permission.TicketsHandle) ? t('Requests') : t('My requests')), icon: 'MailOpen', permission: Permission.TicketsOpen },
   },
   { path: '/tickets/:id', page: TicketPage },
-  { path: '/conversations', page: ConversationsPage, menu: { group: 'service', label: (t) => t('Conversations'), icon: 'ChatBubble', permission: Permission.TicketsHandle } },
+  { path: '/conversations', page: ConversationsPage, menu: { group: 'service', label: (t) => t('Conversations'), icon: 'ChatBubble', permission: Permission.ConversationsRead } },
   { path: '/conversations/:userId', page: ConversationPage },
   { path: '/commitments', page: CommitmentsPage, menu: { group: 'management', label: (t) => t('Commitments'), icon: 'Checklist', permission: Permission.ServiceRead } },
   { path: '/report', page: ReportPage },

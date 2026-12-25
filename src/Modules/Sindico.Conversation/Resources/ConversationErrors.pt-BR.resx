@@ -18,6 +18,9 @@
   <data name="chat.invalid_verify_token" xml:space="preserve">
     <value>O token de verificação não confere.</value>
   </data>
+  <data name="chat.unknown_outcome" xml:space="preserve">
+    <value>Resultado desconhecido. Use NoAnswer ou RequestOpened.</value>
+  </data>
   <data name="chat.invalid_signature" xml:space="preserve">
     <value>A assinatura da mensagem não é válida.</value>
   </data>

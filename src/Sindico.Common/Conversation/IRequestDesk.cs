@@ -55,4 +55,12 @@ public interface IRequestDesk
     /// </summary>
     /// <returns>The subject of the request, or the error.</returns>
     Task<Result<string>> AttachAsync(Guid userId, Guid requestId, IReadOnlyList<StoredFile> files, CancellationToken ct);
+
+    /// <summary>
+    ///     Returns the protocol number of each of the given requests that exists in the condo of the current request.
+    /// </summary>
+    /// <param name="requestIds">The requests, taken from records of the condo and never from the address.</param>
+    /// <param name="ct">A <see cref="CancellationToken" /> to observe while waiting for the task to complete.</param>
+    /// <returns>The number of each request found.</returns>
+    Task<IReadOnlyDictionary<Guid, long>> NumbersAsync(IReadOnlyCollection<Guid> requestIds, CancellationToken ct);
 }
