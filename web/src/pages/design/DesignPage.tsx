@@ -15,6 +15,7 @@ import { initials } from '../../lib/labels'
 import { Avatar } from '../../components/design-system/avatar/Avatar'
 import { BarChart } from '../../components/design-system/bar-chart/BarChart'
 import { LineChart } from '../../components/design-system/line-chart/LineChart'
+import { chartColor, PieChart } from '../../components/design-system/pie-chart/PieChart'
 import { DataTable } from '../../components/design-system/data-table/DataTable'
 import { LinearProgress } from '../../components/design-system/linear-progress/LinearProgress'
 import { Link as AppLink } from '../../components/design-system/link/Link'
@@ -312,6 +313,7 @@ export function DesignPage() {
             <ListRow to="/tickets" start="MailOpen" title={t('Leak in the garage, space 12')} detail={t('Urgent request')} alert={t('answer by 13:41')} />
             <ListRow to="/accounts" start="Wallet" title={t('3 expenses without a receipt')} detail={t('In December')} />
             <ListRow to="/units" title={t('2 units without anyone')} detail={t('Nobody in these units can open a request yet.')} wrap />
+            <ListRow to="/tickets" start="MailOpen" title={t('Inline on a wide screen: the detail keeps a column of its own and a long title is cut, whole in a balloon')} alert={t('answer by 13:41')} inline />
           </List>
         </Card>
         <Card title={t('Deadlines')}>
@@ -574,6 +576,16 @@ export function DesignPage() {
         <LineChart title={t('Balance at the end of each month')} dataLabel={t('See the numbers')} categoryLabel={t('Month')}
           series={[{ id: 'balance', label: t('Balance') }]} splitAtZero={{ below: 'var(--mui-palette-error-main)', above: 'var(--mui-palette-text-primary)' }}
           data={[{ category: '1', values: { balance: -20 } }, { category: '2', values: { balance: 15 } }, { category: '3', values: { balance: 40 } }]} />
+      </Piece>
+            <Piece names="LineChart, broken line and mark" use={t('A series can be a broken line, for what is expected and not yet known, and one category can take an upright line with a few words, such as today. A count starts its axis at zero.')}>
+        <LineChart title={t('Balance at the end of each month')} dataLabel={t('See the numbers')} categoryLabel={t('Month')} dashed={['expected']} mark={{ category: '3', label: t('Today') }}
+          series={[{ id: 'balance', label: t('Balance'), color: chartColor('blue') }, { id: 'expected', label: t('Expected'), color: chartColor('blue') }]}
+          data={[{ category: '1', values: { balance: 20 } }, { category: '2', values: { balance: 35 } }, { category: '3', values: { balance: 30, expected: 30 } }, { category: '4', values: { expected: 42 } }]} />
+      </Piece>
+            <Piece names="PieChart" use={t('Shows the parts of a whole. With a number in the middle it becomes a ring, each part in a colour of the charts of the theme, which names the part and never says how it stands. The numbers are also in a table.')}>
+        <PieChart title={t('Requests by subject')} dataLabel={t('See the numbers')} categoryLabel={t('Subject')} valueLabel={t('Requests')}
+          center={{ value: '82%', label: t('without the team') }}
+          data={[{ id: 'a', label: t('Maintenance'), value: 9, tone: 'blue' }, { id: 'b', label: t('Bookings'), value: 6, tone: 'teal' }, { id: 'c', label: t('Documents and notices'), value: 3, tone: 'purple' }, { id: 'd', label: t('Became a request'), value: 3, tone: 'orange' }, { id: 'e', label: t('No answer'), value: 1, tone: 'grey' }]} />
       </Piece>
           </Group>
 
