@@ -175,7 +175,7 @@ public sealed record Condo(CondoIds Ids, HttpClient Manager, HttpClient Resident
         var notice = await Created(await Notices.PublishAsync(manager, $"Aviso {tag}", $"Texto {tag}", ($"aviso-{tag}.pdf", Pdf(tag))));
         var obligationId = await IdOf(await manager.PostAsJsonAsync("/building/obligations",
             new { title = $"Extintores {tag}", category = "Inspection", dueDate = today.AddDays(30), recurrenceMonths = 12, notes = tag }));
-        await Ok(await manager.PutAsJsonAsync($"/building/obligations/{obligationId}/completion", new { doneOn = today, note = tag, documentId }));
+        await Ok(await manager.PutAsJsonAsync($"/building/obligations/{obligationId}/completion", new { company = "Empresa Modelo", doneOn = today, note = tag, documentId }));
         var poll = await Created(await manager.PostAsJsonAsync("/building/polls",
             new { question = $"Pintar {tag}?", explanation = tag, options = new[] { $"Sim {tag}", $"Não {tag}" }, ownersOnly = false, lastDay = today.AddDays(7) }));
         var pollId = poll.GetProperty("id").GetGuid();
