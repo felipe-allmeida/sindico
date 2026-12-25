@@ -201,6 +201,9 @@
   <data name="Your booking of {0} for {1} was cancelled by the management team." xml:space="preserve">
     <value>A sua reserva de *{0}* para {1} foi cancelada pela administração.</value>
   </data>
+  <data name="Your booking of {0} for {1} was cancelled: the area is no longer available." xml:space="preserve">
+    <value>A sua reserva de *{0}* para {1} foi cancelada: a área não está mais disponível.</value>
+  </data>
   <data name="Reason: {0}" xml:space="preserve">
     <value>Motivo: {0}</value>
   </data>

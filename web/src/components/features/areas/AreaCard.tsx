@@ -1,46 +1,66 @@
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { Link as RouterLink } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import type { CommonArea } from '../../../api/types'
-import { pill, muted } from './look'
+import type { CommonArea, Reservation } from '../../../api/types'
+import { Icon, type IconName } from '../../design-system/icon/Icon'
+import { bookingSummary } from '../../../lib/areas'
+import { shortDate } from '../../../lib/dates'
+import { muted } from './look'
 import { AreaCover } from './AreaCover'
 import { BookingLine } from './BookingLine'
 
 type AreaCardProps = {
   area: CommonArea
+  /** Whether who looks changes the areas: then the whole card opens the page of the area. */
   writes: boolean
+  /** The nearest booking of the area that still stands, when who looks sees the bookings of everyone. */
+  next?: Reservation
 }
 
-/** One area as a card: its photos on top, one at a time, and what is registered about it below. */
-export function AreaCard({ area, writes }: AreaCardProps): ReactElement {
-  const { t } = useTranslation()
-
+/** One thing known about the area, after the icon that says what it is. */
+function Fact({ icon, children }: { icon: IconName; children: ReactNode }): ReactElement {
   return (
-    <Box component="article" sx={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRadius: 2, border: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
-      <AreaCover area={area} />
-      <Stack sx={{ flex: 1, gap: 1.5, p: 2.5 }}>
-        <Typography variant="title" component="h2">{area.name}</Typography>
-        <Box component="dl" sx={{ m: 0, display: 'grid', gridTemplateColumns: '100px minmax(0, 1fr)', columnGap: 2, rowGap: 1, typography: 'body1' }}>
-          <Box component="dt" sx={muted}>{t('Hours')}</Box>
-          <Box component="dd" sx={{ m: 0 }}>{area.hours || t('Not informed')}</Box>
-          <Box component="dt" sx={muted}>{t('Capacity')}</Box>
-          <Box component="dd" sx={{ m: 0 }}>{area.capacity === null ? t('Not informed') : t('{{count}} people', { count: area.capacity })}</Box>
-          <Box component="dt" sx={muted}>{t('Booking')}</Box>
-          <Box component="dd" sx={{ m: 0 }}><BookingLine area={area} /></Box>
-          {area.rules && <>
-            <Box component="dt" sx={muted}>{t('Rules')}</Box>
-            <Box component="dd" sx={{ m: 0, whiteSpace: 'pre-line' }}>{area.rules}</Box>
-          </>}
-        </Box>
-        {writes && (
-          <Typography component={RouterLink} to={`/areas/${area.id}`} aria-label={t('Edit {{name}}', { name: area.name })} variant="body2" sx={{ ...pill, mt: 'auto' }}>
-            {t('Edit')}
-          </Typography>
-        )}
-      </Stack>
+    <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+      <Box component="span" sx={{ display: 'flex', flex: 'none', pt: 0.25, color: 'text.secondary' }}><Icon name={icon} size={18} /></Box>
+      <Typography component="span" variant="body2" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{children}</Typography>
+    </Box>
+  )
+}
+
+/** The frame of a card: a surface with a line around it, as tall as the others of its row. */
+const frame = {
+  display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', borderRadius: 2, border: 1, borderColor: 'divider',
+  bgcolor: 'background.paper', color: 'text.primary', textDecoration: 'none',
+} as const
+
+/**
+ * One area as a card: its cover on top, and under it the hours, how many people fit and how it is booked.
+ * @remarks For the team the whole card is the link to the page of the area, so the cover stands still. A resident, who has
+ * no page to open, gets the photos taking turns, the rules and the way to book right on the card.
+ */
+export function AreaCard({ area, writes, next }: AreaCardProps): ReactElement {
+  const { t } = useTranslation()
+  const facts = (
+    <Stack sx={{ flex: 1, gap: 1, p: 2 }}>
+      <Typography variant="title" component="h2" sx={{ overflowWrap: 'anywhere' }}>{area.name}</Typography>
+      <Fact icon="Clock">{area.hours || t('Hours not informed')}</Fact>
+      <Fact icon="People">{area.capacity === null ? t('Capacity not informed') : t('{{count}} people', { count: area.capacity })}</Fact>
+      <Fact icon="Calendar">
+        {writes ? bookingSummary(area) : <BookingLine area={area} />}
+        {next && `. ${t('Next on {{date}}', { date: shortDate(next.date) })}`}
+      </Fact>
+      {!writes && area.rules && <Typography variant="body2" sx={{ ...muted, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{area.rules}</Typography>}
+    </Stack>
+  )
+
+  if (!writes) return <Box component="article" sx={frame}><AreaCover area={area} />{facts}</Box>
+  return (
+    <Box component={RouterLink} to={`/areas/${area.id}`} aria-label={area.name} sx={{ ...frame, '&:hover': { borderColor: 'primary.main' } }}>
+      <AreaCover area={area} still />
+      {facts}
     </Box>
   )
 }

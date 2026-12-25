@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Sindico.Conversation.Infrastructure;
+using Sindico.Identity.Domain;
 
 namespace Sindico.IntegrationTests;
 
@@ -597,6 +598,62 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         Assert.Equal((HttpStatusCode.Created, "Confirmed", "", HttpStatusCode.OK, HttpStatusCode.OK), (atOnce.StatusCode, atOnceBody.GetProperty("status").GetString(), atOnceBody.GetProperty("shift").GetString(), ownCancel.StatusCode, ownRefuse.StatusCode));
         // What a person decides on their own booking is not told back to them.
         Assert.Equal(before + 3, api.Chat.SentTo(phone).Count);
+    }
+
+    [Fact]
+    public async Task Removing_an_area_cancels_its_bookings_from_today_on_and_tells_each_person_once()
+    {
+        var (manager, phone) = await CondoWithResident("Edifício Sem Salão");
+        var resident = await api.LoginAsync((await manager.GetFromJsonAsync<JsonElement>("/members")).EnumerateArray()
+            .First(m => m.GetProperty("role").GetString() == "Resident").GetProperty("email").GetString()!);
+        Model(_ => Understood(Intent.Greeting));
+        await Say(phone, "oi");
+        var day = api.Today.AddDays(12);
+        var written = day.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
+        async Task<Guid> Id(HttpResponseMessage response) => (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        var hall = await Id(await manager.PostAsJsonAsync("/building/areas", new { name = "Salão", booking = new { mode = "Team", period = "Day", needsApproval = false } }));
+        var court = await Id(await manager.PostAsJsonAsync("/building/areas", new { name = "Quadra", booking = new { mode = "Team", period = "Day" } }));
+        var inHall = await Id(await resident.PostAsJsonAsync("/building/reservations", new { areaId = hall, date = day }));
+        var ownInHall = await Id(await manager.PostAsJsonAsync("/building/reservations", new { areaId = hall, date = day.AddDays(1) }));
+        var inCourt = await Id(await resident.PostAsJsonAsync("/building/reservations", new { areaId = court, date = day }));
+        var before = api.Chat.SentTo(phone).Count;
+
+        var removed = await manager.PutAsync($"/building/areas/{hall}/remove", null);
+        var told = await Told(phone, before + 1);
+        await api.JobsDoneAsync(_condoOf[phone]);
+        var twice = await manager.PutAsync($"/building/areas/{hall}/remove", null);
+        var left = (await manager.GetFromJsonAsync<JsonElement>("/building/reservations")).EnumerateArray()
+            .ToDictionary(r => r.GetProperty("id").GetGuid(), r => (r.GetProperty("status").GetString(), r.GetProperty("cause").GetString()));
+
+        Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.NotFound), (removed.StatusCode, twice.StatusCode));
+        Assert.Equal($"A sua reserva de *Salão* para {written} foi cancelada: a área não está mais disponível.", told);
+        // One notice for the one booking of the resident in the area; the manager is not told about their own.
+        Assert.Equal(before + 1, api.Chat.SentTo(phone).Count);
+        Assert.Equal(("Cancelled", "AreaRemoved"), left[inHall]);
+        Assert.Equal(("Cancelled", "AreaRemoved"), left[ownInHall]);
+        Assert.Equal(("Pending", "None"), left[inCourt]);
+    }
+
+    [Theory]
+    [InlineData(Role.Resident, HttpStatusCode.Forbidden)]
+    [InlineData(Role.Counselor, HttpStatusCode.Forbidden)]
+    [InlineData(Role.Staff, HttpStatusCode.NoContent)]
+    [InlineData(Role.DeputyManager, HttpStatusCode.NoContent)]
+    public async Task Only_the_team_and_the_manager_remove_an_area(Role role, HttpStatusCode expected)
+    {
+        var managerEmail = Mail("sindico");
+        var (condoId, _) = await api.RegisterCondoAsync("Edifício Papéis", managerEmail);
+        var manager = await api.LoginAsync(managerEmail);
+        var email = Mail("pessoa");
+        await api.AddMemberAsync(condoId, email, role);
+        var person = await api.LoginAsync(email, condoId);
+        var area = (await (await manager.PostAsJsonAsync("/building/areas", new { name = "Salão" })).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+
+        var removed = await person.PutAsync($"/building/areas/{area}/remove", null);
+        var listed = (await manager.GetFromJsonAsync<JsonElement>("/building/areas")).GetArrayLength();
+
+        Assert.Equal(expected, removed.StatusCode);
+        Assert.Equal(expected == HttpStatusCode.NoContent ? 0 : 1, listed);
     }
 
     [Fact]
