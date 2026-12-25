@@ -287,6 +287,13 @@ Contratações, visitas e pesquisa de satisfação estão desligadas no site, po
 - O módulo de contas pergunta as partes por `IPartDirectory`, declarado em `Sindico.Common` e implementado pelo módulo de unidades, sem um referenciar o outro. Ele responde pelo cadastro, na ordem da gestão.
 - Chamados, avisos, obrigações, visitas, pesquisa, enquetes, documentos e contratações continuam do prédio inteiro.
 
+## Quem sai da unidade e quem sai do prédio
+
+- Sair do prédio é uma coisa só, feita por `MemberDesk.RemoveAsync` (Identity): em Pessoas (`DELETE /members/{userId}`) ou por "Saiu da unidade" quando era a única unidade de um morador (`POST /units/{id}/residents/{userId}/exit`, que chega lá por `IMemberExit`, de `Sindico.Common`).
+- Antes de salvar, cada `IMembershipObserver` encerra o que o seu módulo guarda da pessoa, na mesma operação: os vínculos com unidades (`UnitDepartures`), os aparelhos lembrados e a senha (Identity) e as reservas de hoje em diante, pendentes ou confirmadas (`BookingDepartures`, Building), que ficam canceladas com a causa `PersonLeft`. As reservas de dias passados, os chamados e o registro de alterações ficam como estavam.
+- "Saiu da unidade" mantém o acesso de quem tem outra unidade no prédio ou um papel diferente de morador (`UnitExit`). Papel de equipe só é tirado em Pessoas, e por isso o último síndico nunca perde o acesso por sair de uma unidade.
+- A sessão que a pessoa já tinha aberta vale até o token vencer; ela não consegue renovar nem entrar de novo.
+
 ## Administrador do serviço
 
 O administrador é quem opera o serviço, acima de todos os prédios. Não é um papel dentro de um prédio.

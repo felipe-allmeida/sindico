@@ -602,7 +602,7 @@ export interface Reservation {
   createdAt: string
   mine: boolean
   /** Why a refused booking gave way: another one was confirmed, or it was not drawn. */
-  cause?: 'None' | 'OtherConfirmed' | 'NotDrawn'
+  cause?: 'None' | 'OtherConfirmed' | 'NotDrawn' | 'PersonLeft'
 }
 
 /** A day or shift of an area that someone holds, or that people wait for when `waiting` is true. */
@@ -930,6 +930,9 @@ export type UnitPerson = { userId: string; name: string; kind: ResidentKind; liv
 
 /** One unit with its people and their contacts. */
 export type UnitDetails = { id: string; part: string; block: string; number: string; people: UnitPerson[] }
+
+/** What leaving a unit does to a person: they leave the building too, or stay by another unit or by their role. */
+export type UnitExit = { access: 'Lost' | 'OtherUnit' | 'Role'; bookings: number }
 
 /** A range of units as the team types it. */
 export type UnitRange = { part: string; blocks: string; first: string; last: string; mode: 'Floor' | 'Sequence' | ''; missing: string }

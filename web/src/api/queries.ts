@@ -1,7 +1,7 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { session } from '../app/session/session'
 import { api, upload, submitForm } from './client'
-import type { UnitCards, UnitDetails, UnitFilter, UnitLayout, UnitMap, UnitPlan, UnitRange } from './types'
+import type { UnitCards, UnitDetails, UnitExit, UnitFilter, UnitLayout, UnitMap, UnitPlan, UnitRange } from './types'
 import type { AccessLogEntry, AuditList, EmployeeContact, EmployeeDetails, EmployeeFunction, RecordedChange, RememberedDevice } from './types'
 import type { Brand, BuildingInfo, BuildingProfile, CatalogItem, Draw, Reservation, TakenSlot, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Poll, PollCounting, PollTurnout, Entry, EntryCategory, FinancePanel, FindingVerdict, ImportRecord, MonthSummary, Procurement, Statement, StatementImport, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Roster, RosterEntry, RosterOutcome, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
 
@@ -277,11 +277,31 @@ export function useAssignResident() {
   })
 }
 
-export function useRemoveResident() {
+/** Registers a person and links them to a unit in one action. A person the e-mail already names is linked, not made twice. */
+export function useAddUnitPerson() {
+  const onSuccess = useRefresh()
+  return useMutation({
+    mutationFn: ({ unitId, ...body }: { unitId: string; name: string; email: string; phone?: string; kind: ResidentKind }) =>
+      api<{ userId: string; added: boolean }>(`/units/${unitId}/people`, { method: 'POST', body }),
+    onSuccess,
+  })
+}
+
+/** What would happen if a person left a unit. Asked only when someone is about to confirm it. */
+export function useUnitExitPlan(unitId: string, userId: string, enabled: boolean) {
+  return useQuery({
+    // Kept apart from the keys of the units screen: leaving refreshes those, and the question must not be asked again of a link that is gone.
+    queryKey: ['unit-exit', unitId, userId],
+    queryFn: () => api<UnitExit>(`/units/${unitId}/residents/${userId}/exit`), enabled, staleTime: 0, gcTime: 0, retry: false,
+  })
+}
+
+/** Takes a person out of a unit and, when it was their only one, out of the building, with the bookings they had ahead. */
+export function useLeaveUnit() {
   const onSuccess = useRefresh()
   return useMutation({
     mutationFn: (link: { unitId: string; userId: string }) =>
-      api<void>(`/units/${link.unitId}/residents/${link.userId}`, { method: 'DELETE' }),
+      api<UnitExit>(`/units/${link.unitId}/residents/${link.userId}/exit`, { method: 'POST' }),
     onSuccess,
   })
 }
