@@ -18,9 +18,13 @@ public interface ITokenIssuer
     /// <param name="signedInAt">
     ///     When the person signed in, or <see langword="null" /> for now; a session that comes from another keeps its time.
     /// </param>
+    /// <param name="adminEntry">
+    ///     <see langword="true" /> for an administrator of the service who entered the condo, so the audit records
+    ///     the administrator and not the role lent to the session.
+    /// </param>
     /// <returns>The token and the moment it expires.</returns>
     (string Token, DateTimeOffset ExpiresAt) Issue(
-        Guid userId, Guid condoId, Role role, DateTimeOffset? until = null, DateTimeOffset? signedInAt = null);
+        Guid userId, Guid condoId, Role role, DateTimeOffset? until = null, DateTimeOffset? signedInAt = null, bool adminEntry = false);
 
     /// <summary>
     ///     Issues the token of an administrator, which belongs to no condo and carries no condo permission.
@@ -53,6 +57,14 @@ public static class IdentityClaims
     ///     Present, with the value <c>true</c>, only in the token of an administrator.
     /// </summary>
     public const string Admin = "admin";
+
+    /// <summary>
+    ///     Present, with the value <c>true</c>, only in the condo session of an administrator who entered the condo.
+    /// </summary>
+    /// <remarks>
+    ///     It gives no power: it only tells the audit that the person acting is an administrator of the service.
+    /// </remarks>
+    public const string AdminEntry = "admin_entry";
 
     /// <summary>
     ///     When the person signed in, in seconds since 1970.

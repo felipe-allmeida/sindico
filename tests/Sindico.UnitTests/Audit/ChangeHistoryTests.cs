@@ -15,17 +15,28 @@ public class ChangeHistoryTests
     private readonly Guid _condo = Guid.CreateVersion7();
     private readonly TestDb _db = new();
 
+    /// <summary>
+    ///     Saves a change as one operation of its own, a minute before the next.
+    /// </summary>
     private void Save(Action<Sindico.Persistence.AppDbContext> change)
     {
+        _db.Audit.ActionId = Guid.CreateVersion7();
         using (var db = _db.As(_condo)) { change(db); db.SaveChanges(); }
         _db.Clock.Advance(TimeSpan.FromMinutes(1));
     }
 
-    private async Task<IReadOnlyList<RecordedChange>> ReadAsync(string? entity = null, int skip = 0, int take = 50)
+    private static ChangeFilter Only(
+        string? entity = null, string? text = null, string? role = null, string? action = null, DateOnly? from = null, DateOnly? to = null) =>
+        new(new AuditPeriod(from, to), role is null ? [] : [role], entity is null ? [] : [entity], action is null ? [] : [action], text);
+
+    private async Task<ChangePage> PageAsync(ChangeFilter filter, int skip = 0, int take = 50)
     {
         await using var db = _db.As(_condo);
-        return await new ChangeHistory(db, new MemberDirectory(db)).ReadAsync(entity, skip, take, default);
+        return await new ChangeHistory(db, new MemberDirectory(db)).ReadAsync(filter, skip, take, default);
     }
+
+    private async Task<IReadOnlyList<RecordedChange>> ReadAsync(string? entity = null, int skip = 0, int take = 50) =>
+        (await PageAsync(Only(entity), skip, take)).Items;
 
     private Notice Published(string title)
     {
@@ -153,7 +164,203 @@ public class ChangeHistoryTests
         Published("Portão");
         await using var other = _db.As(Guid.CreateVersion7());
 
-        Assert.Empty(await new ChangeHistory(other, new MemberDirectory(other)).ReadAsync(null, 0, 50, default));
+        var page = await new ChangeHistory(other, new MemberDirectory(other)).ReadAsync(ChangeFilter.Everything, 0, 50, default);
+        Assert.Equal((0, 0), (page.Total, page.Items.Count));
+    }
+
+    [Fact]
+    public async Task A_search_finds_what_is_far_from_the_first_page_and_counts_every_match()
+    {
+        Published("Falta de água na quinta");
+        for (var i = 0; i < 30; i++) Published($"Aviso {i}");
+
+        var page = await PageAsync(Only(text: "Falta de água"), take: 20);
+        Assert.Equal((1, "Falta de água na quinta"), (page.Total, Assert.Single(page.Items).Subject));
+
+        var all = await PageAsync(ChangeFilter.Everything, skip: 20, take: 20);
+        Assert.Equal((31, 11), (all.Total, all.Items.Count));
+        Assert.Equal(0, (await PageAsync(Only(text: "Nada disso"))).Total);
+    }
+
+    [Fact]
+    public async Task A_search_looks_at_who_did_it_at_the_person_and_at_the_values()
+    {
+        var (paula, marina) = (Person("Paula Teixeira"), Person("Marina Souza"));
+        _db.Audit.ActorUserId = paula.Id;
+        Save(db => db.Add(new Membership(_condo, marina.Id, Role.Resident, _db.Clock.GetUtcNow())));
+        _db.Audit.ActorUserId = marina.Id;
+        var area = CommonArea.Create("Salão", "8h às 22h", null, false, "", _db.Clock.GetUtcNow()).Value!;
+        Save(db => db.Add(area));
+        Save(db => Assert.Null(db.Set<CommonArea>().Single().Change("Salão", "8h às 20h", null, false, "")));
+
+        Assert.Equal(["Membership"], (await PageAsync(Only(text: "paula téixeira"))).Items.Select(c => c.Entity));
+        Assert.Equal(["CommonArea", "CommonArea", "Membership"], (await PageAsync(Only(text: "Marina"))).Items.Select(c => c.Entity));
+        Assert.Equal(["Modified"], (await PageAsync(Only(text: "8h às 20h"))).Items.Select(c => c.Action));
+    }
+
+    [Fact]
+    public async Task A_period_is_cut_at_the_limits_of_the_day_in_the_time_of_the_condo()
+    {
+        // Midnight in Brasília is 3 in the morning UTC.
+        _db.Clock.SetUtcNow(new DateTimeOffset(2026, 12, 10, 2, 59, 0, TimeSpan.Zero));
+        Published("Dia nove, 23h59");
+        Published("Dia dez, 0h00");
+        _db.Clock.SetUtcNow(new DateTimeOffset(2026, 12, 11, 2, 59, 59, TimeSpan.Zero));
+        Published("Dia dez, 23h59");
+        Published("Dia onze, 0h00");
+
+        var day = new DateOnly(2026, 12, 10);
+        Assert.Equal(["Dia dez, 23h59", "Dia dez, 0h00"], (await PageAsync(Only(from: day, to: day))).Items.Select(c => c.Subject));
+        Assert.Equal(3, (await PageAsync(Only(from: day))).Total);
+        Assert.Equal(["Dia nove, 23h59"], (await PageAsync(Only(to: day.AddDays(-1)))).Items.Select(c => c.Subject));
+        Assert.Equal(4, (await PageAsync(Only(to: DateOnly.MaxValue))).Total);
+    }
+
+    [Fact]
+    public async Task What_one_operation_did_to_many_things_is_one_line()
+    {
+        var first = Unit.Create("A", "101", _db.Clock.GetUtcNow()).Value!;
+        Save(db =>
+        {
+            db.Add(first);
+            for (var n = 102; n <= 128; n++) db.Add(Unit.Create("A", n.ToString(), _db.Clock.GetUtcNow()).Value!);
+            db.Add(Notice.Publish("Unidades novas", "Texto", Guid.CreateVersion7(), _db.Clock.GetUtcNow()).Value!);
+        });
+        Published("Outro dia");
+
+        var page = await PageAsync(ChangeFilter.Everything);
+        Assert.Equal(3, page.Total);
+        Assert.Equal([("Notice", 1), ("Notice", 1), ("Unit", 28)], page.Items.Select(c => (c.Entity, c.Count)));
+        var units = page.Items[2];
+        Assert.Equal((null, null, false), (units.EntityId, units.Subject, units.Removed));
+        Assert.Empty(units.Fields);
+        Assert.Equal(page.Items[1].ActionId, units.ActionId);
+        Assert.NotEqual(page.Items[0].ActionId, units.ActionId);
+
+        // A search inside the operation counts only what it finds.
+        var found = Assert.Single((await PageAsync(Only(text: "A 101"))).Items);
+        Assert.Equal((1, "A 101", first.Id.ToString()), (found.Count, found.Subject, found.EntityId));
+    }
+
+    [Fact]
+    public async Task Old_records_without_the_number_of_the_operation_stay_one_line_each()
+    {
+        Save(db =>
+        {
+            db.Add(Unit.Create("A", "1", _db.Clock.GetUtcNow()).Value!);
+            db.Add(Unit.Create("A", "2", _db.Clock.GetUtcNow()).Value!);
+        });
+        await using (var db = _db.As(_condo))
+        {
+            foreach (var entry in db.Set<ChangeLogEntry>()) db.Entry(entry).Property(nameof(ChangeLogEntry.ActionId)).CurrentValue = null;
+            await db.SaveChangesAsync();
+        }
+
+        var page = await PageAsync(ChangeFilter.Everything);
+        Assert.Equal(2, page.Total);
+        Assert.All(page.Items, c => Assert.Equal((1, null), (c.Count, c.ActionId)));
+        Assert.Equal(["A 1", "A 2"], page.Items.Select(c => c.Subject).Order());
+    }
+
+    [Fact]
+    public async Task The_same_thing_saved_twice_by_one_operation_shows_the_first_before_and_the_last_after()
+    {
+        var area = CommonArea.Create("Salão", "8h às 22h", null, false, "", _db.Clock.GetUtcNow()).Value!;
+        Save(db => db.Add(area));
+        _db.Audit.ActionId = Guid.CreateVersion7();
+        await using (var db = _db.As(_condo))
+        {
+            var saved = db.Set<CommonArea>().Single();
+            Assert.Null(saved.Change("Salão", "8h às 20h", null, false, ""));
+            await db.SaveChangesAsync();
+            _db.Clock.Advance(TimeSpan.FromSeconds(1));
+            Assert.Null(saved.Change("Salão de festas", "8h às 18h", null, false, ""));
+            await db.SaveChangesAsync();
+        }
+
+        var page = await PageAsync(Only(action: "Modified"));
+        var line = Assert.Single(page.Items);
+        Assert.Equal((1, 1, "Salão de festas"), (page.Total, line.Count, line.Subject));
+        Assert.Equal(
+            [new FieldChange("Hours", "8h às 22h", "8h às 18h"), new FieldChange("Name", "Salão", "Salão de festas")],
+            line.Fields.OrderBy(f => f.Field));
+    }
+
+    [Fact]
+    public async Task What_was_removed_is_marked_in_every_line_about_it()
+    {
+        var kept = Published("Fica");
+        var gone = Published("Sai");
+        Save(db => db.Remove(db.Set<Notice>().Single(n => n.Id == gone.Id)));
+
+        var lines = (await ReadAsync()).Select(c => (c.Subject, c.Action, c.Removed, c.EntityId)).ToList();
+        Assert.Equal(
+            [("Sai", "Deleted", true, gone.Id.ToString()), ("Sai", "Added", true, gone.Id.ToString()), ("Fica", "Added", false, kept.Id.ToString())],
+            lines);
+    }
+
+    [Fact]
+    public async Task The_role_is_the_one_held_when_the_change_was_made()
+    {
+        var person = Person("Cláudio");
+        (_db.Audit.ActorUserId, _db.Audit.ActorRole) = (person.Id, "Resident");
+        Published("Como morador");
+        _db.Audit.ActorRole = "Counselor";
+        Published("Como conselheiro");
+        (_db.Audit.ActorUserId, _db.Audit.ActorRole) = (null, null);
+        Published("Sozinho");
+
+        Assert.Equal(
+            [("Sozinho", AuditRoles.System), ("Como conselheiro", "Counselor"), ("Como morador", "Resident")],
+            (await ReadAsync()).Select(c => (c.Subject, c.ActorRole)));
+        Assert.Equal(["Como morador"], (await PageAsync(Only(role: "Resident"))).Items.Select(c => c.Subject));
+        Assert.Equal(["Sozinho"], (await PageAsync(Only(role: AuditRoles.System))).Items.Select(c => c.Subject));
+        Assert.Equal(0, (await PageAsync(Only(role: "Manager"))).Total);
+
+        var both = new ChangeFilter(new AuditPeriod(null, null), ["Resident", "Counselor"], [], [], null);
+        Assert.Equal(2, (await PageAsync(both)).Total);
+    }
+
+    [Fact]
+    public async Task The_action_is_cut_on_the_server()
+    {
+        var notice = Published("Portão");
+        Save(db => Assert.Null(db.Set<Notice>().Single(n => n.Id == notice.Id).Withdraw(_db.Clock.GetUtcNow())));
+        Save(db => db.Remove(db.Set<Notice>().Single()));
+
+        Assert.Equal(["Added"], (await PageAsync(Only(action: "Added"))).Items.Select(c => c.Action));
+        Assert.Equal(["Deleted"], (await PageAsync(Only(action: "Deleted"))).Items.Select(c => c.Action));
+        Assert.Equal(0, (await PageAsync(Only(action: "Nothing"))).Total);
+    }
+
+    [Fact]
+    public async Task Who_left_and_what_was_renamed_keep_the_name_of_that_time()
+    {
+        var person = Person("Sérgio Pinto");
+        Save(db => db.Add(new Membership(_condo, person.Id, Role.Resident, _db.Clock.GetUtcNow())));
+        Save(db => db.Remove(db.Set<Membership>().Single()));
+        await using (var db = _db.As(null))
+        {
+            db.Set<User>().Single(u => u.Id == person.Id).Rename("Outro Nome");
+            await db.SaveChangesAsync();
+        }
+
+        var changes = await ReadAsync("Membership");
+        Assert.Equal(["Deleted", "Added"], changes.Select(c => c.Action));
+        Assert.All(changes, c => Assert.Equal("Sérgio Pinto", c.PersonName));
+    }
+
+    [Fact]
+    public async Task A_search_never_finds_what_is_left_out()
+    {
+        var marina = Person("Marina");
+        _db.Audit.ActorUserId = marina.Id;
+        var survey = Survey.Open("Como estamos?", Guid.CreateVersion7(), _db.Clock.GetUtcNow()).Value!;
+        Save(db => db.Add(survey));
+        Save(db => db.Add(survey.Answer(null, 1, "muito ruim", marina.Id, _db.Clock.GetUtcNow()).Value!));
+
+        Assert.Equal(0, (await PageAsync(Only(text: "muito ruim"))).Total);
+        Assert.Equal(["Survey"], (await PageAsync(Only(text: "Marina"))).Items.Select(c => c.Entity));
     }
 
     /// <summary>

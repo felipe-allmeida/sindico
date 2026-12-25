@@ -38,6 +38,6 @@ public sealed class PhoneDirectory(AppDbContext db, Sindico.Common.Tenancy.ITena
             orderby c.Name, c.Id
             select new { m.CondoId, CondoName = c.Name, UserId = u.Id, UserName = u.Name, m.Role }).ToListAsync(ct);
 
-        return [.. found.Select(f => new PhonePerson(f.CondoId, f.CondoName, f.UserId, f.UserName, RolePermissions.Of(f.Role)))];
+        return [.. found.Select(f => new PhonePerson(f.CondoId, f.CondoName, f.UserId, f.UserName, RolePermissions.Of(f.Role), f.Role.ToString()))];
     }
 }

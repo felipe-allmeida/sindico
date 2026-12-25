@@ -15,127 +15,158 @@ namespace Sindico.Audit.Infrastructure;
 public sealed record FieldChange(string Field, object? Before, object? After);
 
 /// <summary>
-///     Represents a change as the audit shows it.
+///     Represents one line of the audit: what one operation did to the things of one kind.
 /// </summary>
+/// <param name="ActionId">The number of the operation, or <see langword="null" /> in a record older than the number.</param>
 /// <param name="ActorName">The name of who made the change, or <see langword="null" /> for the system.</param>
+/// <param name="ActorRole">The role of who made the change at that moment, or <see langword="null" /> when it is not known.</param>
+/// <param name="EntityId">The identifier of the changed thing, or <see langword="null" /> when the line is about several.</param>
 /// <param name="Subject">The name the changed thing had after the change, or <see langword="null" /> when it has none.</param>
 /// <param name="PersonName">The person the change is about, or <see langword="null" /> when it is about nobody.</param>
+/// <param name="Fields">What changed in the thing; empty when the line is about several.</param>
+/// <param name="Count">How many things the line is about.</param>
+/// <param name="Removed">Whether the thing was removed, then or later, so it can no longer be opened.</param>
 public sealed record RecordedChange(
-    Guid Id, Guid? ActorUserId, string? ActorName, string Source, string Entity, string Action, string? Subject, string? PersonName,
-    IReadOnlyList<FieldChange> Fields, DateTimeOffset At);
+    Guid Id, Guid? ActionId, Guid? ActorUserId, string? ActorName, string? ActorRole, string Source, string Entity, string? EntityId,
+    string Action, string? Subject, string? PersonName, IReadOnlyList<FieldChange> Fields, int Count, bool Removed, DateTimeOffset At);
+
+/// <summary>
+///     Represents a page of the audit and how many lines there are in all.
+/// </summary>
+public sealed record ChangePage(int Total, IReadOnlyList<RecordedChange> Items);
+
+/// <summary>
+///     Represents which changes to read.
+/// </summary>
+/// <param name="Period">The days to read.</param>
+/// <param name="Roles">The roles of who made the change; empty for anyone.</param>
+/// <param name="Entities">The kinds of entity; empty for all of them.</param>
+/// <param name="Actions">The actions, as the change log names them; empty for all of them.</param>
+/// <param name="Text">A text to find in the name of who did it, of the thing or of the person, or in a value.</param>
+public sealed record ChangeFilter(
+    AuditPeriod Period, IReadOnlyCollection<string> Roles, IReadOnlyCollection<string> Entities, IReadOnlyCollection<string> Actions,
+    string? Text)
+{
+    public static readonly ChangeFilter Everything = new(new AuditPeriod(null, null), [], [], [], null);
+}
 
 /// <summary>
 ///     Reads the change log of the condo.
 /// </summary>
 /// <remarks>
-///     An edit records only what changed, so the name of the edited thing comes from its earlier records. Entities in
-///     <see cref="ChangeCatalog.LeftOut" /> are never returned.
+///     <para>
+///         Every filter looks at all the records, and the names come from the record itself. Entities in
+///         <see cref="ChangeCatalog.LeftOut" /> are never returned.
+///     </para>
+///     <para>
+///         What one operation did to several things of the same kind is one line, with how many they are. A record
+///         older than the number of the operation is a line of its own.
+///     </para>
 /// </remarks>
 public sealed class ChangeHistory(AppDbContext db, IMemberDirectory members)
 {
-    private sealed record Line(DateTimeOffset At, string Action, Dictionary<string, JsonElement[]> Values);
-
-    private sealed class Past : Dictionary<(string Entity, string Id), List<Line>>
-    {
-        /// <summary>
-        ///     Returns the value a property had right after a moment, or what the first later record says it was before.
-        /// </summary>
-        public string? ValueAt(string entity, string id, string property, DateTimeOffset at)
-        {
-            if (!TryGetValue((entity, id), out var lines)) return null;
-            var known = lines.Where(l => l.Values.ContainsKey(property)).ToList();
-            var value = known.LastOrDefault(l => l.At <= at) is { } last
-                ? last.Values[property][last.Action == nameof(EntityState.Deleted) ? 0 : 1]
-                : known.FirstOrDefault()?.Values[property][0];
-            return value is { ValueKind: not JsonValueKind.Null } v ? v.ToString() : null;
-        }
-    }
-
     /// <summary>
-    ///     Returns a page of the changes, newest first.
+    ///     Returns a page of the lines, newest first, and how many there are in all.
     /// </summary>
-    /// <param name="entity">The only kind of entity to return, or <see langword="null" /> for all of them.</param>
-    /// <param name="skip">How many changes to leave out from the start.</param>
-    /// <param name="take">How many changes to return at most.</param>
+    /// <param name="filter">Which changes to read.</param>
+    /// <param name="skip">How many lines to leave out from the start.</param>
+    /// <param name="take">How many lines to return at most.</param>
     /// <param name="ct">A <see cref="CancellationToken" /> to observe while waiting for the task to complete.</param>
-    /// <returns>The changes.</returns>
-    public async Task<IReadOnlyList<RecordedChange>> ReadAsync(string? entity, int skip, int take, CancellationToken ct)
+    /// <returns>The page.</returns>
+    public async Task<ChangePage> ReadAsync(ChangeFilter filter, int skip, int take, CancellationToken ct)
     {
-        var shown = ChangeCatalog.Shown.Keys.Where(k => entity is null || k == entity).ToList();
-        if (shown.Count == 0) return [];
+        var shown = ChangeCatalog.Shown.Keys.Where(k => filter.Entities.Count == 0 || filter.Entities.Contains(k)).ToList();
+        if (shown.Count == 0) return new ChangePage(0, []);
 
-        var entries = await db.Set<ChangeLogEntry>().AsNoTracking()
-            .Where(x => shown.Contains(x.Entity))
-            .OrderByDescending(x => x.At).ThenByDescending(x => x.Id)
-            .Skip(skip).Take(take).ToListAsync(ct);
-
-        var past = new Past();
-        await LoadAsync(past, entries.Where(e => IsNamed(e.Entity)).Select(e => (e.Entity, e.EntityId)), ct);
-        await LoadAsync(past, entries.Select(e => ParentOf(past, e)).OfType<(string, string)>(), ct);
-
-        var people = entries.ToDictionary(e => e.Id, e => PersonOf(past, e));
-        var names = await members.NamesAsync(
-            entries.Select(e => e.ActorUserId).Concat(people.Values).OfType<Guid>().Distinct().ToList(), ct);
-        string? NameOf(Guid? id) => id is { } known ? names.GetValueOrDefault(known) : null;
-
-        return entries.Select(e =>
+        var all = db.Set<ChangeLogEntry>().AsNoTracking();
+        var rows = all.Where(x => shown.Contains(x.Entity));
+        if (filter.Period.Start is { } start) rows = rows.Where(x => x.At >= start);
+        if (filter.Period.End is { } end) rows = rows.Where(x => x.At < end);
+        if (filter.Roles.Count > 0) rows = rows.Where(x => x.ActorRole != null && filter.Roles.Contains(x.ActorRole));
+        if (filter.Actions.Count > 0) rows = rows.Where(x => filter.Actions.Contains(x.Action));
+        if (filter.Text is { } text)
         {
-            var kind = ChangeCatalog.Shown[e.Entity];
-            var subject = SubjectOf(past, e.Entity, e.EntityId, e.At)
-                ?? (ParentOf(past, e) is var (parent, id) ? SubjectOf(past, parent, id, e.At) : null);
-            var person = NameOf(people[e.Id]);
-            // A person is the subject of their own record.
-            if (kind.PersonKey == "Id") (subject, person) = (subject ?? person, null);
-            return new RecordedChange(e.Id, e.ActorUserId, NameOf(e.ActorUserId), e.Source, e.Entity, e.Action, subject, person, FieldsOf(e, kind), e.At);
-        }).ToList();
+            var actors = await all.Where(x => x.ActorUserId != null).Select(x => x.ActorUserId!.Value).Distinct().ToListAsync(ct);
+            var named = await AuditSearch.NamedAsync(members, actors, text, ct);
+            var (now, before) = AuditSearch.AsRecorded(text);
+            rows = rows.Where(x =>
+                (x.Subject != null && x.Subject.Contains(text))
+                || (x.PersonName != null && x.PersonName.Contains(text))
+                || x.ChangesJson.Contains(now)
+                || x.ChangesJson.Contains(before)
+                || (x.ActorUserId != null && named.Contains(x.ActorUserId.Value)));
+        }
+
+        var lines = rows
+            .GroupBy(x => new { Key = x.ActionId ?? x.Id, x.Entity, x.Action })
+            .Select(g => new
+            {
+                g.Key.Key,
+                g.Key.Entity,
+                g.Key.Action,
+                At = g.Max(x => x.At),
+                Last = g.Max(x => x.Id),
+                Rows = g.Count(),
+                Things = g.Select(x => x.EntityId).Distinct().Count(),
+            });
+
+        var total = await lines.CountAsync(ct);
+        var page = await lines
+            .OrderByDescending(l => l.At).ThenBy(l => l.Entity).ThenBy(l => l.Action).ThenBy(l => l.Key)
+            .Skip(skip).Take(take).ToListAsync(ct);
+        if (page.Count == 0) return new ChangePage(total, []);
+
+        var lastIds = page.Select(l => l.Last).ToList();
+        var last = await all.Where(x => lastIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, ct);
+
+        var single = page.Where(l => l.Things == 1).Select(l => last[l.Last]).ToList();
+        var removed = await RemovedAsync(all, single, ct);
+        var names = await members.NamesAsync(last.Values.Select(e => e.ActorUserId).OfType<Guid>().Distinct().ToList(), ct);
+
+        var items = new List<RecordedChange>(page.Count);
+        foreach (var line in page)
+        {
+            var e = last[line.Last];
+            var one = line.Things == 1;
+            // The same thing saved more than once by one operation: what it was before the first and after the last.
+            var saves = one && line.Rows > 1
+                ? await all.Where(x => x.ActionId == line.Key && x.Entity == line.Entity && x.Action == line.Action)
+                    .OrderBy(x => x.At).ThenBy(x => x.Id).ToListAsync(ct)
+                : [e];
+            if (one) e = saves[^1];
+
+            items.Add(new RecordedChange(
+                e.Id, e.ActionId, e.ActorUserId, e.ActorUserId is { } actor ? names.GetValueOrDefault(actor) : null, e.ActorRole,
+                e.Source, e.Entity, one ? e.EntityId : null, e.Action, one ? e.Subject : null, one ? e.PersonName : null,
+                one ? FieldsOf(e.Entity, e.Action, saves.Select(s => s.ChangesJson)) : [], line.Things,
+                one && removed.Contains((e.Entity, e.EntityId)), line.At));
+        }
+        return new ChangePage(total, items);
     }
 
-    private static bool IsNamed(string entity) =>
-        ChangeCatalog.Shown[entity] is var kind && (kind.Name.Count > 0 || kind.ParentKey is not null || kind.PersonKey is not null);
-
-    private async Task LoadAsync(Past past, IEnumerable<(string Entity, string Id)> wanted, CancellationToken ct)
+    private static async Task<HashSet<(string Entity, string Id)>> RemovedAsync(
+        IQueryable<ChangeLogEntry> all, List<ChangeLogEntry> entries, CancellationToken ct)
     {
-        var missing = wanted.Distinct().Where(k => !past.ContainsKey(k)).ToHashSet();
-        if (missing.Count == 0) return;
-
-        var entities = missing.Select(k => k.Entity).Distinct().ToList();
-        var ids = missing.Select(k => k.Id).Distinct().ToList();
-        var lines = await db.Set<ChangeLogEntry>().AsNoTracking()
-            .Where(x => entities.Contains(x.Entity) && ids.Contains(x.EntityId))
-            .OrderBy(x => x.At)
-            .Select(x => new { x.Entity, x.EntityId, x.At, x.Action, x.ChangesJson })
-            .ToListAsync(ct);
-
-        foreach (var key in missing) past[key] = [];
-        foreach (var line in lines)
-            if (missing.Contains((line.Entity, line.EntityId)))
-                past[(line.Entity, line.EntityId)].Add(new Line(line.At, line.Action, Parse(line.ChangesJson)));
+        if (entries.Count == 0) return [];
+        var entities = entries.Select(e => e.Entity).Distinct().ToList();
+        var ids = entries.Select(e => e.EntityId).Distinct().ToList();
+        var gone = await all
+            .Where(x => x.Action == nameof(EntityState.Deleted) && entities.Contains(x.Entity) && ids.Contains(x.EntityId))
+            .Select(x => new { x.Entity, x.EntityId }).Distinct().ToListAsync(ct);
+        return [.. gone.Select(g => (g.Entity, g.EntityId))];
     }
 
-    private static (string Entity, string Id)? ParentOf(Past past, ChangeLogEntry e) =>
-        ChangeCatalog.Shown[e.Entity] is { Parent: { } parent, ParentKey: { } key } && past.ValueAt(e.Entity, e.EntityId, key, e.At) is { } id
-            ? (parent, id)
-            : null;
-
-    private static Guid? PersonOf(Past past, ChangeLogEntry e) => ChangeCatalog.Shown[e.Entity].PersonKey switch
+    private List<FieldChange> FieldsOf(string entity, string action, IEnumerable<string> saves)
     {
-        null => null,
-        "Id" => Guid.Parse(e.EntityId),
-        var key => past.ValueAt(e.Entity, e.EntityId, key, e.At) is { } id ? Guid.Parse(id) : null,
-    };
+        var kind = ChangeCatalog.Shown[entity];
+        var edited = action == nameof(EntityState.Modified);
+        var type = db.Model.GetEntityTypes().FirstOrDefault(t => t.ClrType.Name == entity);
 
-    private static string? SubjectOf(Past past, string entity, string id, DateTimeOffset at)
-    {
-        var parts = ChangeCatalog.Shown[entity].Name.Select(p => past.ValueAt(entity, id, p, at)).Where(v => !string.IsNullOrWhiteSpace(v)).ToList();
-        return parts.Count == 0 ? null : string.Join(' ', parts);
-    }
+        var changes = new Dictionary<string, JsonElement[]>(StringComparer.Ordinal);
+        foreach (var (field, values) in saves.SelectMany(ChangeNames.Parse))
+            changes[field] = [changes.TryGetValue(field, out var earlier) ? earlier[0] : values[0], values[1]];
 
-    private List<FieldChange> FieldsOf(ChangeLogEntry e, ChangeKind kind)
-    {
-        var edited = e.Action == nameof(EntityState.Modified);
-        var type = db.Model.GetEntityTypes().FirstOrDefault(t => t.ClrType.Name == e.Entity);
-
-        return Parse(e.ChangesJson)
+        return changes
             .Where(c => edited || ChangeCatalog.AtAGlance.Contains(c.Key))
             .Where(c => !ChangeCatalog.Plumbing.Contains(c.Key) && !c.Key.EndsWith("UserId", StringComparison.Ordinal) && c.Key != kind.ParentKey)
             .Select(c =>
@@ -156,6 +187,4 @@ public sealed class ChangeHistory(AppDbContext db, IMemberDirectory members)
         JsonValueKind.Number => value.TryGetInt64(out var whole) ? whole : (object)value.GetDouble(),
         _ => value.ToString(),
     };
-
-    private static Dictionary<string, JsonElement[]> Parse(string json) => JsonSerializer.Deserialize<Dictionary<string, JsonElement[]>>(json)!;
 }

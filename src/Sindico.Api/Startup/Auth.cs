@@ -81,7 +81,7 @@ public sealed class JwtTokenIssuer(IOptions<JwtOptions> options, TimeProvider cl
         ]);
 
     public (string Token, DateTimeOffset ExpiresAt) Issue(
-        Guid userId, Guid condoId, Role role, DateTimeOffset? until = null, DateTimeOffset? signedInAt = null)
+        Guid userId, Guid condoId, Role role, DateTimeOffset? until = null, DateTimeOffset? signedInAt = null, bool adminEntry = false)
     {
         var claims = new List<Claim>
         {
@@ -90,6 +90,7 @@ public sealed class JwtTokenIssuer(IOptions<JwtOptions> options, TimeProvider cl
             new(IdentityClaims.Role, role.ToString()),
             SignedIn(signedInAt ?? clock.GetUtcNow()),
         };
+        if (adminEntry) claims.Add(new(IdentityClaims.AdminEntry, "true"));
         claims.AddRange(RolePermissions.Of(role).Select(p => new Claim(Permissions.ClaimType, p)));
 
         return Sign(claims, until);
@@ -129,7 +130,8 @@ public sealed class JwtTokenIssuer(IOptions<JwtOptions> options, TimeProvider cl
 ///     cref="TenantContext" /> and the <see cref="AuditContext" /> of the request.
 /// </summary>
 /// <remarks>
-///     The condo feeds the database query filter; the user is recorded as the actor in the audit logs.
+///     The condo feeds the database query filter; the user is recorded as the actor in the audit logs, with the
+///     role of the session. An administrator of the service is recorded as such, inside a condo or not.
 /// </remarks>
 public sealed class RequestContextMiddleware(RequestDelegate next)
 {
@@ -141,8 +143,19 @@ public sealed class RequestContextMiddleware(RequestDelegate next)
             if (Guid.TryParse(http.User.FindFirstValue(IdentityClaims.CondoId), out var condoId))
                 tenant.Set(condoId);
             if (Guid.TryParse(http.User.FindFirstValue("sub"), out var userId))
+            {
                 audit.ActorUserId = userId;
+                audit.ActorRole = RoleOf(http.User);
+            }
         }
         await next(http);
     }
+
+    /// <summary>
+    ///     Returns the name the audit records for the person of a session.
+    /// </summary>
+    public static string? RoleOf(ClaimsPrincipal user) =>
+        user.FindFirstValue(IdentityClaims.Admin) == "true" || user.FindFirstValue(IdentityClaims.AdminEntry) == "true"
+            ? AuditRoles.Admin
+            : user.FindFirstValue(IdentityClaims.Role);
 }

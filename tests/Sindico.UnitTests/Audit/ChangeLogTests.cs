@@ -186,4 +186,117 @@ public class ChangeLogTests
         using var other = _db.As(Guid.CreateVersion7());
         Assert.Empty(other.Set<AccessLogEntry>());
     }
+
+    [Fact]
+    public void Each_record_carries_the_role_and_the_number_of_the_operation()
+    {
+        (_db.Audit.ActorUserId, _db.Audit.ActorRole) = (Guid.CreateVersion7(), "Staff");
+        using (var db = _db.As(_condo))
+        {
+            db.Add(new SecretNote { Title = "uma" });
+            db.Add(new SecretNote { Title = "duas" });
+            db.SaveChanges();
+            db.Add(new SecretNote { Title = "três" });
+            db.SaveChanges();
+        }
+        var first = _db.Audit.ActionId;
+        _db.Audit.ActionId = Guid.CreateVersion7();
+        using (var db = _db.As(_condo)) { db.Add(new SecretNote { Title = "outra" }); db.SaveChanges(); }
+
+        var log = Log();
+        Assert.All(log, e => Assert.Equal("Staff", e.ActorRole));
+        Assert.Equal([first, first, first, _db.Audit.ActionId], log.Select(e => e.ActionId!.Value).OrderBy(id => id == first ? 0 : 1));
+        Assert.NotEqual(first, _db.Audit.ActionId);
+    }
+
+    [Fact]
+    public void Every_operation_starts_with_a_number_of_its_own() =>
+        Assert.NotEqual(new Sindico.Common.Audit.AuditContext().ActionId, new Sindico.Common.Audit.AuditContext().ActionId);
+
+    [Theory]
+    [InlineData(false, "Manager", "Manager")]
+    [InlineData(false, null, null)]
+    [InlineData(true, null, Sindico.Common.Audit.AuditRoles.System)]
+    [InlineData(true, "Manager", Sindico.Common.Audit.AuditRoles.System)]
+    public void What_nobody_asked_for_is_recorded_as_done_by_the_system(bool nobody, string? role, string? recorded)
+    {
+        (_db.Audit.ActorUserId, _db.Audit.ActorRole) = (nobody ? null : Guid.CreateVersion7(), role);
+        using (var db = _db.As(_condo)) { db.Add(new SecretNote { Title = "t" }); db.SaveChanges(); }
+
+        Assert.Equal(recorded, Log().Single().ActorRole);
+    }
+
+    [Fact]
+    public async Task The_name_is_recorded_whether_the_save_waits_or_not()
+    {
+        var user = new User("a@b.com", "Ana", _db.Clock.GetUtcNow());
+        using (var db = _db.As(null)) { db.Add(user); db.SaveChanges(); }
+        var unit = Sindico.Units.Domain.Unit.Create("B", "202", _db.Clock.GetUtcNow()).Value!;
+        using (var db = _db.As(_condo)) { db.Add(unit); db.SaveChanges(); }
+
+        await using (var db = _db.As(_condo))
+        {
+            db.Add(new Sindico.Units.Domain.Occupancy(unit.Id, user.Id, Sindico.Units.Domain.ResidentKind.Tenant, _db.Clock.GetUtcNow()));
+            await db.SaveChangesAsync();
+        }
+        using (var db = _db.As(_condo)) { db.Remove(db.Set<Sindico.Units.Domain.Occupancy>().Single()); db.SaveChanges(); }
+
+        var links = Log().Where(e => e.Entity == "Occupancy").ToList();
+        Assert.Equal(["Added", "Deleted"], links.Select(e => e.Action));
+        Assert.All(links, e => Assert.Equal(("B 202", "Ana"), (e.Subject, e.PersonName)));
+        Assert.Equal("B 202", Log().Single(e => e.Entity == "Unit").Subject);
+    }
+
+    [Fact]
+    public void The_thing_of_another_condo_never_names_a_record()
+    {
+        var other = Guid.CreateVersion7();
+        var unit = Sindico.Units.Domain.Unit.Create("Z", "9", _db.Clock.GetUtcNow()).Value!;
+        using (var db = _db.As(other)) { db.Add(unit); db.SaveChanges(); }
+
+        using (var db = _db.As(_condo))
+        {
+            db.Add(new Sindico.Units.Domain.Occupancy(unit.Id, Guid.CreateVersion7(), Sindico.Units.Domain.ResidentKind.Owner, _db.Clock.GetUtcNow()));
+            db.SaveChanges();
+        }
+
+        var link = Log().Single();
+        Assert.Equal((null, null), (link.Subject, link.PersonName));
+    }
+
+    [Fact]
+    public void A_name_longer_than_the_column_is_cut_and_one_already_recorded_is_kept()
+    {
+        var entry = new ChangeLogEntry(_condo, null, "test", "Notice", "1", "Added", "{}", _db.Clock.GetUtcNow())
+            .Name(new string('a', ChangeLogEntry.NameMaxLength + 5), "  ");
+
+        Assert.Equal((ChangeLogEntry.NameMaxLength, null, null), (entry.Subject!.Length, entry.PersonName, entry.ActorRole));
+        entry.Name("outro", "Ana", "Staff");
+        Assert.Equal((ChangeLogEntry.NameMaxLength, "Ana", "Staff"), (entry.Subject!.Length, entry.PersonName, entry.ActorRole));
+        Assert.Equal("Staff", entry.Name(null, "Bia", "Manager").ActorRole);
+        Assert.Equal("Ana", entry.PersonName);
+    }
+
+    [Fact]
+    public void Letters_with_accents_are_recorded_as_written()
+    {
+        using (var db = _db.As(_condo)) { db.Add(new SecretNote { Title = "Salão às 20h" }); db.SaveChanges(); }
+
+        Assert.Contains("Salão às 20h", Log().Single().ChangesJson);
+    }
+
+    [Fact]
+    public async Task A_read_of_personal_data_receives_the_role_of_who_read()
+    {
+        (_db.Audit.ActorUserId, _db.Audit.ActorRole) = (Guid.CreateVersion7(), "Manager");
+        await using (var db = _db.As(_condo))
+            await new AccessLog(db, _db.Audit, new TenantContext(), _db.Clock).RecordAsync("member", Guid.CreateVersion7(), ["phone", "email"], default);
+        _db.Clock.Advance(TimeSpan.FromSeconds(1));
+        _db.Audit.ActorUserId = null;
+        await using (var db = _db.As(_condo))
+            await new AccessLog(db, _db.Audit, new TenantContext(), _db.Clock).RecordAsync("member", Guid.CreateVersion7(), ["email"], default);
+
+        await using var read = _db.As(_condo);
+        Assert.Equal(["Manager", Sindico.Common.Audit.AuditRoles.System], read.Set<AccessLogEntry>().OrderBy(x => x.At).Select(x => x.ActorRole));
+    }
 }

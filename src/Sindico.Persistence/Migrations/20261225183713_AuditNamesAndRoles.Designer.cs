@@ -12,8 +12,8 @@ using Sindico.Persistence;
 namespace Sindico.Persistence.Migrations;
 
 [DbContext(typeof(AppDbContext))]
-[Migration("20261225183037_AskResults")]
-partial class _20261225183037_AskResults
+[Migration("20261225183713_AuditNamesAndRoles")]
+partial class _20261225183713_AuditNamesAndRoles
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -31,6 +31,11 @@ partial class _20261225183037_AskResults
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uniqueidentifier")
                     .HasColumnName("id");
+
+                b.Property<string>("ActorRole")
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)")
+                    .HasColumnName("actor_role");
 
                 b.Property<Guid?>("ActorUserId")
                     .HasColumnType("uniqueidentifier")
@@ -94,6 +99,15 @@ partial class _20261225183037_AskResults
                     .HasColumnType("nvarchar(20)")
                     .HasColumnName("action");
 
+                b.Property<Guid?>("ActionId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("action_id");
+
+                b.Property<string>("ActorRole")
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)")
+                    .HasColumnName("actor_role");
+
                 b.Property<Guid?>("ActorUserId")
                     .HasColumnType("uniqueidentifier")
                     .HasColumnName("actor_user_id");
@@ -123,11 +137,23 @@ partial class _20261225183037_AskResults
                     .HasColumnType("nvarchar(64)")
                     .HasColumnName("entity_id");
 
+                b.Property<string>("PersonName")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)")
+                    .HasColumnName("person_name")
+                    .UseCollation("Latin1_General_100_CI_AI");
+
                 b.Property<string>("Source")
                     .IsRequired()
                     .HasMaxLength(60)
                     .HasColumnType("nvarchar(60)")
                     .HasColumnName("source");
+
+                b.Property<string>("Subject")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)")
+                    .HasColumnName("subject")
+                    .UseCollation("Latin1_General_100_CI_AI");
 
                 b.HasKey("Id")
                     .HasName("pk_change_log");
@@ -1090,20 +1116,11 @@ partial class _20261225183037_AskResults
                     .HasColumnType("nvarchar(20)")
                     .HasColumnName("outcome");
 
-                b.Property<Guid?>("RequestId")
-                    .HasColumnType("uniqueidentifier")
-                    .HasColumnName("request_id");
-
                 b.Property<string>("Text")
                     .IsRequired()
                     .HasMaxLength(4000)
                     .HasColumnType("nvarchar(4000)")
                     .HasColumnName("text");
-
-                b.Property<string>("Topic")
-                    .HasMaxLength(30)
-                    .HasColumnType("nvarchar(30)")
-                    .HasColumnName("topic");
 
                 b.Property<Guid>("UserId")
                     .HasColumnType("uniqueidentifier")
@@ -1167,10 +1184,6 @@ partial class _20261225183037_AskResults
                 b.Property<Guid?>("PollId")
                     .HasColumnType("uniqueidentifier")
                     .HasColumnName("poll_id");
-
-                b.Property<Guid?>("ResultMessageId")
-                    .HasColumnType("uniqueidentifier")
-                    .HasColumnName("result_message_id");
 
                 b.Property<string>("Step")
                     .IsRequired()
