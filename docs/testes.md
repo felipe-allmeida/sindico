@@ -49,6 +49,8 @@
 - O resultado de uma pesquisa conta cada resposta uma vez, a média fica entre a menor e a maior nota e o percentual de satisfeitos entre 0 e 100.
 - Todo pedido feito à assistente que terminou é contado exatamente uma vez, pelo resultado e pelo assunto; mensagem que não terminou pedido nenhum nunca é contada, e a ordem não muda a contagem.
 - Um resultado só dá lugar a outro resultado do mesmo pedido, e fica sem resultado depois; duas perguntas seguidas são sempre dois pedidos.
+- O período anterior termina na véspera do período, sem dia repetido nem dia de fora; tem o mesmo número de dias, ou o mesmo número de meses inteiros quando o período é de meses inteiros.
+- Um período lido do endereço nunca termina no futuro, nunca termina antes de começar e nunca passa de um ano; um instante está no período exatamente quando o dia dele, em Brasília, está.
 - Uma lista de pessoas é leitura de dados de terceiros exatamente quando tem alguém além de quem lê, por mais vezes que essa pessoa apareça.
 - No site: para qualquer foto, o tamanho reduzido cabe no limite, nunca cresce e mantém a proporção.
 - No site: para qualquer média, o texto é um dígito de 1 a 5, vírgula e uma casa.
