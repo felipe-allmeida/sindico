@@ -500,6 +500,10 @@ export interface Notice {
   delivery?: NoticeDelivery | null
   /** The name of who published it. Only the team receives it. */
   publishedBy?: string | null
+  /** False while the notice waits for the time chosen for it. Only the team receives a notice that waits. */
+  sent?: boolean
+  /** The time chosen for the notice to go out, when one was chosen. */
+  scheduledFor?: string | null
 }
 
 export interface NoticeAttachment {

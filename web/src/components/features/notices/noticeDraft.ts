@@ -1,7 +1,7 @@
-/** A notice being written: what the person typed and the files they chose. */
-export type NoticeDraft = { title: string; body: string; files: File[] }
+/** A notice being written: what the person typed, the files they chose and when it goes out. */
+export type NoticeDraft = { title: string; body: string; files: File[]; when: 'now' | 'later'; day: string; time: string }
 
-const empty: NoticeDraft = { title: '', body: '', files: [] }
+const empty: NoticeDraft = { title: '', body: '', files: [], when: 'now', day: '', time: '' }
 let kept: NoticeDraft = empty
 
 /**

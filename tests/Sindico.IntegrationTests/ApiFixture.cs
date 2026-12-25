@@ -517,6 +517,54 @@ public static class Notices
     }
 
     /// <summary>
+    ///     Returns a moment as the site sends it: the day and the time in the time of the condo.
+    /// </summary>
+    public static (string Day, string Time) At(DateTimeOffset moment)
+    {
+        var local = TimeZoneInfo.ConvertTime(moment, Sindico.Common.Time.CondoCalendar.Zone);
+        return (local.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), local.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>
+    ///     Builds the form of a notice with a time, with the files it keeps and the new ones.
+    /// </summary>
+    public static MultipartFormDataContent Form(
+        string title, string body, (string Day, string Time)? at, IEnumerable<Guid>? keep = null, params (string Name, byte[] Bytes)[] files)
+    {
+        var form = new MultipartFormDataContent { { new StringContent(title), "title" }, { new StringContent(body), "body" } };
+        if (at is var (day, time))
+        {
+            form.Add(new StringContent(day), "day");
+            form.Add(new StringContent(time), "time");
+        }
+
+        foreach (var id in keep ?? []) form.Add(new StringContent(id.ToString()), "keep");
+        foreach (var (name, bytes) in files)
+        {
+            var part = new ByteArrayContent(bytes);
+            part.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/octet-stream");
+            form.Add(part, "files", name);
+        }
+
+        return form;
+    }
+
+    public static async Task<HttpResponseMessage> ScheduleAsync(
+        HttpClient client, string title, string body, DateTimeOffset at, params (string Name, byte[] Bytes)[] files)
+    {
+        using var form = Form(title, body, At(at), null, files);
+        return await client.PostAsync("/building/notices", form);
+    }
+
+    public static async Task<HttpResponseMessage> EditAsync(
+        HttpClient client, Guid id, string title, string body, DateTimeOffset? at, IEnumerable<Guid>? keep = null,
+        params (string Name, byte[] Bytes)[] files)
+    {
+        using var form = Form(title, body, at is { } moment ? At(moment) : null, keep, files);
+        return await client.PutAsync($"/building/notices/{id}", form);
+    }
+
+    /// <summary>
     ///     Waits for the sending of a notice outside the site to finish and returns how it went, as the manager sees it.
     /// </summary>
     public static async Task<System.Text.Json.JsonElement> DeliveryAsync(HttpClient manager, Guid noticeId)

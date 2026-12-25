@@ -1,8 +1,9 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { Notice } from '../../api/types'
 import { noticeDraft } from '../../components/features/notices/noticeDraft'
+import { todayISO } from '../../lib/dates'
 import { fakeApi, me, renderAt, signIn } from '../../test/server'
 
 const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString()
@@ -213,7 +214,7 @@ describe('notices, as the team sees them', () => {
     expect(posts).toHaveLength(1)
     expect(posts[0]!.body).toEqual({ title: 'Falta de água', body: 'Quinta, das 9h às 12h.', files: ['planta.pdf'] })
     expect(screen.queryByLabelText('Aviso')).not.toBeInTheDocument()
-    expect(noticeDraft.read()).toEqual({ title: '', body: '', files: [] })
+    expect(noticeDraft.read()).toEqual({ title: '', body: '', files: [], when: 'now', day: '', time: '' })
   })
 
   it('refuses more than five files before asking to confirm', async () => {
@@ -266,5 +267,174 @@ describe('notices, as the team sees them', () => {
 
     expect(await screen.findByText('Este tipo de arquivo não é aceito.')).toBeInTheDocument()
     expect(screen.getByLabelText('Título')).toHaveValue('Falta de água')
+  })
+})
+
+describe('notices that wait for their time', () => {
+  const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString()
+  const sent: Notice = { ...notice('n1', 'Falta de água'), sent: true, publishedBy: 'Paula Teixeira' }
+  const waiting: Notice = {
+    ...notice('s1', 'Dedetização', 'Sábado de manhã.'), sent: false, scheduledFor: inDays(3), publishedBy: 'Paula Teixeira',
+    attachments: [{ id: 'a1', fileName: 'planta.pdf', contentType: 'application/pdf', size: 10 }, { id: 'a2', fileName: 'foto.png', contentType: 'image/png', size: 10 }],
+  }
+  const routes = { 'GET /me': me('Manager'), 'GET /building/notices': [sent, waiting], 'GET /building/notices/reach': reach }
+
+  it('lists a waiting notice first, with the day it goes out, and says who scheduled it and who would receive it', async () => {
+    signIn()
+    const calls = fakeApi(routes)
+    renderAt('/notices')
+
+    const rows = within(await screen.findByRole('list', { name: 'Avisos' })).getAllByRole('link')
+    expect(rows.map((row) => row.getAttribute('href'))).toEqual(['/notices?notice=s1', '/notices?notice=n1'])
+    expect(rows[0]).toHaveAccessibleName(/Agendado, \d\d\/\d\d$/)
+    expect(calls.some((call) => call.path === '/building/notices?scheduled=true')).toBe(true)
+    expect(screen.getByRole('heading', { level: 2, name: 'Dedetização' })).toBeInTheDocument()
+    expect(screen.getByText((_, element) => element?.tagName === 'P' && /^Agendado para \d\d\/\d\d às \d\d:\d\d$/.test(element.textContent ?? ''))).toBeInTheDocument()
+    const side = screen.getByRole('complementary', { name: 'Alcance' })
+    expect(await within(side).findByText('41 de 44 pessoas')).toBeInTheDocument()
+    expect(within(side).getByText('Quem recebe é contado de novo na hora do envio.')).toBeInTheDocument()
+    expect(within(side).getByRole('heading', { name: 'Agendado por' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Editar' })).toHaveAttribute('href', '/notices?edit=s1')
+    expect(screen.getByRole('button', { name: 'Enviar agora' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cancelar envio' })).toBeInTheDocument()
+  })
+
+  it('a notice that went out has no way to edit, send again or cancel', async () => {
+    signIn()
+    fakeApi(routes)
+    renderAt('/notices?edit=n1')
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'Falta de água' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Título')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Editar' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Enviar agora' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cancelar envio' })).not.toBeInTheDocument()
+  })
+
+  it('schedules a notice for another date after a confirmation that says when and that it can still be changed', async () => {
+    signIn()
+    const calls = fakeApi({ ...routes, 'POST /building/notices': () => ({ status: 201, body: waiting }) })
+    const user = userEvent.setup()
+    renderAt('/notices?write')
+
+    await user.type(await screen.findByLabelText('Título'), 'Dedetização')
+    await user.type(screen.getByLabelText('Aviso'), 'Sábado de manhã.')
+    expect(screen.queryByLabelText('Dia')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: 'Em outra data' }))
+    // The next morning is offered, and the person changes it.
+    expect(screen.getByLabelText('Horário')).toHaveValue('09:00')
+    const day = (screen.getByLabelText('Dia') as HTMLInputElement).value
+    expect(day > todayISO()).toBe(true)
+    fireEvent.change(screen.getByLabelText('Horário'), { target: { value: '08:30' } })
+    await screen.findByText('41 de 44 pessoas')
+    await user.click(screen.getByRole('button', { name: 'Revisar e agendar' }))
+
+    const confirm = await screen.findByRole('group', { name: 'Confirmar o agendamento' })
+    expect(confirm).toHaveTextContent(/^Vai para 41 pessoas pelo WhatsApp em \d\d\/\d\d às 08:30\. Até lá, dá para editar ou cancelar\./)
+    expect(calls.some((call) => call.method === 'POST')).toBe(false)
+    await user.click(within(confirm).getByRole('button', { name: 'Agendar aviso' }))
+
+    await waitFor(() => expect(screen.getByRole('heading', { level: 2, name: 'Dedetização' })).toBeInTheDocument())
+    expect(calls.find((call) => call.method === 'POST')!.body).toEqual({ title: 'Dedetização', body: 'Sábado de manhã.', day, time: '08:30' })
+  })
+
+  it('refuses a time that has passed before asking to confirm', async () => {
+    signIn()
+    const calls = fakeApi(routes)
+    const user = userEvent.setup()
+    renderAt('/notices?write')
+
+    await user.type(await screen.findByLabelText('Título'), 'Dedetização')
+    await user.type(screen.getByLabelText('Aviso'), 'Sábado de manhã.')
+    await user.click(screen.getByRole('radio', { name: 'Em outra data' }))
+    fireEvent.change(screen.getByLabelText('Dia'), { target: { value: todayISO(new Date(Date.now() - 86_400_000)) } })
+    await user.click(screen.getByRole('button', { name: 'Revisar e agendar' }))
+
+    expect(await screen.findByText('Escolha um dia e um horário que ainda não passaram.')).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Confirmar o agendamento' })).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Dia'), { target: { value: '' } })
+    await user.click(screen.getByRole('button', { name: 'Revisar e agendar' }))
+    expect(await screen.findByText('Escolha o dia e o horário.')).toBeInTheDocument()
+    expect(calls.some((call) => call.method === 'POST')).toBe(false)
+  })
+
+  it('edits a waiting notice: the text, the files it keeps and the time', async () => {
+    signIn()
+    const calls = fakeApi({ ...routes, 'PUT /building/notices/s1': () => ({ body: { ...waiting, title: 'Dedetização adiada' } }) })
+    const user = userEvent.setup()
+    renderAt('/notices?edit=s1')
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'Editar aviso' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Título')).toHaveValue('Dedetização')
+    expect(screen.getByLabelText('Aviso')).toHaveValue('Sábado de manhã.')
+    expect(screen.getByRole('radio', { name: 'Em outra data' })).toBeChecked()
+    expect(screen.getByLabelText('Dia')).toHaveValue(todayISO(new Date(waiting.scheduledFor!)))
+    expect(screen.getByRole('link', { name: /Dedetização/ })).toHaveAttribute('aria-current', 'true')
+    await user.click(screen.getByRole('button', { name: 'Remover planta.pdf' }))
+    expect(within(screen.getByRole('list', { name: 'Arquivos que o aviso já tem' })).getAllByRole('listitem')).toHaveLength(1)
+    await user.upload(screen.getByLabelText('Arquivos (opcional)'), new File(['x'], 'nova.pdf', { type: 'application/pdf' }))
+    await user.clear(screen.getByLabelText('Título'))
+    await user.type(screen.getByLabelText('Título'), 'Dedetização adiada')
+    fireEvent.change(screen.getByLabelText('Horário'), { target: { value: '10:15' } })
+    await user.click(screen.getByRole('button', { name: 'Revisar e agendar' }))
+    await user.click(await screen.findByRole('button', { name: 'Agendar aviso' }))
+
+    await waitFor(() => expect(calls.some((call) => call.method === 'PUT')).toBe(true))
+    expect(calls.find((call) => call.method === 'PUT')).toEqual({
+      method: 'PUT', path: '/building/notices/s1',
+      body: { title: 'Dedetização adiada', body: 'Sábado de manhã.', day: todayISO(new Date(waiting.scheduledFor!)), time: '10:15', keep: 'a2', files: ['nova.pdf'] },
+    })
+    // What was being written as a new notice is not touched by an edit.
+    expect(noticeDraft.read().title).toBe('')
+    await waitFor(() => expect(screen.queryByLabelText('Título')).not.toBeInTheDocument())
+  })
+
+  it('sends a waiting notice now only after the confirmation', async () => {
+    signIn()
+    const calls = fakeApi({ ...routes, 'PUT /building/notices/s1/send-now': () => ({ status: 204 }) })
+    const user = userEvent.setup()
+    renderAt('/notices?notice=s1')
+
+    await screen.findByText('41 de 44 pessoas')
+    await user.click(screen.getByRole('button', { name: 'Enviar agora' }))
+    expect(screen.getByText('Vai agora para 41 pessoas pelo WhatsApp, e não dá para editar depois.')).toBeInTheDocument()
+    expect(calls.some((call) => call.method === 'PUT')).toBe(false)
+    await user.click(screen.getByRole('button', { name: 'Enviar agora' }))
+
+    await waitFor(() => expect(calls.filter((call) => call.method === 'PUT').map((call) => call.path)).toEqual(['/building/notices/s1/send-now']))
+  })
+
+  it('cancels the sending only after the confirmation, and leaves the notice', async () => {
+    signIn()
+    let cancelled = false
+    const calls = fakeApi({
+      ...routes, 'GET /building/notices': () => ({ body: cancelled ? [sent] : [sent, waiting] }),
+      'PUT /building/notices/s1/cancel': () => { cancelled = true; return { status: 204 } },
+    })
+    const user = userEvent.setup()
+    renderAt('/notices?notice=s1')
+
+    await user.click(await screen.findByRole('button', { name: 'Cancelar envio' }))
+    expect(screen.getByText('O aviso é apagado e ninguém recebe.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Voltar' }))
+    expect(calls.some((call) => call.method === 'PUT')).toBe(false)
+    await user.click(screen.getByRole('button', { name: 'Cancelar envio' }))
+    await user.click(screen.getByRole('button', { name: 'Cancelar envio' }))
+
+    await waitFor(() => expect(calls.filter((call) => call.method === 'PUT').map((call) => call.path)).toEqual(['/building/notices/s1/cancel']))
+    await waitFor(() => expect(screen.queryByRole('link', { name: /Dedetização/ })).not.toBeInTheDocument())
+    expect(screen.getByRole('heading', { level: 2, name: 'Falta de água' })).toBeInTheDocument()
+  })
+
+  it('says what went wrong when the notice went out while it was being cancelled', async () => {
+    signIn()
+    fakeApi({ ...routes, 'PUT /building/notices/s1/cancel': () => ({ status: 409, body: { title: 'Este aviso já foi enviado e não pode mais ser alterado.', error_code: 'building.notice_already_sent' } }) })
+    const user = userEvent.setup()
+    renderAt('/notices?notice=s1')
+
+    await user.click(await screen.findByRole('button', { name: 'Cancelar envio' }))
+    await user.click(screen.getByRole('button', { name: 'Cancelar envio' }))
+
+    expect(await screen.findByText('Este aviso já foi enviado e não pode mais ser alterado.')).toBeInTheDocument()
   })
 })
