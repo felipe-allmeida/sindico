@@ -1,0 +1,4 @@
+// Texts of DayMark and of its sample on the reference screen.
+export const texts: Record<string, string> = {
+  'DayMark is one day of a deadline in the grid of the year: the day with the sign of its state, which never rests on the colour alone. As a button it opens the day; without a day it is the sample of a legend. StepNav walks one step back or forward, such as through the years or the months, with arrows a finger can hit; with fill it takes the whole width on a phone.': 'DayMark é um dia de um prazo na grade do ano: o dia com o sinal da situação, que nunca depende só da cor. Como botão, abre o dia; sem dia, é a amostra de uma legenda. StepNav anda um passo para trás ou para a frente, como pelos anos ou pelos meses, com setas que o dedo acerta; com fill, ocupa a largura toda no celular.',
+}

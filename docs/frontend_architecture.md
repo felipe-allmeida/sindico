@@ -90,6 +90,8 @@ web/src/
       AccessPage.test.tsx
     design/
       DesignPage.tsx
+      foundations/
+        Colours.example.tsx
     login/
       LoginPage.tsx
       LoginPage.test.tsx
@@ -104,6 +106,7 @@ web/src/
     design-system/
       button/
         Button.tsx
+        Button.example.tsx
         Button.stories.tsx
         Button.test.tsx
       column/
@@ -112,6 +115,8 @@ web/src/
         Column.test.tsx
       confirm/
         Confirm.tsx
+        Confirm.example.tsx
+        Confirm.pt-BR.ts
         Confirm.test.tsx
       error-fallback/
         ErrorFallback.tsx
@@ -136,12 +141,23 @@ web/src/
   api/
     client.ts
     queryClient.ts
-    queries.ts
+    queries/
+      index.ts
+      shared.ts
+      tickets.ts
+      units.ts
     types.ts
   theme/
     SiteTheme.tsx
     theme.ts
   i18n/
+    index.ts
+    articles.pt-BR.ts
+    pt-BR/
+      index.ts
+      common.ts
+      tickets.ts
+      lib.ts
   lib/
   test/
 ```
@@ -155,9 +171,9 @@ web/src/
 | `pages/<page>/` | Uma pasta por página da aplicação, com a composição da tela, parâmetros de rota, filtros na URL, navegação e estados da tela. |
 | `components/design-system/<component>/` | Componentes que encapsulam o MUI e componentes compostos de uso geral, como `Confirm` e `DetailHeader`. |
 | `components/features/<domain>/` | Componentes específicos de uma funcionalidade, tela ou domínio, como a linha e o formulário de um chamado. |
-| `api/` | Cliente HTTP, tipos das requisições e respostas, configuração do TanStack Query e hooks de consulta e mutação. |
+| `api/` | Cliente HTTP, tipos das requisições e respostas, configuração do TanStack Query e hooks de consulta e mutação. Os hooks ficam em `api/queries/`, um arquivo por módulo da API (`tickets.ts`, `units.ts`, `finance.ts`…); `shared.ts` guarda as chaves do cache e o que mais de um módulo usa, e `index.ts` reexporta tudo, então as telas importam de `api/queries`. Hook novo entra no arquivo do seu módulo; módulo novo ganha um arquivo e uma linha no `index.ts`. |
 | `theme/` | Tema MUI compartilhado pelo painel, pela página de apresentação e pelo Storybook. |
-| `i18n/` | Configuração da localização e catálogo em português. |
+| `i18n/` | Configuração da localização e catálogo em português, em `i18n/pt-BR/`: um arquivo por tela ou área, descritos em [Catálogo de traduções](#catálogo-de-traduções). |
 | `lib/` | Funções e esquemas compartilhados, como formatação de datas e validação de formulários. |
 | `test/` | Configuração, recursos compartilhados e verificações que cobrem o frontend inteiro. |
 
@@ -177,15 +193,32 @@ web/src/
 - Cada página atendida pelo roteador fica em sua própria pasta em `pages/<page>/`, incluindo login, página não encontrada e a referência de desenvolvimento em `/design`. Cada página carrega os dados necessários à tela e coordena as ações que afetam a navegação. Componentes de negócio recebem dados e ações por propriedades e cuidam de sua interação local. Uma consulta com ciclo de vida próprio, como carregar as opções de um seletor ao abri-lo, pode ficar no componente e usa um hook de `api/`.
 - Extraia seções com uma responsabilidade própria, como um componente com seus dados e estados de exibição, para `components/features/<domain>/`. Use a pasta do domínio para as peças que pertencem a ele e a pasta da feature para seções específicas de uma página, como `components/features/home/`. A página organiza as seções no layout e coordena as verificações de `Permission`, as feature flags e as consultas que afetam mais de uma seção.
 - Páginas importam componentes e hooks da API. A dependência entre telas passa por peças compartilhadas em `components/features/<domain>/`.
-- Textos novos usam o inglês como chave de localização e recebem tradução no catálogo `i18n/pt-BR.ts`.
+- Textos novos usam o inglês como chave de localização e recebem tradução no arquivo da tela no catálogo, como descrito em [Catálogo de traduções](#catálogo-de-traduções).
 
 ## Sistema de design
 
 Páginas, layouts, feature components e a landing page usam os componentes do design system para compor a interface. `Box`, `Stack`, `Typography` e `Link` são as quatro exceções e podem ser importados diretamente do MUI. Importe os demais componentes de interface do MUI exclusivamente dentro de `components/design-system/<component>/`. Os providers e a configuração do tema ficam em `theme/`.
 
-Monte as telas com as peças compartilhadas e os tokens de texto, canto, espaço e largura previstos nas instruções do projeto. Ao reunir componentes em `components/design-system/`, preserve seus nomes e comportamentos, incluindo a confirmação no lugar da ação com `Confirm` e o aviso de sucesso junto ao botão com `Done` e `useDone`. Cada peça compartilhada do sistema de design ganha um exemplo em `/design`, que continua acessível só em desenvolvimento. Ao mover os arquivos, mantenha as verificações da página de referência e das regras de composição das telas. [Instruções do projeto](../AGENTS.md)
+Monte as telas com as peças compartilhadas e os tokens de texto, canto, espaço e largura previstos nas instruções do projeto. Ao reunir componentes em `components/design-system/`, preserve seus nomes e comportamentos, incluindo a confirmação no lugar da ação com `Confirm` e o aviso de sucesso junto ao botão com `Done` e `useDone`. Cada peça compartilhada do sistema de design ganha um exemplo em `/design`, que continua acessível só em desenvolvimento. O exemplo fica na pasta da peça, em `<Peça>.example.tsx`, e exporta duas coisas: `place`, com o grupo da página (`foundations`, `structure`, `actions`, `forms`, `feedback`, `data` ou `calendar`), a ordem dentro do grupo (o menor vem antes) e `wide` quando ocupa a largura toda; e o componente `Example`, que desenha a peça dentro de um `Piece` (de `components/features/design/`) com os nomes das peças e quando usar cada uma. `pages/design/DesignPage.tsx` encontra os exemplos com `import.meta.glob`, então acrescentar um exemplo não muda a página. Os exemplos do que vem do tema ficam em `pages/design/foundations/`. As regras de composição das telas (`test/design.test.ts`) valem também para os arquivos de exemplo. Ao mover os arquivos, mantenha as verificações da página de referência e das regras de composição das telas. [Instruções do projeto](../AGENTS.md)
 
 Para um componente do MUI que exige abstração, reutilize o wrapper existente ou crie um em `components/design-system/` antes de montar a tela. Se o wrapper já existe e precisa de uma opção adicional, exponha a propriedade na API do componente do design system.
+
+## Catálogo de traduções
+
+O catálogo em português fica em `i18n/pt-BR/` e é dividido para que cada tela mexa só no próprio arquivo. `i18n/pt-BR/index.ts` junta os arquivos com `import.meta.glob`; nenhum arquivo novo precisa ser registrado.
+
+| Arquivo | Textos de |
+| --- | --- |
+| `i18n/pt-BR/<nome>.ts` | `pages/<nome>/`, `components/features/<nome>/` e `src/<nome>/` (por exemplo `tickets.ts`, `lib.ts`, `layout.ts`, `landing.ts`). |
+| `components/design-system/<peça>/<Peça>.pt-BR.ts` | A peça e o exemplo dela na tela de referência. |
+| `i18n/pt-BR/common.ts` | O que duas ou mais telas ou áreas usam, e os arquivos soltos na raiz de `src/`. |
+
+Cada arquivo exporta `texts`, um objeto com o texto em inglês como chave. As regras, conferidas por `test/catalog.test.ts`:
+
+- Todo texto usado por uma tela está no arquivo dela ou em `common.ts`. Um texto que só o arquivo de outra tela traduz conta como faltando, porque aquela tela pode removê-lo a qualquer momento. Copie a tradução para o seu arquivo ou mova a chave para `common.ts`.
+- Nenhum arquivo guarda texto que a sua tela não usa mais; `common.ts` não guarda texto que ninguém usa.
+- A mesma chave pode estar em dois arquivos, sempre com a mesma tradução. Traduções diferentes para a mesma chave fazem o teste falhar e listar os arquivos.
+- Chave repetida dentro de um arquivo falha no typecheck. As regras de plural (`_one`, `_other`, `_zero`) estão no comentário de `i18n/pt-BR/index.ts`.
 
 ## Testes
 
