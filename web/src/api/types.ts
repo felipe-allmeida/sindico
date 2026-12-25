@@ -498,6 +498,8 @@ export interface Notice {
   attachments?: NoticeAttachment[]
   /** How the sending by WhatsApp went. Only the team receives it, and only after the sending finished. */
   delivery?: NoticeDelivery | null
+  /** The name of who published it. Only the team receives it. */
+  publishedBy?: string | null
 }
 
 export interface NoticeAttachment {
@@ -511,6 +513,12 @@ export interface NoticeDelivery {
   sent: number
   waiting: number
   failed: number
+  noPhone: number
+}
+
+/** Who a notice sent now would go to, counted by the rule of the sending. */
+export interface NoticeReach {
+  byPhone: number
   noPhone: number
 }
 

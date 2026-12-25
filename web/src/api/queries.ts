@@ -2,7 +2,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/rea
 import { session } from '../app/session/session'
 import { api, upload, submitForm } from './client'
 import type { AccessLogEntry, AuditList, EmployeeContact, EmployeeDetails, EmployeeFunction, RecordedChange, RememberedDevice } from './types'
-import type { Brand, BuildingInfo, BuildingProfile, CatalogItem, Draw, Reservation, TakenSlot, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Poll, PollCounting, PollTurnout, Entry, EntryCategory, FinancePanel, FindingVerdict, ImportRecord, MonthSummary, Procurement, Statement, StatementImport, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Roster, RosterEntry, RosterOutcome, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
+import type { Brand, BuildingInfo, BuildingProfile, CatalogItem, Draw, Reservation, TakenSlot, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, NoticeReach, Obligation, ObligationCategory, Obligations, Poll, PollCounting, PollTurnout, Entry, EntryCategory, FinancePanel, FindingVerdict, ImportRecord, MonthSummary, Procurement, Statement, StatementImport, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Roster, RosterEntry, RosterOutcome, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
 
 // The panel reloads data every minute; there are no live updates.
 const everyMinute = 60_000
@@ -586,6 +586,11 @@ export function useCancelObligation() {
     mutationFn: ({ id, reason }: { id: string; reason: string }) => api<Obligation>(`/building/obligations/${id}/cancel`, { method: 'PUT', body: { reason } }),
     onSuccess,
   })
+}
+
+/** Who a notice sent now would go to. Asked again each time the form opens, since the people of the building change. */
+export function useNoticeReach() {
+  return useQuery({ queryKey: [...keys.building, 'notices', 'reach'], queryFn: () => api<NoticeReach>('/building/notices/reach') })
 }
 
 export function usePublishNotice() {

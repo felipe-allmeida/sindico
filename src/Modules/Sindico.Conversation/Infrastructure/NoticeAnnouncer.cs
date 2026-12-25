@@ -15,8 +15,8 @@ namespace Sindico.Conversation.Infrastructure;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Who wrote in the last day gets the notice and its files right away. Anyone else gets the approved
-///         template, when there is one, and the notice itself when they next write.
+///         Who wrote in the last day gets the notice right away, in one message with its first file. Anyone else
+///         gets the approved template, when there is one, and the notice itself when they next write.
 ///     </para>
 ///     <para>
 ///         Each phone is recorded (<see cref="NoticeDelivery" />) before anything leaves for it, so a sending taken
@@ -27,7 +27,8 @@ namespace Sindico.Conversation.Infrastructure;
 /// </remarks>
 public sealed class NoticeBroadcast(
     AppDbContext db, IPhoneDirectory phones, INoticeBoard board, IChatSender sender, AuditContext audit, TimeProvider clock,
-    IStringLocalizerFactory localization, ILogger<NoticeBroadcast> logger) : IJobHandler<NoticeAnnouncement>
+    IStringLocalizerFactory localization, Microsoft.Extensions.Options.IOptions<Sindico.Common.Site.SiteOptions> site,
+    ILogger<NoticeBroadcast> logger) : IJobHandler<NoticeAnnouncement>
 {
     public async Task HandleAsync(NoticeAnnouncement job, CancellationToken ct)
     {
@@ -39,13 +40,14 @@ public sealed class NoticeBroadcast(
         if (await db.Set<Announcement>().AnyAsync(a => a.NoticeId == notice.Id, ct)) return;
 
         var contacts = await phones.InCondoAsync(ct);
-        var readers = contacts.People.Where(p => p.Permissions.Contains(Permissions.BuildingRead)).ToList();
+        var readers = Readers(contacts);
         var keys = readers.Select(p => p.PhoneKey).ToList();
         var sessions = await db.Set<ChatSession>().AsNoTracking().Where(s => keys.Contains(s.PhoneKey)).ToDictionaryAsync(s => s.PhoneKey, ct);
-        var messages = ConversationEngine.Announced(localization.Create(typeof(Replies)), contacts.CondoName, notice).ToList();
+        var messages = ConversationEngine.Announced(
+            localization.Create(typeof(Replies)), contacts.CondoName, notice, site.Value.AddressOf(ConversationEngine.NoticesScreen));
         var reached = await db.Set<NoticeDelivery>().Where(d => d.NoticeId == notice.Id).ToDictionaryAsync(d => d.PhoneKey, ct);
 
-        foreach (var person in readers.DistinctBy(p => p.PhoneKey).Where(p => !reached.ContainsKey(p.PhoneKey)))
+        foreach (var person in readers.Where(p => !reached.ContainsKey(p.PhoneKey)))
         {
             var now = clock.GetUtcNow();
             var session = sessions.GetValueOrDefault(person.PhoneKey);
@@ -81,6 +83,12 @@ public sealed class NoticeBroadcast(
         await db.SaveChangesAsync(ct);
     }
 
+    /// <summary>
+    ///     Returns the phones a notice goes to: one for each number registered to someone who may read notices.
+    /// </summary>
+    internal static IReadOnlyList<PhoneContact> Readers(CondoContacts contacts) =>
+        [.. contacts.People.Where(p => p.Permissions.Contains(Permissions.BuildingRead)).DistinctBy(p => p.PhoneKey)];
+
     private async Task<bool> DeliverAsync(string to, IReadOnlyList<ChatReply> messages, CancellationToken ct)
     {
         foreach (var message in messages)
@@ -88,8 +96,9 @@ public sealed class NoticeBroadcast(
             var accepted = await TryAsync(() => message.File is null
                 ? sender.SendAsync(to, message.Text, ct)
                 : sender.SendFileAsync(to, message.File, message.Text, ct), logger, ct);
-            // A refused text means the person got nothing. A refused file after the text is only logged.
-            if (!accepted && message.File is null) return false;
+            // A refused message that carries the text means the person got nothing. A refused file after the text
+            // is only logged.
+            if (!accepted && message.Text.Length > 0) return false;
         }
 
         return true;
@@ -119,8 +128,14 @@ public sealed class NoticeBroadcast(
 /// <summary>
 ///     Reads how the sending of notices went.
 /// </summary>
-public sealed class AnnouncementLog(AppDbContext db) : IAnnouncementLog
+public sealed class AnnouncementLog(AppDbContext db, IPhoneDirectory phones) : IAnnouncementLog
 {
+    public async Task<AnnouncementReach> ReachAsync(CancellationToken ct)
+    {
+        var contacts = await phones.InCondoAsync(ct);
+        return new AnnouncementReach(NoticeBroadcast.Readers(contacts).Count, contacts.WithoutPhone);
+    }
+
     public async Task<IReadOnlyDictionary<Guid, AnnouncementLine>> ForAsync(IReadOnlyCollection<Guid> noticeIds, CancellationToken ct)
     {
         var rows = await db.Set<Announcement>().AsNoTracking().Where(a => noticeIds.Contains(a.NoticeId)).OrderBy(a => a.Id).ToListAsync(ct);

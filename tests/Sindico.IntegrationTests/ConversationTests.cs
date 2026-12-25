@@ -362,7 +362,7 @@ public class ConversationTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task A_notice_goes_right_away_with_its_files_to_who_wrote_in_the_last_day()
+    public async Task A_notice_goes_right_away_in_one_message_with_its_first_file_to_who_wrote_in_the_last_day()
     {
         var (_, manager, phone) = await CondoWithResident("Edifício Envio", "Rita Moradora");
         await Say(phone, "Oi");
@@ -373,7 +373,7 @@ public class ConversationTests(ApiFixture api)
         var sent = api.Chat.SentTo(phone).Skip(before).ToList();
         var asResident = await Say(phone, "0");
 
-        Assert.Equal(["Aviso do Edifício Envio\n*Portão novo*\n\nInstalação na sexta.", "[portao.png image/png]", "[manual.pdf application/pdf]"], sent);
+        Assert.Equal(["[portao.png image/png] 📢 *Aviso do Edifício Envio*\n\n*Assunto:* Portão novo\n\n*Mensagem:*\nInstalação na sexta.\n\nOs outros arquivos estão no painel: https://sindico.test/app/notices\n\n_Para falar com o prédio, responda esta mensagem._"], sent);
         Assert.Equal((1, 0, 0), (delivery.GetProperty("sent").GetInt32(), delivery.GetProperty("waiting").GetInt32(), delivery.GetProperty("failed").GetInt32()));
         Assert.Equal(1, delivery.GetProperty("noPhone").GetInt32());
         Assert.StartsWith("Olá, Rita.", Assert.Single(asResident));
@@ -396,12 +396,12 @@ public class ConversationTests(ApiFixture api)
         Assert.Equal((0, 1), (delivery.GetProperty("sent").GetInt32(), delivery.GetProperty("waiting").GetInt32()));
         Assert.Contains(api.Chat.Templates, t => t.Condo == "Edifício Espera" && t.Title == title);
         Assert.Empty(nothingYet);
-        Assert.Equal([$"Aviso do Edifício Espera\n*{title}*\n\nDia 20, no salão.\n\nResponda 0 para ver as opções de novo.", "[edital.pdf application/pdf]"], first);
+        Assert.Equal([$"[edital.pdf application/pdf] 📢 *Aviso do Edifício Espera*\n\n*Assunto:* {title}\n\n*Mensagem:*\nDia 20, no salão.\n\n_Para falar com o prédio, responda esta mensagem._", "Responda 0 para ver as opções de novo."], first);
         Assert.StartsWith("Olá, Rita.", Assert.Single(second));
     }
 
     [Fact]
-    public async Task A_resident_does_not_see_how_the_sending_went()
+    public async Task A_resident_sees_neither_how_the_sending_went_nor_who_published()
     {
         var residentEmail = Mail("leitor");
         var (_, manager, _) = await CondoWithResident("Edifício Leitura");
@@ -412,7 +412,27 @@ public class ConversationTests(ApiFixture api)
         var resident = await api.LoginAsync(residentEmail);
         var seen = (await resident.GetFromJsonAsync<JsonElement>("/building/notices")).EnumerateArray().Single();
 
+        var asTeam = (await manager.GetFromJsonAsync<JsonElement>("/building/notices")).EnumerateArray().Single();
+
         Assert.Equal(JsonValueKind.Null, seen.GetProperty("delivery").ValueKind);
+        Assert.Equal(JsonValueKind.Null, seen.GetProperty("publishedBy").ValueKind);
+        Assert.Equal("Dono", asTeam.GetProperty("publishedBy").GetString());
+        Assert.Equal(HttpStatusCode.Forbidden, (await resident.GetAsync("/building/notices/reach")).StatusCode);
+    }
+
+    [Fact]
+    public async Task The_reach_counted_before_matches_the_sending_and_names_nobody()
+    {
+        var (_, manager, _) = await CondoWithResident("Edifício Alcance", "Rita Moradora");
+        (await manager.PostAsJsonAsync("/members", new { name = "Sem Telefone", email = Mail("sem"), role = "Resident" })).EnsureSuccessStatusCode();
+
+        var reach = await manager.GetFromJsonAsync<JsonElement>("/building/notices/reach");
+        var delivery = await Notices.DeliveryAsync(manager, await Published(await Notices.PublishAsync(manager, "Aviso", "Texto.")));
+
+        Assert.Equal(["byPhone", "noPhone"], reach.EnumerateObject().Select(p => p.Name));
+        Assert.Equal(delivery.GetProperty("sent").GetInt32() + delivery.GetProperty("waiting").GetInt32() + delivery.GetProperty("failed").GetInt32(), reach.GetProperty("byPhone").GetInt32());
+        Assert.Equal(delivery.GetProperty("noPhone").GetInt32(), reach.GetProperty("noPhone").GetInt32());
+        Assert.Equal((1, 2), (reach.GetProperty("byPhone").GetInt32(), reach.GetProperty("noPhone").GetInt32()));
     }
 
     [Fact]
