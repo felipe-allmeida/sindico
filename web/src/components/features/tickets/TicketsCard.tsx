@@ -1,27 +1,25 @@
 import Box from '@mui/material/Box'
 import type { ReactElement } from 'react'
-import type { Ticket } from '../../../api/types'
+import type { TicketLine } from '../../../api/types'
 import { TicketRow } from './TicketRow'
 
 type TicketsCardProps = {
-  tickets: Ticket[]
-  /** The units of the person who opened each request, by the id of the person; empty for a resident. */
-  places: (userId: string) => string
+  lines: TicketLine[]
   team: boolean
   /** The request open beside the list, if any. */
   selectedId?: string
-  /** The filter and the search of the list, kept in the address of each request. */
+  /** The filters and the search of the list, kept in the address of each request. */
   search: string
-  showStatus: boolean
+  /** What the list is, said to a screen reader. */
+  label: string
 }
 
-/** The requests one under the other in a tight box, each row reaching its edges so the one open stands out whole. */
-export function TicketsCard({ tickets, places, team, selectedId, search, showStatus }: TicketsCardProps): ReactElement {
+/** The requests one under the other, with no box around them and no line between them. */
+export function TicketsCard({ lines, team, selectedId, search, label }: TicketsCardProps): ReactElement {
   return (
-    <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none', overflow: 'hidden', border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'background.paper' }}>
-      {tickets.map((ticket) => (
-        <TicketRow key={ticket.id} ticket={ticket} place={places(ticket.openedByUserId)} team={team} to={`/tickets/${ticket.id}${search}`}
-          selected={ticket.id === selectedId} showStatus={showStatus} />
+    <Box component="ul" aria-label={label} sx={{ m: 0, p: 0, listStyle: 'none', display: 'grid', gap: 0.25 }}>
+      {lines.map((line) => (
+        <TicketRow key={line.ticket.id} line={line} team={team} to={`/tickets/${line.ticket.id}${search}`} selected={line.ticket.id === selectedId} />
       ))}
     </Box>
   )

@@ -42,6 +42,13 @@ import UnfoldMoreOutlined from '@mui/icons-material/UnfoldMoreOutlined'
 import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined'
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined'
 import WhatsApp from '@mui/icons-material/WhatsApp'
+import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined'
+import ErrorIcon from '@mui/icons-material/Error'
+import PriorityHighOutlined from '@mui/icons-material/PriorityHighOutlined'
+import RadioButtonUncheckedOutlined from '@mui/icons-material/RadioButtonUncheckedOutlined'
+import ReplyOutlined from '@mui/icons-material/ReplyOutlined'
+import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined'
+import SwapVertOutlined from '@mui/icons-material/SwapVertOutlined'
 import type { ReactElement } from 'react'
 
 /**
@@ -50,6 +57,7 @@ import type { ReactElement } from 'react'
  */
 const icons = {
   Add: AddOutlined,
+  Alert: ErrorIcon,
   ArrowUp: ArrowUpwardOutlined,
   Attachment: AttachFileOutlined,
   Back: ChevronLeftOutlined,
@@ -63,7 +71,11 @@ const icons = {
   Check: CheckOutlined,
   Checklist: ChecklistOutlined,
   Chevron: ChevronRightOutlined,
+  Circle: RadioButtonUncheckedOutlined,
+  Clock: ScheduleOutlined,
   Close: CloseOutlined,
+  Done: CheckCircleOutlined,
+  Exclamation: PriorityHighOutlined,
   Expand: OpenInFullOutlined,
   Eye: VisibilityOutlined,
   EyeOff: VisibilityOffOutlined,
@@ -85,9 +97,11 @@ const icons = {
   Poll: PollOutlined,
   Quotes: RequestQuoteOutlined,
   Refresh: RefreshOutlined,
+  Reply: ReplyOutlined,
   Search: SearchOutlined,
   Send,
   Shield: ShieldOutlined,
+  Sort: SwapVertOutlined,
   Star: StarBorderOutlined,
   Switch: UnfoldMoreOutlined,
   Theme: ContrastOutlined,
