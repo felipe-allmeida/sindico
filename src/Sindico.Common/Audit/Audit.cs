@@ -129,6 +129,9 @@ public static class AccessRecords
     /// <summary>The questions of several people that the assistant could not answer.</summary>
     public const string ConversationSummary = "conversation_summary";
 
+    /// <summary>The people of one unit, or of the units of a floor or of a search.</summary>
+    public const string UnitPeople = "unit_people";
+
     public const string Name = "name";
     public const string Email = "email";
     public const string Phone = "phone";

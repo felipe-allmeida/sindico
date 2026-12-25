@@ -3040,6 +3040,33 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("ticket_messages");
             });
 
+        modelBuilder.Entity("Sindico.Units.Domain.BuildingLayout", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("id");
+
+                b.Property<string>("BlockWord")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("nvarchar(10)")
+                    .HasColumnName("block_word");
+
+                b.Property<Guid>("CondoId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("condo_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_building_layouts");
+
+                b.HasIndex("CondoId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_building_layouts_condo_id");
+
+                b.ToTable("building_layouts");
+            });
+
         modelBuilder.Entity("Sindico.Units.Domain.Occupancy", b =>
             {
                 b.Property<Guid>("Id")
@@ -3083,6 +3110,44 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_occupancies_unit_id_user_id");
 
                 b.ToTable("occupancies");
+            });
+
+        modelBuilder.Entity("Sindico.Units.Domain.Part", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("CondoId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("condo_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)")
+                    .HasColumnName("name");
+
+                b.Property<int>("Position")
+                    .HasColumnType("int")
+                    .HasColumnName("position");
+
+                b.HasKey("Id")
+                    .HasName("pk_parts");
+
+                b.HasIndex("CondoId")
+                    .HasDatabaseName("ix_parts_condo_id");
+
+                b.HasIndex("CondoId", "Name")
+                    .IsUnique()
+                    .HasDatabaseName("ix_parts_condo_id_name");
+
+                b.ToTable("parts");
             });
 
         modelBuilder.Entity("Sindico.Units.Domain.Unit", b =>

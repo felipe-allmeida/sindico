@@ -28,6 +28,7 @@ import { Tabs } from '../../components/design-system/tabs/Tabs'
 import { AddButton } from '../../components/design-system/add-button/AddButton'
 import { DayMark } from '../../components/design-system/day-mark/DayMark'
 import { StepNav } from '../../components/design-system/step-nav/StepNav'
+import { AddMenu } from '../../components/design-system/add-menu/AddMenu'
 import { BottomSheet } from '../../components/design-system/bottom-sheet/BottomSheet'
 import { Filters } from '../../components/design-system/filters/Filters'
 import { FilterMenu, FilterTags } from '../../components/design-system/filter-menu/FilterMenu'
@@ -574,6 +575,14 @@ export function DesignPage() {
         <StepNav fill label={t('Year')} value={String(sampleYear)}
           previous={{ label: t('Previous year'), onClick: () => setSampleYear(sampleYear - 1) }}
           next={{ label: t('Next year'), onClick: () => setSampleYear(sampleYear + 1), disabled: sampleYear >= 2028 }} />
+      </Piece>
+              <Piece names="AddMenu" use={t('AddMenu is the AddButton of a screen that creates in more than one way: the ways open in a menu under the button on a wide screen and in a sheet from below on a phone, each with a line on what it does.')}>
+        <Box sx={{ position: 'relative', transform: 'translateZ(0)', minHeight: { xs: 160, md: 0 }, display: 'flex', alignItems: 'start' }}>
+          <AddMenu label={t('Add units')} items={[
+            { label: t('One unit'), detail: t('Tower and number. The resident can be registered right after.'), icon: 'Building', to: '/design' },
+            { label: t('Several at once'), detail: t('From the first to the last, in one or more towers.'), icon: 'Add', to: '/design' },
+          ]} />
+        </Box>
       </Piece>
               <Piece names="Filters, BottomSheet" use={t('Filters keeps the filters of a list beside its search: in a row on a wide screen, behind a button with the number of filters on and in a sheet from below on a phone. BottomSheet is that sheet, for anything a phone opens over the screen; it closes on a tap outside it or on Escape.')}>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'end', gap: 1.5 }}>

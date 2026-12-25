@@ -38,7 +38,7 @@ export function ImportPage() {
   /** Sends the lines to be checked again and shows the answer; on failure the list stays as it was. */
   async function recheck(lines: RosterEntry[]) {
     const checked = await check.mutateAsync(lines).catch(() => null)
-    if (checked && roster) setRoster({ source: roster.source, lines: checked.lines })
+    if (checked && roster) setRoster({ source: roster.source, lines: checked.lines, newParts: checked.newParts })
     return checked !== null
   }
 
@@ -69,7 +69,7 @@ export function ImportPage() {
           error={check.isError ? errorMessage(check.error) : save.isError ? errorMessage(save.error) : null}
           onChange={recheck} onDiscard={startOver}
           onSave={async () => {
-            const result = await save.mutateAsync(roster.lines.map(toEntry)).catch(() => null)
+            const result = await save.mutateAsync({ lines: roster.lines.map(toEntry), createParts: (roster.newParts ?? []).length > 0 }).catch(() => null)
             if (result) setOutcome(result)
           }} />
       )}

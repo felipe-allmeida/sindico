@@ -19,7 +19,8 @@ public sealed class SaveRoster : IEndpoint
     /// <remarks>
     ///     The lines are checked again here, so what is saved never depends on what the site showed. Sending the
     ///     same lines again creates nothing: the answer counts what was already there. People enter as residents.
+    ///     A condo the building does not have yet is created only with <c>createParts</c>.
     /// </remarks>
     private static async Task<IResult> Handle(RosterRequest request, RosterDesk desk, HttpContext http, CancellationToken ct) =>
-        (await desk.SaveAsync(request.Lines ?? [], ct)).ToHttp(http);
+        (await desk.SaveAsync(request.Lines ?? [], request.CreateParts, ct)).ToHttp(http);
 }

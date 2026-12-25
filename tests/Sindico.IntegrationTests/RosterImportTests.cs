@@ -47,7 +47,7 @@ public class RosterImportTests(ApiFixture api)
     /// <summary>
     ///     Returns the lines of a preview as the site sends them back.
     /// </summary>
-    private static object Lines(JsonElement preview) => new { lines = preview.GetProperty("lines") };
+    private static object Lines(JsonElement preview) => new { lines = preview.GetProperty("lines"), createParts = true };
 
     [Fact]
     public async Task The_sample_building_enters_by_the_file_and_sending_it_again_duplicates_nobody()

@@ -227,4 +227,19 @@ public class ReservationTests
         Assert.Equal((ReservationStatus.Refused, ReservationCause.None, "Sem vaga."), (refused.Status, refused.Cause, refused.Answer));
         Assert.Equal((ReservationStatus.Pending, ReservationCause.None), (open.Status, open.Cause));
     }
+
+    [Fact]
+    public void A_booking_ends_with_the_departure_of_who_booked_only_while_it_is_open()
+    {
+        var (pending, refused) = (Pending(), Pending());
+        refused.Refuse("Sem vaga.", Now);
+        var later = Now.AddHours(2);
+
+        pending.EndWithDeparture(later);
+        refused.EndWithDeparture(later);
+
+        Assert.Equal((ReservationStatus.Cancelled, ReservationCause.PersonLeft, later, ""), (pending.Status, pending.Cause, pending.DecidedAt, pending.Answer));
+        Assert.False(pending.IsOpen);
+        Assert.Equal((ReservationStatus.Refused, ReservationCause.None, Now, "Sem vaga."), (refused.Status, refused.Cause, refused.DecidedAt, refused.Answer));
+    }
 }

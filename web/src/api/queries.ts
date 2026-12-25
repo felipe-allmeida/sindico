@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient, useInfiniteQuery } from '@tanstack/react-query'
 import { session } from '../app/session/session'
 import { api, upload, submitForm } from './client'
+import type { UnitCards, UnitDetails, UnitExit, UnitFilter, UnitLayout, UnitMap, UnitPlan, UnitRange } from './types'
 import type { AccessLogEntry, AuditList, DayRange, EmployeeContact, EmployeeDetails, EmployeeFunction, RecordedChange, RememberedDevice, AuditQuery } from './types'
 import type { Brand, BuildingInfo, BuildingProfile, CatalogItem, Draw, Reservation, TakenSlot, ChatMessage, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Poll, PollCounting, PollTurnout, Entry, EntryCategory, FinancePanel, FindingVerdict, ImportRecord, MonthSummary, Procurement, Statement, StatementImport, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Roster, RosterEntry, RosterOutcome, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit, ChatOutcome, ConversationList, TicketPage, NoticeReach } from './types'
 
@@ -12,6 +13,8 @@ export const keys = {
   devices: ['me', 'devices'] as const,
   dashboard: ['dashboard'] as const,
   units: ['units'] as const,
+  /** Everything the screen of the units reads: the layout, the map, the cards and each unit. */
+  unitScreen: ['unit-screen'] as const,
   myUnits: ['my-units'] as const,
   members: ['members'] as const,
   employees: ['employees'] as const,
@@ -155,15 +158,89 @@ export function useRemoveEmployee() {
 function useRefresh() {
   const client = useQueryClient()
   return () => {
-    for (const queryKey of [keys.units, keys.members, keys.dashboard, keys.myUnits]) void client.invalidateQueries({ queryKey })
+    for (const queryKey of [keys.units, keys.members, keys.dashboard, keys.myUnits, keys.unitScreen]) void client.invalidateQueries({ queryKey })
   }
+}
+
+/** The condos that share the building and how it calls its towers. */
+export function useUnitLayout(enabled = true) {
+  return useQuery({ queryKey: [...keys.unitScreen, 'layout'], queryFn: () => api<UnitLayout>('/units/layout'), enabled })
+}
+
+/** Saves the whole list of the condos of the building and how it calls its towers. */
+export function useSaveUnitLayout() {
+  const onSuccess = useRefresh()
+  return useMutation({
+    mutationFn: (body: { blockWord: string; parts: { id: string | null; name: string }[] }) => api<UnitLayout>('/units/layout', { method: 'PUT', body }),
+    onSuccess,
+  })
+}
+
+/** The part of an address after the question mark, without the values left empty. */
+const asked = (values: Record<string, string | number | undefined>): string => {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(values)) if (value !== undefined && value !== '') params.set(key, String(value))
+  const text = params.toString()
+  return text ? `?${text}` : ''
+}
+
+/** One tower of the building, unit by unit, with the counts of the whole building; no name comes with it. */
+export function useUnitMap(part: string, block: string) {
+  return useQuery({
+    queryKey: [...keys.unitScreen, 'map', part, block], queryFn: () => api<UnitMap>(`/units/map${asked({ part, block })}`),
+    placeholderData: keepPreviousData, refetchInterval: everyMinute,
+  })
+}
+
+/** What the cards of units are asked for: the line of a tower, or a filter and a search over the whole building. */
+export type UnitCardsQuery = { part?: string; block?: string; group?: string; filter?: UnitFilter | ''; q?: string }
+
+/** The units of a floor, of a filter or of a search with the names of their people, sixty at a time. */
+export function useUnitCards(cards: UnitCardsQuery, enabled = true) {
+  return useInfiniteQuery({
+    queryKey: [...keys.unitScreen, 'cards', cards],
+    queryFn: ({ pageParam }) => {
+      const params = new URLSearchParams()
+      for (const [key, value] of Object.entries({ part: cards.part, block: cards.block, filter: cards.filter, q: cards.q })) if (value) params.set(key, value)
+      // The group of the numbers with no pattern is the empty text, which still has to reach the server.
+      if (cards.group !== undefined) params.set('group', cards.group)
+      if (pageParam > 0) params.set('skip', String(pageParam))
+      return api<UnitCards>(`/units/cards?${params.toString()}`)
+    },
+    initialPageParam: 0,
+    getNextPageParam: (last, pages) => {
+      const shown = pages.reduce((sum, page) => sum + page.units.length, 0)
+      return last.units.length > 0 && shown < last.total ? shown : undefined
+    },
+    placeholderData: keepPreviousData, enabled,
+  })
+}
+
+/** One unit with its people and their contacts. */
+export function useUnit(unitId: string) {
+  return useQuery({ queryKey: [...keys.unitScreen, 'unit', unitId], queryFn: () => api<UnitDetails>(`/units/${unitId}`) })
+}
+
+/** What a range of units would create, without saving it. Asked only when both ends are typed. */
+export function useUnitPlan(range: UnitRange) {
+  return useQuery({
+    queryKey: [...keys.unitScreen, 'plan', range],
+    queryFn: () => api<UnitPlan>('/units/range/plan', { method: 'POST', body: range }),
+    enabled: range.first.trim() !== '' && range.last.trim() !== '', placeholderData: keepPreviousData, retry: false,
+  })
+}
+
+/** Creates the units of a range, in one or more towers. */
+export function useCreateUnitRange() {
+  const onSuccess = useRefresh()
+  return useMutation({ mutationFn: (range: UnitRange) => api<UnitPlan>('/units/range', { method: 'POST', body: range }), onSuccess })
 }
 
 export function useCreateUnits() {
   const onSuccess = useRefresh()
   return useMutation({
     mutationFn: (body: { part: string; block: string; numbers: string[] }) =>
-      api<{ created: number; alreadyExisting: number }>('/units', { method: 'POST', body }),
+      api<{ created: number; alreadyExisting: number; ids: string[] }>('/units', { method: 'POST', body }),
     onSuccess,
   })
 }
@@ -185,7 +262,8 @@ export function useCheckRoster() {
 export function useSaveRoster() {
   const onSuccess = useRefresh()
   return useMutation({
-    mutationFn: (lines: RosterEntry[]) => api<RosterOutcome>('/units/import', { method: 'POST', body: { lines } }),
+    mutationFn: ({ lines, createParts }: { lines: RosterEntry[]; createParts: boolean }) =>
+      api<RosterOutcome>('/units/import', { method: 'POST', body: { lines, createParts } }),
     onSuccess,
   })
 }
@@ -199,11 +277,31 @@ export function useAssignResident() {
   })
 }
 
-export function useRemoveResident() {
+/** Registers a person and links them to a unit in one action. A person the e-mail already names is linked, not made twice. */
+export function useAddUnitPerson() {
+  const onSuccess = useRefresh()
+  return useMutation({
+    mutationFn: ({ unitId, ...body }: { unitId: string; name: string; email: string; phone?: string; kind: ResidentKind }) =>
+      api<{ userId: string; added: boolean }>(`/units/${unitId}/people`, { method: 'POST', body }),
+    onSuccess,
+  })
+}
+
+/** What would happen if a person left a unit. Asked only when someone is about to confirm it. */
+export function useUnitExitPlan(unitId: string, userId: string, enabled: boolean) {
+  return useQuery({
+    // Kept apart from the keys of the units screen: leaving refreshes those, and the question must not be asked again of a link that is gone.
+    queryKey: ['unit-exit', unitId, userId],
+    queryFn: () => api<UnitExit>(`/units/${unitId}/residents/${userId}/exit`), enabled, staleTime: 0, gcTime: 0, retry: false,
+  })
+}
+
+/** Takes a person out of a unit and, when it was their only one, out of the building, with the bookings they had ahead. */
+export function useLeaveUnit() {
   const onSuccess = useRefresh()
   return useMutation({
     mutationFn: (link: { unitId: string; userId: string }) =>
-      api<void>(`/units/${link.unitId}/residents/${link.userId}`, { method: 'DELETE' }),
+      api<UnitExit>(`/units/${link.unitId}/residents/${link.userId}/exit`, { method: 'POST' }),
     onSuccess,
   })
 }

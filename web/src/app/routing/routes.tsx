@@ -39,6 +39,10 @@ const ImportPage = screen(() => import('../../pages/import/ImportPage'), 'Import
 const AuditPage = screen(() => import('../../pages/audit/AuditPage'), 'AuditPage')
 const AccountPage = screen(() => import('../../pages/account/AccountPage'), 'AccountPage')
 const UnitsPage = screen(() => import('../../pages/units/UnitsPage'), 'UnitsPage')
+const UnitPage = screen(() => import('../../pages/unit/UnitPage'), 'UnitPage')
+const NewUnitPage = screen(() => import('../../pages/new-unit/NewUnitPage'), 'NewUnitPage')
+const NewUnitRangePage = screen(() => import('../../pages/new-units/NewUnitRangePage'), 'NewUnitRangePage')
+const BuildingDataPage = screen(() => import('../../pages/building-data/BuildingDataPage'), 'BuildingDataPage')
 
 /** One permission of the API, such as tickets:open. */
 type PermissionName = (typeof Permission)[keyof typeof Permission]
@@ -116,6 +120,10 @@ export const routes: readonly AppRoute[] = [
   { path: '/reservations', page: ReservationsPage, menu: { group: 'building', label: (t) => t('Bookings'), icon: 'Calendar', permission: Permission.BuildingRead } },
   { path: '/units', page: UnitsPage, menu: { group: 'building', label: (t) => t('Units'), icon: 'Building', permission: Permission.UnitsRead } },
   { path: '/units/import', page: ImportPage },
+  { path: '/units/new', page: NewUnitPage },
+  { path: '/units/new/range', page: NewUnitRangePage },
+  { path: '/units/:unitId', page: UnitPage },
+  { path: '/building', page: BuildingDataPage },
   { path: '/account', page: AccountPage },
   { path: '/people', page: PeoplePage, menu: { group: 'building', label: (t) => t('People'), icon: 'People', permission: Permission.MembersRead } },
   { path: '/audit', page: AuditPage, menu: { group: 'control', label: (t) => t('Audit'), icon: 'Shield', permission: Permission.AuditRead } },

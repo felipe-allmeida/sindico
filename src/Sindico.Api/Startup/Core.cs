@@ -35,7 +35,10 @@ public static class Core
         services.AddScoped<ChangeHistory>();
         services.AddScoped<AccessHistory>();
         services.AddScoped<Sindico.Common.Security.IMemberDirectory, Sindico.Identity.Infrastructure.MemberDirectory>();
-        services.AddScoped<Sindico.Common.Security.IPartDirectory, Sindico.Units.Infrastructure.PartDirectory>();
+        services.AddScoped<Sindico.Units.Infrastructure.PartDirectory>();
+        services.AddScoped<Sindico.Common.Security.IPartDirectory>(sp => sp.GetRequiredService<Sindico.Units.Infrastructure.PartDirectory>());
+        services.AddScoped<Sindico.Common.Security.IPartObserver, Sindico.Finance.Infrastructure.PartAccounts>();
+        services.AddScoped<Sindico.Common.Security.IMemberContacts, Sindico.Identity.Infrastructure.MemberContacts>();
         services.AddScoped<Sindico.Common.Security.IUnitCensus, Sindico.Units.Infrastructure.UnitCensus>();
         services.AddScoped<Sindico.Common.Security.IUnitDirectory, Sindico.Units.Infrastructure.UnitDirectory>();
         services.AddScoped<Sindico.Common.Security.IUnitLabels, Sindico.Units.Infrastructure.UnitLabels>();
@@ -50,6 +53,10 @@ public static class Core
         services.AddScoped<Sindico.Common.Security.IMembershipObserver, Sindico.Units.Infrastructure.UnitDepartures>();
         services.AddScoped<Sindico.Common.Security.IMembershipObserver, Sindico.Identity.Infrastructure.RememberedDeviceDepartures>();
         services.AddScoped<Sindico.Common.Security.IMembershipObserver, Sindico.Identity.Infrastructure.PasswordDepartures>();
+        services.AddScoped<Sindico.Building.Infrastructure.BookingDepartures>();
+        services.AddScoped<Sindico.Common.Security.IMembershipObserver>(provider => provider.GetRequiredService<Sindico.Building.Infrastructure.BookingDepartures>());
+        services.AddScoped<Sindico.Common.Security.IUpcomingBookings>(provider => provider.GetRequiredService<Sindico.Building.Infrastructure.BookingDepartures>());
+        services.AddScoped<Sindico.Common.Security.IMemberExit, Sindico.Identity.Infrastructure.MemberExit>();
         services.AddScoped<Sindico.Common.Security.IUnitHistory, Sindico.Tickets.Infrastructure.TicketUnitHistory>();
         services.AddScoped<Sindico.Common.Security.IUnitHistory, Sindico.Building.Infrastructure.BuildingUnitHistory>();
         services.AddScoped<Sindico.Common.Security.IUnitHistory, Sindico.Finance.Infrastructure.PaymentUnitHistory>();

@@ -6,7 +6,8 @@ namespace Sindico.Units.Endpoints;
 /// <summary>
 ///     Represents the lines of a roster as the team sends them back after looking at them.
 /// </summary>
-public sealed record RosterRequest(IReadOnlyList<RosterLine>? Lines);
+/// <param name="CreateParts">Whether the team confirmed that the condos the lines name and the building does not have are to be created.</param>
+public sealed record RosterRequest(IReadOnlyList<RosterLine>? Lines, bool CreateParts = false);
 
 /// <summary>
 ///     Represents one checked line of a roster as the site shows it.
@@ -27,4 +28,5 @@ public sealed record RosterLineResponse(
 ///     Represents a roster after a check.
 /// </summary>
 /// <param name="Source">How the lines were taken from the file, <c>Table</c> or <c>Model</c>, or nothing when they came from the team.</param>
-public sealed record RosterResponse(string? Source, IReadOnlyList<RosterLineResponse> Lines);
+/// <param name="NewParts">The condos the lines name that are not registered for the building.</param>
+public sealed record RosterResponse(string? Source, IReadOnlyList<RosterLineResponse> Lines, IReadOnlyList<string> NewParts);
