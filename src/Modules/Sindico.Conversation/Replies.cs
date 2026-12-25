@@ -82,6 +82,7 @@ public static class Replies
     public const string BookingRefused = "Your booking of {0} for {1} was not approved.";
     public const string BookingCancelled = "Your booking of {0} for {1} was cancelled by the management team.";
     public const string BookingNotDrawn = "Your booking of {0} for {1} went to a draw and was not drawn.";
+    public const string BookingAreaRemoved = "Your booking of {0} for {1} was cancelled: the area is no longer available.";
     public const string BookingGaveWay = "Your booking of {0} for {1} was not approved: another booking was confirmed for it.";
     public const string AreaMonthLimit = "Each person books it at most {0} times a month.";
     public const string BookingReason = "Reason: {0}";

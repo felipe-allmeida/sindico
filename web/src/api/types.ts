@@ -599,8 +599,8 @@ export interface Reservation {
   answer: string
   createdAt: string
   mine: boolean
-  /** Why a refused booking gave way: another one was confirmed, or it was not drawn. */
-  cause?: 'None' | 'OtherConfirmed' | 'NotDrawn'
+  /** Why a booking was refused or cancelled without the team deciding on it: another one was confirmed, it was not drawn, or the area was removed. */
+  cause?: 'None' | 'OtherConfirmed' | 'NotDrawn' | 'AreaRemoved'
 }
 
 /** A day or shift of an area that someone holds, or that people wait for when `waiting` is true. */

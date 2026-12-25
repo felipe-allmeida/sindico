@@ -639,8 +639,8 @@ export function useSaveArea() {
   })
 }
 
-export function useReservations() {
-  return useQuery({ queryKey: [...keys.building, 'reservations'], queryFn: () => api<Reservation[]>('/building/reservations'), refetchInterval: everyMinute })
+export function useReservations(enabled = true) {
+  return useQuery({ queryKey: [...keys.building, 'reservations'], queryFn: () => api<Reservation[]>('/building/reservations'), refetchInterval: everyMinute, enabled })
 }
 
 export function useTakenSlots(areaId: string) {
