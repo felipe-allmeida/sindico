@@ -421,8 +421,15 @@ export interface Completion {
   /** The due date when it was done; null when the obligation had none yet. */
   dueDate: string | null
   onTime: boolean | null
+  /** Who did the service; null in a record made before it was asked, or for a deadline that had no date yet. */
+  company: string | null
   note: string
+  /** The proof; null when there is none or it was removed from the documents. */
   documentId: string | null
+  /** The name of the file of the proof. */
+  fileName: string | null
+  /** The name of who recorded it; null for who is not of the team. */
+  recordedBy: string | null
 }
 
 export interface Obligation {

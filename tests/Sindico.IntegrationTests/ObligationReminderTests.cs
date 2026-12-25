@@ -122,7 +122,7 @@ public class ObligationReminderTests(ApiFixture api)
         var title = $"Extintores {Guid.NewGuid():N}";
         var id = await CreateAsync(manager, title, api.Today.AddDays(3), leadDays: 2, recurrence: 6);
         Assert.Equal(HttpStatusCode.OK,
-            (await manager.PutAsJsonAsync($"/building/obligations/{id}/completion", new { doneOn = Iso(api.Today), note = "" })).StatusCode);
+            (await manager.PutAsJsonAsync($"/building/obligations/{id}/completion", new { company = "Empresa Modelo", doneOn = Iso(api.Today), note = "" })).StatusCode);
 
         await AdvanceAsync(condoId, TimeSpan.FromDays(3));
 
@@ -138,7 +138,7 @@ public class ObligationReminderTests(ApiFixture api)
         var id = await CreateAsync(manager, title, api.Today.AddDays(3), leadDays: 2, recurrence: 1);
         for (var i = 0; i < 2; i++)
             Assert.Equal(HttpStatusCode.OK,
-                (await manager.PutAsJsonAsync($"/building/obligations/{id}/completion", new { doneOn = Iso(api.Today), note = "" })).StatusCode);
+                (await manager.PutAsJsonAsync($"/building/obligations/{id}/completion", new { company = "Empresa Modelo", doneOn = Iso(api.Today), note = "" })).StatusCode);
         var due = api.Today.AddMonths(1);
 
         await AdvanceAsync(condoId, TimeSpan.FromDays(due.DayNumber - api.Today.DayNumber + 1));

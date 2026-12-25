@@ -1,3 +1,4 @@
+import type { SlotState } from './deadlines'
 import type { EmployeeFunction, ResidentKind, ResponseState, Role, Ticket, TicketCategory, TicketStatus, Unit, EntryCategory, ExpenseCategory, IncomeCategory, Procurement, DocumentCategory, Obligation, ObligationCategory, CatalogSource, SurveyResult, VisitWeek, WeekState } from '../api/types'
 import { t } from '../i18n'
 import i18n from '../i18n'
@@ -210,6 +211,35 @@ const sourceText: Record<CatalogSource, () => string> = {
 
 /** Where the demand for an obligation of the catalog comes from, in one word. */
 export const sourceLabel = (source: CatalogSource): string => sourceText[source]()
+
+/** What asks for a deadline of the catalog: the law or standard by its name, or that it is a practice of the market; null outside the catalog. */
+export function demandLabel(obligation: Pick<Obligation, 'source' | 'basis'>): string | null {
+  if (!obligation.source) return null
+  return obligation.source === 'Practice' ? t('Market practice') : obligation.basis || sourceLabel(obligation.source)
+}
+
+const slotText: Record<SlotState, () => string> = {
+  done: () => t('Done, with the report'),
+  noProof: () => t('Done, report missing'),
+  overdue: () => t('Past due'),
+  next: () => t('Next to do'),
+  planned: () => t('Planned'),
+}
+
+/** The states of a date of a deadline, in the order the legend of the year shows them. */
+export const slotStates = Object.keys(slotText) as SlotState[]
+/** How one date of a deadline stands, in words. */
+export const slotLabel = (state: SlotState): string => slotText[state]()
+
+/** The name of a group of the year: how often its deadlines repeat. */
+export function recurrenceGroupLabel(months: number): string {
+  if (months === 0) return t('One-off')
+  if (months === 1) return t('Monthly')
+  if (months === 3) return t('Quarterly')
+  if (months === 6) return t('Half-yearly')
+  if (months === 12) return t('Yearly')
+  return recurrenceLabel(months)
+}
 
 /** The size of a file in words, such as "340 kB" or "1,2 MB" in pt-BR. */
 export function fileSize(bytes: number): string {
