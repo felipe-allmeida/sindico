@@ -62,18 +62,96 @@ public sealed class SensitiveAttribute : Attribute;
 ///     Records who read which sensitive data.
 /// </summary>
 /// <remarks>
-///     Required by the LGPD. Endpoints that return sensitive fields call <see cref="RecordAsync" /> before
-///     responding.
+///     Required by the LGPD. Endpoints that return personal data of other people record the read before responding,
+///     so a read that cannot be recorded fails the request instead of going unnoticed. Only what was opened is
+///     written, never the values seen.
 /// </remarks>
 public interface IAccessLog
 {
     /// <summary>
     ///     Records that the current user read the given fields of a resource.
     /// </summary>
-    /// <param name="resource">The kind of resource, such as <c>patient</c>.</param>
+    /// <param name="resource">The kind of resource, such as <c>condo</c>.</param>
     /// <param name="resourceId">The identifier of the resource.</param>
     /// <param name="fields">The sensitive fields that were read.</param>
     /// <param name="ct">A <see cref="CancellationToken" /> to observe while waiting for the task to complete.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
     Task RecordAsync(string resource, Guid resourceId, IReadOnlyCollection<string> fields, CancellationToken ct);
+
+    /// <summary>
+    ///     Records that the current user read the given fields of one person.
+    /// </summary>
+    /// <remarks>
+    ///     Nothing is recorded when the person is the current user: people open their own data freely.
+    /// </remarks>
+    /// <param name="resource">The kind of resource, one of <see cref="AccessRecords" />.</param>
+    /// <param name="personId">The identifier of the person the data is about.</param>
+    /// <param name="fields">The fields that were read.</param>
+    /// <param name="ct">A <see cref="CancellationToken" /> to observe while waiting for the task to complete.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task RecordPersonAsync(string resource, Guid personId, IReadOnlyCollection<string> fields, CancellationToken ct);
+
+    /// <summary>
+    ///     Records that the current user read the given fields of a list of people of the condo of the request.
+    /// </summary>
+    /// <remarks>
+    ///     One entry is written for the whole list, under the condo, and none when the list holds nobody but the
+    ///     current user.
+    /// </remarks>
+    /// <param name="resource">The kind of list, one of <see cref="AccessRecords" />.</param>
+    /// <param name="people">The identifiers of the people listed.</param>
+    /// <param name="fields">The fields that were read.</param>
+    /// <param name="ct">A <see cref="CancellationToken" /> to observe while waiting for the task to complete.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task RecordListAsync(string resource, IEnumerable<Guid> people, IReadOnlyCollection<string> fields, CancellationToken ct);
+}
+
+/// <summary>
+///     Provides the names under which reads of personal data are written to the access log.
+/// </summary>
+public static class AccessRecords
+{
+    /// <summary>The record of one person of the condo.</summary>
+    public const string Member = "member";
+
+    /// <summary>The list of the people of the condo.</summary>
+    public const string MemberList = "member_list";
+
+    /// <summary>The list of the employees of the condo with their contacts.</summary>
+    public const string EmployeeList = "employee_list";
+
+    /// <summary>The conversation of one person with the assistant.</summary>
+    public const string Conversation = "conversation";
+
+    /// <summary>The questions of several people that the assistant could not answer.</summary>
+    public const string ConversationSummary = "conversation_summary";
+
+    public const string Name = "name";
+    public const string Email = "email";
+    public const string Phone = "phone";
+    public const string Unit = "unit";
+    public const string Messages = "messages";
+    public const string Questions = "questions";
+}
+
+/// <summary>
+///     Decides whether a read of personal data is a read of somebody else's data.
+/// </summary>
+public static class PersonalRead
+{
+    /// <summary>
+    ///     Returns whether the person whose data was read is someone other than the reader.
+    /// </summary>
+    /// <param name="reader">The identifier of the user who read, or <see langword="null" /> for the system.</param>
+    /// <param name="person">The identifier of the person the data is about.</param>
+    /// <returns><see langword="true" /> when the data belongs to another person.</returns>
+    public static bool IsOfAnother(Guid? reader, Guid person) => reader != person;
+
+    /// <summary>
+    ///     Returns whether a list of people holds anyone other than the reader.
+    /// </summary>
+    /// <param name="reader">The identifier of the user who read, or <see langword="null" /> for the system.</param>
+    /// <param name="people">The identifiers of the people listed.</param>
+    /// <returns><see langword="true" /> when at least one of the people is not the reader.</returns>
+    public static bool HoldsAnother(Guid? reader, IEnumerable<Guid> people) => people.Any(person => IsOfAnother(reader, person));
 }

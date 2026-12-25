@@ -28,6 +28,10 @@ export const sourceLabel = (source: string): string => sourceText[source]?.() ??
 const resourceText: Record<string, () => string> = {
   condo: () => t('Condo'),
   member: () => t('Person'),
+  member_list: () => t('List of people'),
+  employee_list: () => t('Contacts of the employees'),
+  conversation: () => t('Conversation with the assistant'),
+  conversation_summary: () => t('Questions the assistant could not answer'),
 }
 
 const fieldText: Record<string, () => string> = {
@@ -35,6 +39,9 @@ const fieldText: Record<string, () => string> = {
   email: () => t('e-mail'),
   phone: () => t('phone'),
   name: () => t('name'),
+  unit: () => t('unit'),
+  messages: () => t('messages'),
+  questions: () => t('questions'),
 }
 
 /** A name the server gave in code, such as move_out, made readable when there is no text for it. */

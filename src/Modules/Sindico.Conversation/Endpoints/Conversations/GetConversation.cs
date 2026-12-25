@@ -1,3 +1,4 @@
+using Sindico.Common.Audit;
 using Sindico.Common.Endpoints;
 using Sindico.Common.Security;
 using Sindico.Conversation.Domain;
@@ -26,7 +27,10 @@ public sealed class GetConversation : IEndpoint
     /// <summary>
     ///     Returns what one person of the condo and the assistant wrote to each other, oldest first.
     /// </summary>
-    private static async Task<IResult> Handle(Guid userId, AppDbContext db, CancellationToken ct)
+    /// <remarks>
+    ///     The read is recorded when there is something to read and the person is not the reader.
+    /// </remarks>
+    private static async Task<IResult> Handle(Guid userId, AppDbContext db, IAccessLog log, CancellationToken ct)
     {
         var latest = await db.Set<ChatMessage>().AsNoTracking()
             .Where(m => m.UserId == userId)
@@ -34,6 +38,7 @@ public sealed class GetConversation : IEndpoint
             .Take(Listed)
             .Select(m => new ChatMessageResponse(m.Id, m.FromPerson, m.Text, m.Files, m.At, m.FileKey == null ? null : m.FileName, m.FileType != null && m.FileType.StartsWith("image/")))
             .ToListAsync(ct);
+        if (latest.Count > 0) await log.RecordPersonAsync(AccessRecords.Conversation, userId, [AccessRecords.Messages], ct);
         latest.Reverse();
         return Results.Ok(latest);
     }

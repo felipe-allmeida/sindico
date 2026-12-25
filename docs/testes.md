@@ -4,8 +4,8 @@
 |---|---|---|---|
 | Unidade | `tests/Sindico.UnitTests` | Uma regra com exemplos escolhidos | Todo envio |
 | Por propriedade (FsCheck) | `tests/Sindico.UnitTests/Properties` | Uma regra para qualquer entrada gerada ao acaso | Todo envio |
-| Arquitetura | `tests/Sindico.ArchitectureTests` | Condomínio em toda tabela, módulos isolados, relógio só pelo `TimeProvider`, texto do código em inglês, campo `[Sensitive]` fora de log e de mensagem de erro, resumo XML que descreve em vez de mandar | Todo envio |
-| Integração | `tests/Sindico.IntegrationTests` | API real com SQL Server e Azurite em contêiner; a varredura de isolamento (`TenantIsolation/`) chama toda rota da API com a sessão de um prédio e os ids de outro | Todo envio (precisa de Docker) |
+| Arquitetura | `tests/Sindico.ArchitectureTests` | Condomínio em toda tabela, módulos isolados, relógio só pelo `TimeProvider`, texto do código em inglês, campo `[Sensitive]` fora de log e de mensagem de erro, resposta com e-mail ou telefone que registra a leitura, resumo XML que descreve em vez de mandar | Todo envio |
+| Integração | `tests/Sindico.IntegrationTests` | API real com SQL Server e Azurite em contêiner; a varredura de isolamento (`TenantIsolation/`) chama toda rota da API com a sessão de um prédio e os ids de outro; a varredura de dados pessoais (`PersonalData/`) chama toda rota dentro de um prédio e confere o registro de acessos | Todo envio (precisa de Docker) |
 | Site (Vitest) | `web/src/**/*.test.ts(x)`, ao lado do arquivo que cobrem; o que percorre o site inteiro fica em `web/src/test/` | Telas com API falsa, regras de formatação; propriedades com fast-check; texto do código em inglês; telas montadas com os componentes compartilhados (`design.test.ts`) | Todo envio que mexe em `web/` |
 | Pacotes com falha de segurança | `scripts/api-dependency-audit.sh`, `pnpm audit --audit-level high` | Nenhum pacote NuGet com falha conhecida; nenhum pacote do site com falha alta ou crítica | Todo envio |
 | Mutação na API (Stryker.NET) | `stryker-config.json` | Se os testes percebem trocas no código de regra | Envio: só o que o envio mudou (mudança fora do código da API ou só de tradução, `.resx`, não conta). Segunda-feira: completo |
@@ -47,6 +47,7 @@
 - A contagem de uma enquete aberta nunca anda por menos de 5 pessoas, e a final conta o último voto de cada unidade uma vez.
 - Toda unidade tem quem vote ou aparece como sem votante, ninguém aparece duas vezes e operador de temporada não vota.
 - O resultado de uma pesquisa conta cada resposta uma vez, a média fica entre a menor e a maior nota e o percentual de satisfeitos entre 0 e 100.
+- Uma lista de pessoas é leitura de dados de terceiros exatamente quando tem alguém além de quem lê, por mais vezes que essa pessoa apareça.
 - No site: para qualquer foto, o tamanho reduzido cabe no limite, nunca cresce e mantém a proporção.
 - No site: para qualquer média, o texto é um dígito de 1 a 5, vírgula e uma casa.
 - No site: para qualquer tamanho de arquivo, o texto é um número seguido de kB ou MB.
@@ -72,3 +73,9 @@ Num envio, `web/scripts/mutation-changed.mjs` separa as linhas de lógica que mu
 `tests/Sindico.IntegrationTests/TenantIsolation` monta dois prédios com dados em todos os módulos e, com a sessão do prédio B, chama cada rota da API com os ids do prédio A. A resposta tem de ser a mesma que para ids que não existem em lugar nenhum (em geral 404), não pode trazer nenhum id nem texto do prédio A, e nenhuma linha ou arquivo do prédio A pode mudar.
 
 As rotas vêm do `EndpointDataSource`: rota nova faz o teste falhar até ganhar uma sonda em `Probes.All` ou um motivo em `Probes.Excused` (só as anônimas e as do administrador ficam de fora). Se a varredura achar um vazamento, corrige-se a rota, nunca a sonda.
+
+## Varredura de dados pessoais
+
+`tests/Sindico.IntegrationTests/PersonalData/PersonalDataSweepTests.cs` monta um prédio com pessoas e funcionários com e-mail e telefone e manda, com a sessão do próprio prédio, os mesmos pedidos da varredura de isolamento (`Probes.All`), primeiro as leituras. Se a resposta traz o e-mail ou o telefone de alguém que não é quem pediu, e que não estava no próprio pedido, o registro de acessos tem de ganhar exatamente uma linha, em nome de quem pediu.
+
+Como os pedidos vêm de `Probes.All`, rota nova entra sozinha. Uma resposta que leva contato sem registrar só passa com um motivo em `PersonalDataSweepTests.Excused`; se a varredura achar uma, corrige-se a rota.
