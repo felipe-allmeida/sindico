@@ -57,6 +57,7 @@ public sealed class Obligation : ITenantOwned, IChangeTracked
     public const int DefaultLeadDays = 30;
     public const int MaxLeadDays = 180;
     public const int CatalogKeyMaxLength = 40;
+    public const int CompanyMaxLength = 120;
     public static readonly DateOnly EarliestDate = new(2000, 1, 1);
     public static readonly DateOnly LatestDate = new(2100, 12, 31);
 
@@ -170,25 +171,37 @@ public sealed class Obligation : ITenantOwned, IChangeTracked
     ///     Records that the obligation was done.
     /// </summary>
     /// <param name="doneOn">The day it was done.</param>
-    /// <param name="note">What was done or by whom.</param>
+    /// <param name="company">Who did the service.</param>
+    /// <param name="note">What was done.</param>
     /// <param name="documentId">The document that proves it, already stored.</param>
     /// <param name="by">The person recording it.</param>
     /// <param name="today">The current date in the condo time zone.</param>
     /// <param name="now">The current instant.</param>
     /// <returns>The record of the completion, or the error that prevents it.</returns>
     /// <remarks>
-    ///     A repeating obligation gets its next due date, counted from <paramref name="doneOn" />. One that happens
-    ///     once is closed.
+    ///     <para>
+    ///         A repeating obligation gets its next due date, counted from <paramref name="doneOn" />. One that happens
+    ///         once is closed.
+    ///     </para>
+    ///     <para>
+    ///         The company is required once the obligation has a due date. A pending one is being told when it was last
+    ///         done, often long ago, so it takes the record without the company. The proof is never required: a record
+    ///         without it stands, and shows as missing the report.
+    ///     </para>
     /// </remarks>
-    public Result<ObligationCompletion> Complete(DateOnly? doneOn, string? note, Guid? documentId, Guid by, DateOnly today, DateTimeOffset now)
+    public Result<ObligationCompletion> Complete(
+        DateOnly? doneOn, string? company, string? note, Guid? documentId, Guid by, DateOnly today, DateTimeOffset now)
     {
         if (IsClosed) return BuildingErrors.ObligationClosed;
         if (doneOn is not { } day || day < EarliestDate) return BuildingErrors.InvalidDate;
         if (day > today) return BuildingErrors.DateInFuture;
+        var who = (company ?? "").Trim();
+        if (who.Length == 0 && DueDate is not null) return BuildingErrors.CompanyRequired;
+        if (who.Length > CompanyMaxLength) return BuildingErrors.CompanyTooLong;
         var text = (note ?? "").Trim();
         if (text.Length > ReasonMaxLength) return BuildingErrors.NotesTooLong;
 
-        var completion = new ObligationCompletion(Id, day, DueDate, text, documentId, by, now);
+        var completion = new ObligationCompletion(Id, day, DueDate, who.Length == 0 ? null : who, text, documentId, by, now);
         LastDoneOn = day;
         if (RecurrenceMonths > 0) DueDate = day.AddMonths(RecurrenceMonths);
         else ClosedAt = now;
@@ -217,12 +230,14 @@ public sealed class ObligationCompletion : ITenantOwned, IChangeTracked
 {
     private ObligationCompletion() { }
 
-    internal ObligationCompletion(Guid obligationId, DateOnly doneOn, DateOnly? dueDate, string note, Guid? documentId, Guid by, DateTimeOffset now)
+    internal ObligationCompletion(
+        Guid obligationId, DateOnly doneOn, DateOnly? dueDate, string? company, string note, Guid? documentId, Guid by, DateTimeOffset now)
     {
         Id = Guid.CreateVersion7();
         ObligationId = obligationId;
         DoneOn = doneOn;
         DueDate = dueDate;
+        Company = company;
         Note = note;
         DocumentId = documentId;
         RecordedByUserId = by;
@@ -238,6 +253,12 @@ public sealed class ObligationCompletion : ITenantOwned, IChangeTracked
     ///     Gets the date the obligation was due when it was done, or <see langword="null" /> when it was pending.
     /// </summary>
     public DateOnly? DueDate { get; private set; }
+
+    /// <summary>
+    ///     Gets who did the service, or <see langword="null" /> in a record made before the company was asked or for an
+    ///     obligation that was still pending.
+    /// </summary>
+    public string? Company { get; private set; }
     public string Note { get; private set; } = "";
     public Guid? DocumentId { get; private set; }
     public Guid RecordedByUserId { get; private set; }

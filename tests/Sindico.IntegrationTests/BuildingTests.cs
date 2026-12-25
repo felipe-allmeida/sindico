@@ -57,9 +57,9 @@ public class BuildingTests(ApiFixture api)
 
         var before = await resident.GetFromJsonAsync<JsonElement>("/building/obligations");
         var documentId = await IdOf(await UploadAsync(manager, Pdf, "Laudo do elevador 2026", "Reports", "laudo.pdf"));
-        var done = await manager.PutAsJsonAsync($"/building/obligations/{elevator}/completion", new { doneOn = Iso(Today.AddDays(-1)), note = "Sem ressalvas.", documentId });
-        var doneOnce = await manager.PutAsJsonAsync($"/building/obligations/{once}/completion", new { doneOn = Iso(Today) });
-        var again = await manager.PutAsJsonAsync($"/building/obligations/{once}/completion", new { doneOn = Iso(Today) });
+        var done = await manager.PutAsJsonAsync($"/building/obligations/{elevator}/completion", new { company = "Empresa Modelo", doneOn = Iso(Today.AddDays(-1)), note = "Sem ressalvas.", documentId });
+        var doneOnce = await manager.PutAsJsonAsync($"/building/obligations/{once}/completion", new { company = "Empresa Modelo", doneOn = Iso(Today) });
+        var again = await manager.PutAsJsonAsync($"/building/obligations/{once}/completion", new { company = "Empresa Modelo", doneOn = Iso(Today) });
         var after = await resident.GetFromJsonAsync<JsonElement>("/building/obligations");
 
         Assert.Equal((4, 1, 2), (before.GetProperty("open").GetInt32(), before.GetProperty("overdue").GetInt32(), before.GetProperty("dueSoon").GetInt32()));
@@ -78,14 +78,49 @@ public class BuildingTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task A_record_says_who_did_the_service_and_names_who_recorded_it_only_to_the_team()
+    {
+        var (manager, resident) = await NewCondoAsync();
+        var id = await IdOf(await ObligationAsync(manager, "Manutenção dos elevadores", Today, 1));
+        var documentId = await IdOf(await UploadAsync(manager, Pdf, "Relatório da visita", "Reports", "relatorio.pdf"));
+
+        var noCompany = await manager.PutAsJsonAsync($"/building/obligations/{id}/completion", new { doneOn = Iso(Today) });
+        var longCompany = await manager.PutAsJsonAsync($"/building/obligations/{id}/completion", new { doneOn = Iso(Today), company = new string('x', 121) });
+        var done = await manager.PutAsJsonAsync($"/building/obligations/{id}/completion", new { doneOn = Iso(Today), company = " Elevadores Modelo ", documentId });
+        var again = await manager.PutAsJsonAsync($"/building/obligations/{id}/completion", new { doneOn = Iso(Today), company = "Elevadores Modelo" });
+        static JsonElement[] Records(JsonElement list, Guid id) =>
+            [.. list.GetProperty("items").EnumerateArray().Single(o => o.GetProperty("id").GetGuid() == id).GetProperty("completions").EnumerateArray()];
+        var team = Records(await manager.GetFromJsonAsync<JsonElement>("/building/obligations"), id);
+        var neighbour = Records(await resident.GetFromJsonAsync<JsonElement>("/building/obligations"), id);
+        var removed = await manager.PutAsJsonAsync($"/building/documents/{documentId}/remove", new { });
+        var after = Records(await manager.GetFromJsonAsync<JsonElement>("/building/obligations"), id);
+
+        Assert.Equal((HttpStatusCode.BadRequest, "building.company_required"), (noCompany.StatusCode, await CodeOf(noCompany)));
+        Assert.Equal((HttpStatusCode.BadRequest, "building.company_too_long"), (longCompany.StatusCode, await CodeOf(longCompany)));
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.NoContent), (done.StatusCode, again.StatusCode, removed.StatusCode));
+        var answered = (await done.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("completions")[0];
+        Assert.Equal(("Elevadores Modelo", "relatorio.pdf", "Dono"),
+            (answered.GetProperty("company").GetString(), answered.GetProperty("fileName").GetString(), answered.GetProperty("recordedBy").GetString()));
+        var withProof = team.Single(c => c.GetProperty("documentId").ValueKind != JsonValueKind.Null);
+        var withoutProof = team.Single(c => c.GetProperty("documentId").ValueKind == JsonValueKind.Null);
+        Assert.Equal(("Elevadores Modelo", documentId, "relatorio.pdf", "Dono"),
+            (withProof.GetProperty("company").GetString(), withProof.GetProperty("documentId").GetGuid(), withProof.GetProperty("fileName").GetString(), withProof.GetProperty("recordedBy").GetString()));
+        Assert.Equal((JsonValueKind.Null, "Dono"), (withoutProof.GetProperty("fileName").ValueKind, withoutProof.GetProperty("recordedBy").GetString()));
+        Assert.All(neighbour, c => Assert.Equal(JsonValueKind.Null, c.GetProperty("recordedBy").ValueKind));
+        Assert.All(neighbour, c => Assert.Equal("Elevadores Modelo", c.GetProperty("company").GetString()));
+        Assert.Contains(neighbour, c => c.GetProperty("fileName").GetString() == "relatorio.pdf");
+        Assert.All(after, c => Assert.Equal((JsonValueKind.Null, JsonValueKind.Null), (c.GetProperty("documentId").ValueKind, c.GetProperty("fileName").ValueKind)));
+    }
+
+    [Fact]
     public async Task An_obligation_is_cancelled_with_a_reason_and_bad_requests_are_refused()
     {
         var (manager, _) = await NewCondoAsync();
         var id = await IdOf(await ObligationAsync(manager, "Laudo do para-raios", Today.AddDays(-3)));
 
         var badRecurrence = await ObligationAsync(manager, "x", Today, 5);
-        var future = await manager.PutAsJsonAsync($"/building/obligations/{id}/completion", new { doneOn = Iso(Today.AddDays(1)) });
-        var unknownDocument = await manager.PutAsJsonAsync($"/building/obligations/{id}/completion", new { doneOn = Iso(Today), documentId = Guid.NewGuid() });
+        var future = await manager.PutAsJsonAsync($"/building/obligations/{id}/completion", new { company = "Empresa Modelo", doneOn = Iso(Today.AddDays(1)) });
+        var unknownDocument = await manager.PutAsJsonAsync($"/building/obligations/{id}/completion", new { company = "Empresa Modelo", doneOn = Iso(Today), documentId = Guid.NewGuid() });
         var noReason = await manager.PutAsJsonAsync($"/building/obligations/{id}/cancel", new { reason = "" });
         var cancelled = await manager.PutAsJsonAsync($"/building/obligations/{id}/cancel", new { reason = "Para-raios retirado na reforma." });
         var unknown = await manager.PutAsJsonAsync($"/building/obligations/{Guid.NewGuid()}/cancel", new { reason = "x" });
@@ -164,7 +199,7 @@ public class BuildingTests(ApiFixture api)
         var document = await IdOf(await UploadAsync(manager, Pdf));
 
         Assert.Equal(HttpStatusCode.Forbidden, (await ObligationAsync(resident, "x", Today)).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await resident.PutAsJsonAsync($"/building/obligations/{obligation}/completion", new { doneOn = Iso(Today) })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await resident.PutAsJsonAsync($"/building/obligations/{obligation}/completion", new { company = "Empresa Modelo", doneOn = Iso(Today) })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await resident.PutAsJsonAsync($"/building/obligations/{obligation}/cancel", new { reason = "x" })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await Notices.PublishAsync(resident, "x", "x")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await resident.PutAsync($"/building/notices/{notice}/withdraw", null)).StatusCode);
@@ -181,7 +216,7 @@ public class BuildingTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsJsonAsync($"/building/obligations/{obligation}/cancel", new { reason = "x" })).StatusCode);
         // A document of another condo cannot be given as the proof of an obligation.
         var theirs = await IdOf(await ObligationAsync(other, "Seguro", Today));
-        var stolen = await other.PutAsJsonAsync($"/building/obligations/{theirs}/completion", new { doneOn = Iso(Today), documentId = document });
+        var stolen = await other.PutAsJsonAsync($"/building/obligations/{theirs}/completion", new { company = "Empresa Modelo", doneOn = Iso(Today), documentId = document });
         Assert.Equal((HttpStatusCode.NotFound, "building.document_not_found"), (stolen.StatusCode, await CodeOf(stolen)));
     }
 }

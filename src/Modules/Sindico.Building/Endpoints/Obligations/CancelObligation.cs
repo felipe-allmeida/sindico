@@ -23,8 +23,8 @@ public sealed class CancelObligation : IEndpoint
     ///     Closes an obligation that no longer applies, keeping the reason.
     /// </summary>
     private static async Task<IResult> Handle(
-        Guid id, CancelObligationRequest request, AppDbContext db, TimeProvider clock, HttpContext http,
-        IStringLocalizer<CatalogItem> catalog, CancellationToken ct)
+        Guid id, CancelObligationRequest request, AppDbContext db, TimeProvider clock, HttpContext http, ClaimsPrincipal session,
+        IStringLocalizer<CatalogItem> catalog, IMemberDirectory members, CancellationToken ct)
     {
         var obligation = await db.Set<Obligation>().FirstOrDefaultAsync(o => o.Id == id, ct);
         if (obligation is null) return BuildingErrors.ObligationNotFound.ToProblem(http);
@@ -32,6 +32,7 @@ public sealed class CancelObligation : IEndpoint
 
         await db.SaveChangesAsync(ct);
         var completions = await db.Set<ObligationCompletion>().AsNoTracking().Where(c => c.ObligationId == id).ToListAsync(ct);
-        return Results.Ok(ObligationResponse.From(obligation, completions, CondoCalendar.Today(clock), catalog));
+        var details = await CompletionDetails.LoadAsync(db, members, session, completions, ct);
+        return Results.Ok(ObligationResponse.From(obligation, completions, CondoCalendar.Today(clock), catalog, details));
     }
 }
