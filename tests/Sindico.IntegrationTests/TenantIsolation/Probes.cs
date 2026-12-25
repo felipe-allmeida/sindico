@@ -119,6 +119,12 @@ public static class Probes
         Own("GET /building/obligations", _ => Get("/building/obligations")),
         Own("POST /building/obligations", b => Json(HttpMethod.Post, "/building/obligations",
             new { title = "Caixa d'água", category = "Inspection", dueDate = b.Today.AddDays(60), recurrenceMonths = 6, notes = "" })),
+        Foreign("PUT /building/obligations/{id:guid}", (a, b) => Json(HttpMethod.Put, $"/building/obligations/{a.Obligation}",
+            new { title = "Outro nome", category = "Inspection", dueDate = b.Today.AddDays(60), recurrenceMonths = 6, notes = "" })),
+        Foreign("PUT /building/obligations/{id:guid}/completions/{completionId:guid}/proof", (a, b) =>
+            Json(HttpMethod.Put, $"/building/obligations/{a.Obligation}/completions/{a.Completion}/proof", new { documentId = b.Document })),
+        Foreign("PUT /building/obligations/{id:guid}/completions/{completionId:guid}/proof", (a, b) =>
+            Json(HttpMethod.Put, $"/building/obligations/{b.Obligation}/completions/{b.Completion}/proof", new { documentId = a.Document })),
         Foreign("PUT /building/obligations/{id:guid}/cancel", (a, _) => Json(HttpMethod.Put, $"/building/obligations/{a.Obligation}/cancel", new { reason = "Não se aplica." })),
         Own("GET /building/obligations/catalog", _ => Get("/building/obligations/catalog")),
         Own("POST /building/obligations/catalog", _ => Json(HttpMethod.Post, "/building/obligations/catalog", new { keys = new[] { "grease-trap" } })),

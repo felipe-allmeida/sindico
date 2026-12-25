@@ -3,12 +3,13 @@ import { Column } from '../../design-system/column/Column'
 import type { ReactElement } from 'react'
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslation } from 'react-i18next'
-import { useCreateObligation } from '../../../api/queries'
+import { useCorrectObligation, useCreateObligation } from '../../../api/queries'
 import { errorMessage } from '../../../api/client'
-import type { ObligationCategory } from '../../../api/types'
+import type { Obligation, ObligationCategory } from '../../../api/types'
 import { Button } from '../../design-system/button/Button'
 import { Card } from '../../design-system/card/Card'
 import { ErrorNote } from '../../design-system/error-note/ErrorNote'
@@ -20,28 +21,40 @@ import { obligationCategories, obligationCategoryLabel, recurrenceLabel, recurre
 import { newObligationSchema, type NewObligationForm } from '../../../lib/schemas'
 
 type NewObligationProps = {
+  /** The deadline being corrected; left out, the form adds a new one. */
+  correcting?: Obligation
   onClose: () => void
 }
 
-export function NewObligation({ onClose }: NewObligationProps): ReactElement {
+/**
+ * What the team writes about a deadline: the form that adds one and, given a deadline, the one that corrects it.
+ * @remarks A correction changes the title, the category, the due date, the repetition, the days of notice and the
+ * notes, checked as when the deadline is added. What was recorded each time it was done is not part of the form.
+ */
+export function NewObligation({ correcting, onClose }: NewObligationProps): ReactElement {
   const { t } = useTranslation()
   const create = useCreateObligation()
+  const correct = useCorrectObligation()
+  const saving = correcting ? correct : create
   const form = useForm<NewObligationForm>({
     resolver: zodResolver(newObligationSchema),
-    defaultValues: { title: '', category: 'Inspection', dueDate: '', recurrenceMonths: '12', leadDays: '30', notes: '' },
+    defaultValues: correcting
+      ? { title: correcting.title, category: correcting.category, dueDate: correcting.dueDate ?? '', recurrenceMonths: String(correcting.recurrenceMonths), leadDays: String(correcting.leadDays), notes: correcting.notes }
+      : { title: '', category: 'Inspection', dueDate: '', recurrenceMonths: '12', leadDays: '30', notes: '' },
   })
   const errors = form.formState.errors
 
   const submit = form.handleSubmit(async (values) => {
-    const ok = await create.mutateAsync({
+    const terms = {
       title: values.title, category: values.category as ObligationCategory, dueDate: values.dueDate,
       recurrenceMonths: Number(values.recurrenceMonths), notes: values.notes, leadDays: Number(values.leadDays),
-    }).then(() => true, () => false)
-    if (ok) onClose()
+    }
+    const sent = correcting ? correct.mutateAsync({ id: correcting.id, ...terms }) : create.mutateAsync(terms)
+    if (await sent.then(() => true, () => false)) onClose()
   })
 
   return (
-    <Card title={t('Add obligation')}>
+    <Card title={correcting ? t('Correct the deadline') : t('Add obligation')}>
       <Stack component="form" onSubmit={submit} noValidate sx={{ gap: 2 }}>
         <Field label={t('What must be done')} htmlFor="obligation-title" error={errors.title?.message}
           hint={t('For example: elevator report, fire department permit, building insurance.')}>
@@ -77,9 +90,14 @@ export function NewObligation({ onClose }: NewObligationProps): ReactElement {
         <Field label={t('Notes (optional)')} htmlFor="obligation-notes" error={errors.notes?.message}>
           <Textarea id="obligation-notes" rows={2} aria-invalid={!!errors.notes} {...form.register('notes')} />
         </Field>
-        {create.isError && <ErrorNote>{errorMessage(create.error)}</ErrorNote>}
+        {correcting && (
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+            {t('The history does not change: what was recorded stays on time or after the due date as it was. The e-mail notice follows the new date.')}
+          </Typography>
+        )}
+        {saving.isError && <ErrorNote>{errorMessage(saving.error)}</ErrorNote>}
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="contained" type="submit" fullWidth={false} disabled={create.isPending}>{t('Save obligation')}</Button>
+          <Button variant="contained" type="submit" fullWidth={false} disabled={saving.isPending}>{correcting ? t('Save the correction') : t('Save obligation')}</Button>
           <Button variant="outlined" color="inherit" onClick={onClose}>{t('Cancel')}</Button>
         </Box>
       </Stack>

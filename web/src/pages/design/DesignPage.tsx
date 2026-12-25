@@ -26,6 +26,8 @@ import { SearchField } from '../../components/design-system/search-field/SearchF
 import { Skeleton } from '../../components/design-system/skeleton/Skeleton'
 import { Tabs } from '../../components/design-system/tabs/Tabs'
 import { AddButton } from '../../components/design-system/add-button/AddButton'
+import { DayMark } from '../../components/design-system/day-mark/DayMark'
+import { StepNav } from '../../components/design-system/step-nav/StepNav'
 import { BottomSheet } from '../../components/design-system/bottom-sheet/BottomSheet'
 import { Filters } from '../../components/design-system/filters/Filters'
 import { FilterMenu, FilterTags } from '../../components/design-system/filter-menu/FilterMenu'
@@ -94,6 +96,7 @@ export function DesignPage() {
   const [month, setMonth] = useState(currentMonth())
   const today = todayISO()
   const [day, setDay] = useState(today)
+  const [sampleYear, setSampleYear] = useState(2026)
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [role, setRole] = useState('')
@@ -546,6 +549,19 @@ export function DesignPage() {
         <Box sx={{ position: 'relative', transform: 'translateZ(0)', minHeight: { xs: 160, md: 0 }, display: 'flex', alignItems: 'start' }}>
           <AddButton label={t('Add deadline')} onClick={() => {}} />
         </Box>
+      </Piece>
+              <Piece names="DayMark, StepNav" use={t('DayMark is one day of a deadline in the grid of the year: the day with the sign of its state, which never rests on the colour alone. As a button it opens the day; without a day it is the sample of a legend. StepNav walks one step back or forward, such as through the years or the months, with arrows a finger can hit; with fill it takes the whole width on a phone.')}>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
+          <DayMark state="done" day={28} label={t('Done, with the report')} onClick={() => {}} />
+          <DayMark state="noProof" day={28} label={t('Done, report missing')} onClick={() => {}} />
+          <DayMark state="overdue" day={17} label={t('Past due')} onClick={() => {}} />
+          <DayMark state="next" day={28} label={t('Next to do')} open onClick={() => {}} />
+          <DayMark state="planned" day={28} label={t('Planned')} onClick={() => {}} />
+          <DayMark state="done" /><DayMark state="planned" />
+        </Box>
+        <StepNav fill label={t('Year')} value={String(sampleYear)}
+          previous={{ label: t('Previous year'), onClick: () => setSampleYear(sampleYear - 1) }}
+          next={{ label: t('Next year'), onClick: () => setSampleYear(sampleYear + 1), disabled: sampleYear >= 2028 }} />
       </Piece>
               <Piece names="Filters, BottomSheet" use={t('Filters keeps the filters of a list beside its search: in a row on a wide screen, behind a button with the number of filters on and in a sheet from below on a phone. BottomSheet is that sheet, for anything a phone opens over the screen; it closes on a tap outside it or on Escape.')}>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'end', gap: 1.5 }}>

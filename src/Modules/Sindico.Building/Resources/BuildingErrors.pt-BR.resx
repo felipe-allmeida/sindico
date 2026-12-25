@@ -30,6 +30,12 @@
   <data name="building.notes_too_long" xml:space="preserve">
     <value>As observações estão longas demais.</value>
   </data>
+  <data name="building.company_required" xml:space="preserve">
+    <value>Informe quem fez o serviço.</value>
+  </data>
+  <data name="building.company_too_long" xml:space="preserve">
+    <value>O nome da empresa leva no máximo 120 caracteres.</value>
+  </data>
   <data name="building.reason_required" xml:space="preserve">
     <value>Informe o motivo.</value>
   </data>
@@ -50,6 +56,15 @@
   </data>
   <data name="building.obligation_not_pending" xml:space="preserve">
     <value>Esta obrigação já tem vencimento.</value>
+  </data>
+  <data name="building.obligation_not_dated" xml:space="preserve">
+    <value>Esta obrigação ainda não tem vencimento. Informe a data primeiro.</value>
+  </data>
+  <data name="building.completion_not_found" xml:space="preserve">
+    <value>Registro não encontrado.</value>
+  </data>
+  <data name="building.completion_has_proof" xml:space="preserve">
+    <value>Este registro já tem comprovante.</value>
   </data>
   <data name="building.unknown_catalog_item" xml:space="preserve">
     <value>Escolha itens da lista oferecida.</value>
