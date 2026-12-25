@@ -121,4 +121,14 @@ describe('ListRow that opens what it holds', () => {
     await user.keyboard('{Enter}')
     expect(screen.getByText('First content')).toBeVisible()
   })
+
+  it('names an inline row by its title and how it stands, and shows the whole title in a balloon', async () => {
+    const user = userEvent.setup()
+    render(<MemoryRouter><List dividers><ListRow to="/tickets/1" start="MailOpen" title="Leak in the garage" detail="Urgent" alert="answer by 13:41" inline /></List></MemoryRouter>)
+
+    const link = screen.getByRole('link', { name: 'Leak in the garage, Urgent, answer by 13:41' })
+    expect(link).toHaveAttribute('href', '/tickets/1')
+    await user.hover(link)
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Leak in the garage')
+  })
 })
