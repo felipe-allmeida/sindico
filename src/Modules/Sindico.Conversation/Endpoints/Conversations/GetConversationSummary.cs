@@ -1,3 +1,4 @@
+using Sindico.Common.Audit;
 using Sindico.Common.Endpoints;
 using Sindico.Common.Security;
 using Sindico.Common.Time;
@@ -56,9 +57,11 @@ public sealed class GetConversationSummary : IEndpoint
     ///     The period is the last <see cref="Days" /> days up to today, or the days from <c>from</c> to <c>to</c>
     ///     when both are given.
     ///     An ask is counted once, by how it ended, however many messages it took. A greeting, the options and an ask
-    ///     still going on are not counted.
+    ///     still going on are not counted. The questions listed are words of other people, so the read is recorded
+    ///     once for the list.
     /// </remarks>
-    private static async Task<IResult> Handle(string? from, string? to, AppDbContext db, TimeProvider clock, HttpContext http, CancellationToken ct)
+    private static async Task<IResult> Handle(
+        string? from, string? to, AppDbContext db, TimeProvider clock, IAccessLog log, HttpContext http, CancellationToken ct)
     {
         var today = CondoCalendar.Today(clock);
         if (Period.Read(from, to, today, Period.Last(Days, today)) is not { } period) return PeriodErrors.Invalid.ToProblem(http);
@@ -70,6 +73,8 @@ public sealed class GetConversationSummary : IEndpoint
         var unanswered = await written.Where(m => m.Outcome == ChatOutcome.NoAnswer && m.Text != "")
             .OrderByDescending(m => m.At).Take(ListedUnanswered)
             .Select(m => new UnansweredResponse(m.Id, m.UserId, m.Text, m.At)).ToListAsync(ct);
+
+        await log.RecordListAsync(AccessRecords.ConversationSummary, unanswered.Select(u => u.UserId), [AccessRecords.Questions], ct);
 
         return Results.Ok(new ConversationSummaryResponse(
             period.Days, people, messages, tally.Answered, tally.NoAnswer, tally.RequestsOpened, unanswered, tally.Total,
