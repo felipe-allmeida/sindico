@@ -6,7 +6,7 @@ import type { NoticeDelivery, NoticeReach } from '../../../api/types'
 import type { ReachLine } from './ReachSummary'
 
 /** Where the team registers the phones that are missing: the units, on the filter of who has none. */
-export const missingPhones = '/units?filter=no-phone'
+export const missingPhones = '/units?filter=MissingPhone'
 
 const registerPhones = (): ReactNode => (
   <Link component={RouterLink} to={missingPhones} variant="body2" sx={{ fontWeight: 600, textUnderlineOffset: 4 }}>{t('Register phones')}</Link>
