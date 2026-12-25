@@ -657,6 +657,98 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
     }
 
     [Fact]
+    public async Task The_hours_of_an_area_day_by_day_tell_how_it_stands_now_and_close_the_other_days_to_bookings()
+    {
+        var (manager, phone) = await CondoWithResident("Edifício Horário por Dia");
+        var culture = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+        // The day of the week comes from the clock of the building, which other tests move.
+        var today = api.Today;
+        var next = today.AddDays(1);
+        object Day(DateOnly date, string opens = "00:00", string closes = "00:00") => new { day = date.DayOfWeek.ToString(), opens, closes };
+        object Hall(object[]? schedule) => new { name = "Salão", hours = "Todos os dias", booking = new { mode = "Team", period = "Day", needsApproval = false }, schedule };
+        (string?, string?) Status(JsonElement area) => (area.GetProperty("status").GetProperty("state").GetString(), area.GetProperty("status").GetProperty("at").GetString());
+        async Task<JsonElement> Json(HttpResponseMessage response) => await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        var created = await Json(await manager.PostAsJsonAsync("/building/areas", Hall([Day(today)])));
+        var hall = created.GetProperty("id").GetGuid();
+        (await manager.PostAsJsonAsync("/building/areas", new { name = "Academia", hours = "Das 6h às 23h" })).EnsureSuccessStatusCode();
+        (await manager.PostAsJsonAsync("/building/areas", new { name = "Piscina", schedule = new[] { Day(next, "09:00", "22:00") } })).EnsureSuccessStatusCode();
+        var listed = (await manager.GetFromJsonAsync<JsonElement>("/building/areas")).EnumerateArray().ToDictionary(a => a.GetProperty("name").GetString()!);
+        var onClosedDay = await manager.PostAsJsonAsync("/building/reservations", new { areaId = hall, date = next });
+        var closedDay = await Json(onClosedDay);
+        var onOpenDay = await manager.PostAsJsonAsync("/building/reservations", new { areaId = hall, date = today.AddDays(7) });
+
+        Model(_ => Understood(Intent.OfferRequest, subject: "Question"));
+        api.Knowledge.Answer = (_, documents) => documents.FirstOrDefault(d => d.Title == "Áreas comuns, cadastro da administração")?.Text;
+        var told = Assert.Single(await Say(phone, "que dias abre a piscina?"));
+        Model(_ => Understood(Intent.AreaDay) with { Area = "Salão", Date = next });
+        var asked = Assert.Single(await Say(phone, "o salão está livre amanhã?"));
+        Model(_ => Understood(Intent.BookArea) with { Area = "Salão", Date = next });
+        var refused = Assert.Single(await Say(phone, "reserva o salão amanhã"));
+        var bookings = (await manager.GetFromJsonAsync<JsonElement>("/building/reservations")).GetArrayLength();
+
+        var kept = await Json(await manager.PutAsJsonAsync($"/building/areas/{hall}", Hall(null)));
+        var twice = await manager.PutAsJsonAsync($"/building/areas/{hall}", Hall([Day(today), Day(today, "08:00", "12:00")]));
+        var badTime = await manager.PutAsJsonAsync($"/building/areas/{hall}", Hall([Day(today, "8h", "12:00")]));
+        var cleared = await Json(await manager.PutAsJsonAsync($"/building/areas/{hall}", Hall([])));
+        var afterClearing = await manager.PostAsJsonAsync("/building/reservations", new { areaId = hall, date = next });
+
+        Assert.Equal(("Open", "00:00"), Status(created));
+        Assert.Equal((today.DayOfWeek.ToString(), "00:00", "00:00"), Assert.Single(created.GetProperty("schedule").EnumerateArray().Select(d => (d.GetProperty("day").GetString(), d.GetProperty("opens").GetString(), d.GetProperty("closes").GetString()))));
+        Assert.Equal(("Open", "00:00"), Status(listed["Salão"]));
+        // An area whose hours are only a text is not told as open or closed, and keeps the text.
+        Assert.Equal(("MissingHours", null), Status(listed["Academia"]));
+        Assert.Equal(("Das 6h às 23h", 0), (listed["Academia"].GetProperty("hours").GetString(), listed["Academia"].GetProperty("schedule").GetArrayLength()));
+        Assert.Equal(("ClosedToday", null), Status(listed["Piscina"]));
+        Assert.Equal((HttpStatusCode.Conflict, "building.reservation_day_closed"), (onClosedDay.StatusCode, closedDay.GetProperty("error_code").GetString()));
+        Assert.Equal("A área está fechada nesse dia.", closedDay.GetProperty("title").GetString());
+        Assert.Equal(HttpStatusCode.Created, onOpenDay.StatusCode);
+
+        string Name(DayOfWeek day) => culture.DateTimeFormat.GetDayName(day);
+        DayOfWeek[] week = [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday];
+        var pool = "Horário: " + string.Join("; ", week.Select(d => d == next.DayOfWeek ? $"{Name(d)}: das 09:00 às 22:00" : $"{Name(d)}: fechada"));
+        Assert.Contains($"Academia\nHorário: Das 6h às 23h\n", told);
+        Assert.Contains($"Piscina\n{pool}\n", told);
+        // The days told one by one are what is said, and the text the area had before is not.
+        Assert.DoesNotContain("Todos os dias", told);
+        var written = next.ToString("dddd, dd/MM", culture);
+        Assert.Equal($"*Salão* não abre em {written}. Que outro dia você quer?", asked);
+        Assert.Equal(asked, refused);
+        Assert.Equal(1, bookings);
+
+        Assert.Equal(("Open", 1), (Status(kept).Item1, kept.GetProperty("schedule").GetArrayLength()));
+        Assert.Equal((HttpStatusCode.BadRequest, "building.area_hours_invalid"), (twice.StatusCode, (await Json(twice)).GetProperty("error_code").GetString()));
+        Assert.Equal((HttpStatusCode.BadRequest, "building.area_hours_invalid"), (badTime.StatusCode, (await Json(badTime)).GetProperty("error_code").GetString()));
+        Assert.Equal(("MissingHours", 0), (Status(cleared).Item1, cleared.GetProperty("schedule").GetArrayLength()));
+        Assert.Equal(HttpStatusCode.Created, afterClearing.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(Role.Resident, HttpStatusCode.Forbidden)]
+    [InlineData(Role.Counselor, HttpStatusCode.Forbidden)]
+    [InlineData(Role.Staff, HttpStatusCode.OK)]
+    [InlineData(Role.DeputyManager, HttpStatusCode.OK)]
+    public async Task Only_the_team_and_the_manager_change_the_hours_of_an_area_and_everyone_sees_them(Role role, HttpStatusCode expected)
+    {
+        var managerEmail = Mail("sindico");
+        var (condoId, _) = await api.RegisterCondoAsync("Edifício Papéis do Horário", managerEmail);
+        var manager = await api.LoginAsync(managerEmail);
+        var email = Mail("pessoa");
+        await api.AddMemberAsync(condoId, email, role);
+        var person = await api.LoginAsync(email, condoId);
+        async Task<JsonElement> Json(HttpResponseMessage response) => await response.Content.ReadFromJsonAsync<JsonElement>();
+        var monday = new[] { new { day = "Monday", opens = "09:00", closes = "22:00" } };
+        var area = (await Json(await manager.PostAsJsonAsync("/building/areas", new { name = "Salão", schedule = monday }))).GetProperty("id").GetGuid();
+
+        var changed = await person.PutAsJsonAsync($"/building/areas/{area}", new { name = "Salão", schedule = new[] { new { day = "Sunday", opens = "10:00", closes = "18:00" } } });
+        var seen = Assert.Single((await person.GetFromJsonAsync<JsonElement>("/building/areas")).EnumerateArray());
+
+        Assert.Equal(expected, changed.StatusCode);
+        Assert.Equal(expected == HttpStatusCode.OK ? "Sunday" : "Monday", Assert.Single(seen.GetProperty("schedule").EnumerateArray()).GetProperty("day").GetString());
+        Assert.Contains(seen.GetProperty("status").GetProperty("state").GetString(), new[] { "Open", "OpensLater", "ClosedToday" });
+    }
+
+    [Fact]
     public async Task Bookings_that_compete_for_a_day_give_way_and_a_monthly_limit_and_a_draw_decide_who_gets_it()
     {
         var (manager, phone) = await CondoWithResident("Edifício Sorteio");

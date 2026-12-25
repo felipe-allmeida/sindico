@@ -573,6 +573,13 @@ public sealed class ConversationEngine(
         }
 
         var day = date.ToDateTime(TimeOnly.MinValue);
+        if (area.Days is { Count: > 0 } week && week.All(d => d.Day != date.DayOfWeek))
+        {
+            // The area does not open on that day of the week: another day is asked for, with the area kept.
+            session.Clarify(Known(said, area.Name, null, read.Shift, book));
+            return T(Replies.DayClosed, area.Name, day);
+        }
+
         var shifts = area.Booking!.Shifts.Select(ShiftName).ToList();
         var shift = shifts.FirstOrDefault(s => string.Equals(s, read.Shift.Trim(), StringComparison.OrdinalIgnoreCase)) ?? "";
         var slots = await bookings.DayAsync(area.Id, date, ct);
@@ -789,7 +796,7 @@ public sealed class ConversationEngine(
         var lines = areas.Select(a => string.Join("\n", new[]
         {
             a.Name,
-            a.Hours.Length > 0 ? T(Replies.AreaHours, a.Hours) : null,
+            a.Days is { Count: > 0 } days ? T(Replies.AreaHours, string.Join("; ", Week.Select(day => HoursOn(day, days)))) : a.Hours.Length > 0 ? T(Replies.AreaHours, a.Hours) : null,
             a.Capacity is { } capacity ? T(Replies.AreaCapacity, capacity) : null,
             T(!a.NeedsBooking ? Replies.AreaFree : a.Booking is { Elsewhere: true } ? Replies.AreaBookedElsewhere : Replies.AreaBooked),
             a is { NeedsBooking: true, Booking: { Elsewhere: false } team } ? team.Shifts.Count > 0 ? T(Replies.AreaByShift, string.Join(", ", team.Shifts)) : T(Replies.AreaByDay) : null,
@@ -799,6 +806,18 @@ public sealed class ConversationEngine(
             a.Rules.Length > 0 ? T(Replies.AreaRules, a.Rules) : null,
         }.Where(line => line is not null)));
         return [.. documents, new(T(Replies.AreasTitle), string.Join("\n\n", lines), FromTeam: true), .. written];
+    }
+
+    private static readonly DayOfWeek[] Week =
+        [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday];
+
+    /// <summary>
+    ///     Returns what is told about one day of the week of an area: the hours it opens, or that it is closed.
+    /// </summary>
+    private string HoursOn(DayOfWeek day, IReadOnlyList<Sindico.Common.Knowledge.AreaDayLine> days)
+    {
+        var name = CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(day);
+        return days.FirstOrDefault(d => d.Day == day) is { } open ? T(Replies.AreaDayOpen, name, open.Opens, open.Closes) : T(Replies.AreaDayClosed, name);
     }
 
     /// <summary>

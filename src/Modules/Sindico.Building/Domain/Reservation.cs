@@ -104,6 +104,7 @@ public sealed class Reservation : ITenantOwned, IChangeTracked
         if (area.IsRemoved || area.Booking != BookingMode.Team) return BuildingErrors.ReservationNotHere;
         if (date < today) return BuildingErrors.ReservationDatePast;
         if (date > today.AddDays(MaxDaysAhead)) return BuildingErrors.ReservationDateTooFar;
+        if (!area.Schedule.OpensOn(date)) return BuildingErrors.ReservationDayClosed;
         var text = (note ?? "").Trim();
         if (text.Length > NoteMaxLength) return BuildingErrors.ReservationNoteTooLong;
 

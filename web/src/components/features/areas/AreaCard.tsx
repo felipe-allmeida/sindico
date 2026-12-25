@@ -6,7 +6,8 @@ import { Link as RouterLink } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import type { CommonArea, Reservation } from '../../../api/types'
 import { Icon, type IconName } from '../../design-system/icon/Icon'
-import { bookingSummary } from '../../../lib/areas'
+import { areaStatus, bookingSummary, hoursSummary } from '../../../lib/areas'
+import { StatusTag } from '../../design-system/status-tag/StatusTag'
 import { shortDate } from '../../../lib/dates'
 import { muted } from './look'
 import { AreaCover } from './AreaCover'
@@ -43,10 +44,14 @@ const frame = {
  */
 export function AreaCard({ area, writes, next }: AreaCardProps): ReactElement {
   const { t } = useTranslation()
+  const status = areaStatus(area)
   const facts = (
     <Stack sx={{ flex: 1, gap: 1, p: 2 }}>
-      <Typography variant="title" component="h2" sx={{ overflowWrap: 'anywhere' }}>{area.name}</Typography>
-      <Fact icon="Clock">{area.hours || t('Hours not informed')}</Fact>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+        <Typography variant="title" component="h2" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{area.name}</Typography>
+        {status && <StatusTag tone={status.tone}>{status.text}</StatusTag>}
+      </Box>
+      <Fact icon="Clock">{hoursSummary(area) || t('Hours not informed')}</Fact>
       <Fact icon="People">{area.capacity === null ? t('Capacity not informed') : t('{{count}} people', { count: area.capacity })}</Fact>
       <Fact icon="Calendar">
         {writes ? bookingSummary(area) : <BookingLine area={area} />}

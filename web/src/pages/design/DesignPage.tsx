@@ -29,6 +29,8 @@ import { BottomSheet } from '../../components/design-system/bottom-sheet/BottomS
 import { Filters } from '../../components/design-system/filters/Filters'
 import { MoreMenu } from '../../components/design-system/more-menu/MoreMenu'
 import { Segmented } from '../../components/design-system/segmented/Segmented'
+import { WeekHours } from '../../components/design-system/week-hours/WeekHours'
+import type { DayHours } from '../../lib/weekHours'
 import { Accordion } from '../../components/design-system/accordion/Accordion'
 import { Brand } from '../../components/design-system/brand/Brand'
 import { Button } from '../../components/design-system/button/Button'
@@ -100,6 +102,7 @@ export function DesignPage() {
   const [sheet, setSheet] = useState(false)
   const [who, setWho] = useState('')
   const [filter, setFilter] = useState<'open' | 'progress' | 'closed' | 'all'>('open')
+  const [week, setWeek] = useState<DayHours[]>([{ day: 'Monday', opens: '09:00', closes: '22:00' }, { day: 'Friday', opens: '19:00', closes: '01:00' }])
   const sample = currentMonth()
   const marks: Record<string, DayMarks> = {
     [`${sample}-05`]: { ...noMarks, confirmed: 1 },
@@ -515,6 +518,9 @@ export function DesignPage() {
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>{t('Protocol {{number}}', { number: 41 })}</Typography>
           <Box sx={{ ml: 'auto' }}><MoreMenu label={t('More actions')} items={[{ label: t('Close the request'), onClick: () => {} }]} /></Box>
         </Box>
+      </Piece>
+              <Piece names="WeekHours" use={t('WeekHours tells the hours of a week day by day: the switch turns the day on, the two times say when it opens and closes, and on a wide screen the bar shows where the hours fall from 0h to 24h. Closing at or before the opening is closing on the next day.')}>
+        <WeekHours label={t('Days and hours')} closedLabel={t('Closed on this day')} value={week} onChange={setWeek} />
       </Piece>
               <Piece names="AddButton" use={t('AddButton is the action that creates something on a screen: the button with its text on a wide screen, a round plus above the bar of the menu on a phone. One for each screen, and it leaves the phone while a form or an item is open.')}>
         {/* The frame holds the round button inside the sample, as the screen of a phone would. */}

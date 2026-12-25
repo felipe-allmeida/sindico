@@ -67,7 +67,7 @@ describe('the page of an area', () => {
 
     await user.click(screen.getByRole('button', { name: 'Salvar' }))
     await waitFor(() => expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({
-      name: 'Coliving', hours: 'Todos os dias, das 8h às 22h', capacity: 35, needsBooking: true, rules: 'Sem som alto. Traga a sua louça.',
+      name: 'Coliving', hours: 'Todos os dias, das 8h às 22h', schedule: [], capacity: 35, needsBooking: true, rules: 'Sem som alto. Traga a sua louça.',
       booking: { mode: 'Team', period: 'Day', shifts: [], link: '', notes: '', needsApproval: true, maxPerMonth: null },
     }))
     expect(await screen.findByRole('status')).toHaveTextContent('Salvo')
@@ -81,9 +81,12 @@ describe('the page of an area', () => {
 
     expect(await screen.findByRole('tab', { name: 'Horário' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.queryByLabelText('Nome')).not.toBeInTheDocument()
-    await user.clear(screen.getByLabelText('Horário de funcionamento'))
-    await user.type(screen.getByLabelText('Horário de funcionamento'), 'Das 9h às 21h')
-    expect(preview().getByText(/Horário: Das 9h às 21h/)).toBeInTheDocument()
+    // The area still has its hours as a text: the text is shown, and it is what the resident receives.
+    expect(screen.getByText(/Hoje o morador recebe: “Todos os dias, das 8h às 22h”/)).toBeInTheDocument()
+    expect(preview().getByText(/Horário: Todos os dias, das 8h às 22h/)).toBeInTheDocument()
+    await user.click(screen.getByRole('switch', { name: 'Segunda' }))
+    expect(screen.getByLabelText('Abre às, Segunda')).toHaveValue('08:00')
+    expect(preview().getByText(/Funciona seg, das 8h às 22h\./)).toBeInTheDocument()
 
     await user.click(screen.getByRole('tab', { name: 'Dados' }))
     await user.clear(screen.getByLabelText('Nome'))
@@ -98,8 +101,44 @@ describe('the page of an area', () => {
 
     await user.type(screen.getByLabelText('Nome'), 'Salão')
     await user.click(screen.getByRole('button', { name: 'Salvar' }))
-    await waitFor(() => expect(calls.find((c) => c.method === 'PUT')?.body).toMatchObject({ name: 'Salão', hours: 'Das 9h às 21h' }))
+    await waitFor(() => expect(calls.find((c) => c.method === 'PUT')?.body).toMatchObject({
+      name: 'Salão', hours: 'Todos os dias, das 8h às 22h', schedule: [{ day: 'Monday', opens: '08:00', closes: '22:00' }],
+    }))
     expect(screen.queryByText('Informe o nome da área.')).not.toBeInTheDocument()
+  })
+
+  it('the hours are told day by day, the first ones go to every day, and a day without a time is not saved', async () => {
+    signIn()
+    const week = { ...hall, hours: '', schedule: [{ day: 'Monday', opens: '09:00', closes: '22:00' }, { day: 'Friday', opens: '19:00', closes: '01:00' }], status: { state: 'Open', at: '22:00' } }
+    const calls = fakeApi({ 'GET /me': me('Manager'), 'GET /building/areas': [week], 'GET /building/reservations': [], 'PUT /building/areas/a1': week })
+    const user = userEvent.setup()
+    renderAt('/areas/a1?tab=hours')
+
+    const days = within(await screen.findByRole('group', { name: 'Dias e horários' }))
+    expect(screen.getByText('Aberta até 22h')).toBeInTheDocument()
+    expect(days.getAllByRole('switch').map((s) => (s as HTMLInputElement).checked)).toEqual([true, false, false, false, true, false, false])
+    expect(days.getAllByText('Fechada')).toHaveLength(5)
+    expect(days.getByLabelText('Fecha às, Sexta')).toHaveValue('01:00')
+    expect(preview().getByText(/Funciona seg, das 9h às 22h; sex, das 19h às 1h\./)).toBeInTheDocument()
+
+    // A day turned on starts with the hours of the first day, and turned off it is closed again.
+    await user.click(days.getByRole('switch', { name: 'Sábado' }))
+    expect(days.getByLabelText('Abre às, Sábado')).toHaveValue('09:00')
+    await user.click(days.getByRole('switch', { name: 'Sexta' }))
+    expect(days.queryByLabelText('Abre às, Sexta')).not.toBeInTheDocument()
+
+    await user.clear(days.getByLabelText('Fecha às, Sábado'))
+    await user.click(screen.getByRole('button', { name: 'Salvar' }))
+    expect(await screen.findByText('Preencha a hora em que cada dia abre e fecha.')).toBeInTheDocument()
+    expect(calls.some((c) => c.method === 'PUT')).toBe(false)
+
+    await user.click(screen.getByRole('button', { name: 'Usar o primeiro horário em todos os dias' }))
+    expect(days.getAllByRole('switch').every((s) => (s as HTMLInputElement).checked)).toBe(true)
+    expect(preview().getByText(/Funciona todos os dias, das 9h às 22h\./)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect((calls.find((c) => c.method === 'PUT')?.body as { schedule: unknown[] }).schedule).toHaveLength(7))
+    expect((calls.find((c) => c.method === 'PUT')?.body as { schedule: unknown[] }).schedule[6]).toEqual({ day: 'Sunday', opens: '09:00', closes: '22:00' })
+    expect(screen.queryByText('Preencha a hora em que cada dia abre e fecha.')).not.toBeInTheDocument()
   })
 
   it('the booking tab shows only the fields of the way chosen', async () => {
@@ -211,7 +250,7 @@ describe('the page of an area', () => {
     await user.click(screen.getByRole('button', { name: 'Adicionar' }))
 
     await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.path === '/building/areas')?.body).toEqual({
-      name: 'Sala de reunião', hours: '', capacity: null, needsBooking: false, rules: '', booking: { mode: 'None', period: 'Day', shifts: [], link: '', notes: '', needsApproval: true, maxPerMonth: null },
+      name: 'Sala de reunião', hours: '', schedule: [], capacity: null, needsBooking: false, rules: '', booking: { mode: 'None', period: 'Day', shifts: [], link: '', notes: '', needsApproval: true, maxPerMonth: null },
     }))
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/building/areas/a9/photos')).toBe(true))
     expect(await screen.findByRole('tab', { name: 'Horário' })).toHaveAttribute('aria-selected', 'true')

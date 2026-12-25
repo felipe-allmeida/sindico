@@ -1,10 +1,13 @@
 import type { AreaBooking, AreaShift, CommonArea, Reservation } from '../api/types'
 import { t } from '../i18n'
+import { hourText, inWeekOrder, isTime, scheduleSummary, type DayHours } from './weekHours'
 
 /** What the team is typing about an area, with numbers still as the text of their fields. */
 export type AreaDraft = {
   name: string
   hours: string
+  /** The days the area opens, each with its hours; none while the hours were not told day by day. */
+  schedule: DayHours[]
   capacity: string
   rules: string
   mode: AreaBooking['mode']
@@ -24,6 +27,7 @@ export function draftOf(area?: CommonArea): AreaDraft {
   return {
     name: area?.name ?? '',
     hours: area?.hours ?? '',
+    schedule: area?.schedule ?? [],
     capacity: area?.capacity?.toString() ?? '',
     rules: area?.rules ?? '',
     mode: booking?.mode ?? (area?.needsBooking ? 'Team' : 'None'),
@@ -40,11 +44,12 @@ export function draftOf(area?: CommonArea): AreaDraft {
 const numberOf = (text: string): number | null => (/^\d+$/.test(text) ? Number.parseInt(text, 10) : null)
 
 /** What is sent to the API for a draft: only what counts for the way the area is booked. */
-export function bodyOf(draft: AreaDraft): Omit<CommonArea, 'id' | 'photos'> {
+export function bodyOf(draft: AreaDraft): Omit<CommonArea, 'id' | 'photos' | 'status'> {
   const team = draft.mode === 'Team'
   return {
     name: draft.name,
     hours: draft.hours,
+    schedule: inWeekOrder(draft.schedule),
     capacity: numberOf(draft.capacity),
     needsBooking: draft.mode !== 'None',
     rules: draft.rules,
@@ -58,6 +63,27 @@ export function bodyOf(draft: AreaDraft): Omit<CommonArea, 'id' | 'photos'> {
       maxPerMonth: team ? numberOf(draft.maxPerMonth) : null,
     },
   }
+}
+
+/** Whether every day that opens has both of its times typed. */
+export const scheduleComplete = (schedule: readonly DayHours[]): boolean => schedule.every((d) => isTime(d.opens) && isTime(d.closes))
+
+/** The hours of an area in one line: the days told one by one when there are any, or the text from before them. */
+export function hoursSummary(area: Pick<CommonArea, 'hours' | 'schedule'>): string {
+  return area.schedule?.length ? scheduleSummary(area.schedule) : area.hours
+}
+
+/**
+ * How an area stands now, in the words and the colour of its tag: open is right, everything else asks for attention.
+ * @returns Nothing when the API did not tell how the area stands.
+ */
+export function areaStatus(area: Pick<CommonArea, 'status'>): { tone: 'good' | 'wait'; text: string } | null {
+  const status = area.status
+  if (!status) return null
+  if (status.state === 'Open') return { tone: 'good', text: status.at ? t('Open until {{time}}', { time: hourText(status.at) }) : t('Open now') }
+  if (status.state === 'OpensLater' && status.at) return { tone: 'wait', text: t('Opens at {{time}}', { time: hourText(status.at) }) }
+  if (status.state === 'MissingHours') return { tone: 'wait', text: t('Hours missing') }
+  return { tone: 'wait', text: t('Closed today') }
 }
 
 /** How an area is booked, in one line of its card. */
@@ -83,8 +109,10 @@ export function openBookings(areaId: string, reservations: readonly Reservation[
  */
 export function areaMessage(draft: AreaDraft): string[] {
   const lines: string[] = []
+  const days = draft.schedule.filter((d) => isTime(d.opens) && isTime(d.closes))
   const hours = draft.hours.trim()
-  if (hours) lines.push(t('Hours: {{hours}}', { hours }))
+  if (days.length) lines.push(t('It is open {{hours}}.', { hours: scheduleSummary(days).replace(/^./, (first) => first.toLowerCase()) }))
+  else if (hours) lines.push(t('Hours: {{hours}}', { hours }))
   const capacity = numberOf(draft.capacity)
   if (capacity) lines.push(t('It fits {{count}} people.', { count: capacity }))
   if (draft.mode === 'None') lines.push(t('It does not have to be booked.'))
