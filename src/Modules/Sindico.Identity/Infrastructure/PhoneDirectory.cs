@@ -20,7 +20,9 @@ public sealed class PhoneDirectory(AppDbContext db, Sindico.Common.Tenancy.ITena
         var members = await db.Set<Membership>().Select(m => new { m.UserId, m.Phone, m.PhoneKey, m.Role }).ToListAsync(ct);
         var people = members.Where(m => m.Phone is not null && m.PhoneKey is not null)
             .Select(m => new PhoneContact(m.UserId, m.Phone!, m.PhoneKey!, RolePermissions.Of(m.Role))).ToList();
-        return new CondoContacts(name, people, members.Count - people.Count);
+        var without = members.Where(m => m.Phone is null || m.PhoneKey is null)
+            .Select(m => new PhonelessMember(m.UserId, RolePermissions.Of(m.Role))).ToList();
+        return new CondoContacts(name, people, without.Count) { PeopleWithoutPhone = without };
     }
 
     public string? KeyOf(string? phone) => Phone.Key(phone);

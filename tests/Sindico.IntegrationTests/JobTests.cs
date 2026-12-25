@@ -132,7 +132,7 @@ public class JobTests(ApiFixture api)
 
         Assert.Equal((null, 0), (Assert.Single(waiting).DoneAt, waiting[0].Attempts));
         Assert.Equal(before, whileStopped.Count);
-        Assert.Equal(["Aviso do Edifício Deploy\n*Água cortada*\n\nNa quinta, das 9h às 12h."], api.Chat.SentTo(phone).Skip(before));
+        Assert.Equal(["📢 *Aviso do Edifício Deploy*\n\n*Assunto:* Água cortada\n\n*Mensagem:*\nNa quinta, das 9h às 12h.\n\n_Para falar com o prédio, responda esta mensagem._"], api.Chat.SentTo(phone).Skip(before));
         Assert.Equal(1, delivery.GetProperty("sent").GetInt32());
         Assert.Equal(1, Assert.Single(await JobsAsync(condoId)).Attempts);
     }
@@ -166,6 +166,34 @@ public class JobTests(ApiFixture api)
         Assert.Empty(api.Chat.SentTo(phone).Skip(before));
         Assert.Equal((1, 0, 0), (delivery.GetProperty("sent").GetInt32(), delivery.GetProperty("waiting").GetInt32(), delivery.GetProperty("failed").GetInt32()));
         Assert.Equal(2, job.Attempts);
+    }
+
+    [Fact]
+    public async Task A_second_job_of_the_same_notice_e_mails_nobody_twice()
+    {
+        var (condoId, manager, residentEmail, _) = await CondoWithResident("Edifício Repetição");
+        int Mails() => api.Emails.SentTo(residentEmail).Count(m => m.Subject.EndsWith(": Caixa d'água", StringComparison.Ordinal));
+        var published = await Notices.PublishAsync(manager, "Caixa d'água", "Limpeza na terça.");
+        var id = (await published.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        await Notices.DeliveryAsync(manager, id);
+        var once = Mails();
+
+        // The counts were lost and the notice was queued again: the sending runs a second time from the start.
+        await using (var scope = api.Services.CreateAsyncScope())
+        {
+            scope.ServiceProvider.GetRequiredService<TenantContext>().Set(condoId);
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.RemoveRange(await db.Set<Announcement>().Where(a => a.NoticeId == id).ToListAsync());
+            scope.ServiceProvider.GetRequiredService<Sindico.Common.Jobs.IJobQueue>().Enqueue(new Sindico.Common.Conversation.NoticeAnnouncement(id));
+            await db.SaveChangesAsync();
+        }
+
+        await api.JobsDoneAsync(condoId);
+        var delivery = await Notices.DeliveryAsync(manager, id);
+
+        Assert.Equal((1, 1), (once, Mails()));
+        // Who had already been sent the e-mail still counts as sent to.
+        Assert.Equal((2, 0), (delivery.GetProperty("emailed").GetInt32(), delivery.GetProperty("emailFailed").GetInt32()));
     }
 
     [Fact]

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Reflection;
 using System.Text;
+using Sindico.Common.Conversation;
 using Sindico.Conversation;
 using Sindico.Conversation.Domain;
 using Sindico.Conversation.Infrastructure;
@@ -15,6 +16,111 @@ public class ConversationTests
 {
     private static readonly IStringLocalizer Texts = new ResourceManagerStringLocalizerFactory(
         Options.Create(new LocalizationOptions { ResourcesPath = "Resources" }), NullLoggerFactory.Instance).Create(typeof(Replies));
+
+    private static NoticeLine Notice(string body, int files = 0, string title = "Water off") => new(
+        Guid.NewGuid(), title, body, DateTimeOffset.UnixEpoch,
+        [.. Enumerable.Range(1, files).Select(i => new ChatFile($"key-{i}", $"file-{i}.pdf", "application/pdf"))]);
+
+    [Fact]
+    public void The_e_mail_of_a_notice_carries_the_whole_text_and_names_its_files_without_sending_them()
+    {
+        var text = new string('a', ConversationEngine.AnnouncedBodyLength + 300);
+
+        var (subject, body) = ConversationEngine.AnnouncedByEmail(Texts, "Aurora", Notice(text, files: 2), "https://site.test/app/notices");
+        var bare = ConversationEngine.AnnouncedByEmail(Texts, "Aurora", Notice("Thursday, 9 to 12."), "");
+
+        Assert.Equal("Notice from Aurora: Water off", subject);
+        Assert.Equal(string.Join("\n\n", [
+            "Water off",
+            text,
+            "Files of the notice, on the panel:\n- file-1.pdf\n- file-2.pdf",
+            "See the notices on the panel: https://site.test/app/notices",
+            "You get this e-mail because you are registered in Aurora.",
+        ]), body);
+        Assert.Equal("Water off\n\nThursday, 9 to 12.\n\nYou get this e-mail because you are registered in Aurora.", bare.Body);
+    }
+
+    [Fact]
+    public void The_e_mail_goes_to_who_got_nothing_on_whatsapp_and_to_who_did_not_get_the_whole_text()
+    {
+        var reads = new HashSet<string> { Sindico.Common.Security.Permissions.BuildingRead };
+        Sindico.Common.Security.PhoneContact Phone(string key) => new(Guid.NewGuid(), key, key, reads);
+        var (sent, waiting, failed, stopped, skipped) = (Phone("1"), Phone("2"), Phone("3"), Phone("4"), Phone("5"));
+        var (phoneless, cannotRead) = (new Sindico.Common.Security.PhonelessMember(Guid.NewGuid(), reads), new Sindico.Common.Security.PhonelessMember(Guid.NewGuid(), new HashSet<string>()));
+        var contacts = new Sindico.Common.Security.CondoContacts("Aurora", [sent, waiting, failed, stopped, skipped], 2) { PeopleWithoutPhone = [phoneless, cannotRead] };
+        Sindico.Conversation.Domain.NoticeDelivery Ended(Sindico.Common.Security.PhoneContact person, Sindico.Conversation.Domain.NoticeOutcome? outcome)
+        {
+            var delivery = new Sindico.Conversation.Domain.NoticeDelivery(Guid.NewGuid(), person.PhoneKey, DateTimeOffset.UnixEpoch);
+            if (outcome is { } ended) delivery.Finish(ended);
+            return delivery;
+        }
+        var reached = new Dictionary<string, Sindico.Conversation.Domain.NoticeDelivery>
+        {
+            ["1"] = Ended(sent, Sindico.Conversation.Domain.NoticeOutcome.Sent), ["2"] = Ended(waiting, Sindico.Conversation.Domain.NoticeOutcome.Waiting),
+            ["3"] = Ended(failed, Sindico.Conversation.Domain.NoticeOutcome.Failed), ["4"] = Ended(stopped, null),
+        };
+
+        var whole = NoticeBroadcast.ByEmail(contacts, contacts.People, reached, cut: false);
+        var cut = NoticeBroadcast.ByEmail(contacts, contacts.People, reached, cut: true);
+
+        Assert.Equal([phoneless.UserId, failed.UserId, stopped.UserId, skipped.UserId], whole.Unreached);
+        Assert.Equal([waiting.UserId], whole.Partly);
+        Assert.Equal(whole.Unreached, cut.Unreached);
+        Assert.Equal([sent.UserId, waiting.UserId], cut.Partly);
+    }
+
+    [Fact]
+    public void A_notice_is_one_message_with_the_condo_the_title_the_text_and_how_to_answer()
+    {
+        var reply = Assert.Single(ConversationEngine.Announced(Texts, "Aurora", Notice("Thursday, 9 to 12."), "https://site.test/app/notices"));
+
+        Assert.Null(reply.File);
+        Assert.Equal(string.Join("\n\n", [
+            string.Format(Texts[Replies.NoticeAnnouncement].Value, "Aurora"), string.Format(Texts[Replies.NoticeSubject].Value, "Water off"),
+            Texts[Replies.NoticeMessage].Value + "\nThursday, 9 to 12.", Texts[Replies.NoticeReplyHint].Value]), reply.Text);
+    }
+
+    [Fact]
+    public void The_first_file_carries_the_notice_and_the_others_are_said_to_be_on_the_panel()
+    {
+        var one = Assert.Single(ConversationEngine.Announced(Texts, "Aurora", Notice("Text.", files: 1), "https://site.test/app/notices"));
+        var three = Assert.Single(ConversationEngine.Announced(Texts, "Aurora", Notice("Text.", files: 3), "https://site.test/app/notices"));
+        var noAddress = Assert.Single(ConversationEngine.Announced(Texts, "Aurora", Notice("Text.", files: 3), ""));
+
+        Assert.Equal("file-1.pdf", one.File!.Name);
+        Assert.DoesNotContain(Texts[Replies.NoticeOtherFiles].Value, one.Text);
+        Assert.Equal("file-1.pdf", three.File!.Name);
+        Assert.Contains($"\n\n{Texts[Replies.NoticeOtherFiles].Value}: https://site.test/app/notices\n\n", three.Text);
+        Assert.Contains($"\n\n{Texts[Replies.NoticeOtherFiles].Value}.\n\n", noAddress.Text);
+    }
+
+    [Fact]
+    public void A_long_notice_goes_cut_and_says_the_rest_is_on_the_panel()
+    {
+        var exact = Assert.Single(ConversationEngine.Announced(Texts, "Aurora", Notice(new string('a', ConversationEngine.AnnouncedBodyLength)), "https://x.test/notices"));
+        var longer = Assert.Single(ConversationEngine.Announced(Texts, "Aurora", Notice(new string('a', ConversationEngine.AnnouncedBodyLength + 1)), "https://x.test/notices"));
+        var withFiles = ConversationEngine.Announced(Texts, "Aurora", Notice(new string('a', 2000), files: 2), "https://x.test/notices")[0];
+        // The letter at the cut is made of two code units: it stays whole or leaves whole.
+        var pair = Assert.Single(ConversationEngine.Announced(Texts, "Aurora", Notice(new string('a', ConversationEngine.AnnouncedBodyLength - 1) + "😀 end"), ""));
+
+        Assert.Contains(new string('a', ConversationEngine.AnnouncedBodyLength) + "\n\n" + Texts[Replies.NoticeReplyHint].Value, exact.Text);
+        Assert.Contains($"\n{new string('a', ConversationEngine.AnnouncedBodyLength)}…\n\n{Texts[Replies.NoticeRest].Value}: https://x.test/notices\n\n", longer.Text);
+        Assert.Contains($"…\n\n{Texts[Replies.NoticeRestAndFiles].Value}: https://x.test/notices\n\n", withFiles.Text);
+        Assert.Contains($"\n{new string('a', ConversationEngine.AnnouncedBodyLength - 1)}…\n\n{Texts[Replies.NoticeRest].Value}.", pair.Text);
+    }
+
+    [Fact]
+    public void A_message_too_long_for_a_caption_goes_as_a_text_followed_by_the_file()
+    {
+        var title = new string('t', 120);
+        var fits = ConversationEngine.Announced(Texts, "Aurora", Notice(new string('a', 500), files: 1, title), "");
+        var tooLong = ConversationEngine.Announced(Texts, new string('c', 200), Notice(new string('a', 700), files: 1, title), "");
+
+        Assert.True(Assert.Single(fits).Text.Length <= ConversationEngine.CaptionLength);
+        Assert.Equal(2, tooLong.Count);
+        Assert.True(tooLong[0].File is null && tooLong[0].Text.Length > ConversationEngine.CaptionLength);
+        Assert.Equal(("", "file-1.pdf"), (tooLong[1].Text, tooLong[1].File!.Name));
+    }
 
     private static IEnumerable<string> Names() =>
         typeof(Replies).GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => f.IsLiteral).Select(f => f.Name);

@@ -27,6 +27,10 @@ export type ListRowProps = {
    * takes the lines it needs, with the detail under it.
    */
   inline?: boolean
+  /** A few words at the end of the line of the detail, such as when it happened. With it, a long detail is cut in one line. */
+  meta?: string
+  /** Marks the row of the item open beside the list. */
+  current?: boolean
 } & (
   | { /** The address the row opens. */ to: string; children?: never; defaultOpen?: never }
   | { to?: never; /** What the row opens right below itself, in the list. */ children: ReactNode; defaultOpen?: boolean }
@@ -36,14 +40,15 @@ export type ListRowProps = {
 const touch = {
   width: '100%', minHeight: 54, px: 1, py: 1, display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 1.5,
   borderRadius: 1, typography: 'body1', color: 'text.primary', textAlign: 'left', textDecoration: 'none',
-  '&:hover': { bgcolor: 'primary.soft' },
+  '&:hover, &[aria-current="true"]': { bgcolor: 'primary.soft' },
 } as const
 
 /**
  * A line of a list that opens something: another screen, or what it holds, right below it. It is an item of a `List`
- * with dividers, with the same arrow at the end in every list; the arrow turns down while the row is open.
+ * with dividers, with the same arrow at the end in every list; the arrow turns down while the row is open. Beside the item
+ * it opens, as in a list with the item at its side, the row of that item stays lit.
  */
-export function ListRow({ title, overline, detail, alert, start, wrap = false, inline = false, to, children, defaultOpen = false }: ListRowProps): ReactElement {
+export function ListRow({ title, overline, detail, alert, start, wrap = false, inline = false, meta, current = false, to, children, defaultOpen = false }: ListRowProps): ReactElement {
   const [open, setOpen] = useState(defaultOpen)
   const panel = `list-row-${useId()}`
 
@@ -62,12 +67,15 @@ export function ListRow({ title, overline, detail, alert, start, wrap = false, i
           display: 'block', fontWeight: 600, overflowWrap: 'anywhere',
           ...(inline && { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: { md: 'nowrap' } }),
         }}>{title}</Typography>
-        {(detail || alert) && (
-          <Typography component="span" variant="caption" sx={{ display: 'block', color: 'text.secondary', overflowWrap: 'anywhere' }}>
-            {detail}{detail && alert && ' · '}
-            {/* The words say it is urgent or late; the colour only repeats them. */}
-            {alert && <Box component="strong" sx={{ color: 'error.main', fontWeight: 600 }}>{alert}</Box>}
-          </Typography>
+        {(detail || alert || meta) && (
+          <Box component="span" sx={{ display: 'flex', alignItems: 'baseline', gap: 1.5 }}>
+            <Typography component="span" variant="caption" noWrap={!!meta} sx={{ display: 'block', flex: 1, minWidth: 0, color: 'text.secondary', overflowWrap: 'anywhere' }}>
+              {detail}{detail && alert && ' · '}
+              {/* The words say it is urgent or late; the colour only repeats them. */}
+              {alert && <Box component="strong" sx={{ color: 'error.main', fontWeight: 600 }}>{alert}</Box>}
+            </Typography>
+            {meta && <Typography component="span" variant="caption" sx={{ flex: 'none', color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>{meta}</Typography>}
+          </Box>
         )}
       </Box>
       <Box component="span" sx={{
@@ -85,8 +93,8 @@ export function ListRow({ title, overline, detail, alert, start, wrap = false, i
       <Box sx={{ mx: -1 }}>
         {to !== undefined
           ? inline
-            ? <Tooltip title={title} describeChild={false} placement="top-start"><Box component={RouterLink} to={to} aria-label={[title, detail, alert].filter(Boolean).join(', ')} sx={touch}>{content}</Box></Tooltip>
-            : <Box component={RouterLink} to={to} sx={touch}>{content}</Box>
+            ? <Tooltip title={title} describeChild={false} placement="top-start"><Box component={RouterLink} to={to} aria-current={current ? 'true' : undefined} aria-label={[title, detail, alert, meta].filter(Boolean).join(', ')} sx={touch}>{content}</Box></Tooltip>
+            : <Box component={RouterLink} to={to} aria-current={current ? 'true' : undefined} sx={touch}>{content}</Box>
           : <ButtonBase type="button" aria-expanded={open} aria-controls={open ? panel : undefined} onClick={() => setOpen(!open)} sx={touch}>{content}</ButtonBase>}
       </Box>
       {to === undefined && open && <Box id={panel} role="region" aria-label={title} sx={{ pt: 0.5, pb: 1.5 }}>{children}</Box>}

@@ -33,6 +33,10 @@ public static class BuildingErrors
     public static readonly Error TooManyFiles = new("building.too_many_files", "A notice takes at most 5 files.");
     public static readonly Error AttachmentNotFound = new("building.attachment_not_found", "File not found.", ErrorKind.NotFound);
     public static readonly Error NoticeWithdrawn = new("building.notice_withdrawn", "This notice was already withdrawn.", ErrorKind.Conflict);
+    public static readonly Error NoticeAlreadySent = new("building.notice_already_sent", "This notice was already sent and can no longer be changed.", ErrorKind.Conflict);
+    public static readonly Error SendTimeInvalid = new("building.send_time_invalid", "Choose a day and a time for the notice to go out.");
+    public static readonly Error SendTimePast = new("building.send_time_past", "Choose a day and a time that have not passed yet.");
+    public static readonly Error SendTimeTooFar = new("building.send_time_too_far", "A notice is scheduled up to one year ahead.");
 
     public static readonly Error DocumentNotFound = new("building.document_not_found", "Document not found.", ErrorKind.NotFound);
     public static readonly Error FileRequired = new("building.file_required", "Choose a file.");

@@ -362,7 +362,7 @@ public class ConversationTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task A_notice_goes_right_away_with_its_files_to_who_wrote_in_the_last_day()
+    public async Task A_notice_goes_right_away_in_one_message_with_its_first_file_to_who_wrote_in_the_last_day()
     {
         var (_, manager, phone) = await CondoWithResident("Edifício Envio", "Rita Moradora");
         await Say(phone, "Oi");
@@ -373,7 +373,7 @@ public class ConversationTests(ApiFixture api)
         var sent = api.Chat.SentTo(phone).Skip(before).ToList();
         var asResident = await Say(phone, "0");
 
-        Assert.Equal(["Aviso do Edifício Envio\n*Portão novo*\n\nInstalação na sexta.", "[portao.png image/png]", "[manual.pdf application/pdf]"], sent);
+        Assert.Equal(["[portao.png image/png] 📢 *Aviso do Edifício Envio*\n\n*Assunto:* Portão novo\n\n*Mensagem:*\nInstalação na sexta.\n\nOs outros arquivos estão no painel: https://sindico.test/app/notices\n\n_Para falar com o prédio, responda esta mensagem._"], sent);
         Assert.Equal((1, 0, 0), (delivery.GetProperty("sent").GetInt32(), delivery.GetProperty("waiting").GetInt32(), delivery.GetProperty("failed").GetInt32()));
         Assert.Equal(1, delivery.GetProperty("noPhone").GetInt32());
         Assert.StartsWith("Olá, Rita.", Assert.Single(asResident));
@@ -396,12 +396,12 @@ public class ConversationTests(ApiFixture api)
         Assert.Equal((0, 1), (delivery.GetProperty("sent").GetInt32(), delivery.GetProperty("waiting").GetInt32()));
         Assert.Contains(api.Chat.Templates, t => t.Condo == "Edifício Espera" && t.Title == title);
         Assert.Empty(nothingYet);
-        Assert.Equal([$"Aviso do Edifício Espera\n*{title}*\n\nDia 20, no salão.\n\nResponda 0 para ver as opções de novo.", "[edital.pdf application/pdf]"], first);
+        Assert.Equal([$"[edital.pdf application/pdf] 📢 *Aviso do Edifício Espera*\n\n*Assunto:* {title}\n\n*Mensagem:*\nDia 20, no salão.\n\n_Para falar com o prédio, responda esta mensagem._", "Responda 0 para ver as opções de novo."], first);
         Assert.StartsWith("Olá, Rita.", Assert.Single(second));
     }
 
     [Fact]
-    public async Task A_resident_does_not_see_how_the_sending_went()
+    public async Task A_resident_sees_neither_how_the_sending_went_nor_who_published()
     {
         var residentEmail = Mail("leitor");
         var (_, manager, _) = await CondoWithResident("Edifício Leitura");
@@ -412,7 +412,281 @@ public class ConversationTests(ApiFixture api)
         var resident = await api.LoginAsync(residentEmail);
         var seen = (await resident.GetFromJsonAsync<JsonElement>("/building/notices")).EnumerateArray().Single();
 
+        var asTeam = (await manager.GetFromJsonAsync<JsonElement>("/building/notices")).EnumerateArray().Single();
+
         Assert.Equal(JsonValueKind.Null, seen.GetProperty("delivery").ValueKind);
+        Assert.Equal(JsonValueKind.Null, seen.GetProperty("publishedBy").ValueKind);
+        Assert.Equal("Dono", asTeam.GetProperty("publishedBy").GetString());
+        Assert.Equal(HttpStatusCode.Forbidden, (await resident.GetAsync("/building/notices/reach")).StatusCode);
+    }
+
+    [Fact]
+    public async Task The_reach_counted_before_matches_the_sending_and_names_nobody()
+    {
+        var (_, manager, _) = await CondoWithResident("Edifício Alcance", "Rita Moradora");
+        (await manager.PostAsJsonAsync("/members", new { name = "Sem Telefone", email = Mail("sem"), role = "Resident" })).EnsureSuccessStatusCode();
+
+        var reach = await manager.GetFromJsonAsync<JsonElement>("/building/notices/reach");
+        var delivery = await Notices.DeliveryAsync(manager, await Published(await Notices.PublishAsync(manager, "Aviso", "Texto.")));
+
+        Assert.Equal(["byPhone", "noPhone", "byEmail", "emailOn"], reach.EnumerateObject().Select(p => p.Name));
+        // Nobody wrote to the number, so everyone gets the whole notice by e-mail: the two without a phone and the one who gets only the title.
+        Assert.Equal((3, true), (reach.GetProperty("byEmail").GetInt32(), reach.GetProperty("emailOn").GetBoolean()));
+        Assert.Equal((reach.GetProperty("byEmail").GetInt32(), 0, 0), (delivery.GetProperty("emailed").GetInt32(), delivery.GetProperty("emailFailed").GetInt32(), delivery.GetProperty("missed").GetInt32()));
+        Assert.Equal(delivery.GetProperty("sent").GetInt32() + delivery.GetProperty("waiting").GetInt32() + delivery.GetProperty("failed").GetInt32(), reach.GetProperty("byPhone").GetInt32());
+        Assert.Equal(delivery.GetProperty("noPhone").GetInt32(), reach.GetProperty("noPhone").GetInt32());
+        Assert.Equal((1, 2), (reach.GetProperty("byPhone").GetInt32(), reach.GetProperty("noPhone").GetInt32()));
+    }
+
+    private static async Task<string?> CodeOf(HttpResponseMessage response) =>
+        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error_code").GetString();
+
+    private int TimesSent(string phone, string title) => api.Chat.SentTo(phone).Count(text => text.Contains(title));
+
+    private static IEnumerable<string?> Titles(JsonElement notices) => notices.EnumerateArray().Select(n => n.GetProperty("title").GetString());
+
+    [Fact]
+    public async Task A_scheduled_notice_is_seen_only_by_the_team_until_its_time_and_then_goes_to_who_is_there_at_that_time()
+    {
+        var residentEmail = Mail("leitor");
+        var (condoId, manager, phone) = await CondoWithResident("Edifício Agenda");
+        (await manager.PostAsJsonAsync("/members", new { name = "Leo Leitor", email = residentEmail, role = "Resident" })).EnsureSuccessStatusCode();
+        var resident = await api.LoginAsync(residentEmail);
+        await Say(phone, "Oi");
+        var at = api.Clock.GetUtcNow().AddMinutes(2);
+
+        var scheduled = await Notices.ScheduleAsync(manager, "Portão agendado", "Conserto na sexta.", at, ("laudo.pdf", Pdf));
+        Assert.Equal(HttpStatusCode.Created, scheduled.StatusCode);
+        var created = await scheduled.Content.ReadFromJsonAsync<JsonElement>();
+        var id = created.GetProperty("id").GetGuid();
+        var file = created.GetProperty("attachments")[0].GetProperty("id").GetGuid();
+        // Who receives is counted when the notice goes out: this person arrived after it was written.
+        var newcomer = NewPhone();
+        (await manager.PostAsJsonAsync("/members", new { name = "Nina Nova", email = Mail("nova"), role = "Resident", phone = newcomer.Typed })).EnsureSuccessStatusCode();
+        await api.Runner.RunDueAsync(Sindico.Common.Conversation.NoticeAnnouncement.Kind, CancellationToken.None);
+
+        var residentBefore = await resident.GetFromJsonAsync<JsonElement>("/building/notices?scheduled=true");
+        var teamPlain = await manager.GetFromJsonAsync<JsonElement>("/building/notices");
+        var teamBefore = Assert.Single((await manager.GetFromJsonAsync<JsonElement>("/building/notices?scheduled=true")).EnumerateArray());
+        var assistantBefore = Assert.Single(await Say(phone, "3"));
+        var fileForResident = await resident.GetAsync($"/building/notices/{id}/attachments/{file}/file");
+        var fileForTeam = await manager.GetAsync($"/building/notices/{id}/attachments/{file}/file");
+        var sentBefore = TimesSent(phone, "Portão agendado");
+
+        // The server was stopped at the time of the notice and came back hours later.
+        api.Clock.Advance(TimeSpan.FromHours(3));
+        await api.JobsDoneAsync(condoId);
+        var delivery = await Notices.DeliveryAsync(manager, id);
+        var residentAfter = Assert.Single((await resident.GetFromJsonAsync<JsonElement>("/building/notices")).EnumerateArray());
+        var sentAfter = TimesSent(phone, "Portão agendado");
+        var assistantAfter = (await Say(phone, "3"))[0];
+
+        Assert.False(created.GetProperty("sent").GetBoolean());
+        Assert.Equal(new DateTimeOffset(at.Year, at.Month, at.Day, at.Hour, at.Minute, 0, TimeSpan.Zero), created.GetProperty("scheduledFor").GetDateTimeOffset());
+        Assert.Empty(residentBefore.EnumerateArray());
+        Assert.Empty(teamPlain.EnumerateArray());
+        Assert.Equal(("Portão agendado", false, "Dono"), (teamBefore.GetProperty("title").GetString(), teamBefore.GetProperty("sent").GetBoolean(), teamBefore.GetProperty("publishedBy").GetString()));
+        Assert.StartsWith("Não há avisos.", assistantBefore);
+        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.OK), (fileForResident.StatusCode, fileForTeam.StatusCode));
+        Assert.Equal(0, sentBefore);
+        Assert.Equal(2, delivery.GetProperty("sent").GetInt32() + delivery.GetProperty("waiting").GetInt32() + delivery.GetProperty("failed").GetInt32());
+        Assert.Equal(1, sentAfter);
+        Assert.True(residentAfter.GetProperty("sent").GetBoolean());
+        // The notice is dated by when it went out, not by when it was written or by the time chosen for it.
+        Assert.InRange(residentAfter.GetProperty("publishedAt").GetDateTimeOffset(), at.AddHours(2), api.Clock.GetUtcNow());
+        Assert.Contains("Portão agendado", assistantAfter);
+        Assert.Equal(HttpStatusCode.OK, (await resident.GetAsync($"/building/notices/{id}/attachments/{file}/file")).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_time_that_passed_or_is_too_far_or_is_not_a_time_is_refused()
+    {
+        var (_, manager, _) = await CondoWithResident("Edifício Relógio");
+        var now = api.Clock.GetUtcNow();
+        async Task<(HttpStatusCode, string?)> Try(string? day, string? time)
+        {
+            using var form = new MultipartFormDataContent { { new StringContent("Aviso"), "title" }, { new StringContent("Texto."), "body" } };
+            if (day is not null) form.Add(new StringContent(day), "day");
+            if (time is not null) form.Add(new StringContent(time), "time");
+            var response = await manager.PostAsync("/building/notices", form);
+            return (response.StatusCode, await CodeOf(response));
+        }
+
+        var (pastDay, pastTime) = Notices.At(now.AddMinutes(-1));
+        var (farDay, farTime) = Notices.At(now.AddYears(1).AddDays(2));
+
+        Assert.Equal((HttpStatusCode.BadRequest, "building.send_time_past"), await Try(pastDay, pastTime));
+        Assert.Equal((HttpStatusCode.BadRequest, "building.send_time_too_far"), await Try(farDay, farTime));
+        Assert.Equal((HttpStatusCode.BadRequest, "building.send_time_invalid"), await Try(farDay, null));
+        Assert.Equal((HttpStatusCode.BadRequest, "building.send_time_invalid"), await Try(null, "08:00"));
+        Assert.Equal((HttpStatusCode.BadRequest, "building.send_time_invalid"), await Try("amanhã", "cedo"));
+        Assert.Empty((await manager.GetFromJsonAsync<JsonElement>("/building/notices?scheduled=true")).EnumerateArray());
+    }
+
+    [Fact]
+    public async Task A_waiting_notice_is_edited_or_cancelled_and_neither_after_it_went_out()
+    {
+        var (condoId, manager, phone) = await CondoWithResident("Edifício Edição");
+        await Say(phone, "Oi");
+        var now = api.Clock.GetUtcNow();
+        var first = await Notices.ScheduleAsync(manager, "Primeiro texto", "Antes.", now.AddMinutes(2), ("antigo.pdf", Pdf), ("fica.pdf", Pdf));
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+        var firstBody = await first.Content.ReadFromJsonAsync<JsonElement>();
+        var edited = firstBody.GetProperty("id").GetGuid();
+        var files = firstBody.GetProperty("attachments").EnumerateArray().Select(a => a.GetProperty("id").GetGuid()).ToList();
+        var cancelled = await Published(await Notices.ScheduleAsync(manager, "Cancelado", "Nunca sai.", now.AddMinutes(2)));
+
+        var tooMany = await Notices.EditAsync(manager, edited, "x", "x", now.AddMinutes(3), files, [.. Enumerable.Range(0, 4).Select(i => ($"{i}.pdf", Pdf))]);
+        var change = await Notices.EditAsync(manager, edited, "Texto corrigido", "Depois.", now.AddMinutes(3), [files[1]], ("novo.pdf", Pdf));
+        var changed = await change.Content.ReadFromJsonAsync<JsonElement>();
+        var goneFile = await manager.GetAsync($"/building/notices/{edited}/attachments/{files[0]}/file");
+        var cancel = await manager.PutAsync($"/building/notices/{cancelled}/cancel", null);
+        var cancelTwice = await manager.PutAsync($"/building/notices/{cancelled}/cancel", null);
+        var waiting = await manager.GetFromJsonAsync<JsonElement>("/building/notices?scheduled=true");
+
+        api.Clock.Advance(TimeSpan.FromMinutes(4));
+        await api.JobsDoneAsync(condoId);
+        await Notices.DeliveryAsync(manager, edited);
+        var editLate = await Notices.EditAsync(manager, edited, "Tarde", "Demais.", null);
+        var cancelLate = await manager.PutAsync($"/building/notices/{edited}/cancel", null);
+        var nowLate = await manager.PutAsync($"/building/notices/{edited}/send-now", null);
+        var listed = await manager.GetFromJsonAsync<JsonElement>("/building/notices?scheduled=true");
+
+        Assert.Equal((HttpStatusCode.BadRequest, "building.too_many_files"), (tooMany.StatusCode, await CodeOf(tooMany)));
+        Assert.Equal(HttpStatusCode.OK, change.StatusCode);
+        Assert.Equal(("Texto corrigido", "Depois.", false), (changed.GetProperty("title").GetString(), changed.GetProperty("body").GetString(), changed.GetProperty("sent").GetBoolean()));
+        Assert.Equal(["fica.pdf", "novo.pdf"], changed.GetProperty("attachments").EnumerateArray().Select(a => a.GetProperty("fileName").GetString()));
+        Assert.Equal(HttpStatusCode.NotFound, goneFile.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, cancel.StatusCode);
+        Assert.Equal((HttpStatusCode.Conflict, "building.notice_withdrawn"), (cancelTwice.StatusCode, await CodeOf(cancelTwice)));
+        Assert.Equal(["Texto corrigido"], Titles(waiting));
+        Assert.Equal((1, 0, 0), (TimesSent(phone, "Texto corrigido"), TimesSent(phone, "Primeiro texto"), TimesSent(phone, "Cancelado")));
+        Assert.Equal((HttpStatusCode.Conflict, "building.notice_already_sent"), (editLate.StatusCode, await CodeOf(editLate)));
+        Assert.Equal((HttpStatusCode.Conflict, "building.notice_already_sent"), (cancelLate.StatusCode, await CodeOf(cancelLate)));
+        Assert.Equal((HttpStatusCode.Conflict, "building.notice_already_sent"), (nowLate.StatusCode, await CodeOf(nowLate)));
+        Assert.Equal(["Texto corrigido"], Titles(listed));
+        Assert.True(listed[0].GetProperty("sent").GetBoolean());
+    }
+
+    [Fact]
+    public async Task A_waiting_notice_sent_now_goes_out_once_and_its_time_no_longer_sends_it()
+    {
+        var (condoId, manager, phone) = await CondoWithResident("Edifício Agora");
+        await Say(phone, "Oi");
+        var id = await Published(await Notices.ScheduleAsync(manager, "Sai agora", "Texto.", api.Clock.GetUtcNow().AddMinutes(2)));
+
+        var sendNow = await manager.PutAsync($"/building/notices/{id}/send-now", null);
+        await Notices.DeliveryAsync(manager, id);
+        var twice = await manager.PutAsync($"/building/notices/{id}/send-now", null);
+        api.Clock.Advance(TimeSpan.FromMinutes(3));
+        await api.JobsDoneAsync(condoId);
+
+        Assert.Equal(HttpStatusCode.NoContent, sendNow.StatusCode);
+        Assert.Equal((HttpStatusCode.Conflict, "building.notice_already_sent"), (twice.StatusCode, await CodeOf(twice)));
+        Assert.Equal(1, TimesSent(phone, "Sai agora"));
+        Assert.True((await manager.GetFromJsonAsync<JsonElement>("/building/notices")).EnumerateArray().Single().GetProperty("sent").GetBoolean());
+    }
+
+    private int NoticeMails(string email) => api.Emails.SentTo(email).Count(m => m.Subject.StartsWith("Aviso do ", StringComparison.Ordinal));
+
+    private static (int Sent, int Waiting, int Failed, int NoPhone, int Emailed, int EmailFailed, int Missed) Counts(JsonElement delivery)
+    {
+        int Of(string name) => delivery.GetProperty(name).GetInt32();
+        return (Of("sent"), Of("waiting"), Of("failed"), Of("noPhone"), Of("emailed"), Of("emailFailed"), Of("missed"));
+    }
+
+    /// <summary>
+    ///     Registers a condo with the manager, without a phone, and a resident who wrote to the number in the last day.
+    /// </summary>
+    private async Task<(Guid CondoId, HttpClient Manager, string ManagerEmail, string ResidentEmail, string Phone)> CondoWithTalker(string condo)
+    {
+        var (managerEmail, residentEmail) = (Mail("sindico"), Mail("fala"));
+        var (condoId, _) = await api.RegisterCondoAsync(condo, managerEmail);
+        var manager = await api.LoginAsync(managerEmail);
+        var phone = NewPhone();
+        (await manager.PostAsJsonAsync("/members", new { name = "Rita Moradora", email = residentEmail, role = "Resident", phone = phone.Typed })).EnsureSuccessStatusCode();
+        await Say(phone.WhatsApp, "Oi");
+        return (condoId, manager, managerEmail, residentEmail, phone.WhatsApp);
+    }
+
+    [Fact]
+    public async Task Who_did_not_get_the_whole_notice_on_whatsapp_gets_it_by_e_mail_once_and_nobody_else_does()
+    {
+        var (quietEmail, phonelessEmail, outsiderEmail) = (Mail("quieta"), Mail("semfone"), Mail("fora"));
+        var (_, manager, managerEmail, talkerEmail, _) = await CondoWithTalker("Edifício Correio");
+        (await manager.PostAsJsonAsync("/members", new { name = "Nina Quieta", email = quietEmail, role = "Resident", phone = NewPhone().Typed })).EnsureSuccessStatusCode();
+        (await manager.PostAsJsonAsync("/members", new { name = "Leo Sem Fone", email = phonelessEmail, role = "Resident" })).EnsureSuccessStatusCode();
+        var (otherCondo, _) = await api.RegisterCondoAsync("Edifício Vizinho", Mail("vizinho"));
+        await api.AddMemberAsync(otherCondo, outsiderEmail, Sindico.Identity.Domain.Role.Resident);
+
+        var reach = await manager.GetFromJsonAsync<JsonElement>("/building/notices/reach");
+        var id = await Published(await Notices.PublishAsync(manager, "Portão novo", "Instalação na sexta.", ("planta.pdf", Pdf)));
+        var delivery = await Notices.DeliveryAsync(manager, id);
+        var mail = api.Emails.SentTo(phonelessEmail).Single(m => m.Subject.StartsWith("Aviso do ", StringComparison.Ordinal));
+
+        Assert.Equal((2, 2, 3, true), (reach.GetProperty("byPhone").GetInt32(), reach.GetProperty("noPhone").GetInt32(), reach.GetProperty("byEmail").GetInt32(), reach.GetProperty("emailOn").GetBoolean()));
+        Assert.Equal((1, 1, 0, 2, 3, 0, 0), Counts(delivery));
+        // Who got the whole notice on WhatsApp gets no e-mail. Who got only the title, or has no phone, gets one.
+        Assert.Equal((0, 1, 1, 1, 0), (NoticeMails(talkerEmail), NoticeMails(quietEmail), NoticeMails(phonelessEmail), NoticeMails(managerEmail), NoticeMails(outsiderEmail)));
+        Assert.Equal("Aviso do Edifício Correio: Portão novo", mail.Subject);
+        Assert.Equal(string.Join("\n\n", [
+            "Portão novo",
+            "Instalação na sexta.",
+            "Arquivos do aviso, no painel:\n- planta.pdf",
+            "Veja os avisos no painel: https://sindico.test/app/notices",
+            "Você recebe este e-mail por fazer parte do cadastro do Edifício Correio.",
+        ]), mail.Body);
+    }
+
+    [Fact]
+    public async Task A_text_too_long_for_whatsapp_goes_whole_by_e_mail_also_to_who_got_the_message()
+    {
+        var (_, manager, managerEmail, talkerEmail, phone) = await CondoWithTalker("Edifício Longo");
+        var text = new string('a', 701) + " fim do aviso";
+
+        var delivery = await Notices.DeliveryAsync(manager, await Published(await Notices.PublishAsync(manager, "Regulamento", text)));
+
+        Assert.Equal((1, 0, 0, 1, 2, 0, 0), Counts(delivery));
+        Assert.Equal(1, TimesSent(phone, "Regulamento"));
+        Assert.DoesNotContain("fim do aviso", api.Chat.SentTo(phone)[^1]);
+        Assert.Contains(text, api.Emails.SentTo(talkerEmail).Single(m => m.Subject == "Aviso do Edifício Longo: Regulamento").Body);
+        Assert.Equal(1, NoticeMails(managerEmail));
+    }
+
+    [Fact]
+    public async Task Who_the_channel_refuses_gets_the_e_mail_and_without_e_mail_is_counted_as_not_reached()
+    {
+        var (_, manager, managerEmail, talkerEmail, phone) = await CondoWithTalker("Edifício Recusa");
+        async Task<JsonElement> Send(string title) => await Notices.DeliveryAsync(manager, await Published(await Notices.PublishAsync(manager, title, "Texto.")));
+        api.Chat.Refusing[phone] = true;
+        api.Chat.RefuseTemplates = true;
+        try
+        {
+            var refused = await Send("Recusado");
+            var mailsAfterFirst = (NoticeMails(talkerEmail), NoticeMails(managerEmail));
+
+            api.Emails.Failure = new InvalidOperationException("The provider is down.");
+            var failing = await Send("Provedor fora");
+            api.Emails.Failure = null;
+
+            api.Emails.IsConfigured = false;
+            var reach = await manager.GetFromJsonAsync<JsonElement>("/building/notices/reach");
+            var off = await Send("Sem provedor");
+
+            Assert.Equal((0, 0, 1, 1, 2, 0, 0), Counts(refused));
+            Assert.Equal((1, 1), mailsAfterFirst);
+            Assert.Equal((0, 0, 1, 1, 0, 2, 2), Counts(failing));
+            Assert.Equal((1, 1, 0, false), (reach.GetProperty("byPhone").GetInt32(), reach.GetProperty("noPhone").GetInt32(), reach.GetProperty("byEmail").GetInt32(), reach.GetProperty("emailOn").GetBoolean()));
+            Assert.Equal((0, 0, 1, 1, 0, 0, 2), Counts(off));
+            Assert.Equal((1, 1), (NoticeMails(talkerEmail), NoticeMails(managerEmail)));
+        }
+        finally
+        {
+            api.Chat.Refusing.TryRemove(phone, out _);
+            api.Chat.RefuseTemplates = false;
+            api.Emails.Failure = null;
+            api.Emails.IsConfigured = true;
+        }
     }
 
     [Fact]

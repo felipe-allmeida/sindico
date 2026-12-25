@@ -313,7 +313,7 @@ export function DesignPage() {
           </List>
         </Card>
       </Piece>
-              <Piece names="ListRow, ListGroup" use={t('ListRow is a line of a list that opens something: another screen or, right below it, what it holds. It takes an icon or a date at the start and a part of the detail in red, for what is urgent or overdue. ListGroup puts rows under a thin band with a name and a count.')}>
+              <Piece names="ListRow, ListGroup" use={t('ListRow is a line of a list that opens something: another screen or, right below it, what it holds. It takes an icon or a date at the start, a part of the detail in red, for what is urgent or overdue, and a few words at the end of the detail, such as when it happened. Beside the item it opens, the row of that item stays lit. ListGroup puts rows under a thin band with a name and a count.')}>
         <Card title={t('To resolve')}>
           <List dividers aria-label={t('To resolve')}>
             <ListRow to="/tickets" start="MailOpen" title={t('Leak in the garage, space 12')} detail={t('Urgent request')} alert={t('answer by 13:41')} />
@@ -334,6 +334,12 @@ export function DesignPage() {
               </ListRow>
             </ListGroup>
           </Stack>
+        </Card>
+        <Card title={t('Beside the open item')}>
+          <List dividers aria-label={t('Beside the open item')}>
+            <ListRow to="/design" title={t('Water off on Thursday, 9 to 12')} detail={t('The pump of the water tank goes through maintenance on Thursday.')} meta="09:12" current />
+            <ListRow to="/notices" title={t('Assembly in January')} detail={t('The ordinary assembly is on the 20th of January, at 19:30.')} meta="04/12" />
+          </List>
         </Card>
         <Card title={t('Summary of the month')}>
           <List dividers aria-label={t('Summary of the month')}>
