@@ -27,6 +27,7 @@ public static class ChangeCatalog
     {
         ["BuildingInfo"] = new(["Title"]),
         ["BuildingProfile"] = new([]),
+        ["BuildingLayout"] = new([]),
         ["CommitmentMark"] = new([], "CustomCommitment", "CommitmentId"),
         ["CommonArea"] = new(["Name"]),
         ["Condo"] = new(["Name"]),
@@ -41,6 +42,7 @@ public static class ChangeCatalog
         ["Obligation"] = new(["Title"]),
         ["ObligationCompletion"] = new([], "Obligation", "ObligationId"),
         ["Occupancy"] = new([], "Unit", "UnitId", "UserId"),
+        ["Part"] = new(["Name"]),
         ["Poll"] = new(["Question"]),
         ["Procurement"] = new(["Title"]),
         ["Quote"] = new(["Supplier"], "Procurement", "ProcurementId"),

@@ -36,6 +36,6 @@ public sealed class ReadRoster : IEndpoint
         if (!reading.IsSuccess) return reading.Error!.ToProblem(http);
 
         var lines = await desk.CheckAsync(reading.Value!.Lines, ct);
-        return Results.Ok(new RosterResponse(reading.Value.Source.ToString(), [.. lines.Select(RosterLineResponse.From)]));
+        return Results.Ok(new RosterResponse(reading.Value.Source.ToString(), [.. lines.Select(RosterLineResponse.From)], await desk.NewPartsAsync(lines, ct)));
     }
 }

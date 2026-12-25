@@ -4,7 +4,7 @@ import { useState, type ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAssignResident } from '../../../api/queries'
 import { errorMessage } from '../../../api/client'
-import type { Member, ResidentKind, Unit } from '../../../api/types'
+import type { Member, ResidentKind } from '../../../api/types'
 import { Button } from '../../design-system/button/Button'
 import { Card } from '../../design-system/card/Card'
 import { ErrorNote } from '../../design-system/error-note/ErrorNote'
@@ -12,18 +12,20 @@ import { Select } from '../../design-system/select/Select'
 import { kindLabel, kinds, unitLabel } from '../../../lib/labels'
 
 type LinkPersonProps = {
-  unit: Unit
+  unit: { id: string; part: string; block: string; number: string }
+  /** The people already linked to the unit, who are left out of the choice. */
+  linked: readonly string[]
   members: Member[]
   onClose: () => void
 }
 
 /** Links a person already registered to a unit, saying how: owner, tenant, who lives there. */
-export function LinkPerson({ unit, members, onClose }: LinkPersonProps): ReactElement {
+export function LinkPerson({ unit, linked: already, members, onClose }: LinkPersonProps): ReactElement {
   const { t } = useTranslation()
   const assign = useAssignResident()
   const [userId, setUserId] = useState('')
   const [kind, setKind] = useState<ResidentKind>('Owner')
-  const linked = new Set(unit.residents.map((r) => r.userId))
+  const linked = new Set(already)
   const available = members.filter((m) => !linked.has(m.userId))
 
   async function link() {
