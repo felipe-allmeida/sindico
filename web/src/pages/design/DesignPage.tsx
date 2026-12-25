@@ -19,6 +19,8 @@ import { DataTable } from '../../components/design-system/data-table/DataTable'
 import { LinearProgress } from '../../components/design-system/linear-progress/LinearProgress'
 import { Link as AppLink } from '../../components/design-system/link/Link'
 import { Pagination } from '../../components/design-system/pagination/Pagination'
+import { Pager, usePage } from '../../components/design-system/pager/Pager'
+import { PeriodFilter, usePeriod } from '../../components/design-system/period-filter/PeriodFilter'
 import { SearchField } from '../../components/design-system/search-field/SearchField'
 import { Skeleton } from '../../components/design-system/skeleton/Skeleton'
 import { Tabs } from '../../components/design-system/tabs/Tabs'
@@ -92,6 +94,9 @@ export function DesignPage() {
   const [day, setDay] = useState(today)
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
+  const [role, setRole] = useState('')
+  const [peoplePage, setPeoplePage] = usePage(role)
+  const chosenPeriod = usePeriod(['month', 'thirty', 'previous', 'year'] as const, 'month')
   const [sheet, setSheet] = useState(false)
   const [who, setWho] = useState('')
   const [filter, setFilter] = useState<'open' | 'progress' | 'closed' | 'all'>('open')
@@ -481,6 +486,17 @@ export function DesignPage() {
               <Piece names="SearchField, Pagination" use={t('SearchField filters a list as the person types, with a button to clear it. Pagination goes through a long list, ten or fifty at a time.')}>
         <SearchField label={t('Search')} value={search} onChange={setSearch} />
         <Pagination label={t('Pages')} count={5} page={page} onChange={(_, next) => setPage(next)} />
+      </Piece>
+              <Piece names="Pager, usePage, PeriodFilter, usePeriod" use={t('Pager ends a long list, twenty lines at a time: which lines are shown, the numbers of the pages and the arrows, or "1 of 28" between the arrows on a phone. usePage goes back to the first page when the filter or the search changes. PeriodFilter picks the period a screen adds up, ready or set by hand, and usePeriod keeps it in the address. A Select with hideLabel is a filter over a list.')}>
+        <PeriodFilter {...chosenPeriod} options={[
+          { value: 'month', label: t('This month'), detail: t('1 to 23 December') }, { value: 'thirty', label: t('30 days'), detail: t('24 November to 23 December') },
+          { value: 'previous', label: t('Last month'), detail: t('1 to 30 November') }, { value: 'year', label: t('This year'), detail: t('January to December') },
+        ]} />
+        <Box sx={{ maxWidth: 220 }}>
+          <Select id="design-role" label={t('Role')} hideLabel value={role} onChange={setRole}
+            options={[{ value: '', label: t('All roles') }, { value: 'resident', label: t('Resident') }, { value: 'counselor', label: t('Board member') }]} />
+        </Box>
+        <Pager label={t('Pages of the people')} page={peoplePage} total={role === '' ? 554 : 61} onChange={setPeoplePage} />
       </Piece>
               <Piece names="DataTable" use={t('A table for a wide screen, with a caption for screen readers. On a phone the same rows become a list.')}>
         <DataTable caption={t('Units')} getRowId={(row) => row.unit}
