@@ -102,7 +102,7 @@ describe('PeriodFilter on a phone', () => {
     expect(screen.queryByRole('group', { name: 'Período' })).not.toBeInTheDocument()
 
     await user.click(button)
-    const sheet = screen.getByRole('dialog', { name: 'Escolher o período' })
+    const sheet = screen.getByRole('dialog', { name: 'Período' })
     expect(within(sheet).getByRole('heading', { name: 'Período' })).toBeInTheDocument()
     expect(within(sheet).getByRole('button', { name: 'This month 1 to 23 December' })).toHaveAttribute('aria-pressed', 'true')
     expect(within(sheet).getByRole('button', { name: 'Last month' })).toHaveAttribute('aria-pressed', 'false')
@@ -120,7 +120,7 @@ describe('PeriodFilter on a phone', () => {
     render(<PeriodFilter options={[...options]} value="month" range={null} onChange={() => {}} onRange={range} />)
 
     await user.click(screen.getByRole('button', { name: 'Período: This month' }))
-    const sheet = screen.getByRole('dialog', { name: 'Escolher o período' })
+    const sheet = screen.getByRole('dialog', { name: 'Período' })
     expect(within(sheet).queryByLabelText('De')).not.toBeInTheDocument()
     const custom = within(sheet).getByRole('button', { name: 'Personalizado Escolha as datas' })
     await user.click(custom)

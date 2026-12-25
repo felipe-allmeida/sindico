@@ -1,6 +1,5 @@
 import Box from '@mui/material/Box'
 import ButtonBase from '@mui/material/ButtonBase'
-import MuiDrawer from '@mui/material/Drawer'
 import Popover from '@mui/material/Popover'
 import Stack from '@mui/material/Stack'
 import { useTheme } from '@mui/material/styles'
@@ -10,6 +9,7 @@ import { useId, useState, type ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { fullDate } from '../../../lib/dates'
+import { BottomSheet } from '../bottom-sheet/BottomSheet'
 import { Button } from '../button/Button'
 import { Field } from '../field/Field'
 import { Icon } from '../icon/Icon'
@@ -167,10 +167,7 @@ export function PeriodFilter<T extends string>({ options, value, range, onChange
         <Box component="span" sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{custom ? t('Custom') : chosen}</Box>
         <Box component="span" sx={{ display: 'flex', flex: 'none', color: 'text.secondary', transform: 'rotate(90deg)' }}><Icon name="Chevron" size={18} /></Box>
       </ButtonBase>
-      <MuiDrawer anchor="bottom" open={sheet} onClose={close}
-        slotProps={{ paper: { elevation: 0, role: 'dialog', 'aria-modal': true, 'aria-label': t('Choose the period'), sx: { maxHeight: '88%', px: 1.25, pt: 1, pb: 2.5, borderTop: 1, borderColor: 'divider', borderTopLeftRadius: 16, borderTopRightRadius: 16 } } }}>
-        <Box aria-hidden sx={{ width: 36, height: 4, mx: 'auto', mb: 1.25, borderRadius: 999, bgcolor: 'divider' }} />
-        <Typography variant="title" component="h2" sx={{ px: 1.25, pb: 0.75 }}>{t('Period')}</Typography>
+      <BottomSheet open={sheet} onClose={close} label={t('Period')} title={t('Period')}>
         {options.map((option) => (
           <ButtonBase key={option.value} type="button" aria-pressed={!setting && option.value === value} onClick={() => { close(); onChange(option.value) }} sx={choice}>
             {lines(option.label, option.detail, !setting && option.value === value)}
@@ -179,8 +176,8 @@ export function PeriodFilter<T extends string>({ options, value, range, onChange
         <ButtonBase type="button" aria-pressed={setting || custom} aria-expanded={setting} onClick={() => setSetting(!setting)} sx={choice}>
           {lines(t('Custom'), days ?? t('Choose the dates'), setting || custom)}
         </ButtonBase>
-        {setting && <Box sx={{ px: 1.25, pt: 1 }}><RangeForm range={range} onApply={(next) => { close(); onRange(next) }} /></Box>}
-      </MuiDrawer>
+        {setting && <Box sx={{ px: 1.25, pt: 1, pb: 1 }}><RangeForm range={range} onApply={(next) => { close(); onRange(next) }} /></Box>}
+      </BottomSheet>
     </>
   )
 }
