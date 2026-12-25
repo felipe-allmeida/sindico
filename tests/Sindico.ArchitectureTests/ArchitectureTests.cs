@@ -245,6 +245,48 @@ public class ArchitectureTests
     /// <summary>
     ///     Lists the hand-written C# files under a folder of the repository, without build output and migrations.
     /// </summary>
+    /// <summary>
+    ///     The files that build an answer with an e-mail or a phone and record no read, and why.
+    /// </summary>
+    /// <remarks>
+    ///     Adding a file here requires a justification.
+    /// </remarks>
+    private static readonly Dictionary<string, string> ContactsWithoutRead = new()
+    {
+        ["src/Modules/Sindico.Identity/Endpoints/Me/GetMe.cs"] = "The answer carries only the data of the person of the session.",
+        ["src/Modules/Sindico.Identity/Endpoints/Me/UpdateMe.cs"] = "The answer carries only the data of the person of the session.",
+        ["src/Modules/Sindico.Identity/Endpoints/Auth/ReadAccessLink.cs"] = "The link was sent to the e-mail it answers with, and only its owner holds it.",
+        ["src/Modules/Sindico.Units/Endpoints/RosterResponses.cs"] = "The lines are the ones the caller sent, or read from the file the caller sent; nothing comes from the people of the condo.",
+    };
+
+    /// <summary>
+    ///     Verifies that every endpoint that answers with the e-mail or the phone of a person records the read.
+    /// </summary>
+    /// <remarks>
+    ///     The LGPD asks who saw the personal data of whom. This looks at the answers declared as types; the sweep in
+    ///     <c>PersonalDataSweepTests</c> looks at what every route really answers.
+    /// </remarks>
+    [Fact]
+    public void Answers_with_the_contact_of_a_person_record_the_read()
+    {
+        var answers = Modules.Assemblies.SelectMany(a => a.GetTypes())
+            .Where(t => t.Namespace?.Contains(".Endpoints", StringComparison.Ordinal) == true && !t.Name.EndsWith("Request", StringComparison.Ordinal))
+            .Where(t => t.GetProperties(BindingFlags.Public | BindingFlags.Instance).Any(p => p.Name is "Email" or "Phone"))
+            .Select(t => t.Name)
+            .ToList();
+        var files = SourceFiles("src")
+            .Select(f => (File: Relative(f).Replace(Path.DirectorySeparatorChar, '/'), Code: WithoutComments(File.ReadAllText(f))))
+            .Where(f => answers.Any(name => Regex.IsMatch(f.Code, $@"\b{name}\(")))
+            .ToList();
+
+        Assert.True(answers.Count >= 3, $"Only {answers.Count} answers with contacts were found: the search is not looking at the endpoints.");
+        var silent = files.Where(f => !f.Code.Contains("IAccessLog", StringComparison.Ordinal) && !ContactsWithoutRead.ContainsKey(f.File)).Select(f => f.File).ToList();
+        var stale = ContactsWithoutRead.Keys.Where(k => !files.Any(f => f.File == k && !f.Code.Contains("IAccessLog", StringComparison.Ordinal))).ToList();
+        Assert.True(silent.Count == 0, $"These answers carry an e-mail or a phone and record no read through IAccessLog: {string.Join(", ", silent)}");
+        Assert.True(stale.Count == 0, $"Reasons for files that no longer answer with a contact without recording: {string.Join(", ", stale)}");
+        Assert.All(ContactsWithoutRead, e => Assert.False(string.IsNullOrWhiteSpace(e.Value), e.Key));
+    }
+
     private static IEnumerable<string> SourceFiles(string folder)
     {
         var skipped = new[] { "obj", "bin", "Migrations" }.Select(d => Path.DirectorySeparatorChar + d + Path.DirectorySeparatorChar).ToArray();

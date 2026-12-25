@@ -80,3 +80,54 @@ describe('Select', () => {
     expect(field.compareDocumentPosition(description) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })
+
+describe('Select and its own menu', () => {
+  it('marks the option chosen with a tick, which the field itself does not show', async () => {
+    const user = userEvent.setup()
+    render(<Select label="Common area" options={areas} defaultValue="terrace" />)
+
+    const field = screen.getByRole('combobox', { name: 'Common area' })
+    expect(field).toHaveTextContent(/^Terrace$/)
+    expect(field.querySelector('svg')).toBeNull()
+
+    await user.click(field)
+    const listbox = screen.getByRole('listbox', { name: 'Common area' })
+    const chosen = within(listbox).getByRole('option', { name: 'Terrace', selected: true })
+    expect(chosen.querySelector('[data-tick]')).toBeVisible()
+    expect(chosen.querySelector('[data-tick] svg')).toHaveAttribute('aria-hidden', 'true')
+    expect(within(listbox).getByRole('option', { name: 'Pool', selected: false }).querySelector('[data-tick]')).not.toBeVisible()
+  })
+
+  it('opens, moves, chooses and closes from the keyboard', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<Select label="Role" onChange={onChange} defaultValue="" options={[{ value: '', label: 'All roles' }, { value: 'resident', label: 'Resident' }, { value: 'staff', label: 'Staff' }]} />)
+
+    const field = screen.getByRole('combobox', { name: 'Role' })
+    await user.tab()
+    expect(field).toHaveFocus()
+    expect(field).toHaveTextContent('All roles')
+
+    await user.keyboard('{Enter}')
+    expect(screen.getByRole('option', { name: 'All roles' })).toHaveFocus()
+    await user.keyboard('{ArrowDown}{ArrowDown}{ArrowUp}{Enter}')
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('resident')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    expect(field).toHaveTextContent('Resident')
+    expect(field).toHaveFocus()
+
+    await user.keyboard('{ArrowDown}')
+    expect(screen.getByRole('listbox')).toBeVisible()
+    await user.keyboard('{ArrowDown}{Escape}')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(field).toHaveTextContent('Resident')
+  })
+
+  it('keeps its name for a screen reader when the label is out of sight', () => {
+    render(<Select label="Role" hideLabel defaultValue="" options={[{ value: '', label: 'All roles' }]} />)
+
+    expect(screen.getByRole('combobox', { name: 'Role' })).toHaveTextContent('All roles')
+    expect(screen.getByText('Role')).toHaveStyle({ position: 'absolute', width: '1px', height: '1px' })
+  })
+})

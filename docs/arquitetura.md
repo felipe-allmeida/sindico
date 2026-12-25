@@ -292,6 +292,26 @@ O administrador é quem opera o serviço, acima de todos os prédios. Não é um
 - No site, a tela fica em `/admin`. Dentro de um prédio aparece uma faixa com "Voltar aos prédios".
 - Em desenvolvimento o administrador é `admin@exemplo.test`.
 
+## Registro de acessos a dados pessoais
+
+Quem recebe dados pessoais de outra pessoa deixa uma linha no registro de acessos do prédio, pelo `IAccessLog` (`Sindico.Common`, implementado no Audit). A linha guarda quem abriu, quando, por onde, o quê e quais campos. Nunca o valor visto.
+
+| O que foi aberto | Rota | Registro (`resource`) | De quem (`resourceId`) | Campos |
+|---|---|---|---|---|
+| Lista de pessoas | `GET /members` | `member_list` | o prédio | `email`, `name`, `phone` |
+| Cadastro de uma pessoa | `GET /members/{userId}` | `member` | a pessoa | `email`, `name`, `phone` |
+| Contatos dos funcionários, como a equipe vê | `GET /members/employees` com `members:manage` | `employee_list` | o prédio | `email`, `name`, `phone`, `unit` |
+| Conversa de uma pessoa com a assistente | `GET /conversations/{userId}` | `conversation` | a pessoa | `messages` |
+| Perguntas que a assistente não soube responder | `GET /conversations/summary` | `conversation_summary` | o prédio | `questions` |
+| Entrada do administrador do serviço | `POST /admin/condos/{id}/enter` | `condo` | o prédio | `admin_entry` |
+
+- Uma lista grava uma linha por pedido, e não uma por pessoa listada.
+- Quem abre os próprios dados não grava nada: `/me`, o próprio cadastro, a própria conversa, ou uma lista em que só a própria pessoa aparece (`PersonalRead`).
+- A linha é gravada antes da resposta. Se gravar falhar, o pedido falha e o dado não sai.
+- Só o síndico lê o registro (`audit:read`), em `/audit/access-log`. Nenhuma rota altera ou apaga uma linha.
+- Ficam de fora, por não levarem contato de ninguém: `GET /units` (só os ids das pessoas de cada unidade; nome e contato vêm de `/members`), `GET /conversations` (quem conversou e quando, sem o texto) e o arquivo que a assistente mandou em uma conversa (foto de área ou anexo de aviso, que é do prédio). O diretório de funcionários que o morador vê também não grava: mostra só o telefone que o prédio escolheu mostrar a todos (`ShowContact`).
+- Dois testes impedem que uma rota nova escape. A varredura `PersonalDataSweepTests` chama toda rota da API dentro de um prédio e falha se uma resposta com e-mail ou telefone de outra pessoa não gravou exatamente uma linha. O teste de arquitetura `Answers_with_the_contact_of_a_person_record_the_read` falha, sem Docker, se um arquivo que monta resposta com `Email` ou `Phone` não usa o `IAccessLog`. Nos dois, a exceção entra em uma lista com o motivo.
+
 ## Guarda de arquivos
 
 - `IFileStore` (em `Sindico.Common`) guarda os bytes; as tabelas `finance_files`, `documents` e `visit_photos` guardam o que cada arquivo é. A chave é `<condomínio>/<arquivo>`. As regras comuns (tipos aceitos, tamanho, nome limpo, chave) ficam em `FileRules`, em `Sindico.Common`.
