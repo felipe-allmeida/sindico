@@ -1,6 +1,7 @@
 import AccountBalanceWalletOutlined from '@mui/icons-material/AccountBalanceWalletOutlined'
 import AddOutlined from '@mui/icons-material/AddOutlined'
 import ApartmentOutlined from '@mui/icons-material/ApartmentOutlined'
+import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined'
 import ArrowUpwardOutlined from '@mui/icons-material/ArrowUpwardOutlined'
 import AttachFileOutlined from '@mui/icons-material/AttachFileOutlined'
 import MoreHorizOutlined from '@mui/icons-material/MoreHorizOutlined'
@@ -102,6 +103,7 @@ const icons = {
   Send,
   Shield: ShieldOutlined,
   Sort: SwapVertOutlined,
+  Sparkle: AutoAwesomeOutlined,
   Star: StarBorderOutlined,
   Switch: UnfoldMoreOutlined,
   Theme: ContrastOutlined,
