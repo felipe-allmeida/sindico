@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222140347_BuildingOnboarding";
+    public override string LastMigrationId => "20261225183713_AuditNamesAndRoles";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -33,6 +33,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uniqueidentifier")
                     .HasColumnName("id");
+
+                b.Property<string>("ActorRole")
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)")
+                    .HasColumnName("actor_role");
 
                 b.Property<Guid?>("ActorUserId")
                     .HasColumnType("uniqueidentifier")
@@ -96,6 +101,15 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(20)")
                     .HasColumnName("action");
 
+                b.Property<Guid?>("ActionId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("action_id");
+
+                b.Property<string>("ActorRole")
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)")
+                    .HasColumnName("actor_role");
+
                 b.Property<Guid?>("ActorUserId")
                     .HasColumnType("uniqueidentifier")
                     .HasColumnName("actor_user_id");
@@ -125,11 +139,23 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(64)")
                     .HasColumnName("entity_id");
 
+                b.Property<string>("PersonName")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)")
+                    .HasColumnName("person_name")
+                    .UseCollation("Latin1_General_100_CI_AI");
+
                 b.Property<string>("Source")
                     .IsRequired()
                     .HasMaxLength(60)
                     .HasColumnType("nvarchar(60)")
                     .HasColumnName("source");
+
+                b.Property<string>("Subject")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)")
+                    .HasColumnName("subject")
+                    .UseCollation("Latin1_General_100_CI_AI");
 
                 b.HasKey("Id")
                     .HasName("pk_change_log");

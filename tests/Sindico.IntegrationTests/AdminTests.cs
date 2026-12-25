@@ -94,10 +94,30 @@ public class AdminTests(ApiFixture api)
 
         // The manager of the condo finds the entry; the other condo does not.
         var log = await (await api.LoginAsync(managerEmail)).GetFromJsonAsync<JsonElement>("/audit/access-log");
-        var line = Assert.Single(log.EnumerateArray(), l => l.GetProperty("fields").GetString() == "admin_entry");
+        var line = Assert.Single(log.GetProperty("items").EnumerateArray(), l => l.GetProperty("fields").GetString() == "admin_entry");
         Assert.Equal("condo", line.GetProperty("resource").GetString());
         Assert.Equal(condoId.ToString(), line.GetProperty("resourceId").GetString());
         Assert.Equal(me.GetProperty("userId").GetString(), line.GetProperty("actorUserId").GetString());
+
+        // The entry and what was done inside are recorded as done by the administrator, by name, and not by a manager.
+        var manager = await api.LoginAsync(managerEmail);
+        Assert.Equal(("Admin", false), (line.GetProperty("actorRole").GetString(), string.IsNullOrEmpty(line.GetProperty("actorName").GetString())));
+        Assert.Equal(JsonValueKind.Null, line.GetProperty("resourceName").ValueKind);
+        var unit = Assert.Single((await manager.GetFromJsonAsync<JsonElement>("/audit/changes?entity=Unit")).GetProperty("items").EnumerateArray());
+        Assert.Equal(("Admin", line.GetProperty("actorName").GetString()), (unit.GetProperty("actorRole").GetString(), unit.GetProperty("actorName").GetString()));
+        Assert.Equal(1, await TotalAsync(manager, "/audit/changes?role=Admin"));
+
+        // The reads are filtered on the server, with the total.
+        var today = api.Today;
+        Assert.Equal(1, log.GetProperty("total").GetInt32());
+        Assert.Equal(1, await TotalAsync(manager, $"/audit/access-log?role=Admin&resource=condo&from={today:yyyy-MM-dd}&to={today:yyyy-MM-dd}"));
+        Assert.Equal(1, await TotalAsync(manager, "/audit/access-log?q=" + Uri.EscapeDataString(line.GetProperty("actorName").GetString()!.ToUpperInvariant())));
+        Assert.Equal(0, await TotalAsync(manager, "/audit/access-log?role=Manager"));
+        Assert.Equal(0, await TotalAsync(manager, "/audit/access-log?resource=member"));
+        Assert.Equal(0, await TotalAsync(manager, "/audit/access-log?q=ninguem-com-este-nome"));
+        Assert.Equal(0, await TotalAsync(manager, $"/audit/access-log?to={today.AddDays(-1):yyyy-MM-dd}"));
+        Assert.Equal(0, await TotalAsync(manager, $"/audit/access-log?from={today.AddDays(1):yyyy-MM-dd}"));
+        Assert.Equal(0, (await manager.GetFromJsonAsync<JsonElement>("/audit/access-log?page=2")).GetProperty("items").GetArrayLength());
 
         // The condo session does not open the administrator screens, and does not reach the other condo.
         Assert.Equal(HttpStatusCode.Forbidden, (await inside.GetAsync("/admin/condos")).StatusCode);
@@ -122,4 +142,7 @@ public class AdminTests(ApiFixture api)
         // The administrator session itself carries no condo permission.
         Assert.Equal(HttpStatusCode.Forbidden, (await admin.GetAsync("/units")).StatusCode);
     }
+
+    private static async Task<int> TotalAsync(HttpClient client, string path) =>
+        (await client.GetFromJsonAsync<JsonElement>(path)).GetProperty("total").GetInt32();
 }

@@ -18,6 +18,11 @@ public sealed record ChangeKind(IReadOnlyList<string> Name, string? Parent = nul
 /// </remarks>
 public static class ChangeCatalog
 {
+    /// <summary>
+    ///     The entity that is a person: the one <see cref="ChangeKind.PersonKey" /> points to.
+    /// </summary>
+    public const string Person = "User";
+
     public static readonly IReadOnlyDictionary<string, ChangeKind> Shown = new Dictionary<string, ChangeKind>
     {
         ["BuildingInfo"] = new(["Title"]),
