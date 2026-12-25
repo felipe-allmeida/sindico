@@ -6,6 +6,7 @@ using Sindico.Identity.Domain;
 using Sindico.Identity.Infrastructure;
 using Sindico.Service.Domain;
 using Sindico.Units.Domain;
+using Sindico.Common.Tenancy;
 using Sindico.UnitTests.Support;
 
 namespace Sindico.UnitTests.Audit;
@@ -100,9 +101,9 @@ public class ChangeNamesTests
         Save(db => db.Add(Notice.Publish("De quem saiu", "Texto", left.Id, _db.Clock.GetUtcNow()).Value!));
         await using (var db = _db.As(_condo))
         {
-            await new AccessLog(db, _db.Audit, _db.Clock).RecordAsync("member", stays.Id, ["email"], default);
+            await new AccessLog(db, _db.Audit, new TenantContext(), _db.Clock).RecordAsync("member", stays.Id, ["email"], default);
             _db.Audit.ActorUserId = stays.Id;
-            await new AccessLog(db, _db.Audit, _db.Clock).RecordAsync("member", left.Id, ["email"], default);
+            await new AccessLog(db, _db.Audit, new TenantContext(), _db.Clock).RecordAsync("member", left.Id, ["email"], default);
         }
         (_db.Audit.ActorUserId, _db.Audit.ActorRole) = (null, null);
         Save(db => db.Add(Notice.Publish("De ninguém", "Texto", stays.Id, _db.Clock.GetUtcNow()).Value!));
@@ -113,7 +114,8 @@ public class ChangeNamesTests
         await using var read = _db.As(_condo);
         var roles = read.Set<ChangeLogEntry>().Where(e => e.Entity == "Notice").ToDictionary(e => e.Subject!, e => e.ActorRole);
         Assert.Equal(("Counselor", null, AuditRoles.System), (roles["De quem ficou"], roles["De quem saiu"], roles["De ninguém"]));
-        Assert.Equal([null, "Counselor"], read.Set<AccessLogEntry>().OrderBy(e => e.Id).Select(e => e.ActorRole));
+        var reads = read.Set<AccessLogEntry>().ToDictionary(e => e.ResourceId, e => e.ActorRole);
+        Assert.Equal((null, "Counselor"), (reads[stays.Id], reads[left.Id]));
     }
 
     [Fact]

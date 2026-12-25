@@ -19,7 +19,7 @@ public class PersonalDataAccessTests(ApiFixture api)
     private sealed record Read(Guid? Actor, string Source, string Resource, Guid ResourceId, string Fields);
 
     private static async Task<List<Read>> ReadsAsync(HttpClient manager) =>
-        [.. (await manager.GetFromJsonAsync<JsonElement>("/audit/access-log")).EnumerateArray().Select(e => new Read(
+        [.. (await manager.GetFromJsonAsync<JsonElement>("/audit/access-log?pageSize=100")).GetProperty("items").EnumerateArray().Select(e => new Read(
             e.GetProperty("actorUserId").ValueKind == JsonValueKind.Null ? null : e.GetProperty("actorUserId").GetGuid(),
             e.GetProperty("source").GetString()!, e.GetProperty("resource").GetString()!, e.GetProperty("resourceId").GetGuid(),
             e.GetProperty("fields").GetString()!))];

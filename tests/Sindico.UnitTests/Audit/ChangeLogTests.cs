@@ -290,12 +290,13 @@ public class ChangeLogTests
     {
         (_db.Audit.ActorUserId, _db.Audit.ActorRole) = (Guid.CreateVersion7(), "Manager");
         await using (var db = _db.As(_condo))
-            await new AccessLog(db, _db.Audit, _db.Clock).RecordAsync("member", Guid.CreateVersion7(), ["phone", "email"], default);
+            await new AccessLog(db, _db.Audit, new TenantContext(), _db.Clock).RecordAsync("member", Guid.CreateVersion7(), ["phone", "email"], default);
+        _db.Clock.Advance(TimeSpan.FromSeconds(1));
         _db.Audit.ActorUserId = null;
         await using (var db = _db.As(_condo))
-            await new AccessLog(db, _db.Audit, _db.Clock).RecordAsync("member", Guid.CreateVersion7(), ["email"], default);
+            await new AccessLog(db, _db.Audit, new TenantContext(), _db.Clock).RecordAsync("member", Guid.CreateVersion7(), ["email"], default);
 
         await using var read = _db.As(_condo);
-        Assert.Equal(["Manager", Sindico.Common.Audit.AuditRoles.System], read.Set<AccessLogEntry>().OrderBy(x => x.Id).Select(x => x.ActorRole));
+        Assert.Equal(["Manager", Sindico.Common.Audit.AuditRoles.System], read.Set<AccessLogEntry>().OrderBy(x => x.At).Select(x => x.ActorRole));
     }
 }

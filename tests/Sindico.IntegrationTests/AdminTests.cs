@@ -107,11 +107,12 @@ public class AdminTests(ApiFixture api)
         Assert.Equal(("Admin", line.GetProperty("actorName").GetString()), (unit.GetProperty("actorRole").GetString(), unit.GetProperty("actorName").GetString()));
         Assert.Equal(1, await TotalAsync(manager, "/audit/changes?role=Admin"));
 
-        // The reads are filtered on the server, with the total.
+        // The reads are filtered on the server, with the total: the entry and the list of people opened inside.
         var today = api.Today;
-        Assert.Equal(1, log.GetProperty("total").GetInt32());
+        Assert.Equal(2, log.GetProperty("total").GetInt32());
+        Assert.Equal(1, await TotalAsync(manager, "/audit/access-log?role=Admin&resource=member_list"));
         Assert.Equal(1, await TotalAsync(manager, $"/audit/access-log?role=Admin&resource=condo&from={today:yyyy-MM-dd}&to={today:yyyy-MM-dd}"));
-        Assert.Equal(1, await TotalAsync(manager, "/audit/access-log?q=" + Uri.EscapeDataString(line.GetProperty("actorName").GetString()!.ToUpperInvariant())));
+        Assert.Equal(2, await TotalAsync(manager, "/audit/access-log?q=" + Uri.EscapeDataString(line.GetProperty("actorName").GetString()!.ToUpperInvariant())));
         Assert.Equal(0, await TotalAsync(manager, "/audit/access-log?role=Manager"));
         Assert.Equal(0, await TotalAsync(manager, "/audit/access-log?resource=member"));
         Assert.Equal(0, await TotalAsync(manager, "/audit/access-log?q=ninguem-com-este-nome"));
