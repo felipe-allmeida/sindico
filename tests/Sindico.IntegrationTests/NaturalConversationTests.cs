@@ -1102,12 +1102,13 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
     }
 
     [Theory]
-    [InlineData("Manager", HttpStatusCode.OK)]
-    [InlineData("DeputyManager", HttpStatusCode.OK)]
-    [InlineData("Staff", HttpStatusCode.OK)]
-    [InlineData("Counselor", HttpStatusCode.Forbidden)]
-    [InlineData("Resident", HttpStatusCode.Forbidden)]
-    public async Task Only_who_handles_requests_reads_what_the_assistant_settled(string role, HttpStatusCode expected)
+    [InlineData("Manager", HttpStatusCode.OK, HttpStatusCode.OK)]
+    [InlineData("DeputyManager", HttpStatusCode.OK, HttpStatusCode.OK)]
+    [InlineData("Staff", HttpStatusCode.OK, HttpStatusCode.Forbidden)]
+    [InlineData("Counselor", HttpStatusCode.Forbidden, HttpStatusCode.Forbidden)]
+    [InlineData("Resident", HttpStatusCode.Forbidden, HttpStatusCode.Forbidden)]
+    public async Task Who_handles_requests_reads_what_the_assistant_settled_and_only_the_manager_and_the_deputy_read_the_conversations(
+        string role, HttpStatusCode expected, HttpStatusCode reading)
     {
         var (manager, phone) = await CondoWithResident($"Edifício Papel {role}");
         Model(_ => Understood(Intent.OfferRequest, subject: "Question"));
@@ -1121,7 +1122,14 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         var conversation = await member.GetAsync($"/conversations/{person}");
         var anonymous = await api.Anonymous().GetAsync("/conversations/summary");
 
-        Assert.Equal((expected, expected, HttpStatusCode.Unauthorized), (summary.StatusCode, conversation.StatusCode, anonymous.StatusCode));
+        var list = await member.GetAsync("/conversations");
+        var file = await member.GetAsync($"/conversations/{person}/messages/{Guid.NewGuid()}/file");
+
+        Assert.Equal((expected, reading, HttpStatusCode.Unauthorized), (summary.StatusCode, conversation.StatusCode, anonymous.StatusCode));
+        // The file of a message that does not exist is not found by who may read, and refused to the others.
+        Assert.Equal((reading, reading == HttpStatusCode.OK ? HttpStatusCode.NotFound : reading), (list.StatusCode, file.StatusCode));
+        foreach (var address in new[] { "/conversations", $"/conversations/{person}", $"/conversations/{person}/messages/{Guid.NewGuid()}/file" })
+            Assert.Equal(HttpStatusCode.Unauthorized, (await api.Anonymous().GetAsync(address)).StatusCode);
         if (expected == HttpStatusCode.OK)
             Assert.Equal(1, (await summary.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("noAnswer").GetInt32());
     }

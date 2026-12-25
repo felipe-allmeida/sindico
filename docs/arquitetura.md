@@ -100,7 +100,7 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
   | `Facebook__AppId`, `Facebook__AppSecret` | ID e segredo do app no Facebook. O Facebook só liga com os dois; o segredo é segredo |
   | `Admin__Emails__0`, `Admin__Emails__1`… | E-mails dos administradores do serviço |
 - A sessão é um token JWT com o condomínio, o papel e as permissões (`recurso:ação`).
-- Papéis disponíveis: morador, conselheiro, subsíndico, equipe do síndico e síndico. Subsíndico tem as permissões da equipe do síndico. As concessões de papéis seguem `Sindico.Identity/Domain/Role.cs`.
+- Papéis disponíveis: morador, conselheiro, subsíndico, equipe do síndico e síndico. Subsíndico tem as permissões da equipe do síndico e, além delas, lê as conversas com a assistente (`conversations:read`, só dele e do síndico). As concessões de papéis seguem `Sindico.Identity/Domain/Role.cs`.
 - Em Gestão → Funcionários, quem tem `members:manage` administra o diretório de zeladores, pessoal da limpeza e porteiros. O cadastro é de contato e fica separado do login. Com `building:read`, `GET /members/employees` lista nome e função e inclui o telefone quando Mostrar contato está marcado. A edição, o e-mail, a unidade e os telefones privados exigem `members:manage`.
 
 ## Dados

@@ -661,6 +661,7 @@ export const Permission = {
   MembersManage: 'members:manage',
   ContractWrite: 'contract:write',
   AuditRead: 'audit:read',
+  ConversationsRead: 'conversations:read',
 } as const
 
 /** What the management service promised to the building. */

@@ -35,6 +35,7 @@ public class RoleTests
         Assert.DoesNotContain(Permissions.BuildingWrite, RolePermissions.Of(Role.Counselor));
         Assert.DoesNotContain(Permissions.FinanceWrite, RolePermissions.Of(Role.Counselor));
         Assert.DoesNotContain(Permissions.AuditRead, staff);
+        Assert.DoesNotContain(Permissions.ConversationsRead, staff);
     }
 
     [Fact]
@@ -44,9 +45,20 @@ public class RoleTests
     }
 
     [Fact]
-    public void The_deputy_manager_has_the_same_permissions_as_staff()
+    public void The_deputy_manager_has_the_permissions_of_staff_and_reads_the_conversations()
     {
-        Assert.True(RolePermissions.Of(Role.DeputyManager).SetEquals(RolePermissions.Of(Role.Staff)));
+        Assert.True(RolePermissions.Of(Role.DeputyManager).SetEquals([.. RolePermissions.Of(Role.Staff), Permissions.ConversationsRead]));
+    }
+
+    [Theory]
+    [InlineData(Role.Manager, true)]
+    [InlineData(Role.DeputyManager, true)]
+    [InlineData(Role.Staff, false)]
+    [InlineData(Role.Counselor, false)]
+    [InlineData(Role.Resident, false)]
+    public void Only_the_manager_and_the_deputy_manager_read_the_conversations(Role role, bool expected)
+    {
+        Assert.Equal(expected, RolePermissions.Of(role).Contains(Permissions.ConversationsRead));
     }
 
     [Fact]

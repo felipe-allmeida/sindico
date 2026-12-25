@@ -15,7 +15,7 @@ public sealed record ConversationResponse(Guid UserId, DateTimeOffset LastAt, in
 public sealed class ListConversations : IEndpoint
 {
     public void Map(IEndpointRouteBuilder app) =>
-        app.MapGet("/conversations", Handle).RequirePermission(Permissions.TicketsHandle).WithTags("Conversations");
+        app.MapGet("/conversations", Handle).RequirePermission(Permissions.ConversationsRead).WithTags("Conversations");
 
     /// <summary>
     ///     Returns the people of the condo who talked to the assistant, the most recent conversation first.

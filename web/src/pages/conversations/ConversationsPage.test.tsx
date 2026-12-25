@@ -40,12 +40,21 @@ describe('conversations', () => {
     expect(await screen.findByText('quanto custa reservar o coliving?')).toBeInTheDocument()
   })
 
-  it('a resident has no link to the conversations', async () => {
+  it.each(['Resident', 'Counselor', 'Staff'] as const)('a %s has no link to the conversations', async (role) => {
     signIn()
-    fakeApi({ 'GET /me': me('Resident'), 'GET /building/areas': [] })
+    fakeApi({ 'GET /me': me(role), 'GET /building/areas': [] })
     renderAt('/areas')
 
     expect(await screen.findByText('Nenhuma área comum ainda.')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Conversas' })).not.toBeInTheDocument()
+  })
+
+  it.each(['Manager', 'DeputyManager'] as const)('the %s has the link to the conversations', async (role) => {
+    signIn()
+    fakeApi({ 'GET /me': me(role), 'GET /building/areas': [] })
+    renderAt('/areas')
+
+    expect(await screen.findByText('Nenhuma área comum ainda.')).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: 'Conversas' })[0]).toHaveAttribute('href', '/conversations')
   })
 })

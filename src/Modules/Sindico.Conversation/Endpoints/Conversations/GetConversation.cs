@@ -26,7 +26,7 @@ public sealed class GetConversation : IEndpoint
     public const int Listed = 300;
 
     public void Map(IEndpointRouteBuilder app) =>
-        app.MapGet("/conversations/{userId:guid}", Handle).RequirePermission(Permissions.TicketsHandle).WithTags("Conversations");
+        app.MapGet("/conversations/{userId:guid}", Handle).RequirePermission(Permissions.ConversationsRead).WithTags("Conversations");
 
     /// <summary>
     ///     Returns what one person of the condo and the assistant wrote to each other, oldest first.

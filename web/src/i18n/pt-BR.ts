@@ -210,8 +210,8 @@ export const ptBR: Record<string, string> = {
     'Importe o extrato da administradora em Contas e o painel aponta o que foge do comum no mês.',
   'A request opened over WhatsApp shows in Requests with the response deadline already running.':
     'Um chamado aberto pelo WhatsApp aparece em Chamados com o prazo de resposta já correndo.',
-  'In Conversations, the team reads what residents asked the assistant and what it answered.':
-    'Em Conversas, a equipe lê o que perguntaram à assistente e o que ela respondeu.',
+  'In Conversations, the manager reads what residents asked the assistant and what it answered.':
+    'Em Conversas, o síndico lê o que perguntaram à assistente e o que ela respondeu.',
   'Register every unit and resident at once by sending a spreadsheet in Units.': 'Cadastre todas as unidades e moradores de uma vez enviando uma planilha em Unidades.',
 
   // Home

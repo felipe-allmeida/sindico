@@ -116,25 +116,25 @@ public class PersonalDataAccessTests(ApiFixture api)
     [Fact]
     public async Task Reading_a_conversation_with_the_assistant_records_whose_it_was()
     {
-        var (managerEmail, staffEmail) = (Mail("dona"), Mail("equipe"));
+        var (managerEmail, deputyEmail) = (Mail("dona"), Mail("sub"));
         var (condoId, _) = await api.RegisterCondoAsync("Edifício das Conversas", managerEmail);
         var manager = await api.LoginAsync(managerEmail);
-        var staffId = await AddAsync(manager, "Equipe", staffEmail, "Staff");
+        var deputyId = await AddAsync(manager, "Subsíndico", deputyEmail, "DeputyManager");
         var ana = await AddAsync(manager, "Ana", Mail("ana"), "Resident");
         var silent = await AddAsync(manager, "Beto", Mail("beto"), "Resident");
         await SayAsync(condoId, ana, "Posso levar visita na piscina?", ChatOutcome.NoAnswer);
         await SayAsync(condoId, ana, "E no salão?");
-        var staff = await api.LoginAsync(staffEmail);
+        var deputy = await api.LoginAsync(deputyEmail);
 
-        Assert.Equal(1, (await staff.GetFromJsonAsync<JsonElement>("/conversations")).GetArrayLength());
-        Assert.Equal(2, (await staff.GetFromJsonAsync<JsonElement>($"/conversations/{ana}")).GetArrayLength());
-        Assert.Equal(0, (await staff.GetFromJsonAsync<JsonElement>($"/conversations/{silent}")).GetArrayLength());
-        Assert.Equal(1, (await staff.GetFromJsonAsync<JsonElement>("/conversations/summary")).GetProperty("unanswered").GetArrayLength());
+        Assert.Equal(1, (await deputy.GetFromJsonAsync<JsonElement>("/conversations")).GetArrayLength());
+        Assert.Equal(2, (await deputy.GetFromJsonAsync<JsonElement>($"/conversations/{ana}")).GetArrayLength());
+        Assert.Equal(0, (await deputy.GetFromJsonAsync<JsonElement>($"/conversations/{silent}")).GetArrayLength());
+        Assert.Equal(1, (await deputy.GetFromJsonAsync<JsonElement>("/conversations/summary")).GetProperty("unanswered").GetArrayLength());
 
         // Newest first: the conversation of one person, then the questions of the summary. The list of who talked
         // carries no words, and the conversation of who never wrote has nothing to read.
         Assert.Equal(
-            [new Read(staffId, "api", AccessRecords.ConversationSummary, condoId, "questions"), new Read(staffId, "api", AccessRecords.Conversation, ana, "messages")],
+            [new Read(deputyId, "api", AccessRecords.ConversationSummary, condoId, "questions"), new Read(deputyId, "api", AccessRecords.Conversation, ana, "messages")],
             await ReadsAsync(manager));
     }
 
@@ -176,7 +176,7 @@ public class PersonalDataAccessTests(ApiFixture api)
     /// </summary>
     [Theory]
     [InlineData("DeputyManager", HttpStatusCode.OK, HttpStatusCode.OK)]
-    [InlineData("Staff", HttpStatusCode.OK, HttpStatusCode.OK)]
+    [InlineData("Staff", HttpStatusCode.OK, HttpStatusCode.Forbidden)]
     [InlineData("Counselor", HttpStatusCode.OK, HttpStatusCode.Forbidden)]
     [InlineData("Resident", HttpStatusCode.Forbidden, HttpStatusCode.Forbidden)]
     public async Task Each_role_opens_only_what_it_may_and_is_recorded_when_it_does(string role, HttpStatusCode record, HttpStatusCode conversation)
