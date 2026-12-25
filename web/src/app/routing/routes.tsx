@@ -26,6 +26,9 @@ const EmployeesPage = screen(() => import('../../pages/employees/EmployeesPage')
 const PeoplePage = screen(() => import('../../pages/people/PeoplePage'), 'PeoplePage')
 const ProcurementPage = screen(() => import('../../pages/procurement/ProcurementPage'), 'ProcurementPage')
 const ProcurementsPage = screen(() => import('../../pages/procurements/ProcurementsPage'), 'ProcurementsPage')
+const DeadlinePage = screen(() => import('../../pages/deadline/DeadlinePage'), 'DeadlinePage')
+const DeadlineDatesPage = screen(() => import('../../pages/deadline-dates/DeadlineDatesPage'), 'DeadlineDatesPage')
+const NewDeadlinePage = screen(() => import('../../pages/new-deadline/NewDeadlinePage'), 'NewDeadlinePage')
 const CommitmentsPage = screen(() => import('../../pages/commitments/CommitmentsPage'), 'CommitmentsPage')
 const ReportPage = screen(() => import('../../pages/report/ReportPage'), 'ReportPage')
 const SurveyPage = screen(() => import('../../pages/survey/SurveyPage'), 'SurveyPage')
@@ -88,6 +91,9 @@ export const routes: readonly AppRoute[] = [
   { path: '/conversations', page: ConversationsPage, menu: { group: 'service', label: (t) => t('Conversations'), icon: 'ChatBubble', permission: Permission.TicketsHandle } },
   { path: '/conversations/:userId', page: ConversationPage },
   { path: '/commitments', page: CommitmentsPage, menu: { group: 'management', label: (t) => t('Commitments'), icon: 'Checklist', permission: Permission.ServiceRead } },
+  { path: '/commitments/deadlines/new', page: NewDeadlinePage },
+  { path: '/commitments/deadlines/dates', page: DeadlineDatesPage },
+  { path: '/commitments/deadlines/:id', page: DeadlinePage },
   { path: '/report', page: ReportPage },
   { path: '/notices', page: NoticesPage, menu: { group: 'service', label: (t) => t('Notices'), icon: 'Bell', permission: Permission.BuildingRead } },
   { path: '/polls', page: PollsPage, menu: { group: 'service', label: (t) => t('Polls'), icon: 'Poll', permission: Permission.BuildingRead } },
