@@ -22,6 +22,9 @@ import { Pagination } from '../../components/design-system/pagination/Pagination
 import { SearchField } from '../../components/design-system/search-field/SearchField'
 import { Skeleton } from '../../components/design-system/skeleton/Skeleton'
 import { Tabs } from '../../components/design-system/tabs/Tabs'
+import { AddButton } from '../../components/design-system/add-button/AddButton'
+import { BottomSheet } from '../../components/design-system/bottom-sheet/BottomSheet'
+import { Filters } from '../../components/design-system/filters/Filters'
 import { MoreMenu } from '../../components/design-system/more-menu/MoreMenu'
 import { Segmented } from '../../components/design-system/segmented/Segmented'
 import { Accordion } from '../../components/design-system/accordion/Accordion'
@@ -87,6 +90,8 @@ export function DesignPage() {
   const [day, setDay] = useState(today)
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
+  const [sheet, setSheet] = useState(false)
+  const [who, setWho] = useState('')
   const [filter, setFilter] = useState<'open' | 'progress' | 'closed' | 'all'>('open')
   const sample = currentMonth()
   const marks: Record<string, DayMarks> = {
@@ -464,6 +469,26 @@ export function DesignPage() {
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>{t('Protocol {{number}}', { number: 41 })}</Typography>
           <Box sx={{ ml: 'auto' }}><MoreMenu label={t('More actions')} items={[{ label: t('Close the request'), onClick: () => {} }]} /></Box>
         </Box>
+      </Piece>
+              <Piece names="AddButton" use={t('AddButton is the action that creates something on a screen: the button with its text on a wide screen, a round plus above the bar of the menu on a phone. One for each screen, and it leaves the phone while a form or an item is open.')}>
+        {/* The frame holds the round button inside the sample, as the screen of a phone would. */}
+        <Box sx={{ position: 'relative', transform: 'translateZ(0)', minHeight: { xs: 160, md: 0 }, display: 'flex', alignItems: 'start' }}>
+          <AddButton label={t('Add deadline')} onClick={() => {}} />
+        </Box>
+      </Piece>
+              <Piece names="Filters, BottomSheet" use={t('Filters keeps the filters of a list beside its search: in a row on a wide screen, behind a button with the number of filters on and in a sheet from below on a phone. BottomSheet is that sheet, for anything a phone opens over the screen; it closes on a tap outside it or on Escape.')}>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'end', gap: 1.5 }}>
+          <SearchField label={t('Search')} value={search} onChange={setSearch} />
+          <Filters label={t('Filters')} active={who ? 1 : 0} result={t('See {{count}} records', { count: who ? 12 : 56 })}>
+            <Select label={t('Who')} value={who} onChange={setWho} fullWidth={false}
+              options={[{ value: '', label: t('Everyone') }, { value: 'team', label: t('The team') }]} />
+          </Filters>
+        </Box>
+        <Box><Button variant="outlined" color="inherit" onClick={() => setSheet(true)}>{t('Open the sheet')}</Button></Box>
+        <BottomSheet open={sheet} onClose={() => setSheet(false)} label={t('Period')} title={t('Period')}
+          action={<Button variant="contained" onClick={() => setSheet(false)}>{t('Close')}</Button>}>
+          <Typography variant="body2" sx={{ px: 0.5 }}>{t('The content scrolls, and what is at the foot stays in sight.')}</Typography>
+        </BottomSheet>
       </Piece>
               <Piece names="Skeleton, LinearProgress, Link" use={t('Skeleton holds the shape of a list while it loads. LinearProgress shows how far a share has gone. Link takes to another screen inside a text.')}>
         <Skeleton rows={2} label={t('Loading')} />
