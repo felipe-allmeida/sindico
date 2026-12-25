@@ -13,6 +13,7 @@ import { List } from '../../design-system/list/List'
 import { ListItem } from '../../design-system/list-item/ListItem'
 import { Loading } from '../../design-system/loading/Loading'
 import { RadioGroup } from '../../design-system/radio-group/RadioGroup'
+import { Split } from '../../design-system/split/Split'
 import { StatusTag } from '../../design-system/status-tag/StatusTag'
 import { summarize, toEntry } from '../../../lib/roster'
 import { listSx } from './import'
@@ -49,7 +50,7 @@ export function Preview({ roster, checking, saving, error, onChange, onSave, onD
   }
 
   return (
-    <>
+    <Split asideFirst aside={
       <Card title={t('What was understood')}>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           <Typography sx={{ color: 'text.secondary' }}>
@@ -70,11 +71,12 @@ export function Preview({ roster, checking, saving, error, onChange, onSave, onD
           </Box>
         </Box>
       </Card>
-
-      <Card title={t('Lines')} action={attention > 0 ? (
-        <RadioGroup name="roster-filter" label={t('Lines to show')} row value={filter} onChange={(_, value) => setFilter(value as Filter)}
-          options={[{ value: 'all', label: t('All ({{count}})', { count: lines.length }) }, { value: 'attention', label: t('To look at ({{count}})', { count: attention }) }]} />
-      ) : undefined}>
+    }>
+      <Card title={t('Lines')}>
+        {attention > 0 && (
+          <RadioGroup name="roster-filter" label={t('Lines to show')} row value={filter} onChange={(_, value) => setFilter(value as Filter)}
+            options={[{ value: 'all', label: t('All ({{count}})', { count: lines.length }) }, { value: 'attention', label: t('To look at ({{count}})', { count: attention }) }]} />
+        )}
         {shown.length === 0 && <EmptyState>{t('No line left to look at.')}</EmptyState>}
         <List dividers>
           {shown.map(({ line, index }) => (
@@ -100,6 +102,6 @@ export function Preview({ roster, checking, saving, error, onChange, onSave, onD
           </Box>
         </Box>
       </Card>
-    </>
+    </Split>
   )
 }

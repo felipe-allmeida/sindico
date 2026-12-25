@@ -1,4 +1,3 @@
-import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -8,13 +7,11 @@ import { Permission, type Roster, type RosterEntry, type RosterOutcome } from '.
 import { useCurrentUser } from '../../app/session/me'
 import { DetailHeader } from '../../components/design-system/detail-header/DetailHeader'
 import { EmptyState } from '../../components/design-system/empty-state/EmptyState'
+import { Page } from '../../components/design-system/page/Page'
 import { toEntry } from '../../lib/roster'
 import { Saved } from '../../components/features/import/Saved'
 import { ChooseFile } from '../../components/features/import/ChooseFile'
 import { Preview } from '../../components/features/import/Preview'
-
-/** The screen read from top to bottom, no wider than a line is comfortable to read. */
-const readingSx = { maxWidth: 820, display: 'flex', flexDirection: 'column', gap: 2.5 } as const
 
 /**
  * Brings the units and the people of a building from a spreadsheet or a PDF: the file is read, the team looks at
@@ -31,10 +28,10 @@ export function ImportPage() {
 
   if (!me.can(Permission.UnitsWrite) || !me.can(Permission.MembersManage)) {
     return (
-      <Box sx={readingSx}>
+      <Page>
         <DetailHeader back="/units" backLabel={t('Units')} title={t('Import units and people')} />
         <EmptyState>{t('Only the management team imports units and people.')}</EmptyState>
-      </Box>
+      </Page>
     )
   }
 
@@ -52,7 +49,7 @@ export function ImportPage() {
   }
 
   return (
-    <Box sx={readingSx}>
+    <Page>
       <DetailHeader back="/units" backLabel={t('Units')} title={t('Import units and people')}>
         <Typography sx={{ color: 'text.secondary' }}>{t('Send the list of the building. You check what was understood before anything is saved.')}</Typography>
       </DetailHeader>
@@ -76,6 +73,6 @@ export function ImportPage() {
             if (result) setOutcome(result)
           }} />
       )}
-    </Box>
+    </Page>
   )
 }

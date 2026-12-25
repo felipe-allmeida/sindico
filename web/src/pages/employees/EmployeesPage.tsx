@@ -48,14 +48,14 @@ export function EmployeesPage(): ReactElement {
     return (
       <Page>
         <PageHeader title={employee ? t('Correct {{name}}', { name: employee.name }) : t('Add employee')} />
-        <Box sx={{ width: '100%', maxWidth: 820 }}>
+        <div>
           <EmployeeForm employee={employee} units={units.data} onClose={() => setForm(null)} onDone={(message) => {
             setForm(null)
             if (employee) setRemoved(message)
             else { setNotice(message); setQuery('') }
           }} />
           {units.isError && <ErrorNote>{errorMessage(units.error)}</ErrorNote>}
-        </Box>
+        </div>
       </Page>
     )
   }

@@ -63,35 +63,35 @@ export function EmployeeForm({ employee, units, onClose, onDone }: EmployeeFormP
     <Card>
       <Box component="form" onSubmit={submit} noValidate sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <Row spacing={2}>
-          <Column sm={6}>
+          <Column sm={6} lg={4}>
             <Field label={t('Name')} htmlFor="employee-name" error={errors.name?.message}>
               <Input id="employee-name" autoComplete="off" aria-invalid={!!errors.name} {...form.register('name')} />
             </Field>
           </Column>
-          <Column sm={6}>
+          <Column sm={6} lg={4}>
             <Field label={t('E-mail')} htmlFor="employee-email" error={errors.email?.message}>
               <Input id="employee-email" type="email" autoComplete="off" aria-invalid={!!errors.email} {...form.register('email')} />
             </Field>
           </Column>
-          <Column sm={6}>
+          <Column sm={6} lg={4}>
             <Controller control={form.control} name="jobFunction" render={({ field }) => (
               <Select id="employee-function" label={t('Job function')} name={field.name} value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} inputRef={field.ref}
                 required error={!!errors.jobFunction} helperText={errors.jobFunction?.message}
                 options={employeeFunctions.map((job) => ({ value: job, label: employeeFunctionLabel(job) }))} />
             )} />
           </Column>
-          <Column sm={6}>
+          <Column sm={6} lg={4}>
             <Field label={t('Phone with WhatsApp (optional)')} htmlFor="employee-phone" error={errors.phone?.message}>
               <Input id="employee-phone" type="tel" inputMode="tel" autoComplete="off" aria-invalid={!!errors.phone} {...form.register('phone')} />
             </Field>
           </Column>
-          <Column sm={6}>
+          <Column sm={6} lg={4}>
             <Controller control={form.control} name="unitId" render={({ field }) => (
               <Select id="employee-unit" label={t('Unit (optional)')} name={field.name} value={field.value} onChange={field.onChange} onBlur={field.onBlur} inputRef={field.ref}
                 options={[{ value: '', label: t('None') }, ...(units ?? []).map((unit) => ({ value: unit.id, label: unitLabel(unit) }))]} />
             )} />
           </Column>
-          <Column sm={6}>
+          <Column sm={6} lg={4}>
             <Controller control={form.control} name="showContact" render={({ field }) => (
               <Checkbox label={t('Show contact')} name={field.name} checked={field.value} onChange={(_, checked) => field.onChange(checked)} />
             )} />

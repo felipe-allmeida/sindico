@@ -59,7 +59,7 @@ export function AdminPage() {
         </ButtonBase>
       </Box>
 
-      <Box component="main" sx={{ mx: 'auto', display: 'flex', flexDirection: 'column', gap: 2.5, maxWidth: 980, px: { xs: 2, md: 4 }, py: { xs: 3, md: 4 } }}>
+      <Box component="main" sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, px: { xs: 2, md: 4 }, py: { xs: 3, md: 4 } }}>
         <PageHeader title={t('Buildings')} description={condos.data && t('{{count}} buildings', { count: condos.data.length })}>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
             {notice && <Done>{notice}</Done>}

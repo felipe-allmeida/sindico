@@ -60,27 +60,33 @@ export function AskForm({ areas, initialAreaId = '' }: AskFormProps): ReactEleme
 
   return (
     <Stack component="form" onSubmit={submit} noValidate sx={{ gap: 2 }}>
-      <Select id="booking-area" label={t('Area')} value={area.id} onChange={(chosen) => { setAreaId(chosen); setShift('') }} options={areas.map((a) => ({ value: a.id, label: a.name }))} />
-      <Row spacing={2}>
-        <Column sm={byShift ? 6 : 12}>
-          <Field label={t('Day')} htmlFor="booking-date" error={missing ? t('Choose the day and, when the area has shifts, the shift.') : dayTaken ? t('This day is already booked.') : undefined}>
-            <Input id="booking-date" type="date" min={todayISO()} value={date} onChange={(e) => setDate(e.target.value)} />
+      <Row autoColumns={{ minWidth: 360 }} alignItems="flex-start">
+        <Column><Stack spacing={2}>
+          <Select id="booking-area" label={t('Area')} value={area.id} onChange={(chosen) => { setAreaId(chosen); setShift('') }} options={areas.map((a) => ({ value: a.id, label: a.name }))} />
+          <Row spacing={2}>
+            <Column sm={byShift ? 6 : 12}>
+              <Field label={t('Day')} htmlFor="booking-date" error={missing ? t('Choose the day and, when the area has shifts, the shift.') : dayTaken ? t('This day is already booked.') : undefined}>
+                <Input id="booking-date" type="date" min={todayISO()} value={date} onChange={(e) => setDate(e.target.value)} />
+              </Field>
+            </Column>
+            {byShift && (
+              <Column sm={6}>
+                <Select id="booking-shift" label={t('Shift')} value={shift} onChange={setShift}
+                  options={[{ value: '', label: t('Choose') }, ...area.booking!.shifts.map((s) => ({
+                    value: s.name,
+                    label: `${s.name} (${s.start}–${s.end})${takenThatDay.includes(s.name) ? ` · ${t('taken')}` : ''}`,
+                    disabled: takenThatDay.includes(s.name),
+                  }))]} />
+              </Column>
+            )}
+          </Row>
+        </Stack></Column>
+        <Column><Stack spacing={2}>
+          <Field label={t('Note')} htmlFor="booking-note" hint={t('Optional. Something the management team should know.')}>
+            <Textarea id="booking-note" rows={2} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
           </Field>
-        </Column>
-        {byShift && (
-          <Column sm={6}>
-            <Select id="booking-shift" label={t('Shift')} value={shift} onChange={setShift}
-              options={[{ value: '', label: t('Choose') }, ...area.booking!.shifts.map((s) => ({
-                value: s.name,
-                label: `${s.name} (${s.start}–${s.end})${takenThatDay.includes(s.name) ? ` · ${t('taken')}` : ''}`,
-                disabled: takenThatDay.includes(s.name),
-              }))]} />
-          </Column>
-        )}
+        </Stack></Column>
       </Row>
-      <Field label={t('Note')} htmlFor="booking-note" hint={t('Optional. Something the management team should know.')}>
-        <Textarea id="booking-note" rows={2} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
-      </Field>
       {area.booking?.notes && <Typography variant="body2" sx={{ ...muted, whiteSpace: 'pre-line' }}>{area.booking.notes}</Typography>}
       {draw && <Typography variant="body2" sx={{ fontWeight: 600 }}>{t('This day is given by a draw ({{title}}). Your request enters the draw.', { title: draw.title })}</Typography>}
       {!draw && askedThatDay && <Typography variant="body2" sx={{ fontWeight: 600 }}>{t('Someone already asked for it. The management team chooses which request to confirm.')}</Typography>}

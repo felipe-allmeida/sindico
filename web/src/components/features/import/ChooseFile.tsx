@@ -1,10 +1,13 @@
 import type { ReactElement } from 'react'
 import Box from '@mui/material/Box'
+import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FileField, acceptedRosters } from '../files/FileField'
 import { Button } from '../../design-system/button/Button'
+import { Column } from '../../design-system/column/Column'
+import { Row } from '../../design-system/row/Row'
 import { Card } from '../../design-system/card/Card'
 import { ErrorNote } from '../../design-system/error-note/ErrorNote'
 import { Field } from '../../design-system/field/Field'
@@ -33,14 +36,20 @@ export function ChooseFile({ pending, error, onRead }: ChooseFileProps): ReactEl
   return (
     <Card title={t('The file')}>
       <Box component="form" onSubmit={submit} noValidate sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <Field label={t('Spreadsheet or PDF')} htmlFor="roster-file" error={missing ? t('Choose the file to import.') : undefined}
-          hint={t('Excel (.xlsx), CSV or PDF, up to 10 MB. One line per unit, with the name, the e-mail, the phone and the role of the person when there is one.')}>
-          <FileField id="roster-file" accept={acceptedRosters} onChange={(chosen) => { setFile(chosen); setMissing(false) }} />
-        </Field>
-        <Field label={t('Part of the building (optional)')} htmlFor="roster-part"
-          hint={t('For the lines that do not say the part: Residencial, Comercial, Estacionamento. Leave empty in a single condo.')}>
-          <Input id="roster-part" sx={{ maxWidth: { sm: 280 } }} maxLength={20} value={part} onChange={(e) => setPart(e.target.value)} />
-        </Field>
+        <Row autoColumns={{ minWidth: 360 }} alignItems="flex-start">
+          <Column><Stack spacing={2}>
+            <Field label={t('Spreadsheet or PDF')} htmlFor="roster-file" error={missing ? t('Choose the file to import.') : undefined}
+              hint={t('Excel (.xlsx), CSV or PDF, up to 10 MB. One line per unit, with the name, the e-mail, the phone and the role of the person when there is one.')}>
+              <FileField id="roster-file" accept={acceptedRosters} onChange={(chosen) => { setFile(chosen); setMissing(false) }} />
+            </Field>
+          </Stack></Column>
+          <Column><Stack spacing={2}>
+            <Field label={t('Part of the building (optional)')} htmlFor="roster-part"
+              hint={t('For the lines that do not say the part: Residencial, Comercial, Estacionamento. Leave empty in a single condo.')}>
+              <Input id="roster-part" sx={{ maxWidth: { sm: 280 } }} maxLength={20} value={part} onChange={(e) => setPart(e.target.value)} />
+            </Field>
+          </Stack></Column>
+        </Row>
         {pending && <Loading label={t('Reading the file… A PDF or a spreadsheet out of the usual can take a minute or two.')} />}
         {error && <ErrorNote>{error}</ErrorNote>}
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>

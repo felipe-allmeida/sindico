@@ -31,7 +31,7 @@ export function VisitCard({ visit, writes }: VisitCardProps): ReactElement {
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>{t('Recorded {{when}}', { when: whenLabel(visit.recordedAt) })}</Typography>
         </Box>
         {voided && <Typography sx={{ fontWeight: 600, color: 'error.main' }}>{t('Cancelled: {{reason}}', { reason: visit.voidReason })}</Typography>}
-        <Typography sx={[{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }, voided && { color: 'text.secondary' }]}>{visit.notes}</Typography>
+        <Typography sx={[{ maxWidth: '72ch', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }, voided && { color: 'text.secondary' }]}>{visit.notes}</Typography>
         {!voided && visit.photos.length > 0 && (
           <Box component="ul" aria-label={t('Photos')} sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', flexWrap: 'wrap', gap: 1 }}>
             {visit.photos.map((photo, index) => (

@@ -21,7 +21,7 @@ export function ConversationMessages({ messages, name, userId }: ConversationMes
       {messages?.map((m) => (
         <Box component="li" key={m.id}
           sx={[
-            { maxWidth: '85%', borderRadius: 2, border: 1, px: 2, py: 1.5 },
+            { maxWidth: 'min(85%, 72ch)', borderRadius: 2, border: 1, px: 2, py: 1.5 },
             m.fromPerson
               ? { alignSelf: 'flex-start', borderColor: 'divider', bgcolor: 'background.paper' }
               : { alignSelf: 'flex-end', borderColor: 'primary.main', bgcolor: 'primary.soft' },

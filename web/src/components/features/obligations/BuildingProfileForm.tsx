@@ -18,7 +18,7 @@ export function BuildingProfileForm({ profile }: BuildingProfileFormProps): Reac
 
   return (
     <Card title={t('The building has')}>
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, columnGap: 2 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', lg: 'repeat(3, 1fr)' }, columnGap: 2 }}>
         {equipmentQuestions(t).map(({ field, label }) => (
           <Checkbox key={field} label={label} checked={profile[field]} disabled={save.isPending}
             onChange={(_, checked) => save.mutate({ ...profile, [field]: checked })} />

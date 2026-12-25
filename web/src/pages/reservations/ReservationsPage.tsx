@@ -70,7 +70,7 @@ export function ReservationsPage() {
         </PageHeader>
         {areas.isPending && <Skeleton rows={4} />}
         {areas.isError && <ErrorNote>{errorMessage(areas.error)}</ErrorNote>}
-        {areas.data && <Box sx={{ maxWidth: 820 }}><NewBookingCard bookable={bookable} elsewhere={elsewhere} initialAreaId={askedArea || areaId} /></Box>}
+        {areas.data && <NewBookingCard bookable={bookable} elsewhere={elsewhere} initialAreaId={askedArea || areaId} />}
       </Page>
     )
   }

@@ -266,7 +266,7 @@ export function DesignPage() {
 
               <Piece names={t('Layout and depth')} use={t('How a screen sits on a display, and how one surface is told from another.')}>
                 <List dividers>
-                  <Fact name="maxWidth 820px">{t('A screen read or filled in from top to bottom: a form, one item.')}</Fact>
+                  <Fact name="100%">{t('Every screen takes the whole width, in columns. Only long text and short fields have a maximum width.')}</Fact>
                   <Fact name="md · 768px">{t('From here the menu goes to the side.')}</Fact>
                   <Fact name="lg · 1024px">{t('From here a screen may have two columns.')}</Fact>
                   <Fact name="xl · 1280px">{t('From here a grid of cards gets one more column.')}</Fact>

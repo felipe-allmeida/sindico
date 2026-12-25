@@ -1,6 +1,7 @@
 import { Row } from '../../design-system/row/Row'
 import { Column } from '../../design-system/column/Column'
 import Box from '@mui/material/Box'
+import Stack from '@mui/material/Stack'
 import type { ReactElement } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -34,23 +35,23 @@ export function NewTicket({ onSubmit, onClose, pending, error }: NewTicketProps)
   return (
     <Card title={t('Open request')}>
       <Box component="form" onSubmit={form.handleSubmit(onSubmit)} noValidate sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <Row spacing={2}>
-          <Column sm={7}>
-            <Field label={t('Subject')} htmlFor="subject" error={errors.subject?.message}>
-              <Input id="subject" aria-invalid={!!errors.subject} {...form.register('subject')} />
+        <Row autoColumns={{ minWidth: 360 }} alignItems="flex-start">
+          <Column><Stack spacing={2}>
+                <Field label={t('Subject')} htmlFor="subject" error={errors.subject?.message}>
+                  <Input id="subject" aria-invalid={!!errors.subject} {...form.register('subject')} />
+                </Field>
+                <Controller control={form.control} name="category" render={({ field }) => (
+                  <Select id="category" label={t('Category')} name={field.name} value={String(field.value)} onChange={field.onChange} onBlur={field.onBlur} inputRef={field.ref}
+                    options={categories.map((c) => ({ value: c, label: categoryLabel(c) }))} />
+                )} />
+          </Stack></Column>
+          <Column><Stack spacing={2}>
+            <Field label={t('What happened')} htmlFor="body" error={errors.body?.message}
+              hint={t('For an emergency, such as a gas leak or a stuck elevator, call the emergency phone instead.')}>
+              <Textarea id="body" rows={4} aria-invalid={!!errors.body} {...form.register('body')} />
             </Field>
-          </Column>
-          <Column sm={5}>
-            <Controller control={form.control} name="category" render={({ field }) => (
-              <Select id="category" label={t('Category')} name={field.name} value={String(field.value)} onChange={field.onChange} onBlur={field.onBlur} inputRef={field.ref}
-                options={categories.map((c) => ({ value: c, label: categoryLabel(c) }))} />
-            )} />
-          </Column>
+          </Stack></Column>
         </Row>
-        <Field label={t('What happened')} htmlFor="body" error={errors.body?.message}
-          hint={t('For an emergency, such as a gas leak or a stuck elevator, call the emergency phone instead.')}>
-          <Textarea id="body" rows={4} aria-invalid={!!errors.body} {...form.register('body')} />
-        </Field>
         {error && <ErrorNote>{error}</ErrorNote>}
         <Box sx={{ display: 'flex', gap: 1 }}>
           <Button variant="contained" type="submit" fullWidth={false} disabled={pending}>{t('Send request')}</Button>

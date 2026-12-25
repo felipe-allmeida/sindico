@@ -4,6 +4,8 @@ import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
 import type { Poll } from '../../../api/types'
 import { Card } from '../../design-system/card/Card'
+import { Column } from '../../design-system/column/Column'
+import { Row } from '../../design-system/row/Row'
 import { StatusTag } from '../../design-system/status-tag/StatusTag'
 import { closingLabel, myChoice, rulesLabel } from './polls'
 import { PollResult } from './PollResult'
@@ -39,8 +41,10 @@ export function PollCard({ poll, team }: PollCardProps): ReactElement {
         )}
         {!poll.isOpen && chosen && <Typography variant="body2">{t('Your vote: {{option}}.', { option: chosen.text })}</Typography>}
 
-        <PollResult poll={poll} />
-        {team && <TeamPanel poll={poll} />}
+        <Row autoColumns={{ minWidth: 420 }} alignItems="flex-start">
+          <Column><PollResult poll={poll} /></Column>
+          {team && <Column><TeamPanel poll={poll} /></Column>}
+        </Row>
       </Stack>
     </Card>
   )

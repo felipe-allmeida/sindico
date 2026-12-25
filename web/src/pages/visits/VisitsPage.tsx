@@ -8,9 +8,12 @@ import { Permission } from '../../api/types'
 import { useAddress } from '../../app/routing/address'
 import { useCurrentUser } from '../../app/session/me'
 import { Button } from '../../components/design-system/button/Button'
+import { Column } from '../../components/design-system/column/Column'
 import { ErrorNote } from '../../components/design-system/error-note/ErrorNote'
 import { Loading } from '../../components/design-system/loading/Loading'
+import { Page } from '../../components/design-system/page/Page'
 import { PageHeader } from '../../components/design-system/page-header/PageHeader'
+import { Row } from '../../components/design-system/row/Row'
 import { EmptyState } from '../../components/design-system/empty-state/EmptyState'
 import { currentMonth, monthName, monthOrCurrent, shiftMonth } from '../../lib/dates'
 import { NewVisit } from '../../components/features/visits/NewVisit'
@@ -31,7 +34,7 @@ export function VisitsPage() {
   const visits = useVisits(month)
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, maxWidth: 900 }}>
+    <Page>
       <PageHeader title={t('Visits')} description={t('The manager records here what was seen in each visit to the building. Everyone in the building sees this screen.')}>
       {writes && !adding && <Button variant="contained" onClick={() => setAdding(true)}>{t('Record visit')}</Button>}
       </PageHeader>
@@ -50,7 +53,11 @@ export function VisitsPage() {
         <VisitWeeksCard visits={visits.data} />
       )}
       {visits.data?.items.length === 0 && <EmptyState>{t('No visits recorded in these weeks.')}</EmptyState>}
-      {visits.data?.items.map((visit) => <VisitCard key={visit.id} visit={visit} writes={writes} />)}
-    </Box>
+      {visits.data && visits.data.items.length > 0 && (
+        <Row autoColumns={{ minWidth: 420 }} alignItems="flex-start">
+          {visits.data.items.map((visit) => <Column key={visit.id}><VisitCard visit={visit} writes={writes} /></Column>)}
+        </Row>
+      )}
+    </Page>
   )
 }

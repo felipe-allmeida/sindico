@@ -48,26 +48,32 @@ export function NewDocument({ onClose }: NewDocumentProps): ReactElement {
   return (
     <Card title={t('Add document')}>
       <Stack component="form" onSubmit={submit} noValidate sx={{ gap: 2 }}>
-        <Row spacing={2}>
-          <Column sm={7}>
-            <Field label={t('Title')} htmlFor="document-title" error={errors.title?.message}>
-              <Input id="document-title" aria-invalid={!!errors.title} {...form.register('title')} />
+        <Row autoColumns={{ minWidth: 360 }} alignItems="flex-start">
+          <Column><Stack spacing={2}>
+            <Row spacing={2}>
+              <Column sm={7}>
+                <Field label={t('Title')} htmlFor="document-title" error={errors.title?.message}>
+                  <Input id="document-title" aria-invalid={!!errors.title} {...form.register('title')} />
+                </Field>
+              </Column>
+              <Column sm={5}>
+                <Controller control={form.control} name="category" render={({ field }) => (
+                  <Select id="document-category" label={t('Category')} name={field.name} value={String(field.value)} onChange={field.onChange} onBlur={field.onBlur} inputRef={field.ref}
+                    options={documentCategories.map((c) => ({ value: c, label: documentCategoryLabel(c) }))} />
+                )} />
+              </Column>
+            </Row>
+            <Field label={t('File')} htmlFor="document-file" error={missing ? t('Choose a file.') : undefined} hint={t('PDF or photo, up to 60 MB.')}>
+              <FileField id="document-file" onChange={(chosen) => { setFile(chosen); setMissing(false) }} />
             </Field>
-          </Column>
-          <Column sm={5}>
-            <Controller control={form.control} name="category" render={({ field }) => (
-              <Select id="document-category" label={t('Category')} name={field.name} value={String(field.value)} onChange={field.onChange} onBlur={field.onBlur} inputRef={field.ref}
-                options={documentCategories.map((c) => ({ value: c, label: documentCategoryLabel(c) }))} />
-            )} />
-          </Column>
+          </Stack></Column>
+          <Column><Stack spacing={2}>
+            <Stack sx={{ gap: 0.5 }}>
+              <Checkbox label={t('The WhatsApp assistant may answer residents from this document')} checked={useInAnswers} onChange={(_, checked) => setUseInAnswers(checked)} />
+              <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('The text is read once, by artificial intelligence, including scanned pages. Leave it off for documents with personal data.')}</Typography>
+            </Stack>
+          </Stack></Column>
         </Row>
-        <Field label={t('File')} htmlFor="document-file" error={missing ? t('Choose a file.') : undefined} hint={t('PDF or photo, up to 60 MB.')}>
-          <FileField id="document-file" onChange={(chosen) => { setFile(chosen); setMissing(false) }} />
-        </Field>
-        <Stack sx={{ gap: 0.5 }}>
-          <Checkbox label={t('The WhatsApp assistant may answer residents from this document')} checked={useInAnswers} onChange={(_, checked) => setUseInAnswers(checked)} />
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('The text is read once, by artificial intelligence, including scanned pages. Leave it off for documents with personal data.')}</Typography>
-        </Stack>
         {upload.isError && <ErrorNote>{errorMessage(upload.error)}</ErrorNote>}
         <Box sx={{ display: 'flex', gap: 1 }}>
           <Button variant="contained" type="submit" fullWidth={false} disabled={upload.isPending}>{upload.isPending ? t('Sending…') : t('Add document')}</Button>

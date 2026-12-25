@@ -50,7 +50,7 @@ export function DocumentsPage() {
         {writes && !adding && <Button variant="contained" onClick={() => setAdding(true)}>{t('Add document')}</Button>}
       </PageHeader>
 
-      {adding && <Box sx={{ maxWidth: 820 }}><NewDocument onClose={() => setAdding(false)} /></Box>}
+      {adding && <NewDocument onClose={() => setAdding(false)} />}
 
       {all.length > 0 && <SearchField label={t('Search for a document')} value={query} onChange={setQuery} />}
 
