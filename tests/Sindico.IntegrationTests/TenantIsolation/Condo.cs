@@ -46,6 +46,7 @@ public sealed record CondoIds
     public Guid Notice { get; init; }
     public Guid NoticeAttachment { get; init; }
     public Guid Obligation { get; init; }
+    public Guid Completion { get; init; }
     public Guid Poll { get; init; }
     public Guid PollOption { get; init; }
     public Guid Commitment { get; init; }
@@ -175,7 +176,8 @@ public sealed record Condo(CondoIds Ids, HttpClient Manager, HttpClient Resident
         var notice = await Created(await Notices.PublishAsync(manager, $"Aviso {tag}", $"Texto {tag}", ($"aviso-{tag}.pdf", Pdf(tag))));
         var obligationId = await IdOf(await manager.PostAsJsonAsync("/building/obligations",
             new { title = $"Extintores {tag}", category = "Inspection", dueDate = today.AddDays(30), recurrenceMonths = 12, notes = tag }));
-        await Ok(await manager.PutAsJsonAsync($"/building/obligations/{obligationId}/completion", new { doneOn = today, note = tag, documentId }));
+        var completionId = (await Ok(await manager.PutAsJsonAsync($"/building/obligations/{obligationId}/completion", new { company = "Empresa Modelo", doneOn = today, note = tag, documentId })))
+            .GetProperty("completions")[0].GetProperty("id").GetGuid();
         var poll = await Created(await manager.PostAsJsonAsync("/building/polls",
             new { question = $"Pintar {tag}?", explanation = tag, options = new[] { $"Sim {tag}", $"Não {tag}" }, ownersOnly = false, lastDay = today.AddDays(7) }));
         var pollId = poll.GetProperty("id").GetGuid();
@@ -207,7 +209,7 @@ public sealed record Condo(CondoIds Ids, HttpClient Manager, HttpClient Resident
             TicketAttachment = attachmentId, File = fileId, Entry = entryId, Procurement = procurementId, Quote = quoteId,
             FindingKey = findingKey, FindingMonth = findingMonth, Area = areaId, AreaPhoto = photoId, Reservation = reservationId, Draw = drawId,
             Document = documentId, Info = infoId, Notice = notice.GetProperty("id").GetGuid(),
-            NoticeAttachment = notice.GetProperty("attachments")[0].GetProperty("id").GetGuid(), Obligation = obligationId, Poll = pollId,
+            NoticeAttachment = notice.GetProperty("attachments")[0].GetProperty("id").GetGuid(), Obligation = obligationId, Completion = completionId, Poll = pollId,
             PollOption = optionId, Commitment = commitmentId, Survey = surveyId, Visit = visitId, VisitPhoto = visitPhotoId, Logo = logoId, ChatMessage = messageId,
             Device = deviceId,
         }, manager, resident, tag);
