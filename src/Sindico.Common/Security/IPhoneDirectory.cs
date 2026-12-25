@@ -8,7 +8,8 @@ namespace Sindico.Common.Security;
 /// <param name="UserId">The person.</param>
 /// <param name="UserName">The name of the person.</param>
 /// <param name="Permissions">What the role of the person in that condo allows.</param>
-public sealed record PhonePerson(Guid CondoId, string CondoName, Guid UserId, string UserName, IReadOnlySet<string> Permissions);
+/// <param name="Role">The name of the role of the person in that condo, as the audit records it.</param>
+public sealed record PhonePerson(Guid CondoId, string CondoName, Guid UserId, string UserName, IReadOnlySet<string> Permissions, string Role);
 
 /// <summary>
 ///     Represents a person of the condo who can be reached by phone.

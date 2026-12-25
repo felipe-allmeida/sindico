@@ -3,7 +3,8 @@ import type { RecordedChange } from '../../../api/types'
 import { changedKindLabel, changedKinds, describeChange, valueLabel } from './changeLog'
 
 const change = (overrides: Partial<RecordedChange> = {}): RecordedChange => ({
-  id: 'c1', actorUserId: 'u1', actorName: 'Paula', source: 'api', entity: 'Obligation', action: 'Modified', subject: 'Extintores', personName: null,
+  id: 'c1', actionId: 'a1', actorUserId: 'u1', actorName: 'Paula', actorRole: 'Manager', source: 'api', entity: 'Obligation', entityId: 'o1',
+  action: 'Modified', count: 1, removed: false, subject: 'Extintores', personName: null,
   fields: [], at: '2026-12-08T15:30:00Z', ...overrides,
 })
 

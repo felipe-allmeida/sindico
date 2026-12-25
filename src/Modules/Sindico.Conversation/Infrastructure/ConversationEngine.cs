@@ -108,6 +108,7 @@ public sealed class ConversationEngine(
         {
             tenant.Set(person.CondoId);
             audit.ActorUserId = person.UserId;
+            audit.ActorRole = person.Role;
             audit.Source = "conversation";
             // A notice that waited for the person comes first. When they were at the options, what they wrote
             // only woke the conversation up, so it is not read as a choice.

@@ -43,6 +43,7 @@
 - As semanas de um mês são inteiras, de segunda a domingo, seguidas, e o mês seguinte começa onde este acaba.
 - Uma semana é visitada exatamente quando tem visita; semana que ainda não acabou nunca conta como sem visita; o percentual, quando existe, fica entre 0 e 100.
 - Registrar mais uma visita nunca piora o mês.
+- Um instante está no período pedido à auditoria exatamente quando o dia dele, no horário do prédio, é um dos dias do período.
 - A contagem de uma enquete aberta nunca anda por menos de 5 pessoas, e a final conta o último voto de cada unidade uma vez.
 - Toda unidade tem quem vote ou aparece como sem votante, ninguém aparece duas vezes e operador de temporada não vota.
 - O resultado de uma pesquisa conta cada resposta uma vez, a média fica entre a menor e a maior nota e o percentual de satisfeitos entre 0 e 100.

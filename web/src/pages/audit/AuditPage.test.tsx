@@ -16,13 +16,20 @@ const members = [
   { userId: 'u2', name: 'Marina Dias', email: 'marina@predio.com', role: 'Resident', phone: null },
 ]
 
+/** The audit answers a page with its total; a test gives only the records of the page. */
+function fakeAudit(routes: Record<string, object>) {
+  return fakeApi(Object.fromEntries(Object.entries(routes).map(([route, answer]) =>
+    [route, route.includes('/audit/') && Array.isArray(answer) ? { total: answer.length, items: answer } : answer])))
+}
+
 function read(id: string, overrides: Partial<AccessLogEntry> = {}): AccessLogEntry {
-  return { id, actorUserId: 'u1', source: 'api', resource: 'member', resourceId: 'u2', fields: 'email,phone', at: '2026-12-08T15:30:00Z', ...overrides }
+  return { id, actorUserId: 'u1', actorName: 'Paula Souza', actorRole: 'Manager', resourceName: 'Marina Dias', source: 'api', resource: 'member', resourceId: 'u2', fields: 'email,phone', at: '2026-12-08T15:30:00Z', ...overrides }
 }
 
 function change(id: string, overrides: Partial<RecordedChange> = {}): RecordedChange {
   return {
-    id, actorUserId: 'u1', actorName: 'Paula Souza', source: 'api', entity: 'Notice', action: 'Added', subject: 'Portão em conserto', personName: null,
+    id, actionId: `action-${id}`, actorUserId: 'u1', actorName: 'Paula Souza', actorRole: 'Manager', source: 'api', entity: 'Notice',
+    entityId: `notice-${id}`, action: 'Added', count: 1, removed: false, subject: 'Portão em conserto', personName: null,
     fields: [], at: '2026-12-08T15:30:00Z', ...overrides,
   }
 }
@@ -54,7 +61,7 @@ function renderAudit(role: Role, path = '/audit?tab=reads') {
 
 describe('audit of the reads', () => {
   it('shows who opened which personal data, with names, where from and when', async () => {
-    fakeApi({
+    fakeAudit({
       'GET /audit/access-log': [
         read('a1'),
         read('a2', { actorUserId: 'admin', resource: 'condo', resourceId: 'c1', fields: 'admin_entry', at: '2026-12-07T12:00:00Z' }),
@@ -82,7 +89,7 @@ describe('audit of the reads', () => {
   })
 
   it('narrows the reads by what is typed and by who opened them', async () => {
-    fakeApi({
+    fakeAudit({
       'GET /audit/access-log': [read('a1'), read('a2', { actorUserId: 'u2', resourceId: 'u1', fields: 'name' })],
       'GET /members': members,
     })
@@ -108,7 +115,7 @@ describe('audit of the reads', () => {
   })
 
   it('a link with the filters opens the reads already narrowed, and one with a person not on the page shows everyone', async () => {
-    fakeApi({
+    fakeAudit({
       'GET /audit/access-log': [read('a1'), read('a2', { actorUserId: 'u2', resourceId: 'u1', fields: 'name' })],
       'GET /members': members,
     })
@@ -120,7 +127,7 @@ describe('audit of the reads', () => {
   })
 
   it('a person who is not on the page, as from an old link, is no filter', async () => {
-    fakeApi({ 'GET /audit/access-log': [read('a1'), read('a2', { actorUserId: 'u2', resourceId: 'u1', fields: 'name' })], 'GET /members': members })
+    fakeAudit({ 'GET /audit/access-log': [read('a1'), read('a2', { actorUserId: 'u2', resourceId: 'u1', fields: 'name' })], 'GET /members': members })
     renderAudit('Manager', '/audit?tab=reads&who=Beto+Reis')
     const table = await screen.findByRole('table', { name: 'Acessos a dados pessoais' })
     await within(table).findByText('Marina Dias')
@@ -130,7 +137,7 @@ describe('audit of the reads', () => {
 
   it('a new page of reads keeps the search and lets go of the person chosen in the page before', async () => {
     const full = Array.from({ length: 50 }, (_, i) => read(`a${i}`))
-    fakeApi({
+    fakeAudit({
       'GET /audit/access-log?page=1&pageSize=50': full,
       'GET /audit/access-log?page=2&pageSize=50': [read('b1', { fields: 'name' })],
       'GET /members': members,
@@ -145,7 +152,7 @@ describe('audit of the reads', () => {
 
   it('asks for the next page when this one is full, and keeps the page in the address', async () => {
     const full = Array.from({ length: 50 }, (_, i) => read(`a${i}`))
-    const calls = fakeApi({
+    const calls = fakeAudit({
       'GET /audit/access-log?page=1&pageSize=50': full,
       'GET /audit/access-log?page=2&pageSize=50': [read('b1', { fields: 'name' })],
       'GET /members': members,
@@ -164,7 +171,7 @@ describe('audit of the reads', () => {
   })
 
   it('says when nothing was recorded', async () => {
-    fakeApi({ 'GET /audit/access-log': [], 'GET /members': members })
+    fakeAudit({ 'GET /audit/access-log': [], 'GET /members': members })
     renderAudit('Manager')
 
     expect(await screen.findByText('Nenhum acesso a dados pessoais foi registrado ainda.')).toBeInTheDocument()
@@ -172,7 +179,7 @@ describe('audit of the reads', () => {
   })
 
   it('is only for the manager: the team does not ask for the log', async () => {
-    const calls = fakeApi({ 'GET /audit/access-log': [read('a1')], 'GET /members': members })
+    const calls = fakeAudit({ 'GET /audit/access-log': [read('a1')], 'GET /members': members })
     renderAudit('Staff')
 
     expect(screen.getByText('Só o síndico vê a auditoria do prédio.')).toBeInTheDocument()
@@ -182,7 +189,7 @@ describe('audit of the reads', () => {
 
 describe('audit of the changes', () => {
   it('opens first, with what was created, edited and removed and each value before and after', async () => {
-    const calls = fakeApi({
+    const calls = fakeAudit({
       'GET /audit/changes': [
         change('c1'),
         change('c2', { entity: 'CommonArea', action: 'Modified', subject: 'Salão', fields: [{ field: 'Hours', before: '8h às 22h', after: '8h às 20h' }, { field: 'Capacity', before: null, after: 40 }] }),
@@ -207,7 +214,7 @@ describe('audit of the changes', () => {
   })
 
   it('asks the server for one kind of thing, from its first page', async () => {
-    const calls = fakeApi({
+    const calls = fakeAudit({
       'GET /audit/changes?page=2&pageSize=50': [change('c1')],
       'GET /audit/changes?page=1&pageSize=50&entity=Survey': [],
     })
@@ -222,7 +229,7 @@ describe('audit of the changes', () => {
   })
 
   it('searches the changes of the page by who, what or value', async () => {
-    fakeApi({ 'GET /audit/changes': [change('c1'), change('c2', { actorName: 'Beto Reis', subject: 'Água' })] })
+    fakeAudit({ 'GET /audit/changes': [change('c1'), change('c2', { actorName: 'Beto Reis', subject: 'Água' })] })
     const user = userEvent.setup()
     renderAudit('Manager', '/audit')
     const table = await screen.findByRole('table', { name: 'Alterações no prédio' })
@@ -233,7 +240,7 @@ describe('audit of the changes', () => {
   })
 
   it('keeps the search and the page in the address, since the search looks only at the page on the screen', async () => {
-    fakeApi({ 'GET /audit/changes?page=2&pageSize=50': [change('c1'), change('c2', { actorName: 'Beto Reis', subject: 'Água' })] })
+    fakeAudit({ 'GET /audit/changes?page=2&pageSize=50': [change('c1'), change('c2', { actorName: 'Beto Reis', subject: 'Água' })] })
     const user = userEvent.setup()
     renderAudit('Manager', '/audit?page=2')
     const table = await screen.findByRole('table', { name: 'Alterações no prédio' })
@@ -244,7 +251,7 @@ describe('audit of the changes', () => {
   })
 
   it('a kind of thing the screen does not know, as from an old link, never reaches the server', async () => {
-    const calls = fakeApi({ 'GET /audit/changes': [change('c1')] })
+    const calls = fakeAudit({ 'GET /audit/changes': [change('c1')] })
     renderAudit('Manager', '/audit?kind=Spaceship')
     await screen.findByRole('table', { name: 'Alterações no prédio' })
     expect(calls.map((c) => c.path)).toEqual(['/audit/changes?page=1&pageSize=50'])
@@ -252,7 +259,7 @@ describe('audit of the changes', () => {
   })
 
   it('goes to the reads and back, each from its first page', async () => {
-    fakeApi({ 'GET /audit/changes': [], 'GET /audit/access-log': [read('a1')], 'GET /members': members })
+    fakeAudit({ 'GET /audit/changes': [], 'GET /audit/access-log': [read('a1')], 'GET /members': members })
     const user = userEvent.setup()
     renderAudit('Manager', '/audit')
     expect(await screen.findByText('Nenhuma alteração foi registrada ainda.')).toBeInTheDocument()

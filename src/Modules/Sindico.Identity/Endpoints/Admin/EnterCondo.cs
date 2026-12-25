@@ -50,7 +50,7 @@ public sealed class EnterCondo : IEndpoint
         await log.RecordAsync(LogResource, id, [LogField], ct);
 
         var userId = Guid.Parse(user.FindFirstValue("sub")!);
-        var (token, expiresAt) = tokens.Issue(userId, id, Role.Manager, signedInAt: tokens.SignedInAt(user));
+        var (token, expiresAt) = tokens.Issue(userId, id, Role.Manager, signedInAt: tokens.SignedInAt(user), adminEntry: true);
         return Results.Ok(new SessionResponse(token, expiresAt, id, Role.Manager.ToString()));
     }
 }
