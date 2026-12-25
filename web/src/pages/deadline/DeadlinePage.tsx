@@ -85,7 +85,7 @@ export function DeadlinePage(): ReactElement {
       <DetailHeader {...back} title={obligation.title}><Standing obligation={obligation} /></DetailHeader>
       <Card>
         <Split asideWidth={280} aside={(
-          <Stack component="dl" aria-label={t('About the deadline')} sx={{ m: 0, gap: 2, borderTop: { xs: 1, lg: 0 }, pt: { xs: 2, lg: 0 }, borderLeft: { lg: 1 }, pl: { lg: 2 }, borderColor: 'divider' }}>
+          <Stack component="dl" aria-label={t('About the deadline')} sx={{ m: 0, gap: 2, border: 0, borderStyle: 'solid', borderColor: 'divider', borderTopWidth: { xs: 1, lg: 0 }, borderLeftWidth: { xs: 0, lg: 1 }, pt: { xs: 2, lg: 0 }, pl: { lg: 2 } }}>
             {reminder && <Fact label={t('Notice by e-mail')}>{reminder <= today ? t('Sent on {{date}}', { date: fullDate(reminder) }) : t('On {{date}}, to the team', { date: fullDate(reminder) })}</Fact>}
             <Fact label={t('Repeats')}>{recurrenceLabel(obligation.recurrenceMonths)}</Fact>
             {obligation.source && <Fact label={t('Required by')}>{[sourceLabel(obligation.source), obligation.source === 'Practice' ? null : demand].filter(Boolean).join('\n')}</Fact>}
