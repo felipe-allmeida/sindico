@@ -371,7 +371,7 @@ export const ptBR: Record<string, string> = {
   'Conversation with the assistant': 'Conversa com a assistente',
   'List of conversations with the assistant': 'Lista de conversas com a assistente',
   'list of conversations with the assistant': 'lista de conversas com a assistente',
-  'The assistant answered': 'Respondida',
+  'Answered without the team': 'Respondida',
   'Questions the assistant could not answer': 'Perguntas que a assistente não soube responder',
   'Service administrator': 'Administrador do serviço',
   'Someone outside the building': 'Alguém de fora do prédio',
