@@ -82,6 +82,24 @@ it('counts the deadlines still to be dated beside Commitments, with those due so
   expect(await within(menu).findByText('14')).toBeInTheDocument()
 })
 
+it('draws an icon before each entry of the menu, which a screen reader does not read', async () => {
+  signIn()
+  fakeApi({ 'GET /me': me('Manager'), 'GET /tickets': [], 'GET /building/reservations': [], 'GET /building/obligations': { open: 0, overdue: 0, dueSoon: 0, items: [] } })
+  renderAt('/tickets')
+
+  const menu = within(await screen.findByRole('complementary')).getByRole('navigation', { name: 'Telas' })
+  const links = within(menu).getAllByRole('link')
+  expect(links.length).toBeGreaterThan(5)
+  for (const link of links) {
+    const icon = link.querySelector('svg')
+    expect(icon).toHaveAttribute('aria-hidden', 'true')
+    // The icon comes first, and only the words are the name of the link.
+    expect(link.firstElementChild).toBe(icon)
+  }
+  expect(within(menu).getByRole('link', { name: 'Compromissos' })).toBeInTheDocument()
+  expect(within(menu).getByRole('link', { name: 'Áreas comuns' })).toBeInTheDocument()
+})
+
 it('lets the person pick light or dark in a list beside Appearance, and remembers it on this device', async () => {
   const user = userEvent.setup()
   signIn()

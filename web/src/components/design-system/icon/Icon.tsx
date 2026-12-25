@@ -4,6 +4,7 @@ import ApartmentOutlined from '@mui/icons-material/ApartmentOutlined'
 import ArrowUpwardOutlined from '@mui/icons-material/ArrowUpwardOutlined'
 import AttachFileOutlined from '@mui/icons-material/AttachFileOutlined'
 import MoreHorizOutlined from '@mui/icons-material/MoreHorizOutlined'
+import BadgeOutlined from '@mui/icons-material/BadgeOutlined'
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined'
 import CameraAltOutlined from '@mui/icons-material/CameraAltOutlined'
 import ChatBubbleOutlineOutlined from '@mui/icons-material/ChatBubbleOutlineOutlined'
@@ -13,6 +14,7 @@ import ChecklistOutlined from '@mui/icons-material/ChecklistOutlined'
 import ChevronLeftOutlined from '@mui/icons-material/ChevronLeftOutlined'
 import ChevronRightOutlined from '@mui/icons-material/ChevronRightOutlined'
 import CloseOutlined from '@mui/icons-material/CloseOutlined'
+import DeckOutlined from '@mui/icons-material/DeckOutlined'
 import DraftsOutlined from '@mui/icons-material/DraftsOutlined'
 import FolderOutlined from '@mui/icons-material/FolderOutlined'
 import HomeOutlined from '@mui/icons-material/HomeOutlined'
@@ -50,6 +52,7 @@ const icons = {
   ArrowUp: ArrowUpwardOutlined,
   Attachment: AttachFileOutlined,
   Back: ChevronLeftOutlined,
+  Badge: BadgeOutlined,
   Bell: NotificationsOutlined,
   Building: ApartmentOutlined,
   Calendar: CalendarMonthOutlined,
@@ -67,6 +70,7 @@ const icons = {
   Folder: FolderOutlined,
   Home: HomeOutlined,
   Info: InfoOutlined,
+  Kiosk: DeckOutlined,
   Logout: LogoutOutlined,
   MailOpen: DraftsOutlined,
   Menu: MenuOutlined,
