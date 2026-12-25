@@ -51,6 +51,7 @@ public class AdministratorStatementTests(ApiFixture api)
         var (condoId, _) = await api.RegisterCondoAsync("Edifício Painel", managerEmail);
         await api.AddMemberAsync(condoId, homeEmail, Role.Resident);
         var (manager, home) = (await api.LoginAsync(managerEmail), await api.LoginAsync(homeEmail));
+        await ApiFixture.SetPartsAsync(manager, "Residencial", "Comercial");
         await manager.PostAsJsonAsync("/units", new { part = "Residencial", numbers = new[] { "101" } });
         var unit = (await manager.GetFromJsonAsync<JsonElement>("/units")).EnumerateArray().Single().GetProperty("id").GetGuid();
         var me = Guid.Parse((await home.GetFromJsonAsync<JsonElement>("/me")).GetProperty("userId").GetString()!);

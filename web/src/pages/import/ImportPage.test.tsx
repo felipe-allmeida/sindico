@@ -20,16 +20,17 @@ const empty = line({ number: '104', name: '', kind: '', email: '', person: 'None
 
 describe('import of units and people', () => {
   it('is offered on the units screen only to who may import', async () => {
+    const nothing = { blockWord: 'Block', parts: [], counts: { all: 0, empty: 0, missingPhone: 0 }, part: '', blocks: [], block: '', units: [] }
     signIn()
-    fakeApi({ 'GET /me': me('Staff'), 'GET /units': [], 'GET /members': [] })
+    fakeApi({ 'GET /me': me('Staff'), 'GET /units/map': nothing })
     const first = renderAt('/units')
-    expect((await screen.findAllByRole('link', { name: 'Importar de arquivo' }))[0]).toHaveAttribute('href', '/units/import')
+    expect(await screen.findByRole('link', { name: /Planilha/ })).toHaveAttribute('href', '/units/import')
     first.unmount()
 
-    fakeApi({ 'GET /me': me('Counselor'), 'GET /units': [], 'GET /members': [] })
+    fakeApi({ 'GET /me': me('Counselor'), 'GET /units/map': nothing })
     renderAt('/units')
-    expect(await screen.findByRole('heading', { name: 'Unidades' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Importar de arquivo' })).not.toBeInTheDocument()
+    expect(await screen.findByText('Nenhuma unidade cadastrada ainda.')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Planilha/ })).not.toBeInTheDocument()
   })
 
   it('a board member who opens the address sees no form', async () => {
@@ -118,6 +119,29 @@ describe('import of units and people', () => {
 
     await user.click(screen.getByRole('button', { name: 'Importar outro arquivo' }))
     expect(await screen.findByLabelText('Planilha ou PDF')).toBeInTheDocument()
+  })
+
+  it('a condo the building does not have yet is created only after the team says so', async () => {
+    signIn()
+    const shop = line({ part: 'COMERCIAL', number: '1', name: 'Caio Lima', email: 'caio@predio.exemplo.test' })
+    const calls = fakeApi({
+      'GET /me': me('Manager'),
+      'POST /units/import/read': () => ({ body: { source: 'Table', lines: [shop], newParts: ['COMERCIAL'] } }),
+      'POST /units/import': () => ({ body: { unitsCreated: 1, unitsExisting: 0, peopleAdded: 1, peopleKnown: 0, linksCreated: 1, linksExisting: 0, peopleLeftOut: 0 } }),
+    })
+    const user = userEvent.setup()
+    renderAt('/units/import')
+
+    await user.upload(await screen.findByLabelText('Planilha ou PDF'), sheet())
+    await user.click(screen.getByRole('button', { name: 'Ler o arquivo' }))
+
+    expect(await screen.findByText('Este arquivo cita condomínios que o prédio ainda não tem: Comercial. Confira os nomes antes de criar.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Gravar 1 linha' })).toBeDisabled()
+    await user.click(screen.getByRole('checkbox', { name: 'Criar estes condomínios' }))
+    await user.click(screen.getByRole('button', { name: 'Gravar 1 linha' }))
+
+    expect(await screen.findByRole('heading', { name: 'Lista gravada' })).toBeInTheDocument()
+    expect(calls.find((c) => c.path === '/units/import')?.body).toMatchObject({ createParts: true, lines: [{ part: 'COMERCIAL', number: '1' }] })
   })
 
   it('removes a line from the list, warns about the automatic reading and says when nothing is new', async () => {
