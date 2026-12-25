@@ -114,4 +114,32 @@ public class TicketProperties
                && (s.Running == 0 || s.Overdue == 0)
                && s.OnTimePercent is null or (>= 0 and <= 100);
     }
+
+    /// <summary>
+    ///     Verifies that the excerpt of any message fits the limit, stays in one line and starts as the message does.
+    /// </summary>
+    [Property]
+    public bool An_excerpt_fits_the_limit_in_one_line_and_starts_as_the_message(string? body)
+    {
+        var text = body ?? "";
+        var excerpt = TicketList.Excerpt(text);
+        var line = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+        return excerpt.Length <= TicketList.ExcerptMaxLength
+               && !excerpt.Any(c => c is '\n' or '\r' or '\t')
+               && (excerpt == line || (excerpt.EndsWith('…') && line.StartsWith(excerpt[..^1], StringComparison.Ordinal)));
+    }
+
+    /// <summary>
+    ///     Verifies that a list never goes back to after today, and that a wider time never starts later within a year.
+    /// </summary>
+    [Property]
+    public bool A_list_never_goes_back_to_after_today(ushort day)
+    {
+        var today = new DateOnly(2026, 1, 1).AddDays(day % 3650);
+        var limit = CondoCalendar.StartOf(today);
+
+        return Enum.GetValues<OpenedWithin>().All(w => TicketList.StartOf(w, today) <= limit)
+               && TicketList.StartOf(OpenedWithin.Last3Months, today) <= TicketList.StartOf(OpenedWithin.Last30Days, today);
+    }
 }

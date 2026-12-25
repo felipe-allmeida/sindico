@@ -28,6 +28,7 @@ import { Tabs } from '../../components/design-system/tabs/Tabs'
 import { AddButton } from '../../components/design-system/add-button/AddButton'
 import { BottomSheet } from '../../components/design-system/bottom-sheet/BottomSheet'
 import { Filters } from '../../components/design-system/filters/Filters'
+import { FilterMenu, FilterTags } from '../../components/design-system/filter-menu/FilterMenu'
 import { MoreMenu } from '../../components/design-system/more-menu/MoreMenu'
 import { Segmented } from '../../components/design-system/segmented/Segmented'
 import { Accordion } from '../../components/design-system/accordion/Accordion'
@@ -100,6 +101,9 @@ export function DesignPage() {
   const chosenPeriod = usePeriod(['month', 'thirty', 'previous', 'year'] as const, 'month')
   const [sheet, setSheet] = useState(false)
   const [who, setWho] = useState('')
+  const [menuUrgent, setMenuUrgent] = useState(false)
+  const [menuCategories, setMenuCategories] = useState<string[]>([])
+  const [menuOrder, setMenuOrder] = useState('newest')
   const [filter, setFilter] = useState<'open' | 'progress' | 'closed' | 'all'>('open')
   const sample = currentMonth()
   const marks: Record<string, DayMarks> = {
@@ -499,6 +503,25 @@ export function DesignPage() {
             options={[{ value: '', label: t('All roles') }, { value: 'resident', label: t('Resident') }, { value: 'counselor', label: t('Board member') }]} />
         </Box>
         <Pager label={t('Pages of the people')} page={peoplePage} total={role === '' ? 554 : 61} onChange={setPeoplePage} />
+      </Piece>
+              <Piece names="FilterMenu, FilterTags" use={t('FilterMenu keeps the filters of a narrow list in a menu behind a button beside the search: what is on or off is marked right there, what has choices opens them beside it, and the menu stays open while the list changes. On a phone it comes up from below. FilterTags shows each filter that is on in a tag that one touch takes away.')}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <SearchField label={t('Search')} value={search} onChange={setSearch} />
+          <FilterMenu label={t('Filters')} active={Number(menuUrgent) + menuCategories.length} clearLabel={t('Clear filters')}
+            onClear={() => { setMenuUrgent(false); setMenuCategories([]) }} items={[
+              { kind: 'toggle', id: 'urgent', icon: 'Exclamation', label: t('Urgent requests'), checked: menuUrgent, onChange: setMenuUrgent },
+              { kind: 'choice', id: 'category', icon: 'Folder', label: t('Category'), multiple: true, value: menuCategories, onChange: setMenuCategories,
+                options: [{ value: 'maintenance', label: t('Maintenance') }, { value: 'documents', label: t('Documents') }] },
+              { kind: 'choice', id: 'order', icon: 'Sort', label: t('Order'), required: true, separated: true, value: [menuOrder], onChange: ([value]) => setMenuOrder(value ?? 'newest'),
+                options: [{ value: 'newest', label: t('Newest first') }, { value: 'oldest', label: t('Oldest first') }] },
+            ]} />
+        </Box>
+        <FilterTags label={t('Filters on')} removeLabel={(name) => t('Remove the filter {{name}}', { name })} clearLabel={t('Clear filters')}
+          onClear={() => { setMenuUrgent(false); setMenuCategories([]) }}
+          tags={[
+            ...(menuUrgent ? [{ id: 'urgent', label: t('Urgent requests'), onRemove: () => setMenuUrgent(false) }] : []),
+            ...menuCategories.map((value) => ({ id: value, label: value === 'maintenance' ? t('Maintenance') : t('Documents'), onRemove: () => setMenuCategories(menuCategories.filter((c) => c !== value)) })),
+          ]} />
       </Piece>
               <Piece names="DataTable" use={t('A table for a wide screen, with a caption for screen readers. On a phone the same rows become a list. With group, each run of rows comes under a line with its name, such as the day.')}>
         <DataTable caption={t('Units')} getRowId={(row) => row.unit} group={(row) => t('Block {{block}}', { block: row.block })}

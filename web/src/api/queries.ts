@@ -1,8 +1,8 @@
-import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient, useInfiniteQuery } from '@tanstack/react-query'
 import { session } from '../app/session/session'
 import { api, upload, submitForm } from './client'
 import type { AccessLogEntry, AuditList, DayRange, EmployeeContact, EmployeeDetails, EmployeeFunction, RecordedChange, RememberedDevice, AuditQuery } from './types'
-import type { Brand, BuildingInfo, BuildingProfile, CatalogItem, Draw, Reservation, TakenSlot, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Poll, PollCounting, PollTurnout, Entry, EntryCategory, FinancePanel, FindingVerdict, ImportRecord, MonthSummary, Procurement, Statement, StatementImport, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Roster, RosterEntry, RosterOutcome, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit, ChatOutcome, ConversationList } from './types'
+import type { Brand, BuildingInfo, BuildingProfile, CatalogItem, Draw, Reservation, TakenSlot, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Poll, PollCounting, PollTurnout, Entry, EntryCategory, FinancePanel, FindingVerdict, ImportRecord, MonthSummary, Procurement, Statement, StatementImport, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Roster, RosterEntry, RosterOutcome, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit, ChatOutcome, ConversationList, TicketPage } from './types'
 
 // The panel reloads data every minute; there are no live updates.
 const everyMinute = 60_000
@@ -269,6 +269,28 @@ export function useTickets(status: TicketStatus | '') {
     queryFn: () => api<Ticket[]>(status ? `/tickets?status=${status}` : '/tickets'),
     refetchInterval: everyMinute,
   })
+}
+
+/**
+ * The list of requests a stretch at a time, as the server filters, searches and orders it.
+ * @param query The filters as the address of the API takes them, without the place to continue from.
+ */
+export function useTicketList(query: string, enabled = true) {
+  return useInfiniteQuery({
+    enabled,
+    queryKey: [...keys.tickets, 'search', query],
+    queryFn: ({ pageParam }) => api<TicketPage>(`/tickets/search${withAfter(query, pageParam)}`),
+    initialPageParam: null as number | null,
+    getNextPageParam: (last) => last.next,
+    refetchInterval: everyMinute,
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** The address of one stretch: the filters, and the protocol number the stretch comes after. */
+export function withAfter(query: string, after: number | null): string {
+  const all = [query, after === null ? '' : `after=${after}`].filter(Boolean).join('&')
+  return all ? `?${all}` : ''
 }
 
 export function useTicket(id: string) {

@@ -197,6 +197,39 @@ export interface Ticket {
   alertedAt: string | null
 }
 
+/** The last message of a request, as a line of the list shows it. */
+export interface TicketLastMessage {
+  fromTeam: boolean
+  mine: boolean
+  /** The first name of the colleague who wrote it; only the team receives it. */
+  authorName: string | null
+  /** The start of the text, in one line. */
+  excerpt: string
+  at: string
+}
+
+/** One request in the list: who opened it and the units come only to the team. */
+export interface TicketLine {
+  ticket: Ticket
+  openerName: string | null
+  units: { part: string; block: string; number: string }[]
+  lastMessage: TicketLastMessage | null
+}
+
+/** One stretch of the list of requests. */
+export interface TicketPage {
+  /** How many requests the list holds, with the status asked for. */
+  total: number
+  /** How many requests each status holds under the other filters. */
+  counts: { all: number; open: number; answered: number; resolved: number }
+  items: TicketLine[]
+  /** The protocol number that brings the next stretch, or null at the end. */
+  next: number | null
+}
+
+export type TicketOrder = 'Priority' | 'Newest' | 'Oldest'
+export type OpenedWithin = 'Last30Days' | 'Last3Months' | 'ThisYear'
+
 export interface TicketMessage {
   id: string
   fromTeam: boolean
