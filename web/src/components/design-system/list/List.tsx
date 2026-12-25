@@ -9,6 +9,8 @@ export type ListProps = Pick<MuiListProps, 'children' | 'aria-label' | 'aria-lab
    * Each item is then a block, and its content lays itself out.
    */
   dividers?: boolean
+  /** With dividers, lays the items side by side on a wide screen, each under its own line; on a phone they stay one under the other. */
+  columns?: 2 | 3
 }
 
 /** The look of a list with dividers, set on its items. */
@@ -21,6 +23,10 @@ const divided = {
   '& > li[data-list-row]': { py: 0 },
 } as const
 
-export function List({ ordered = false, dividers = false, ...props }: ListProps): ReactElement {
-  return <MuiList {...props} component={ordered ? 'ol' : 'ul'} role="list" disablePadding={dividers} sx={dividers ? divided : undefined} />
+export function List({ ordered = false, dividers = false, columns, ...props }: ListProps): ReactElement {
+  const sideBySide = columns && {
+    display: { md: 'grid' }, gridTemplateColumns: { md: `repeat(${columns}, minmax(0, 1fr))` }, columnGap: { md: 3 },
+    '& > li:first-of-type': { pt: 0, borderTop: { xs: 0, md: 1 }, borderTopColor: { xs: 'divider', md: 'divider' } },
+  }
+  return <MuiList {...props} component={ordered ? 'ol' : 'ul'} role="list" disablePadding={dividers} sx={dividers ? { ...divided, ...sideBySide } : undefined} />
 }
