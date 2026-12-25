@@ -222,7 +222,13 @@ export interface TicketAttachment {
   at: string
 }
 
-export interface TicketSummary {
+/** The first and the last day a number is counted over, both included, as YYYY-MM-DD. */
+export interface DayRange {
+  from: string
+  to: string
+}
+
+export interface TicketSummary extends Partial<DayRange> {
   month: string
   targetHours: number
   opened: number
@@ -231,6 +237,8 @@ export interface TicketSummary {
   running: number
   overdue: number
   onTimePercent: number | null
+  /** The same counts for the period before; nothing when no request was opened in it. */
+  previous?: (DayRange & { opened: number; onTime: number; late: number; running: number; overdue: number; onTimePercent: number | null }) | null
 }
 
 export type IncomeCategory = 'Fees' | 'Fines' | 'Rentals' | 'OtherIncome'
@@ -381,6 +389,11 @@ export interface Statement {
   entries: Entry[]
   /** What the units of each account paid, summed. Only who records the accounts reads each payment. */
   unitPayments?: { account: string; count: number; cents: number }[]
+  /** The first and the last day of the entries. */
+  from?: string
+  to?: string
+  /** The totals of the period before; nothing when it has no entry the person reads. */
+  previous?: (DayRange & { incomeCents: number; expenseCents: number; resultCents: number }) | null
 }
 
 export interface Quote {
@@ -531,14 +544,26 @@ export interface BuildingDocument {
   reading: 'NotRead' | 'Waiting' | 'Ready' | 'Failed' | 'NoText'
 }
 
-export interface ConversationSummary {
+/** What an ask the assistant answered alone was about; `Other` is what it answered before the topic was recorded. */
+export type ChatTopic = 'BuildingQuestion' | 'Booking' | 'DocumentsAndNotices' | 'Other'
+
+export interface ConversationSummary extends Partial<DayRange> {
   days: number
   people: number
   messages: number
+  /** The asks the assistant answered without the team, each ask counted once by how it ended. */
   answered: number
+  /** The asks that found nothing registered. */
   noAnswer: number
+  /** The asks that ended in a request for the team. */
   requestsOpened: number
-  unanswered: { userId: string; text: string; at: string }[]
+  unanswered: { id?: string; userId: string; text: string; at: string }[]
+  /** The asks that ended in the period. */
+  asks?: number
+  /** What the answered asks were about, always the same topics in the same order. */
+  answeredByTopic?: { topic: ChatTopic; count: number }[]
+  /** The same counts for the period before; nothing when nobody wrote in it. */
+  previous?: (DayRange & { people: number; messages: number; answered: number; noAnswer: number; requestsOpened: number; asks: number }) | null
 }
 
 export interface TicketOverview {
@@ -550,6 +575,10 @@ export interface TicketOverview {
   byCategory: { category: TicketCategory; count: number }[]
   resolved: number
   averageResolutionHours: number | null
+  from?: string
+  to?: string
+  /** The requests of the period before; nothing when none was opened or resolved in it. */
+  previous?: (DayRange & { opened: number; resolved: number; averageResolutionHours: number | null }) | null
 }
 
 export interface Conversation {

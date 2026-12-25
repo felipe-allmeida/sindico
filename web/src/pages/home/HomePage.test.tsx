@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, beforeEach, vi } from 'vitest'
-import type { Notice, Obligation, Obligations, Poll, Reservation, Statement, Survey, Ticket, TicketOverview } from '../../api/types'
+import type { ConversationSummary, Notice, Obligation, Obligations, Poll, Reservation, Statement, Survey, Ticket, TicketOverview } from '../../api/types'
 import { features } from '../../app/features'
 import { currentMonth, shiftMonth, todayISO } from '../../lib/dates'
 import { contractTerms, fakeApi, me, renderAt, signIn } from '../../test/server'
@@ -48,16 +48,31 @@ function statement(overrides: Partial<Statement> = {}): Statement {
   return { month, incomeCents: 5_000_000, expenseCents: 4_000_000, resultCents: 1_000_000, expenses: 3, withReceipt: 3, receiptPercent: 100, accounts: [], entries: [], ...overrides }
 }
 
+function poll(overrides: Partial<Poll> = {}): Poll {
+  return {
+    id: 'p1', question: 'Reformar o jardim este ano?', explanation: '', counting: 'Unit', ownersOnly: false, openedAt: '2026-12-10T12:00:00Z',
+    lastDay: '2026-12-20', endsAt: '2026-12-20T23:00:00Z', isOpen: true, closedAt: null, options: [{ id: 'yes', text: 'Sim' }, { id: 'no', text: 'Não' }],
+    voted: 3, voters: 12, result: null, mine: [{ voterId: 'unit-101', voted: false, optionId: null }], ...overrides,
+  }
+}
+
 beforeEach(() => {
   URL.createObjectURL = vi.fn(() => 'blob:photo')
 })
 
-const summary = { month: '2026-12', targetHours: 4, opened: 5, onTime: 2, late: 1, running: 1, overdue: 1, onTimePercent: 50 }
+const summary = { month: '2026-12', targetHours: 4, opened: 5, onTime: 2, late: 1, running: 1, overdue: 1, onTimePercent: 50, previous: { from: before, to: before, opened: 3, onTime: 3, late: 0, running: 0, overdue: 0, onTimePercent: 100 } }
 
 const overview: TicketOverview = {
   days: 90, stalledDays: 7, stalled: 1, opened: 12, resolved: 9, averageResolutionHours: 30,
   oldest: [{ id: 't9', number: 90, subject: 'Infiltração no salão', status: 'Answered', openedAt: hoursAgo(24 * 12) }],
   byCategory: [{ category: 'Maintenance', count: 8 }, { category: 'Neighbors', count: 4 }],
+}
+
+const chat: ConversationSummary = {
+  days: 30, people: 14, messages: 80, asks: 22, answered: 18, noAnswer: 1, requestsOpened: 3,
+  answeredByTopic: [{ topic: 'BuildingQuestion', count: 9 }, { topic: 'Booking', count: 6 }, { topic: 'DocumentsAndNotices', count: 3 }, { topic: 'Other', count: 0 }],
+  unanswered: [{ userId: 'u7', text: 'Pode ter churrasco no domingo?', at: hoursAgo(5) }],
+  previous: { from: before, to: before, people: 9, messages: 40, asks: 8, answered: 6, noAnswer: 1, requestsOpened: 1 },
 }
 
 /** Everything the team home asks for, with a little waiting in each part. */
@@ -70,62 +85,17 @@ function teamApi(extra: Record<string, object> = {}) {
       ticket({ id: 't3', number: 103, subject: 'Barulho', status: 'Resolved', firstResponseAt: hoursAgo(20), resolvedAt: hoursAgo(10), responseState: 'OnTime' }),
     ],
     'GET /tickets/summary': summary,
-    [`GET /tickets/summary?month=${before}`]: { ...summary, month: before, opened: 3, onTimePercent: 40 },
     'GET /tickets/overview': overview,
-    'GET /conversations/summary': { days: 30, people: 14, messages: 80, answered: 20, noAnswer: 1, requestsOpened: 3, unanswered: [{ userId: 'u7', text: 'Pode ter churrasco no domingo?', at: hoursAgo(5) }] },
-    'GET /building/reservations': [reservation(), reservation({ id: 'r2', status: 'Confirmed', areaName: 'Churrasqueira' })],
+    'GET /conversations/summary': chat,
+    'GET /building/reservations': [reservation(), reservation({ id: 'r2', status: 'Confirmed', areaName: 'Churrasqueira', shift: 'Tarde' })],
     'GET /building/obligations': obligations([obligation(), obligation({ id: 'o2', title: 'Seguro do prédio', state: 'Ok', dueDate: shift(200) })], { overdue: 1, dueSoon: 0 }),
     'GET /service/contract': contractTerms({ custom: [{ id: 'c1', text: 'Reunião mensal com o conselho', kept: false }] }),
     'GET /dashboard': { units: 4, unitsWithoutResident: 1, residents: 3 },
     'GET /finance/statement': statement(),
-    [`GET /finance/statement?month=${before}`]: statement({ month: before, expenseCents: 2_000_000 }),
-    'GET /finance/panel': { lastImportAt: null, accounts: [{ account: '', balanceCents: 4_130_000, balanceOn: shift(-3), reserveFundCents: null, eventsFundCents: null, delinquencyCents: 120_000 }] },
+    'GET /finance/panel': { lastImportAt: null, accounts: [{ account: '', balanceCents: 4_130_000, balanceOn: today, reserveFundCents: null, eventsFundCents: null, delinquencyCents: 120_000 }] },
     ...extra,
   })
 }
-
-describe('first step of a building', () => {
-  const answers = { hasElevator: false, hasPipedGas: true, hasGenerator: false, hasPool: false, hasOwnStaff: false }
-
-  it('asks what the building has, registers the obligations and shows them to be dated', async () => {
-    signIn()
-    const calls = teamApi({ 'GET /building/profile': { ...answers, onboarded: false }, 'POST /building/onboarding': { added: 12 } })
-    const user = userEvent.setup()
-    renderAt('/')
-
-    const card = (await screen.findByRole('heading', { name: 'Primeiro passo: o que o prédio tem?' })).closest('section')!
-    expect(within(card).getByRole('checkbox', { name: 'Gás encanado' })).toBeChecked()
-    await user.click(within(card).getByRole('checkbox', { name: 'Elevador' }))
-    await user.click(within(card).getByRole('button', { name: 'Registrar as obrigações' }))
-
-    await waitFor(() => expect(calls.find((c) => c.method === 'POST')).toMatchObject({ path: '/building/onboarding', body: { ...answers, hasElevator: true } }))
-    expect(await screen.findByRole('tab', { name: /^Prazos/ })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByRole('status')).toHaveTextContent('12 prazos adicionados à agenda.')
-  })
-
-  it('says why the obligations were not registered and keeps the answers', async () => {
-    signIn()
-    teamApi({ 'GET /building/profile': { ...answers, onboarded: false }, 'POST /building/onboarding': () => ({ status: 409, body: { title: 'A agenda mudou.', error_code: 'building.agenda_changed' } }) })
-    const user = userEvent.setup()
-    renderAt('/')
-
-    await user.click(await screen.findByRole('checkbox', { name: 'Piscina' }))
-    await user.click(screen.getByRole('button', { name: 'Registrar as obrigações' }))
-
-    expect(await screen.findByText('A agenda mudou.')).toBeInTheDocument()
-    expect(screen.getByRole('checkbox', { name: 'Piscina' })).toBeChecked()
-  })
-
-  it('is gone once done', async () => {
-    signIn()
-    const calls = teamApi({ 'GET /building/profile': { ...answers, onboarded: true } })
-    renderAt('/')
-
-    await screen.findByRole('list', { name: 'Para resolver' })
-    await waitFor(() => expect(calls.some((c) => c.path === '/building/profile')).toBe(true))
-    expect(screen.queryByText('Primeiro passo: o que o prédio tem?')).not.toBeInTheDocument()
-  })
-})
 
 describe('home of the team', () => {
   it('puts an urgent request at the very top of what waits for the team, answered or not, until it is resolved', async () => {
@@ -143,12 +113,14 @@ describe('home of the team', () => {
     await within(list).findByText('Cheiro de gás no hall')
     const rows = within(list).getAllByRole('link')
     expect(rows[0]).toHaveTextContent('Cheiro de gás no hall')
-    expect(rows[0]).toHaveTextContent('Chamado urgente · Respondido')
+    expect(rows[0]).toHaveTextContent('Urgente · Respondido')
+    expect(rows[0]).toHaveAccessibleName('Cheiro de gás no hall, Urgente · Respondido')
     expect(rows[1]).toHaveTextContent('Vazamento na garagem')
     expect(within(list).queryByText('Elevador parado')).not.toBeInTheDocument()
+    expect(screen.getByText('1 urgente', { exact: false })).toBeInTheDocument()
   })
 
-  it('opens with what waits for the team, the late first, each leading to where it is handled', async () => {
+  it('shows five things to resolve on a phone, the late first, and each one opens the screen where it is handled', async () => {
     signIn()
     teamApi()
     const user = userEvent.setup()
@@ -157,6 +129,8 @@ describe('home of the team', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Início' })).toBeInTheDocument()
     const list = await screen.findByRole('list', { name: 'Para resolver' })
     expect(await screen.findByText('8 itens')).toBeInTheDocument()
+    expect(screen.getByText('8 itens para resolver')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ver lista' })).toHaveAttribute('href', '#to-resolve')
     const rows = within(list).getAllByRole('link')
     // Red first: the late request, the overdue obligation and the commitment not kept.
     expect(rows[0]).toHaveTextContent('Vazamento na garagem')
@@ -165,69 +139,163 @@ describe('home of the team', () => {
     expect(rows[2]).toHaveTextContent('Reunião mensal com o conselho')
     expect(rows).toHaveLength(5)
 
-    await user.click(screen.getByRole('button', { name: 'Mostrar todos os 8' }))
-    const all = within(list).getAllByRole('link').map((row) => row.getAttribute('href'))
-    expect(all).toEqual(['/tickets/t1', '/commitments?tab=deadlines', '/commitments?tab=contract', '/tickets/t2', '/tickets/t9', '/reservations', '/conversations/u7', '/units'])
-    expect(within(list).getByText('Salão de festas', { exact: false })).toBeInTheDocument()
-    expect(within(list).getByText('1 unidade sem ninguém vinculado')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Ver todos os 8' }))
+    const all = within(list).getAllByRole('link')
+    expect(all.map((row) => row.getAttribute('href'))).toEqual(['/tickets/t1', '/commitments?tab=deadlines', '/commitments?tab=contract', '/tickets/t2', '/tickets/t9', '/reservations', '/info', '/units'])
+    // The line says what is expected of the person, and nothing names who asked for the booking.
+    expect(all[5]).toHaveTextContent('Salão de festas')
+    expect(all[5]).toHaveTextContent('Para aprovar')
+    expect(all[6]).toHaveTextContent('1 pergunta sem resposta')
+    expect(all[6]).toHaveTextContent('No WhatsApp')
+    expect(all[7]).toHaveTextContent('1 unidade sem ninguém vinculado')
     expect(within(list).queryByText('Churrasqueira', { exact: false })).not.toBeInTheDocument()
+    expect(within(list).queryByText('Pode ter churrasco no domingo?')).not.toBeInTheDocument()
   })
 
-  it('shows the numbers of the month with how they moved since the month before', async () => {
+  it('turns the first steps of a building into things to resolve, each opening its own screen', async () => {
     signIn()
-    teamApi()
+    teamApi({ 'GET /building/profile': { hasElevator: false, hasPipedGas: false, hasGenerator: false, hasPool: false, hasOwnStaff: false, onboarded: false }, 'GET /dashboard': { units: 0, unitsWithoutResident: 0, residents: 0 } })
+    const user = userEvent.setup()
     renderAt('/')
 
-    const opened = await screen.findByRole('link', { name: /Chamados abertos no mês/ })
-    await waitFor(() => expect(opened).toHaveTextContent('▲ 2'))
-    expect(opened).toHaveTextContent('5')
-    expect(opened).toHaveTextContent('2 sem resposta')
-    expect(screen.getByRole('link', { name: /Respondidos no prazo/ })).toHaveTextContent('▲ 10 pts')
-    expect(await screen.findByRole('link', { name: /Saldo das contas/ })).toHaveAttribute('href', '/accounts/panel')
+    await user.click(await screen.findByRole('button', { name: /Ver todos/ }))
+    const list = screen.getByRole('list', { name: 'Para resolver' })
+    expect(within(list).getByRole('link', { name: /Conte o que o prédio tem/ })).toHaveAttribute('href', '/obligations/catalog')
+    expect(within(list).getByRole('link', { name: /Comece pelas unidades/ })).toHaveAttribute('href', '/units')
+    expect(screen.queryByRole('heading', { name: 'Primeiro passo: o que o prédio tem?' })).not.toBeInTheDocument()
+  })
+
+  it('does not show the bookings waiting for a decision to who does not decide them', async () => {
+    signIn()
+    teamApi({ 'GET /me': { ...me('Staff'), permissions: ['tickets:open', 'tickets:handle', 'building:read'] } })
+    renderAt('/')
+
+    const list = await screen.findByRole('list', { name: 'Para resolver' })
+    await within(list).findByText('Vazamento na garagem')
+    expect(within(list).queryByText('Salão de festas', { exact: false })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Saldo atual/ })).not.toBeInTheDocument()
+  })
+
+  it('shows the four numbers of the period in order, each opening its screen, compared with the period before', async () => {
+    signIn()
+    const calls = teamApi()
+    renderAt('/')
+
+    const assistant = await screen.findByRole('link', { name: /Respondidos pela assistente/ })
+    await waitFor(() => expect(assistant).toHaveTextContent('18 de 22'))
+    expect(assistant).toHaveTextContent('82% sem a equipe, antes 75%')
+    const received = screen.getByRole('link', { name: /Chamados recebidos/ })
+    await waitFor(() => expect(received).toHaveTextContent('3 no período anterior'))
+    expect(received).toHaveTextContent('5')
+    expect(await screen.findByRole('link', { name: /Saldo atual/ })).toHaveTextContent('R$ 41,3 mil')
     expect(screen.getByRole('link', { name: /Inadimplência/ })).toHaveTextContent('no último extrato')
-    expect(screen.getByRole('link', { name: /Reservas marcadas/ })).toHaveTextContent('1 para aprovar')
-    expect(screen.getByRole('link', { name: /Obrigações em dia/ })).toHaveTextContent('1 de 2')
-    // The tiles follow the order of the approved layout: money, requests, answer, late fees, bookings, obligations.
-    const tiles = screen.getAllByRole('link').filter((link) => /Saldo das contas|Chamados abertos no mês|Respondidos no prazo|Inadimplência|Reservas marcadas|Obrigações em dia/.test(link.textContent ?? ''))
-    expect(tiles.map((tile) => tile.getAttribute('href'))).toEqual(['/accounts/panel', '/tickets', '/commitments?tab=contract', '/accounts/panel', '/reservations', '/commitments?tab=deadlines'])
+    const tiles = screen.getAllByRole('link').filter((link) => /Saldo atual|Inadimplência|Respondidos pela assistente|Chamados recebidos/.test(link.textContent ?? ''))
+    expect(tiles.map((tile) => tile.getAttribute('href'))).toEqual(['/accounts/panel', '/accounts/panel', '/conversations', '/tickets'])
+    // The numbers are asked for the days of the current month, which is the period the address leaves out.
+    expect(calls.some((c) => c.path === `/conversations/summary?from=${month}-01&to=${today}`)).toBe(true)
+    expect(calls.some((c) => c.path === `/tickets/summary?from=${month}-01&to=${today}`)).toBe(true)
+    expect(calls.some((c) => c.path === `/finance/statement?from=${month}-01&to=${today}`)).toBe(true)
   })
 
-  it('lays the tiles, then the two charts, then what waits and the summary, each chart with its numbers in a table', async () => {
+  it('counts the numbers over the period chosen, kept in the address, and names the balance by its day when the period is over', async () => {
+    signIn()
+    const calls = teamApi()
+    const user = userEvent.setup()
+    renderAt('/?period=previous')
+
+    const [first, last] = [`${before}-01`, shift(-Number(today.slice(8)))]
+    expect(await screen.findByRole('link', { name: new RegExp(`Saldo em ${last.slice(8)}/${last.slice(5, 7)}`) })).toBeInTheDocument()
+    expect(calls.some((c) => c.path === `/conversations/summary?from=${first}&to=${last}`)).toBe(true)
+    // What waits for the team is always of now, whatever the period.
+    expect(calls.some((c) => c.path === '/conversations/summary')).toBe(true)
+
+    await user.click(screen.getByRole('button', { name: /Período/ }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /30 dias/ }))
+    await waitFor(() => expect(calls.some((c) => c.path === `/tickets/summary?from=${shift(-29)}&to=${today}`)).toBe(true))
+    expect(await screen.findByRole('link', { name: /Saldo atual/ })).toBeInTheDocument()
+  })
+
+  it('lays the blocks in order: cash and assistant, open requests, what waits and the next days, the summary of the month', async () => {
     signIn()
     teamApi()
     renderAt('/')
 
-    const weeks = await screen.findByRole('figure', { name: 'Abertos e resolvidos nas últimas 8 semanas' })
-    const money = await screen.findByRole('figure', { name: 'Últimos 6 meses, em reais' })
-    await screen.findByRole('list', { name: 'Resumo do prédio' })
+    await screen.findByRole('figure', { name: 'Chamados esperando solução no fim de cada semana' })
+    await screen.findByRole('list', { name: /^Resumo de / })
+    await screen.findByRole('figure', { name: 'Pedidos à assistente por como terminaram' })
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent))
-      .toEqual(['Chamados por semana', 'Entradas e saídas', 'Para resolver', 'Resumo do prédio'])
+      .toEqual(['Caixa do prédio', 'O que a assistente resolveu', 'Chamados em aberto', 'Para resolver', 'Próximos dias', expect.stringMatching(/^Resumo de /)])
     expect(screen.getByRole('link', { name: 'Ver chamados' })).toHaveAttribute('href', '/tickets')
     expect(screen.getByRole('link', { name: 'Abrir contas' })).toHaveAttribute('href', '/accounts')
-
-    // The card names the chart, so there is no line above it, no title on the axes and nothing to open under it.
+    expect(screen.getByRole('link', { name: 'Ver conversas' })).toHaveAttribute('href', '/conversations')
+    // The card names the chart, so nothing opens under it; the numbers are in a table for screen readers.
     expect(screen.queryByText('Ver os números')).not.toBeInTheDocument()
-    expect(screen.queryByText('Semana de', { selector: 'text, tspan' })).not.toBeInTheDocument()
-    const table = within(money).getByRole('table', { name: 'Últimos 6 meses, em reais' })
-    expect(within(table).getByRole('columnheader', { name: 'Entradas' })).toBeInTheDocument()
-    expect(within(table).getAllByRole('cell', { name: 'R$ 50 mil' })).not.toHaveLength(0)
-    // Out of sight and out of the tab order: the table is there for screen readers.
-    expect(within(weeks).getByRole('region')).not.toHaveAttribute('tabindex')
+    const cash = await screen.findByRole('figure', { name: 'Saldo das contas ao longo do período, em reais' })
+    expect(within(cash).getAllByRole('cell', { name: 'R$ 41,3 mil' })).not.toHaveLength(0)
+    expect(screen.getByText('Entrou').nextSibling).toHaveTextContent('R$ 50 mil')
   })
 
-  it('sums the building up from its numbers and says it was not written by the assistant', async () => {
+  it('tells what became of each ask to the assistant, by subject, with the same count as the number at the top', async () => {
     signIn()
     teamApi()
     renderAt('/')
 
-    const lines = await screen.findByRole('list', { name: 'Resumo do prédio' })
-    expect(await within(lines).findByText('2 chamados sem resposta')).toBeInTheDocument()
-    expect(within(lines).getByText('1 passou do prazo')).toBeInTheDocument()
-    expect(await within(lines).findByText('A assistente respondeu 20 dúvidas sem a equipe')).toBeInTheDocument()
-    expect(within(lines).getByText('Mais sobre Manutenção (8) · 9 resolvidos')).toBeInTheDocument()
-    expect(within(lines).getByText('1 obrigação vencida.')).toBeInTheDocument()
-    expect(await within(lines).findByText('100% acima do mês anterior')).toBeInTheDocument()
-    expect(screen.getByText('Montado com os números do sistema, não escrito pela assistente.')).toBeInTheDocument()
+    const table = await screen.findByRole('table', { name: 'O que a assistente respondeu sozinha e o que não respondeu' })
+    expect(within(table).getAllByRole('row').map((row) => row.textContent)).toEqual([
+      'Respondeu sozinha18', 'Dúvidas do prédio9', 'Reservas6', 'Documentos e avisos3', 'Não respondeu4', 'Virou chamado3', 'Sem resposta1',
+    ])
+    const figure = screen.getByRole('figure', { name: 'Pedidos à assistente por como terminaram' })
+    expect(within(figure).getByText('82%')).toBeInTheDocument()
+    // The ring leaves out nothing that the table tells: its own table, for screen readers, has the five parts.
+    expect(within(within(figure).getByRole('table')).getAllByRole('row')).toHaveLength(6)
+  })
+
+  it('says in a sentence that nobody asked the assistant, without a chart, and names what it answered before the subject was kept', async () => {
+    signIn()
+    teamApi({ 'GET /conversations/summary': { ...chat, asks: 0, answered: 0, noAnswer: 0, requestsOpened: 0, answeredByTopic: chat.answeredByTopic!.map((topic) => ({ ...topic, count: 0 })), previous: null } })
+    const first = renderAt('/')
+    expect(await screen.findByText('Ninguém pediu nada à assistente neste período.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Respondidos pela assistente/ })).toHaveTextContent('Nenhum pedido ainda')
+    expect(screen.queryByRole('figure', { name: 'Pedidos à assistente por como terminaram' })).not.toBeInTheDocument()
+    first.unmount()
+
+    signIn()
+    teamApi({ 'GET /conversations/summary': { ...chat, answeredByTopic: [{ topic: 'BuildingQuestion', count: 9 }, { topic: 'Booking', count: 6 }, { topic: 'DocumentsAndNotices', count: 0 }, { topic: 'Other', count: 3 }] } })
+    renderAt('/')
+    const table = await screen.findByRole('table', { name: 'O que a assistente respondeu sozinha e o que não respondeu' })
+    expect(within(table).getByRole('row', { name: 'Outros 3' })).toBeInTheDocument()
+    expect(within(table).queryByRole('row', { name: /Documentos e avisos/ })).toBeInTheDocument()
+  })
+
+  it('lists what has a date ahead, the nearest first, without what already waits for the team', async () => {
+    signIn()
+    teamApi({ 'GET /building/polls': [poll({ lastDay: shift(2), mine: [] })] })
+    renderAt('/')
+
+    const list = await screen.findByRole('list', { name: 'Próximos dias' })
+    await within(list).findByText('Churrasqueira reservada')
+    expect(within(list).getAllByRole('link').map((row) => row.getAttribute('href'))).toEqual(['/polls', '/reservations', '/commitments?tab=deadlines'])
+    expect(within(list).getByText('Encerra a enquete: Reformar o jardim este ano?')).toBeInTheDocument()
+    expect(within(list).getByText('Unidades que votaram: 3 de 12')).toBeInTheDocument()
+    // The booking still to approve and the overdue deadline are among what is to resolve.
+    expect(within(list).queryByText('Salão de festas', { exact: false })).not.toBeInTheDocument()
+    expect(within(list).queryByText('Laudo do elevador')).not.toBeInTheDocument()
+  })
+
+  it('answers the questions of the month from the numbers, in the same order', async () => {
+    signIn()
+    teamApi()
+    renderAt('/')
+
+    const lines = await screen.findByRole('list', { name: /^Resumo de / })
+    await within(lines).findByText('A assistente está dando conta?')
+    await within(lines).findByText('Como está o caixa?')
+    expect(within(lines).getAllByRole('link').map((row) => row.getAttribute('href')))
+      .toEqual(['/accounts/panel', '/accounts/panel', '/conversations', '/commitments?tab=contract', '/tickets'])
+    expect(within(lines).getByText('Sim, 18 de 22 pedidos sem a equipe.')).toBeInTheDocument()
+    expect(within(lines).getByText('2 de 4 respostas no prazo.')).toBeInTheDocument()
+    expect(within(lines).getByText('Manutenção, com 8 dos 12 chamados.')).toBeInTheDocument()
+    expect(within(lines).getByText(/^R\$ 1\.200,00\.$/)).toBeInTheDocument()
   })
 
   it('leaves the accounts out when they are switched off, without asking for them', async () => {
@@ -236,8 +304,9 @@ describe('home of the team', () => {
     const calls = teamApi()
     renderAt('/')
 
-    expect(await screen.findByRole('link', { name: /Chamados abertos no mês/ })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /Saldo das contas/ })).not.toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /Chamados recebidos/ })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Saldo atual/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Caixa do prédio' })).not.toBeInTheDocument()
     expect(calls.some((c) => c.path.startsWith('/finance'))).toBe(false)
   })
 
@@ -247,6 +316,7 @@ describe('home of the team', () => {
     renderAt('/')
 
     expect(await screen.findByText('Nada está esperando pela equipe agora.')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Ver lista' })).not.toBeInTheDocument()
   })
 })
 
@@ -287,16 +357,6 @@ describe('home of a resident', () => {
     expect(await screen.findByText('2 obrigações vencidas.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Ver obrigações' })).toHaveAttribute('href', '/commitments?tab=deadlines')
     expect(screen.getByText('Você não está vinculado a uma unidade deste condomínio.')).toBeInTheDocument()
-  })
-
-  it('the team does not count the obligations to be dated as up to date', async () => {
-    signIn()
-    teamApi({ 'GET /building/obligations': obligations([obligation({ dueDate: null, state: 'Pending' })], { open: 4, overdue: 0, dueSoon: 1, pending: 2 }) })
-    renderAt('/')
-
-    const tile = await screen.findByRole('link', { name: /Obrigações em dia/ })
-    expect(tile).toHaveTextContent('1 de 4')
-    expect(tile).toHaveTextContent('3 pedem atenção')
   })
 
   it('counts the obligations still to be dated apart, neither overdue nor up to date', async () => {
@@ -349,14 +409,6 @@ describe('survey on the home screen', () => {
 })
 
 describe('polls on the home screen', () => {
-  function poll(overrides: Partial<Poll> = {}): Poll {
-    return {
-      id: 'p1', question: 'Reformar o jardim este ano?', explanation: '', counting: 'Unit', ownersOnly: false, openedAt: '2026-12-10T12:00:00Z',
-      lastDay: '2026-12-20', endsAt: '2026-12-20T23:00:00Z', isOpen: true, closedAt: null, options: [{ id: 'yes', text: 'Sim' }, { id: 'no', text: 'Não' }],
-      voted: 3, voters: 12, result: null, mine: [{ voterId: 'unit-101', voted: false, optionId: null }], ...overrides,
-    }
-  }
-
   it('asks a resident for the vote still missing and leads to the polls', async () => {
     signIn()
     fakeApi({
@@ -379,15 +431,7 @@ describe('polls on the home screen', () => {
     expect(card.getByRole('link', { name: 'Votar' })).toHaveAttribute('href', '/polls')
   })
 
-  it('shows the team how many voted, and nothing while no poll is open', async () => {
-    signIn()
-    teamApi({ 'GET /building/polls': [poll({ mine: [] })] })
-    const first = renderAt('/')
-    const card = within((await screen.findByRole('heading', { name: 'Enquete aberta' })).closest('section')!)
-    expect(card.getByText('Encerra em 20/12/2026 às 20h · Unidades que votaram: 3 de 12')).toBeInTheDocument()
-    expect(card.getByRole('link', { name: 'Ver enquetes' })).toHaveAttribute('href', '/polls')
-    first.unmount()
-
+  it('shows nothing while no poll is open', async () => {
     signIn()
     fakeApi({ 'GET /me': me('Resident'), 'GET /my/units': [], 'GET /building/polls': [poll({ isOpen: false, closedAt: '2026-12-05T15:00:00Z' })] })
     renderAt('/')
