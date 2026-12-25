@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Sindico.Common.Security;
 using Sindico.Common.Time;
 
@@ -27,8 +28,13 @@ public sealed record AuditPeriod(DateOnly? From, DateOnly? To)
 /// <summary>
 ///     Provides what the searches of the audit share.
 /// </summary>
-public static class AuditSearch
+public static partial class AuditSearch
 {
+    private static readonly CultureInfo Brazil = CultureInfo.GetCultureInfo("pt-BR");
+
+    [GeneratedRegex(@"^(R\$\s*)?(\d{1,3}(\.\d{3})+|\d+)(,\d{1,2})?$")]
+    private static partial Regex Money();
+
     /// <summary>
     ///     The collation that compares text without telling capitals or accents apart.
     /// </summary>
@@ -62,6 +68,29 @@ public static class AuditSearch
     public static (string Now, string Before) AsRecorded(string text) => (
         JsonEncodedText.Encode(text, JavaScriptEncoder.UnsafeRelaxedJsonEscaping).ToString(),
         JsonEncodedText.Encode(text).ToString());
+
+    /// <summary>
+    ///     Returns the forms a value typed as the screen shows it takes inside the recorded values: an amount of
+    ///     money as its cents, and a day as the calendar date.
+    /// </summary>
+    /// <remarks>
+    ///     An amount is one written with the currency or with cents, such as <c>R$ 310</c> or <c>310,00</c>; a number
+    ///     alone is searched only as text. A choice, kept as a number, is not found by its name.
+    /// </remarks>
+    public static IReadOnlyList<string> AsValues(string text)
+    {
+        var typed = text.Trim();
+        if (DateOnly.TryParseExact(typed, "dd/MM/yyyy", Brazil, DateTimeStyles.None, out var day))
+            return [day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)];
+
+        var money = Money().Match(typed);
+        if (!money.Success || (!money.Groups[1].Success && !money.Groups[4].Success)) return [];
+        var amount = decimal.Parse(typed.Replace("R$", "", StringComparison.Ordinal).Trim(), NumberStyles.Number, Brazil);
+        if (amount > long.MaxValue / 100) return [];
+        var cents = ((long)(amount * 100)).ToString(CultureInfo.InvariantCulture);
+        // As the value before or the value after of a change, positive or negative.
+        return [$"[{cents},", $",{cents}]", $"[-{cents},", $",-{cents}]"];
+    }
 
     /// <summary>
     ///     Returns which of the given people have the text in their name.

@@ -36,6 +36,29 @@ public class AuditSearchTests
         Assert.Equal(("Portaria", "Portaria"), AuditSearch.AsRecorded("Portaria"));
     }
 
+    [Theory]
+    [InlineData("R$ 310,00", "31000")]
+    [InlineData("310,00", "31000")]
+    [InlineData("R$310", "31000")]
+    [InlineData("1.234,5", "123450")]
+    [InlineData(" R$ 0,07 ", "7")]
+    public void An_amount_typed_as_the_screen_shows_it_is_searched_as_its_cents(string typed, string cents) =>
+        Assert.Equal([$"[{cents},", $",{cents}]", $"[-{cents},", $",-{cents}]"], AuditSearch.AsValues(typed));
+
+    [Theory]
+    [InlineData("310")]
+    [InlineData("A 304")]
+    [InlineData("1,234")]
+    [InlineData("12.34,00")]
+    [InlineData("R$")]
+    [InlineData("99999999999999999999999,00")]
+    [InlineData("31/02/2026")]
+    public void What_is_not_an_amount_or_a_day_is_searched_only_as_text(string typed) => Assert.Empty(AuditSearch.AsValues(typed));
+
+    [Fact]
+    public void A_day_typed_as_the_screen_shows_it_is_searched_as_the_calendar_date() =>
+        Assert.Equal(["2026-12-21"], AuditSearch.AsValues("21/12/2026"));
+
     [Fact]
     public void A_period_without_a_day_has_no_limit_on_that_side()
     {
