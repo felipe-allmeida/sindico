@@ -55,4 +55,39 @@ public class UnitProperties
         return !RolePermissions.CanGrant(actor, target)
                || RolePermissions.Of(target).IsSubsetOf(RolePermissions.Of(actor));
     }
+
+    /// <summary>
+    ///     Verifies that a range read by floor has the same units on every floor and that each one is read back on
+    ///     the floor it was created for.
+    /// </summary>
+    [Property]
+    public bool A_range_by_floor_has_the_same_units_on_every_floor(byte firstFloor, byte floors, byte firstUnit, byte units)
+    {
+        var (floor, count, start, each) = (1 + firstFloor % 40, 2 + floors % 30, 1 + firstUnit % 40, 1 + units % 50);
+        var last = Math.Min(start + each - 1, 99);
+        var range = UnitRange.Read("A", $"{floor * 100 + start}", $"{(floor + count - 1) * 100 + last}", RangeMode.Floor, null).Value!;
+
+        return range.Mode == RangeMode.Floor && range.Floors.Count == count
+               && range.Floors.All(f => f.Numbers.Count == last - start + 1 && f.Numbers.All(n => FloorPlan.GroupOf(n, false) == $"f{f.Floor}"));
+    }
+
+    /// <summary>
+    ///     Verifies that a range never describes more units than the limit, whatever is typed.
+    /// </summary>
+    [Property]
+    public bool A_range_never_goes_over_the_limit(string? blocks, string? first, string? last, bool sequence, string? missing)
+    {
+        var range = UnitRange.Read(blocks, first, last, sequence ? RangeMode.Sequence : RangeMode.Floor, missing);
+        return !range.IsSuccess || (long)range.Value!.Numbers.Count * range.Value.Blocks.Count <= UnitRange.MaxUnits;
+    }
+
+    /// <summary>
+    ///     Verifies that every number belongs to one group and that numbers that run on never get a floor.
+    /// </summary>
+    [Property]
+    public bool Running_numbers_never_get_a_floor(uint number)
+    {
+        var group = FloorPlan.GroupOf($"{number % 1_000_000}", runsOn: true);
+        return group.Length > 0 && group[0] == FloorPlan.Range;
+    }
 }

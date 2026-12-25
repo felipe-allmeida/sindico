@@ -22,7 +22,7 @@
     <value>O bloco ou o número está longo demais.</value>
   </data>
   <data name="units.too_many" xml:space="preserve">
-    <value>Unidades demais em um único pedido.</value>
+    <value>Unidades demais de uma vez. Confira os números.</value>
   </data>
   <data name="units.invalid_kind" xml:space="preserve">
     <value>Tipo de morador desconhecido.</value>
@@ -62,5 +62,59 @@
   </data>
   <data name="units.has_history" xml:space="preserve">
     <value>Esta unidade tem chamados, reservas, votos, pagamentos ou cadastros de funcionários. Corrija o bloco ou o número, ou remova antes os vínculos incorretos.</value>
+  </data>
+  <data name="units.unknown_part" xml:space="preserve">
+    <value>Escolha um dos condomínios cadastrados para o prédio.</value>
+  </data>
+  <data name="units.parts_too_few" xml:space="preserve">
+    <value>Um prédio com mais de um condomínio precisa de pelo menos dois nomes.</value>
+  </data>
+  <data name="units.parts_too_many" xml:space="preserve">
+    <value>Condomínios demais em um prédio só.</value>
+  </data>
+  <data name="units.part_name_required" xml:space="preserve">
+    <value>Informe o nome de cada condomínio.</value>
+  </data>
+  <data name="units.part_name_too_long" xml:space="preserve">
+    <value>O nome de um condomínio tem no máximo 20 caracteres.</value>
+  </data>
+  <data name="units.part_repeated" xml:space="preserve">
+    <value>Dois condomínios estão com o mesmo nome.</value>
+  </data>
+  <data name="units.part_not_found" xml:space="preserve">
+    <value>Condomínio não encontrado. Abra a tela de novo.</value>
+  </data>
+  <data name="units.part_has_units" xml:space="preserve">
+    <value>Condomínio com unidades não é removido. Passe as unidades dele para outro antes.</value>
+  </data>
+  <data name="units.part_has_entries" xml:space="preserve">
+    <value>Este condomínio tem lançamentos nas contas e por isso fica.</value>
+  </data>
+  <data name="units.parts_in_use" xml:space="preserve">
+    <value>Há unidades em mais de um condomínio. Deixe todas no mesmo antes de voltar para um só.</value>
+  </data>
+  <data name="units.invalid_block_word" xml:space="preserve">
+    <value>Escolha torres ou blocos.</value>
+  </data>
+  <data name="units.range_needs_numbers" xml:space="preserve">
+    <value>A primeira e a última unidade precisam terminar em número, como 101 ou Loja 1.</value>
+  </data>
+  <data name="units.range_prefix_differs" xml:space="preserve">
+    <value>A primeira e a última unidade precisam começar igual, como Loja 1 e Loja 8.</value>
+  </data>
+  <data name="units.range_backwards" xml:space="preserve">
+    <value>A última unidade vem antes da primeira.</value>
+  </data>
+  <data name="units.invalid_range_mode" xml:space="preserve">
+    <value>Jeito desconhecido de ler os números.</value>
+  </data>
+  <data name="units.import_new_parts" xml:space="preserve">
+    <value>O arquivo traz condomínios que não estão cadastrados no prédio. Confirme que eles devem ser criados.</value>
+  </data>
+  <data name="units.import_parts_need_setup" xml:space="preserve">
+    <value>O arquivo traz condomínios, e o prédio tem unidades sem nenhum. Cadastre antes os condomínios em Dados do prédio.</value>
+  </data>
+  <data name="units.import_part_required" xml:space="preserve">
+    <value>Algumas linhas não dizem o condomínio, e este prédio tem mais de um.</value>
   </data>
 </root>

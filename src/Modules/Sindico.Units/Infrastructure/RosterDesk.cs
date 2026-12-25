@@ -3,6 +3,7 @@ using Sindico.Common.Files;
 using Sindico.Common.Import;
 using Sindico.Common.Results;
 using Sindico.Persistence;
+using Sindico.Common.Security;
 using Sindico.Units.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -141,13 +142,28 @@ public sealed class RosterDesk(
     }
 
     /// <summary>
+    ///     Returns the parts the lines name that are not registered for the building, in the order they appear.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> NewPartsAsync(IReadOnlyList<CheckedLine> rows, CancellationToken ct) =>
+        NewParts(rows, await db.Set<Part>().AsNoTracking().ToListAsync(ct));
+
+    private static List<string> NewParts(IReadOnlyList<CheckedLine> rows, IReadOnlyList<Part> parts)
+    {
+        var known = parts.Select(p => p.Name).ToHashSet();
+        return [.. rows.Select(r => r.Part).Where(p => p.Length > 0 && p.Length <= PartLabel.MaxLength && !known.Contains(p)).Distinct()];
+    }
+
+    /// <summary>
     ///     Saves the units, the people and the links of the lines, in one go.
     /// </summary>
     /// <remarks>
-    ///     Nothing is saved while a line has a problem that blocks. The kind of an existing link only changes when
-    ///     the line says the kind.
+    ///     <para>Nothing is saved while a line has a problem that blocks. The kind of an existing link only changes
+    ///     when the line says the kind.</para>
+    ///     <para>A part the building does not have yet is registered only when <paramref name="createParts" /> says
+    ///     the team confirmed it. No unit is left without a part in a building that has parts: a line that names none
+    ///     is refused there, and so is a file that brings the first parts to a building whose units have none.</para>
     /// </remarks>
-    public async Task<Result<RosterOutcome>> SaveAsync(IReadOnlyList<RosterLine> lines, CancellationToken ct)
+    public async Task<Result<RosterOutcome>> SaveAsync(IReadOnlyList<RosterLine> lines, bool createParts, CancellationToken ct)
     {
         if (lines.Count == 0) return UnitErrors.ImportNothingFound;
         if (lines.Count > MaxLines) return UnitErrors.ImportTooMany;
@@ -156,6 +172,16 @@ public sealed class RosterDesk(
 
         var now = clock.GetUtcNow();
         var units = (await db.Set<Unit>().ToListAsync(ct)).ToDictionary(u => (u.Part, u.Block, u.Number));
+        var parts = await db.Set<Part>().ToListAsync(ct);
+        var fresh = NewParts(rows, parts);
+        if ((parts.Count > 0 || fresh.Count > 0) && rows.Any(r => r.Part.Length == 0)) return UnitErrors.ImportPartRequired;
+        if (fresh.Count > 0)
+        {
+            if (!createParts) return UnitErrors.ImportNewParts;
+            if (parts.Count == 0 && units.Keys.Any(u => u.Part.Length == 0)) return UnitErrors.ImportPartsNeedSetup;
+            var last = parts.Count == 0 ? 0 : parts.Max(p => p.Position);
+            db.AddRange(fresh.Select((name, i) => new Part(name, last + i + 1, now)));
+        }
         var (unitsCreated, unitsExisting) = (0, 0);
         foreach (var key in rows.Select(r => (r.Part, r.Block, r.Number)).Distinct())
         {

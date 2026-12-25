@@ -73,6 +73,7 @@ public class StatementImportTests(ApiFixture api)
         await api.AddMemberAsync(condoId, homeEmail, Role.Resident);
         await api.AddMemberAsync(condoId, shopEmail, Role.Resident);
         var (manager, home, shop) = (await api.LoginAsync(managerEmail), await api.LoginAsync(homeEmail), await api.LoginAsync(shopEmail));
+        await ApiFixture.SetPartsAsync(manager, "Comercial", "Residencial");
         await manager.PostAsJsonAsync("/units", new { part = "Residencial", numbers = new[] { "101" } });
         await manager.PostAsJsonAsync("/units", new { part = "Comercial", numbers = new[] { "101" } });
         var units = (await manager.GetFromJsonAsync<JsonElement>("/units")).EnumerateArray().ToList();

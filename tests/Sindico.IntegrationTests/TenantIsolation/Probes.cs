@@ -267,6 +267,13 @@ public static class Probes
         // Units
         Own("GET /units", _ => Get("/units")),
         Own("POST /units", _ => Json(HttpMethod.Post, "/units", new { block = "B", numbers = new[] { "301" } })),
+        Own("GET /units/layout", _ => Get("/units/layout")),
+        Own("PUT /units/layout", _ => Json(HttpMethod.Put, "/units/layout", new { blockWord = "Tower", parts = Array.Empty<object>() })),
+        Own("GET /units/map", _ => Get("/units/map")),
+        Own("GET /units/cards", _ => Get("/units/cards?q=1")),
+        Foreign("GET /units/{unitId:guid}", (a, _) => Get($"/units/{a.Unit}")),
+        Own("POST /units/range/plan", _ => Json(HttpMethod.Post, "/units/range/plan", new { blocks = "C", first = "101", last = "204" })),
+        Own("POST /units/range", _ => Json(HttpMethod.Post, "/units/range", new { blocks = "C", first = "101", last = "204" })),
         Own("GET /dashboard", _ => Get("/dashboard")),
         Own("GET /my/units", _ => Get("/my/units"), Session.Resident),
         Own("POST /units/import/read", _ => Form("/units/import/read", "file", "moradores.csv", Encoding.UTF8.GetBytes(RosterSample.Csv()))),

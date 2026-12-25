@@ -75,7 +75,7 @@ public class RosterDeskTests
 
         var reading = (await desk.ReadAsync(RosterSample.Xlsx(), " Residencial ", default)).Value!;
         var preview = await desk.CheckAsync(reading.Lines, default);
-        var first = (await desk.SaveAsync(reading.Lines, default)).Value!;
+        var first = (await desk.SaveAsync(reading.Lines, true, default)).Value!;
 
         Assert.Equal(RosterSource.Table, reading.Source);
         Assert.Empty(_reader.Texts);
@@ -84,7 +84,7 @@ public class RosterDeskTests
         Assert.Equal(new RosterOutcome(RosterSample.Units, 0, 115, 0, 121, 0, 6), first);
 
         var (again, fresh) = Open();
-        var second = (await again.SaveAsync((await again.ReadAsync(Bytes(RosterSample.Csv()), "residencial", default)).Value!.Lines, default)).Value!;
+        var second = (await again.SaveAsync((await again.ReadAsync(Bytes(RosterSample.Csv()), "residencial", default)).Value!.Lines, true, default)).Value!;
         var recheck = await again.CheckAsync(reading.Lines, default);
 
         Assert.Equal(new RosterOutcome(0, RosterSample.Units, 0, 115, 0, 121, 6), second);
@@ -100,7 +100,7 @@ public class RosterDeskTests
     {
         var (desk, db) = Open();
 
-        await desk.SaveAsync((await desk.ReadAsync(Bytes(RosterSample.Csv()), null, default)).Value!.Lines, default);
+        await desk.SaveAsync((await desk.ReadAsync(Bytes(RosterSample.Csv()), null, default)).Value!.Lines, false, default);
 
         var user = await db.Set<User>().SingleAsync(u => u.Email == RosterSample.OperatorEmail);
         var links = await db.Set<Occupancy>().Where(o => o.UserId == user.Id).ToListAsync();
@@ -127,8 +127,8 @@ public class RosterDeskTests
             Line("102", null, "ana@exemplo.test", "51 97777-0003"),
             Line("102", "Bruno Barros", "bruno@exemplo.test", "51 97777-0003"),
             Line("103", "Sem E-mail", null, "51 96666-0004"),
-        ], default)).Value!;
-        var second = (await desk.SaveAsync([Line("101", null, "sindica@exemplo.test"), Line("102", null, "ana@exemplo.test", null, "Morador")], default)).Value!;
+        ], false, default)).Value!;
+        var second = (await desk.SaveAsync([Line("101", null, "sindica@exemplo.test"), Line("102", null, "ana@exemplo.test", null, "Morador")], false, default)).Value!;
 
         Assert.Equal(new RosterOutcome(3, 0, 2, 1, 4, 0, 1), first);
         Assert.Equal(new RosterOutcome(0, 2, 0, 2, 0, 2, 0), second);
@@ -147,9 +147,9 @@ public class RosterDeskTests
     {
         var (desk, db) = Open();
 
-        var blocked = await desk.SaveAsync([Line("101", "Ana", "ana@exemplo.test"), Line("", "Bruno", "bruno@exemplo.test")], default);
-        var empty = await desk.SaveAsync([], default);
-        var tooMany = await desk.SaveAsync([.. Enumerable.Range(1, RosterDesk.MaxLines + 1).Select(i => Line(i.ToString()))], default);
+        var blocked = await desk.SaveAsync([Line("101", "Ana", "ana@exemplo.test"), Line("", "Bruno", "bruno@exemplo.test")], false, default);
+        var empty = await desk.SaveAsync([], false, default);
+        var tooMany = await desk.SaveAsync([.. Enumerable.Range(1, RosterDesk.MaxLines + 1).Select(i => Line(i.ToString()))], false, default);
 
         Assert.Same(UnitErrors.ImportHasProblems, blocked.Error);
         Assert.Same(UnitErrors.ImportNothingFound, empty.Error);
@@ -163,10 +163,10 @@ public class RosterDeskTests
         var other = Guid.CreateVersion7();
         var (deskA, _) = Open();
         var (deskB, dbB) = Open(other);
-        await deskA.SaveAsync([Line("101", "Ana Almeida", "ana@exemplo.test", "51 99999-0101")], default);
+        await deskA.SaveAsync([Line("101", "Ana Almeida", "ana@exemplo.test", "51 99999-0101")], false, default);
 
         var seenFromB = Assert.Single(await deskB.CheckAsync([Line("101", null, "ana@exemplo.test", "51 99999-0101")], default));
-        var saved = (await deskB.SaveAsync([Line("101", "Ana de Outro Nome", "ana@exemplo.test", "51 99999-0101")], default)).Value!;
+        var saved = (await deskB.SaveAsync([Line("101", "Ana de Outro Nome", "ana@exemplo.test", "51 99999-0101")], false, default)).Value!;
 
         // The account is the same person everywhere, but for condo B she is new, and so are the unit and the phone.
         Assert.Equal((false, RosterPerson.New, false), (seenFromB.UnitExists, seenFromB.Person, seenFromB.LinkExists));

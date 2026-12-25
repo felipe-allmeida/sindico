@@ -27,3 +27,23 @@ internal sealed class OccupancyConfiguration : IEntityTypeConfiguration<Occupanc
         b.HasOne<Unit>().WithMany().HasForeignKey(x => x.UnitId).OnDelete(DeleteBehavior.Cascade);
     }
 }
+
+internal sealed class PartConfiguration : IEntityTypeConfiguration<Part>
+{
+    public void Configure(EntityTypeBuilder<Part> b)
+    {
+        b.ToTable("parts");
+        b.Property(x => x.Name).HasMaxLength(Sindico.Common.Security.PartLabel.MaxLength);
+        b.HasIndex(x => new { x.CondoId, x.Name }).IsUnique();
+    }
+}
+
+internal sealed class BuildingLayoutConfiguration : IEntityTypeConfiguration<BuildingLayout>
+{
+    public void Configure(EntityTypeBuilder<BuildingLayout> b)
+    {
+        b.ToTable("building_layouts");
+        b.Property(x => x.BlockWord).HasConversion<string>().HasMaxLength(10);
+        b.HasIndex(x => x.CondoId).IsUnique();
+    }
+}
