@@ -1,3 +1,4 @@
+using Sindico.Common.Tenancy;
 using System.Text.Json;
 using Sindico.Audit.Domain;
 using Sindico.Audit.Infrastructure;
@@ -174,7 +175,7 @@ public class ChangeLogTests
         _db.Audit.ActorUserId = actor;
 
         await using (var db = _db.As(_condo))
-            await new AccessLog(db, _db.Audit, _db.Clock).RecordAsync("member", member, ["report", "photos"], default);
+            await new AccessLog(db, _db.Audit, new TenantContext(), _db.Clock).RecordAsync("member", member, ["report", "photos"], default);
 
         using var read = _db.As(_condo);
         var entry = Assert.Single(read.Set<AccessLogEntry>());

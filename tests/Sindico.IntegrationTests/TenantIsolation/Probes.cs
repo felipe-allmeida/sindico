@@ -206,6 +206,7 @@ public static class Probes
         Own("GET /me/devices", _ => Get("/me/devices")),
         Foreign("DELETE /me/devices/{id:guid}", (a, _) => Send(HttpMethod.Delete, $"/me/devices/{a.Device}")),
         Own("GET /members", _ => Get("/members")),
+        Foreign("GET /members/{userId:guid}", (a, _) => Get($"/members/{a.Resident}")),
         Own("POST /members", _ => Json(HttpMethod.Post, "/members", new { name = "Nova", email = $"nova-{Guid.NewGuid():N}@exemplo.test", role = "Resident" })),
         Own("GET /members/employees", _ => Get("/members/employees")),
         Own("GET /members/employees", _ => Get("/members/employees"), Session.Resident),

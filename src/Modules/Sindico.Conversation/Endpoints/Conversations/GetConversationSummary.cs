@@ -1,3 +1,4 @@
+using Sindico.Common.Audit;
 using Sindico.Common.Endpoints;
 using Sindico.Common.Security;
 using Sindico.Conversation.Domain;
@@ -46,9 +47,10 @@ public sealed class GetConversationSummary : IEndpoint
     /// </summary>
     /// <remarks>
     ///     An ask is counted once, by how it ended, however many messages it took. A greeting, the options and an ask
-    ///     still going on are not counted.
+    ///     still going on are not counted. The questions listed are words of other people, so the read is recorded
+    ///     once for the list.
     /// </remarks>
-    private static async Task<IResult> Handle(AppDbContext db, TimeProvider clock, CancellationToken ct)
+    private static async Task<IResult> Handle(AppDbContext db, TimeProvider clock, IAccessLog log, CancellationToken ct)
     {
         var from = clock.GetUtcNow().AddDays(-Days);
         var written = db.Set<ChatMessage>().AsNoTracking().Where(m => m.FromPerson && m.At >= from);
@@ -59,6 +61,8 @@ public sealed class GetConversationSummary : IEndpoint
         var unanswered = await written.Where(m => m.Outcome == ChatOutcome.NoAnswer && m.Text != "")
             .OrderByDescending(m => m.At).Take(ListedUnanswered)
             .Select(m => new UnansweredResponse(m.Id, m.UserId, m.Text, m.At)).ToListAsync(ct);
+
+        await log.RecordListAsync(AccessRecords.ConversationSummary, unanswered.Select(u => u.UserId), [AccessRecords.Questions], ct);
 
         var tally = AskTally.Of(ended.Select(e => (e.Outcome, e.Topic, e.Count)));
         return Results.Ok(new ConversationSummaryResponse(
