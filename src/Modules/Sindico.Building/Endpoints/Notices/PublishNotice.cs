@@ -40,7 +40,7 @@ public sealed class PublishNotice : IEndpoint
         var published = Notice.Publish(title, body, session.UserId(), clock.GetUtcNow());
         if (!published.IsSuccess) return published.Error!.ToProblem(http);
         var notice = published.Value!;
-        if (files.Count > Notice.MaxAttachments) return BuildingErrors.TooManyFiles.ToProblem(http);
+        if (files.Count > Notice.MaxAttachments) return NoticeErrors.TooManyFiles.ToProblem(http);
 
         // Every file is checked before any is stored, so a refused file leaves nothing behind.
         List<NoticeAttachment> attachments = [];

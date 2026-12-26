@@ -32,7 +32,7 @@ public sealed class CompleteObligation : IEndpoint
         HttpContext http, IStringLocalizer<CatalogItem> catalog, CancellationToken ct)
     {
         var obligation = await db.Set<Obligation>().FirstOrDefaultAsync(o => o.Id == id, ct);
-        if (obligation is null) return BuildingErrors.ObligationNotFound.ToProblem(http);
+        if (obligation is null) return ObligationErrors.ObligationNotFound.ToProblem(http);
         if (request.DocumentId is { } documentId
             && !await db.Set<Document>().AnyAsync(d => d.Id == documentId && d.RemovedAt == null, ct))
             return BuildingErrors.DocumentNotFound.ToProblem(http);

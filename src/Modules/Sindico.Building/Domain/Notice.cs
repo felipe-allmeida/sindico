@@ -32,14 +32,14 @@ public sealed class Notice : ITenantOwned, IChangeTracked
         if (t.Length == 0) return BuildingErrors.TitleRequired;
         if (t.Length > TitleMaxLength) return BuildingErrors.TitleTooLong;
         var b = (body ?? "").Trim();
-        if (b.Length == 0) return BuildingErrors.BodyRequired;
-        if (b.Length > BodyMaxLength) return BuildingErrors.BodyTooLong;
+        if (b.Length == 0) return NoticeErrors.BodyRequired;
+        if (b.Length > BodyMaxLength) return NoticeErrors.BodyTooLong;
         return new Notice { Id = Guid.CreateVersion7(), Title = t, Body = b, PublishedByUserId = by, PublishedAt = now };
     }
 
     public Error? Withdraw(DateTimeOffset now)
     {
-        if (WithdrawnAt is not null) return BuildingErrors.NoticeWithdrawn;
+        if (WithdrawnAt is not null) return NoticeErrors.NoticeWithdrawn;
         WithdrawnAt = now;
         return null;
     }

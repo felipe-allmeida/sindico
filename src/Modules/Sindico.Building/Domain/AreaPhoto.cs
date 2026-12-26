@@ -28,7 +28,7 @@ public sealed class AreaPhoto : ITenantOwned
     {
         if (size <= 0) return BuildingErrors.FileRequired;
         if (size > FileRules.MaxSize) return BuildingErrors.FileTooLarge;
-        if (FileRules.DetectType(header) is not { } type || !type.StartsWith("image/", StringComparison.Ordinal)) return BuildingErrors.PhotoNotImage;
+        if (FileRules.DetectType(header) is not { } type || !type.StartsWith("image/", StringComparison.Ordinal)) return AreaErrors.PhotoNotImage;
         return new AreaPhoto { Id = Guid.CreateVersion7(), AreaId = areaId, FileName = FileRules.CleanName(fileName), ContentType = type, Size = size, AddedAt = now };
     }
 }

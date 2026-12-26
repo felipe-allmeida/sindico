@@ -77,7 +77,8 @@ numbers next to their minimum, the survivors that matter, and what you did not r
 - **The site tests turn every part of the site on** (`web/src/test/setup.ts`), whatever `web/src/app/features.ts`
   says. Only `features.test.tsx` runs with parts off. A test that fails only in the browser is probably about that.
 - **A text without a pt-BR translation fails the test that rendered it**, and a duplicated key in
-  `web/src/i18n/pt-BR.ts` fails the typecheck. Plural keys come in `_one` / `_other` pairs.
+  one file of the catalog (`web/src/i18n/pt-BR/<area>.ts`) fails the typecheck. A text that only the file of another
+  screen translates, or one translated differently in two files, fails `web/src/test/catalog.test.ts`. Plural keys come in `_one` / `_other` pairs.
 - **The audits need the network**: `dotnet list package --vulnerable` and `pnpm audit` query the registries.
   Offline, report the gate as not run, not as passed.
 - **A failed StrykerJS run leaves `web/.stryker-tmp/`.** Vitest ignores it, but delete it before grepping the tree.

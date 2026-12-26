@@ -1,0 +1,23 @@
+// Texts of src/pages/conversations and src/components/features/conversations.
+export const texts: Record<string, string> = {
+  'Conversation simulator': 'Simulador de conversa',
+  'Write as if you were a person on WhatsApp. Nothing is sent to Meta, but what you do is real: a request opened here is opened in the building.': 'Escreva como se fosse uma pessoa no WhatsApp. Nada é enviado para a Meta, mas o que você faz é de verdade: um chamado aberto aqui é aberto no prédio.',
+  'Phone of the person': 'Celular da pessoa',
+  'The phone registered for the person in the building.': 'O celular cadastrado para a pessoa no prédio.',
+  'Person:': 'Pessoa:',
+  'Service:': 'Atendimento:',
+  '{{answered}} of {{asks}}': '{{answered}} de {{asks}}',
+  'asks answered without the team this month_one': 'pedido respondido sem a equipe neste mês',
+  'asks answered without the team this month_other': 'pedidos respondidos sem a equipe neste mês',
+  'Search by person, unit or text': 'Buscar por pessoa, unidade ou texto',
+  'Filter by result': 'Filtrar pelo resultado',
+  'All conversations': 'Todas',
+  'Became requests': 'Viraram chamado',
+  'Answered without the team': 'Respondida',
+  'Loading the conversations…': 'Carregando as conversas…',
+  'No conversation found.': 'Nenhuma conversa encontrada.',
+  'No conversation with this result.': 'Nenhuma conversa com este resultado.',
+  '{{count}} conversations_one': '{{count}} conversa',
+  '{{count}} conversations_other': '{{count}} conversas',
+  'Nobody talked to the assistant yet.': 'Ninguém conversou com a assistente ainda.',
+}

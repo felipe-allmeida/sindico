@@ -40,17 +40,17 @@ public sealed class BookingDesk(AppDbContext db, TimeProvider clock) : IBookingD
             .Where(r => r.AreaId == area.Id && r.Date == reservation.Date && r.Shift == reservation.Shift
                 && (r.Status == ReservationStatus.Pending || r.Status == ReservationStatus.Confirmed))
             .Select(r => new { r.UserId, r.Status }).ToListAsync(ct);
-        if (open.Any(r => r.Status == ReservationStatus.Confirmed)) return BuildingErrors.ReservationSlotTaken;
-        if (open.Any(r => r.UserId == userId)) return BuildingErrors.ReservationDuplicate;
+        if (open.Any(r => r.Status == ReservationStatus.Confirmed)) return ReservationErrors.ReservationSlotTaken;
+        if (open.Any(r => r.UserId == userId)) return ReservationErrors.ReservationDuplicate;
         // A booking that is confirmed at once does not pass in front of one that still waits.
-        if (reservation.Status == ReservationStatus.Confirmed && open.Count > 0) return BuildingErrors.ReservationSlotTaken;
+        if (reservation.Status == ReservationStatus.Confirmed && open.Count > 0) return ReservationErrors.ReservationSlotTaken;
 
         if (area.BookingMaxPerMonth is { } limit && !team)
         {
             var first = new DateOnly(reservation.Date.Year, reservation.Date.Month, 1);
             var held = await db.Set<Reservation>().CountAsync(r => r.AreaId == area.Id && r.UserId == userId && r.Date >= first && r.Date < first.AddMonths(1)
                 && (r.Status == ReservationStatus.Pending || r.Status == ReservationStatus.Confirmed), ct);
-            if (held >= limit) return BuildingErrors.ReservationMonthLimit;
+            if (held >= limit) return ReservationErrors.ReservationMonthLimit;
         }
 
         db.Add(reservation);
@@ -62,7 +62,7 @@ public sealed class BookingDesk(AppDbContext db, TimeProvider clock) : IBookingD
         {
             // Two people asked for the same day at the same moment, and the other one was saved first.
             db.Entry(reservation).State = EntityState.Detached;
-            return BuildingErrors.ReservationSlotTaken;
+            return ReservationErrors.ReservationSlotTaken;
         }
 
         return (reservation, area.Name);
@@ -97,7 +97,7 @@ public sealed class BookingDesk(AppDbContext db, TimeProvider clock) : IBookingD
     public async Task<Error?> CancelAsync(Guid userId, bool team, Guid bookingId, CancellationToken ct)
     {
         var reservation = await db.Set<Reservation>().FirstOrDefaultAsync(r => r.Id == bookingId, ct);
-        if (reservation is null || reservation.UserId != userId) return BuildingErrors.ReservationNotFound;
+        if (reservation is null || reservation.UserId != userId) return ReservationErrors.ReservationNotFound;
         if (reservation.Cancel(null, clock.GetUtcNow(), CondoCalendar.Today(clock), team) is { } error) return error;
         await db.SaveChangesAsync(ct);
         return null;

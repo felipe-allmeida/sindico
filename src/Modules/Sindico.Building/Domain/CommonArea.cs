@@ -87,13 +87,13 @@ public sealed class CommonArea : ITenantOwned, IChangeTracked
     {
         if (IsRemoved) return BuildingErrors.AreaNotFound;
         var n = (name ?? "").Trim();
-        if (n.Length == 0) return BuildingErrors.AreaNameRequired;
-        if (n.Length > NameMaxLength) return BuildingErrors.AreaNameTooLong;
+        if (n.Length == 0) return AreaErrors.AreaNameRequired;
+        if (n.Length > NameMaxLength) return AreaErrors.AreaNameTooLong;
         var h = (hours ?? "").Trim();
-        if (h.Length > HoursMaxLength) return BuildingErrors.AreaHoursTooLong;
+        if (h.Length > HoursMaxLength) return AreaErrors.AreaHoursTooLong;
         var r = (rules ?? "").Trim();
-        if (r.Length > RulesMaxLength) return BuildingErrors.AreaRulesTooLong;
-        if (capacity is < 1 or > MaxCapacity) return BuildingErrors.AreaCapacityInvalid;
+        if (r.Length > RulesMaxLength) return AreaErrors.AreaRulesTooLong;
+        if (capacity is < 1 or > MaxCapacity) return AreaErrors.AreaCapacityInvalid;
 
         var checkedRules = booking.Checked();
         if (!checkedRules.IsSuccess) return checkedRules.Error;
