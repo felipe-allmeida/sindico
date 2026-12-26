@@ -132,7 +132,7 @@ public class JobTests(ApiFixture api)
 
         Assert.Equal((null, 0), (Assert.Single(waiting).DoneAt, waiting[0].Attempts));
         Assert.Equal(before, whileStopped.Count);
-        Assert.Equal(["Aviso do Edifício Deploy\n*Água cortada*\n\nNa quinta, das 9h às 12h."], api.Chat.SentTo(phone).Skip(before));
+        Assert.Equal(["📢 *Aviso do Edifício Deploy*\n\n*Assunto:* Água cortada\n\n*Mensagem:*\nNa quinta, das 9h às 12h.\n\n_Para falar com o prédio, responda esta mensagem._"], api.Chat.SentTo(phone).Skip(before));
         Assert.Equal(1, delivery.GetProperty("sent").GetInt32());
         Assert.Equal(1, Assert.Single(await JobsAsync(condoId)).Attempts);
     }

@@ -30,7 +30,8 @@ public sealed class ConversationEngine(
     AppDbContext db, IPhoneDirectory phones, IRequestDesk desk, INoticeBoard board, TenantContext tenant,
     AuditContext audit, TimeProvider clock, IStringLocalizerFactory localization, ErrorLocalizer errors,
     IMessageInterpreter interpreter, Sindico.Common.Files.IFileStore store,
-    Sindico.Common.Knowledge.IBuildingKnowledge knowledge, IQuestionAnswerer answerer, IBookingDesk bookings, IBallotBox ballots)
+    Sindico.Common.Knowledge.IBuildingKnowledge knowledge, IQuestionAnswerer answerer, IBookingDesk bookings, IBallotBox ballots,
+    Microsoft.Extensions.Options.IOptions<Sindico.Common.Site.SiteOptions> site)
 {
     // The files that came with this message and have not joined a request yet.
     private readonly List<StoredFile> _incoming = [];
@@ -57,7 +58,21 @@ public sealed class ConversationEngine(
     public const int ListedRequests = 5;
     public const int ListedNotices = 3;
     public const int NoticeBodyLength = 500;
-    public const int AnnouncedBodyLength = 3500;
+
+    /// <summary>
+    ///     How much of the text of a notice goes in the message that announces it. The rest is read on the panel.
+    /// </summary>
+    public const int AnnouncedBodyLength = 700;
+
+    /// <summary>
+    ///     The longest text WhatsApp takes as the caption of a file.
+    /// </summary>
+    public const int CaptionLength = 1024;
+
+    /// <summary>
+    ///     The path of the screen of notices inside the site.
+    /// </summary>
+    public const string NoticesScreen = "notices";
     public const int SubjectLength = 120;
 
     /// <summary>
@@ -192,7 +207,7 @@ public sealed class ConversationEngine(
         db.RemoveRange(pending);
         if (!person.Permissions.Contains(Permissions.BuildingRead)) return [];
         var notices = await board.ByIdsAsync([.. pending.Select(p => p.NoticeId).Distinct()], ct);
-        return [.. notices.SelectMany(n => Announced(_texts, person.CondoName, n))];
+        return [.. notices.SelectMany(n => Announced(_texts, person.CondoName, n, site.Value.AddressOf(NoticesScreen)))];
     }
 
     /// <summary>
@@ -223,13 +238,44 @@ public sealed class ConversationEngine(
     ]);
 
     /// <summary>
-    ///     Returns a notice as the messages sent to a person: the text, then one message for each file.
+    ///     Returns a notice as it is sent to a person: one message with the name of the condo, the title and the text,
+    ///     carried by the first file when there is one.
     /// </summary>
-    public static IEnumerable<ChatReply> Announced(IStringLocalizer texts, string condoName, NoticeLine notice)
+    /// <param name="texts">The texts of the conversation.</param>
+    /// <param name="condoName">The name of the condo.</param>
+    /// <param name="notice">The notice.</param>
+    /// <param name="panel">The address of the notices on the site, or an empty text when the site has no address.</param>
+    /// <remarks>
+    ///     <para>
+    ///         A text over <see cref="AnnouncedBodyLength" /> goes cut, and the files after the first do not go:
+    ///         the message says they are on the panel.
+    ///     </para>
+    ///     <para>
+    ///         A message too long to be the caption of the file goes as a text, followed by the file.
+    ///     </para>
+    /// </remarks>
+    public static IReadOnlyList<ChatReply> Announced(IStringLocalizer texts, string condoName, NoticeLine notice, string panel)
     {
-        var heading = string.Format(CultureInfo.CurrentCulture, texts[Replies.NoticeAnnouncement].Value, condoName);
-        yield return $"{heading}\n*{notice.Title}*\n\n{Shorten(notice.Body, AnnouncedBodyLength)}";
-        foreach (var file in notice.Files) yield return new ChatReply("", file);
+        var cut = notice.Body.Length > AnnouncedBodyLength;
+        // A pair of code units that makes one letter is never split.
+        var end = cut && char.IsHighSurrogate(notice.Body[AnnouncedBodyLength - 1]) ? AnnouncedBodyLength - 1 : AnnouncedBodyLength;
+        var body = cut ? notice.Body[..end].TrimEnd() + "…" : notice.Body;
+        var elsewhere = (cut, notice.Files.Count > 1) switch
+        {
+            (true, true) => Replies.NoticeRestAndFiles,
+            (true, false) => Replies.NoticeRest,
+            (false, true) => Replies.NoticeOtherFiles,
+            _ => null,
+        };
+        var text = string.Join("\n\n", [
+            string.Format(CultureInfo.CurrentCulture, texts[Replies.NoticeAnnouncement].Value, condoName),
+            string.Format(CultureInfo.CurrentCulture, texts[Replies.NoticeSubject].Value, notice.Title),
+            texts[Replies.NoticeMessage].Value + "\n" + body,
+            .. elsewhere is null ? Array.Empty<string>() : [texts[elsewhere].Value + (panel.Length > 0 ? $": {panel}" : ".")],
+            texts[Replies.NoticeReplyHint].Value,
+        ]);
+        if (notice.Files.Count == 0) return [text];
+        return text.Length <= CaptionLength ? [new ChatReply(text, notice.Files[0])] : [text, new ChatReply("", notice.Files[0])];
     }
 
     /// <summary>
