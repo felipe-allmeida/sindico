@@ -33,6 +33,15 @@
   <data name="tickets.invalid_status" xml:space="preserve">
     <value>Situação desconhecida.</value>
   </data>
+  <data name="tickets.invalid_order" xml:space="preserve">
+    <value>Ordem desconhecida.</value>
+  </data>
+  <data name="tickets.invalid_opened_within" xml:space="preserve">
+    <value>Período de abertura desconhecido.</value>
+  </data>
+  <data name="tickets.invalid_cursor" xml:space="preserve">
+    <value>A lista mudou. Carregue de novo.</value>
+  </data>
   <data name="tickets.invalid_month" xml:space="preserve">
     <value>Mês inválido. Use AAAA-MM.</value>
   </data>

@@ -81,8 +81,8 @@ public class TicketProperties
             now = now.AddMinutes(step);
             switch (step % 3)
             {
-                case 0: ticket.RegisterMessage(fromTeam: true, now); expected ??= now; break;
-                case 1: ticket.RegisterMessage(fromTeam: false, now); break;
+                case 0: ticket.RegisterMessage(MessageOrigin.Team, now); expected ??= now; break;
+                case 1: ticket.RegisterMessage(MessageOrigin.Person, now); break;
                 default: ticket.Resolve(now); break;
             }
 
@@ -103,7 +103,7 @@ public class TicketProperties
         var tickets = (answersAfterMinutes ?? []).Select(minutes =>
         {
             var t = Ticket.Open(Guid.CreateVersion7(), "x", "Other", opened).Value!;
-            if (minutes % 2 == 0) t.RegisterMessage(fromTeam: true, opened.AddMinutes(minutes * 4));
+            if (minutes % 2 == 0) t.RegisterMessage(MessageOrigin.Team, opened.AddMinutes(minutes * 4));
             return t;
         }).ToList();
 
@@ -113,5 +113,33 @@ public class TicketProperties
                && s.OnTime + s.Late + s.Running + s.Overdue == s.Opened
                && (s.Running == 0 || s.Overdue == 0)
                && s.OnTimePercent is null or (>= 0 and <= 100);
+    }
+
+    /// <summary>
+    ///     Verifies that the excerpt of any message fits the limit, stays in one line and starts as the message does.
+    /// </summary>
+    [Property]
+    public bool An_excerpt_fits_the_limit_in_one_line_and_starts_as_the_message(string? body)
+    {
+        var text = body ?? "";
+        var excerpt = TicketList.Excerpt(text);
+        var line = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+        return excerpt.Length <= TicketList.ExcerptMaxLength
+               && !excerpt.Any(c => c is '\n' or '\r' or '\t')
+               && (excerpt == line || (excerpt.EndsWith('…') && line.StartsWith(excerpt[..^1], StringComparison.Ordinal)));
+    }
+
+    /// <summary>
+    ///     Verifies that a list never goes back to after today, and that a wider time never starts later within a year.
+    /// </summary>
+    [Property]
+    public bool A_list_never_goes_back_to_after_today(ushort day)
+    {
+        var today = new DateOnly(2026, 1, 1).AddDays(day % 3650);
+        var limit = CondoCalendar.StartOf(today);
+
+        return Enum.GetValues<OpenedWithin>().All(w => TicketList.StartOf(w, today) <= limit)
+               && TicketList.StartOf(OpenedWithin.Last3Months, today) <= TicketList.StartOf(OpenedWithin.Last30Days, today);
     }
 }
