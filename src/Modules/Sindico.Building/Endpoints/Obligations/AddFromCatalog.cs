@@ -37,9 +37,9 @@ public sealed class AddFromCatalog : IEndpoint
         IStringLocalizer<CatalogItem> text, CancellationToken ct)
     {
         var keys = (request.Keys ?? []).Distinct().ToList();
-        if (keys.Count == 0) return BuildingErrors.NothingChosen.ToProblem(http);
+        if (keys.Count == 0) return ObligationErrors.NothingChosen.ToProblem(http);
         var items = keys.Select(ObligationCatalog.Find).ToList();
-        if (items.Any(i => i is null)) return BuildingErrors.UnknownCatalogItem.ToProblem(http);
+        if (items.Any(i => i is null)) return ObligationErrors.UnknownCatalogItem.ToProblem(http);
 
         for (var attempt = 1; ; attempt++)
         {
@@ -61,7 +61,7 @@ public sealed class AddFromCatalog : IEndpoint
                 // The refused save leaves the new obligations and the change log rows written for them in the context;
                 // the retry starts from a clean one, or the log would record obligations that were never stored.
                 db.ChangeTracker.Clear();
-                if (attempt == 2) return BuildingErrors.AgendaChanged.ToProblem(http);
+                if (attempt == 2) return ObligationErrors.AgendaChanged.ToProblem(http);
             }
         }
     }

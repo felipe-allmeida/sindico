@@ -1,0 +1,23 @@
+// Texts of src/pages/admin and src/components/features/admin.
+export const texts: Record<string, string> = {
+  'AI this month': 'IA no mês',
+  'Per question answered': 'Por dúvida respondida',
+  'Service administration': 'Administração do serviço',
+  'Above every building': 'Acima de todos os prédios',
+  'Buildings': 'Prédios',
+  '{{count}} buildings_zero': '{{count}} prédios',
+  '{{count}} buildings_one': '{{count}} prédio',
+  '{{count}} buildings_other': '{{count}} prédios',
+  'New building': 'Novo prédio',
+  '{{name}} was created. The manager signs in with the e-mail given.': '{{name}} foi criado. O síndico entra com o e-mail informado.',
+  'No building yet. Create the first one.': 'Nenhum prédio ainda. Crie o primeiro.',
+  'Manager: {{names}}': 'Síndico: {{names}}',
+  'No manager': 'Sem síndico',
+  'since {{date}}': 'desde {{date}}',
+  'Entering a building gives you the powers of its manager. Each entry is written to the access log of that building.': 'Ao entrar num prédio você fica com os poderes do síndico dele. Cada entrada fica gravada no registro de acessos do prédio.',
+  'Name of the building': 'Nome do prédio',
+  'Name of the manager': 'Nome do síndico',
+  'E-mail of the manager': 'E-mail do síndico',
+  'If this e-mail already has an account, the same person becomes the manager here too.': 'Se este e-mail já tem conta, a mesma pessoa vira síndico aqui também.',
+  'Create building': 'Criar prédio',
+}

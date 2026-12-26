@@ -39,7 +39,7 @@ public sealed class SaveDraw : IEndpoint
         var draw = created.Value!;
         var taken = await db.Set<DrawDate>().AnyAsync(d => d.AreaId == area.Id && d.Date == draw.Date, ct)
             || await db.Set<Reservation>().AnyAsync(r => r.AreaId == area.Id && r.Date == draw.Date && r.Status == ReservationStatus.Confirmed, ct);
-        if (taken) return BuildingErrors.DrawDateTaken.ToProblem(http);
+        if (taken) return ReservationErrors.DrawDateTaken.ToProblem(http);
 
         db.Add(draw);
         await db.SaveChangesAsync(ct);
@@ -52,8 +52,8 @@ public sealed class SaveDraw : IEndpoint
     private static async Task<IResult> Remove(Guid id, AppDbContext db, HttpContext http, CancellationToken ct)
     {
         var draw = await db.Set<DrawDate>().FirstOrDefaultAsync(d => d.Id == id, ct);
-        if (draw is null) return BuildingErrors.DrawNotFound.ToProblem(http);
-        if (!draw.IsOpen) return BuildingErrors.DrawAlreadyRun.ToProblem(http);
+        if (draw is null) return ReservationErrors.DrawNotFound.ToProblem(http);
+        if (!draw.IsOpen) return ReservationErrors.DrawAlreadyRun.ToProblem(http);
         db.Remove(draw);
         await db.SaveChangesAsync(ct);
         return Results.NoContent();

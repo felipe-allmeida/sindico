@@ -34,7 +34,7 @@ public sealed class OpenPoll : IEndpoint
         HttpContext http, CancellationToken ct)
     {
         if (!EnumName.TryParse<PollCounting>(request.Counting ?? nameof(PollCounting.Unit), out var counting))
-            return BuildingErrors.PollCountingInvalid.ToProblem(http);
+            return PollErrors.PollCountingInvalid.ToProblem(http);
         var opened = Poll.Open(
             new PollDraft(request.Question, request.Explanation, request.Options ?? [], counting, request.OwnersOnly, request.LastDay ?? default),
             session.UserId(), clock.GetUtcNow());

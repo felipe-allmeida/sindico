@@ -1,0 +1,21 @@
+// Texts of src/pages/ticket and src/components/features/ticket.
+export const texts: Record<string, string> = {
+  'Back to requests': 'Voltar aos chamados',
+  'You': 'Você',
+  'Person who opened it': 'Quem abriu',
+  'New message': 'Nova mensagem',
+  'Sending a message reopens the request.': 'Enviar uma mensagem reabre o chamado.',
+  'Mark as urgent': 'Marcar como urgente',
+  'Remove the urgency': 'Tirar a urgência',
+  'Team alerted by e-mail {{when}}': 'Equipe avisada por e-mail {{when}}',
+  'Opened by': 'Aberto por',
+  'Closed {{when}}': 'Encerrado {{when}}',
+  'Reply to {{name}}': 'Responder para {{name}}',
+  'Write to the manager': 'Escrever para o síndico',
+  'Loading the request…': 'Carregando o chamado…',
+  'Close it': 'Encerrar',
+  'The person who opened it is told.': 'Quem abriu é avisado.',
+  'A new message reopens it.': 'Uma nova mensagem reabre o chamado.',
+  'Opened at': 'Aberto',
+  'Files of the request': 'Arquivos do chamado',
+}

@@ -52,7 +52,7 @@ below. Do **not** give it your opinion of the change. Ask it to return findings 
    person's name, phone, e-mail or amount in code, tests, seeds or docs; test addresses end in `.test`.
 10. **English in the code, pt-BR through localization.** Comments, test names, logs and exception messages in
     English. API messages to people in English in code with a `.resx` translation (error code as key). Site
-    texts in `t('...')` with an entry in `web/src/i18n/pt-BR.ts`. Routes and ids in English. Only `docs/`,
+    texts in `t('...')` with an entry in the catalog of its screen (`web/src/i18n/pt-BR/<area>.ts`, or `<Piece>.pt-BR.ts` beside a piece of the design system; `common.ts` for what two or more screens use). Routes and ids in English. Only `docs/`,
     `README.md` and the `AGENTS.md` files are in Portuguese.
 11. **XML docs in the .NET/EF Core style.** A summary says what the thing is or does ("Represents…", "Gets…",
     "Returns…"), never what someone should do; rules go in `<remarks>`.
@@ -68,8 +68,8 @@ below. Do **not** give it your opinion of the change. Ask it to return findings 
     `AGENTS.md` describe what the code now does.
 
 16. **A screen follows the design system.** The rules are in the root `AGENTS.md` and shown, with when to use
-    each piece, on the reference screen (`web/src/pages/design/DesignPage.tsx`, `/design` with the site running in
-    development). A change to the site is checked against all of them:
+    each piece, on the reference screen (`/design` with the site running in development; the sample of each piece is beside it,
+    in `web/src/components/design-system/<piece>/<Piece>.example.tsx`). A change to the site is checked against all of them:
     - It is put together from the pieces of the design system in `web/src/components/design-system/<piece>/`: `Page` and `PageHeader`
       (or `DetailHeader`), `Card`, `List`, `EmptyState`, `StatusTag`, `Field` with `Input`/`Textarea`, `Select`, `Button`, `Icon`. Nothing a
       component already does is redone by hand inside a screen.
@@ -116,7 +116,7 @@ consequence in one sentence. Then the rules checked with nothing found. Do not f
 
 - **Portuguese comments and log texts** slip in when writing fast, especially in `Startup/`, tests and config.
   Grep the diff for accented letters outside the places where Portuguese belongs:
-  `git diff HEAD -- . ':!docs' ':!*.resx' ':!web/src/i18n/pt-BR.ts' ':!*.md' | grep '^+' | grep -n '[áàâãéêíóôõúç]'`.
+  `git diff HEAD -- . ':!docs' ':!*.resx' ':!web/src/i18n/pt-BR' ':!web/src/**/*.pt-BR.ts' ':!*.md' | grep '^+' | grep -n '[áàâãéêíóôõúç]'`.
   Hits in test data ("Edifício Contrato") and in assertions that check a translation are correct.
 - **Hiding instead of cutting**: a field left out of a screen but still sent by the API to a resident.
 - **A setting read at the time of the question changes the past.** Visits and hirings are judged by the contract
@@ -132,4 +132,4 @@ consequence in one sentence. Then the rules checked with nothing found. Do not f
   overlay is still a window over the screen. The user of this project does not want them; `Confirm` is the
   only way to ask.
 - **Missing translation**: a new `Error` without an entry in its class's `.pt-BR.resx`, or a new `t('...')`
-  without `pt-BR.ts`. Tests catch both, but only if they ran.
+  without an entry in the catalog file of its screen. Tests catch both, but only if they ran.

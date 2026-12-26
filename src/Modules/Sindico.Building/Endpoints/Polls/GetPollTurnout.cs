@@ -21,6 +21,6 @@ public sealed class GetPollTurnout : IEndpoint
     private static async Task<IResult> Handle(Guid id, AppDbContext db, PollDesk desk, HttpContext http, CancellationToken ct)
     {
         var poll = await db.Set<Poll>().AsNoTracking().FirstOrDefaultAsync(p => p.Id == id, ct);
-        return poll is null ? BuildingErrors.PollNotFound.ToProblem(http) : Results.Ok(await desk.TurnoutAsync(poll, ct));
+        return poll is null ? PollErrors.PollNotFound.ToProblem(http) : Results.Ok(await desk.TurnoutAsync(poll, ct));
     }
 }

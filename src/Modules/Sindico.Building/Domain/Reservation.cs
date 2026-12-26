@@ -96,18 +96,18 @@ public sealed class Reservation : ITenantOwned, IChangeTracked
     /// <param name="inDraw">Whether the day is given by a draw that was not run yet.</param>
     public static Result<Reservation> Ask(CommonArea area, Guid userId, DateOnly date, string? shift, string? note, DateOnly today, DateTimeOffset now, bool inDraw = false)
     {
-        if (area.IsRemoved || area.Booking != BookingMode.Team) return BuildingErrors.ReservationNotHere;
-        if (date < today) return BuildingErrors.ReservationDatePast;
-        if (date > today.AddDays(MaxDaysAhead)) return BuildingErrors.ReservationDateTooFar;
+        if (area.IsRemoved || area.Booking != BookingMode.Team) return ReservationErrors.ReservationNotHere;
+        if (date < today) return ReservationErrors.ReservationDatePast;
+        if (date > today.AddDays(MaxDaysAhead)) return ReservationErrors.ReservationDateTooFar;
         var text = (note ?? "").Trim();
-        if (text.Length > NoteMaxLength) return BuildingErrors.ReservationNoteTooLong;
+        if (text.Length > NoteMaxLength) return ReservationErrors.ReservationNoteTooLong;
 
         AreaShift? chosen = null;
         if (area.BookingPeriod == BookingPeriod.Shift)
         {
             var name = (shift ?? "").Trim();
             chosen = area.Shifts.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
-            if (chosen is null) return BuildingErrors.ReservationShiftUnknown;
+            if (chosen is null) return ReservationErrors.ReservationShiftUnknown;
         }
 
         return new Reservation
@@ -120,14 +120,14 @@ public sealed class Reservation : ITenantOwned, IChangeTracked
 
     public Error? Confirm(DateTimeOffset now)
     {
-        if (Status != ReservationStatus.Pending) return BuildingErrors.ReservationClosed;
+        if (Status != ReservationStatus.Pending) return ReservationErrors.ReservationClosed;
         (Status, DecidedAt) = (ReservationStatus.Confirmed, now);
         return null;
     }
 
     public Error? Refuse(string? reason, DateTimeOffset now)
     {
-        if (Status != ReservationStatus.Pending) return BuildingErrors.ReservationClosed;
+        if (Status != ReservationStatus.Pending) return ReservationErrors.ReservationClosed;
         return Close(ReservationStatus.Refused, reason, now);
     }
 
@@ -136,7 +136,7 @@ public sealed class Reservation : ITenantOwned, IChangeTracked
     /// </summary>
     public Error? GiveWay(ReservationCause cause, DateTimeOffset now)
     {
-        if (Status != ReservationStatus.Pending) return BuildingErrors.ReservationClosed;
+        if (Status != ReservationStatus.Pending) return ReservationErrors.ReservationClosed;
         (Status, Cause, DecidedAt) = (ReservationStatus.Refused, cause, now);
         return null;
     }
@@ -145,15 +145,15 @@ public sealed class Reservation : ITenantOwned, IChangeTracked
     /// <param name="byTeam">Whether the team cancels it. Who booked cancels only until the day before.</param>
     public Error? Cancel(string? reason, DateTimeOffset now, DateOnly today, bool byTeam)
     {
-        if (!IsOpen) return BuildingErrors.ReservationClosed;
-        if (!byTeam && Date <= today) return BuildingErrors.ReservationCancelTooLate;
+        if (!IsOpen) return ReservationErrors.ReservationClosed;
+        if (!byTeam && Date <= today) return ReservationErrors.ReservationCancelTooLate;
         return Close(ReservationStatus.Cancelled, reason, now);
     }
 
     private Error? Close(ReservationStatus status, string? reason, DateTimeOffset now)
     {
         var text = (reason ?? "").Trim();
-        if (text.Length > NoteMaxLength) return BuildingErrors.ReservationNoteTooLong;
+        if (text.Length > NoteMaxLength) return ReservationErrors.ReservationNoteTooLong;
         (Status, Answer, DecidedAt) = (status, text, now);
         return null;
     }

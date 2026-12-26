@@ -76,7 +76,7 @@ Num envio, `web/scripts/mutation-changed.mjs` separa as linhas de lógica que mu
 
 `tests/Sindico.IntegrationTests/TenantIsolation` monta dois prédios com dados em todos os módulos e, com a sessão do prédio B, chama cada rota da API com os ids do prédio A. A resposta tem de ser a mesma que para ids que não existem em lugar nenhum (em geral 404), não pode trazer nenhum id nem texto do prédio A, e nenhuma linha ou arquivo do prédio A pode mudar.
 
-As rotas vêm do `EndpointDataSource`: rota nova faz o teste falhar até ganhar uma sonda em `Probes.All` ou um motivo em `Probes.Excused` (só as anônimas e as do administrador ficam de fora). Se a varredura achar um vazamento, corrige-se a rota, nunca a sonda.
+As rotas vêm do `EndpointDataSource`: rota nova faz o teste falhar até ganhar uma sonda ou um motivo para ficar de fora (só as anônimas e as do administrador ficam). As sondas ficam em `TenantIsolation/Probes/`, uma classe por área da API (`PollProbes`, `TicketProbes`…), cada uma com a sua lista (`Probes`), os seus motivos (`Excused`) e a sua vez na varredura (`Order`); `Probes.All` e `Probes.Excused` juntam todas por reflexão, então área nova cria a sua classe e não mexe em lista nenhuma. Se a varredura achar um vazamento, corrige-se a rota, nunca a sonda.
 
 ## Varredura de dados pessoais
 

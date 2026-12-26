@@ -32,10 +32,10 @@ public class DrawDateTests
     [Fact]
     public void A_draw_date_is_refused_in_the_past_without_a_name_or_with_a_name_that_is_too_long()
     {
-        Assert.Equal(BuildingErrors.ReservationDatePast, DrawDate.Create(Area(), Today.AddDays(-1), "Natal", Today, Now).Error);
-        Assert.Equal(BuildingErrors.DrawTitleRequired, DrawDate.Create(Area(), Eve, "  ", Today, Now).Error);
-        Assert.Equal(BuildingErrors.DrawTitleRequired, DrawDate.Create(Area(), Eve, null, Today, Now).Error);
-        Assert.Equal(BuildingErrors.DrawTitleTooLong, DrawDate.Create(Area(), Eve, new string('a', 61), Today, Now).Error);
+        Assert.Equal(ReservationErrors.ReservationDatePast, DrawDate.Create(Area(), Today.AddDays(-1), "Natal", Today, Now).Error);
+        Assert.Equal(ReservationErrors.DrawTitleRequired, DrawDate.Create(Area(), Eve, "  ", Today, Now).Error);
+        Assert.Equal(ReservationErrors.DrawTitleRequired, DrawDate.Create(Area(), Eve, null, Today, Now).Error);
+        Assert.Equal(ReservationErrors.DrawTitleTooLong, DrawDate.Create(Area(), Eve, new string('a', 61), Today, Now).Error);
         Assert.True(DrawDate.Create(Area(), Eve, new string('a', 60), Today, Now).IsSuccess);
     }
 
@@ -45,9 +45,9 @@ public class DrawDateTests
         var removed = Area();
         removed.Remove(Now);
 
-        Assert.Equal(BuildingErrors.ReservationNotHere, DrawDate.Create(Area(BookingMode.None), Eve, "Natal", Today, Now).Error);
-        Assert.Equal(BuildingErrors.ReservationNotHere, DrawDate.Create(Area(BookingMode.Elsewhere), Eve, "Natal", Today, Now).Error);
-        Assert.Equal(BuildingErrors.ReservationNotHere, DrawDate.Create(removed, Eve, "Natal", Today, Now).Error);
+        Assert.Equal(ReservationErrors.ReservationNotHere, DrawDate.Create(Area(BookingMode.None), Eve, "Natal", Today, Now).Error);
+        Assert.Equal(ReservationErrors.ReservationNotHere, DrawDate.Create(Area(BookingMode.Elsewhere), Eve, "Natal", Today, Now).Error);
+        Assert.Equal(ReservationErrors.ReservationNotHere, DrawDate.Create(removed, Eve, "Natal", Today, Now).Error);
     }
 
     [Theory]
@@ -100,7 +100,7 @@ public class DrawDateTests
         var second = draw.Run([], _ => 0, Now.AddHours(1));
 
         Assert.Empty(first.Value!);
-        Assert.Equal(BuildingErrors.DrawAlreadyRun, second.Error);
+        Assert.Equal(ReservationErrors.DrawAlreadyRun, second.Error);
         Assert.Equal(Now, draw.DrawnAt);
     }
 }

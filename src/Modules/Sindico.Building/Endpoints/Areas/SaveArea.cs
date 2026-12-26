@@ -27,9 +27,9 @@ public sealed record SaveAreaRequest(string? Name, string? Hours, int? Capacity,
     public Result<BookingRules> ToRules()
     {
         if (Booking is null) return NeedsBooking ? BookingRules.WithTheTeam : BookingRules.NotBooked;
-        if (!Enum.TryParse<BookingMode>(Booking.Mode, out var mode) || !Enum.IsDefined(mode)) return BuildingErrors.BookingModeUnknown;
+        if (!Enum.TryParse<BookingMode>(Booking.Mode, out var mode) || !Enum.IsDefined(mode)) return AreaErrors.BookingModeUnknown;
         var period = BookingPeriod.Day;
-        if (Booking.Period is not null && (!Enum.TryParse(Booking.Period, out period) || !Enum.IsDefined(period))) return BuildingErrors.BookingModeUnknown;
+        if (Booking.Period is not null && (!Enum.TryParse(Booking.Period, out period) || !Enum.IsDefined(period))) return AreaErrors.BookingModeUnknown;
         var shifts = new List<AreaShift>();
         // The shifts are read only where they count, so what is left in the form of another mode refuses nothing.
         if (mode == BookingMode.Team && period == BookingPeriod.Shift)
@@ -69,7 +69,7 @@ public sealed class SaveArea : IEndpoint
     /// </summary>
     private static async Task<IResult> Create(SaveAreaRequest request, AppDbContext db, TimeProvider clock, HttpContext http, CancellationToken ct)
     {
-        if (await db.Set<CommonArea>().CountAsync(a => a.RemovedAt == null, ct) >= MaxAreas) return BuildingErrors.TooManyAreas.ToProblem(http);
+        if (await db.Set<CommonArea>().CountAsync(a => a.RemovedAt == null, ct) >= MaxAreas) return AreaErrors.TooManyAreas.ToProblem(http);
         var booking = request.ToRules();
         if (!booking.IsSuccess) return booking.Error!.ToProblem(http);
         var created = CommonArea.Create(request.Name, request.Hours, request.Capacity, booking.Value!, request.Rules, clock.GetUtcNow());

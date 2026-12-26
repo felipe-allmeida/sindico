@@ -38,14 +38,14 @@ public class ObligationTests
         Assert.Equal(BuildingErrors.InvalidCategory, Of("x", "other", Today));
         Assert.Equal(BuildingErrors.InvalidCategory, Of("x", "3", Today));
         Assert.Equal(BuildingErrors.InvalidCategory, Of("x", null, Today));
-        Assert.Equal(BuildingErrors.InvalidDate, Of("x", "Other", null));
-        Assert.Equal(BuildingErrors.InvalidDate, Of("x", "Other", new DateOnly(1999, 12, 31)));
-        Assert.Equal(BuildingErrors.InvalidDate, Of("x", "Other", new DateOnly(2101, 1, 1)));
+        Assert.Equal(ObligationErrors.InvalidDate, Of("x", "Other", null));
+        Assert.Equal(ObligationErrors.InvalidDate, Of("x", "Other", new DateOnly(1999, 12, 31)));
+        Assert.Equal(ObligationErrors.InvalidDate, Of("x", "Other", new DateOnly(2101, 1, 1)));
         Assert.Null(Of("x", "Other", Obligation.EarliestDate));
         Assert.Null(Of("x", "Other", Obligation.LatestDate));
-        Assert.Equal(BuildingErrors.InvalidRecurrence, Of("x", "Other", Today, 5));
-        Assert.Equal(BuildingErrors.InvalidRecurrence, Of("x", "Other", Today, -1));
-        Assert.Equal(BuildingErrors.NotesTooLong, Of("x", "Other", Today, 0, new string('x', 1001)));
+        Assert.Equal(ObligationErrors.InvalidRecurrence, Of("x", "Other", Today, 5));
+        Assert.Equal(ObligationErrors.InvalidRecurrence, Of("x", "Other", Today, -1));
+        Assert.Equal(ObligationErrors.NotesTooLong, Of("x", "Other", Today, 0, new string('x', 1001)));
         Assert.Null(Of("x", "Other", Today, 0, new string('x', 1000)));
     }
 
@@ -78,8 +78,8 @@ public class ObligationTests
     {
         static Sindico.Common.Results.Error? Of(int lead) => Obligation.Create("x", "Other", Today, 12, null, Staff, Now, lead).Error;
 
-        Assert.Equal(BuildingErrors.InvalidLeadDays, Of(-1));
-        Assert.Equal(BuildingErrors.InvalidLeadDays, Of(181));
+        Assert.Equal(ObligationErrors.InvalidLeadDays, Of(-1));
+        Assert.Equal(ObligationErrors.InvalidLeadDays, Of(181));
         Assert.Null(Of(0));
         Assert.Null(Of(180));
         Assert.Equal(30, New(Today).LeadDays);
@@ -127,13 +127,13 @@ public class ObligationTests
     {
         var o = Obligation.Pending("Seguro", ObligationCategory.Insurance, 12, 30, "building-insurance", Staff, Now);
 
-        Assert.Equal(BuildingErrors.InvalidDate, o.SetDueDate(null));
-        Assert.Equal(BuildingErrors.InvalidDate, o.SetDueDate(Obligation.EarliestDate.AddDays(-1)));
-        Assert.Equal(BuildingErrors.InvalidDate, o.SetDueDate(Obligation.LatestDate.AddDays(1)));
+        Assert.Equal(ObligationErrors.InvalidDate, o.SetDueDate(null));
+        Assert.Equal(ObligationErrors.InvalidDate, o.SetDueDate(Obligation.EarliestDate.AddDays(-1)));
+        Assert.Equal(ObligationErrors.InvalidDate, o.SetDueDate(Obligation.LatestDate.AddDays(1)));
         Assert.Null(o.DueDate);
         Assert.Null(o.SetDueDate(Today.AddDays(10)));
         Assert.Equal((DateOnly?)Today.AddDays(10), o.DueDate);
-        Assert.Equal(BuildingErrors.ObligationNotPending, o.SetDueDate(Today.AddDays(20)));
+        Assert.Equal(ObligationErrors.ObligationNotPending, o.SetDueDate(Today.AddDays(20)));
         Assert.Equal((DateOnly?)Today.AddDays(10), o.DueDate);
 
         Assert.Null(Obligation.Pending("x", ObligationCategory.Other, 12, 30, "water-tank", Staff, Now).SetDueDate(Obligation.LatestDate));
@@ -141,7 +141,7 @@ public class ObligationTests
 
         var closed = Obligation.Pending("x", ObligationCategory.Other, 12, 30, "general-assembly", Staff, Now);
         closed.Cancel("x", Now);
-        Assert.Equal(BuildingErrors.ObligationClosed, closed.SetDueDate(Today));
+        Assert.Equal(ObligationErrors.ObligationClosed, closed.SetDueDate(Today));
     }
 
     [Fact]
@@ -186,8 +186,8 @@ public class ObligationTests
 
         Assert.Equal((true, (DateTimeOffset?)Now, (DateOnly?)Today.AddDays(3), ObligationState.Closed), (o.IsClosed, o.ClosedAt, o.DueDate, o.StateAt(Today)));
         Assert.Null(o.CancelReason);
-        Assert.Equal(BuildingErrors.ObligationClosed, o.Complete(Today, null, null, Staff, Today, Now).Error);
-        Assert.Equal(BuildingErrors.ObligationClosed, o.Cancel("x", Now));
+        Assert.Equal(ObligationErrors.ObligationClosed, o.Complete(Today, null, null, Staff, Today, Now).Error);
+        Assert.Equal(ObligationErrors.ObligationClosed, o.Cancel("x", Now));
     }
 
     [Fact]
@@ -195,10 +195,10 @@ public class ObligationTests
     {
         var o = New(Today);
 
-        Assert.Equal(BuildingErrors.InvalidDate, o.Complete(null, null, null, Staff, Today, Now).Error);
-        Assert.Equal(BuildingErrors.InvalidDate, o.Complete(new DateOnly(1999, 1, 1), null, null, Staff, Today, Now).Error);
-        Assert.Equal(BuildingErrors.DateInFuture, o.Complete(Today.AddDays(1), null, null, Staff, Today, Now).Error);
-        Assert.Equal(BuildingErrors.NotesTooLong, o.Complete(Today, new string('x', 501), null, Staff, Today, Now).Error);
+        Assert.Equal(ObligationErrors.InvalidDate, o.Complete(null, null, null, Staff, Today, Now).Error);
+        Assert.Equal(ObligationErrors.InvalidDate, o.Complete(new DateOnly(1999, 1, 1), null, null, Staff, Today, Now).Error);
+        Assert.Equal(ObligationErrors.DateInFuture, o.Complete(Today.AddDays(1), null, null, Staff, Today, Now).Error);
+        Assert.Equal(ObligationErrors.NotesTooLong, o.Complete(Today, new string('x', 501), null, Staff, Today, Now).Error);
         Assert.Equal(((DateOnly?)Today, (DateOnly?)null), (o.DueDate, o.LastDoneOn));
         Assert.True(o.Complete(Today, new string('x', 500), null, Staff, Today, Now).IsSuccess);
     }
@@ -208,13 +208,13 @@ public class ObligationTests
     {
         var o = New(Today.AddDays(-5));
 
-        Assert.Equal(BuildingErrors.ReasonRequired, o.Cancel(" ", Now));
-        Assert.Equal(BuildingErrors.ReasonRequired, o.Cancel(null, Now));
-        Assert.Equal(BuildingErrors.ReasonTooLong, o.Cancel(new string('x', 501), Now));
+        Assert.Equal(ObligationErrors.ReasonRequired, o.Cancel(" ", Now));
+        Assert.Equal(ObligationErrors.ReasonRequired, o.Cancel(null, Now));
+        Assert.Equal(ObligationErrors.ReasonTooLong, o.Cancel(new string('x', 501), Now));
         Assert.False(o.IsClosed);
         Assert.Null(o.Cancel(" Elevador desativado. ", Now));
         Assert.Equal((true, "Elevador desativado.", ObligationState.Closed), (o.IsClosed, o.CancelReason, o.StateAt(Today)));
-        Assert.Equal(BuildingErrors.ObligationClosed, o.Cancel("De novo", Now.AddDays(1)));
+        Assert.Equal(ObligationErrors.ObligationClosed, o.Cancel("De novo", Now.AddDays(1)));
         Assert.Equal(Now, o.ClosedAt);
     }
 
@@ -255,7 +255,7 @@ public class NoticeAndDocumentTests
         Assert.Equal(("Falta de água", "Quinta, das 9h às 12h.", Staff, Now), (n.Title, n.Body, n.PublishedByUserId, n.PublishedAt));
         Assert.Null(n.WithdrawnAt);
         Assert.Null(n.Withdraw(Now.AddDays(1)));
-        Assert.Equal(BuildingErrors.NoticeWithdrawn, n.Withdraw(Now.AddDays(2)));
+        Assert.Equal(NoticeErrors.NoticeWithdrawn, n.Withdraw(Now.AddDays(2)));
         Assert.Equal(Now.AddDays(1), n.WithdrawnAt);
     }
 
@@ -264,9 +264,9 @@ public class NoticeAndDocumentTests
     {
         Assert.Equal(BuildingErrors.TitleRequired, Notice.Publish(" ", "x", Staff, Now).Error);
         Assert.Equal(BuildingErrors.TitleTooLong, Notice.Publish(new string('x', 121), "x", Staff, Now).Error);
-        Assert.Equal(BuildingErrors.BodyRequired, Notice.Publish("x", " \n ", Staff, Now).Error);
-        Assert.Equal(BuildingErrors.BodyRequired, Notice.Publish("x", null, Staff, Now).Error);
-        Assert.Equal(BuildingErrors.BodyTooLong, Notice.Publish("x", new string('x', 4001), Staff, Now).Error);
+        Assert.Equal(NoticeErrors.BodyRequired, Notice.Publish("x", " \n ", Staff, Now).Error);
+        Assert.Equal(NoticeErrors.BodyRequired, Notice.Publish("x", null, Staff, Now).Error);
+        Assert.Equal(NoticeErrors.BodyTooLong, Notice.Publish("x", new string('x', 4001), Staff, Now).Error);
         Assert.True(Notice.Publish(new string('x', 120), new string('x', 4000), Staff, Now).IsSuccess);
     }
 
@@ -293,7 +293,7 @@ public class NoticeAndDocumentTests
         Assert.Equal(BuildingErrors.InvalidCategory, Of("x", "minutes", Pdf, 10));
         Assert.Equal(BuildingErrors.InvalidCategory, Of("x", "2", Pdf, 10));
         Assert.Equal(BuildingErrors.FileRequired, Of("x", "Minutes", Pdf, 0));
-        Assert.Equal(BuildingErrors.DocumentTooLarge, Of("x", "Minutes", Pdf, Document.MaxSize + 1));
+        Assert.Equal(DocumentErrors.DocumentTooLarge, Of("x", "Minutes", Pdf, Document.MaxSize + 1));
         Assert.Null(Of("x", "Minutes", Pdf, 10 * 1024 * 1024));
         Assert.Equal(BuildingErrors.FileTypeNotAllowed, Of("x", "Minutes", "<html>"u8.ToArray(), 10));
     }
@@ -304,7 +304,7 @@ public class NoticeAndDocumentTests
         var d = Document.Create("x", "Other", "a.pdf", Pdf, 10, Staff, Now).Value!;
 
         Assert.Null(d.Remove(Now.AddDays(1)));
-        Assert.Equal(BuildingErrors.DocumentRemoved, d.Remove(Now.AddDays(2)));
+        Assert.Equal(DocumentErrors.DocumentRemoved, d.Remove(Now.AddDays(2)));
         Assert.Equal((true, (DateTimeOffset?)Now.AddDays(1)), (d.IsRemoved, d.RemovedAt));
     }
 

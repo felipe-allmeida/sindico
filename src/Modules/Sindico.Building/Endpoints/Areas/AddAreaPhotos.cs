@@ -31,7 +31,7 @@ public sealed class AddAreaPhotos : IEndpoint
         if (area is null) return BuildingErrors.AreaNotFound.ToProblem(http);
         if (files.Count == 0) return BuildingErrors.FileRequired.ToProblem(http);
         var kept = await db.Set<AreaPhoto>().AsNoTracking().Where(p => p.AreaId == id).OrderBy(p => p.AddedAt).ThenBy(p => p.Id).ToListAsync(ct);
-        if (kept.Count + files.Count > AreaPhoto.MaxPerArea) return BuildingErrors.TooManyPhotos.ToProblem(http);
+        if (kept.Count + files.Count > AreaPhoto.MaxPerArea) return AreaErrors.TooManyPhotos.ToProblem(http);
 
         var now = clock.GetUtcNow();
         List<AreaPhoto> photos = [];

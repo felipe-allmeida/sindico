@@ -28,7 +28,7 @@ public sealed class RunDraw : IEndpoint
     private static async Task<IResult> Handle(Guid id, AppDbContext db, TimeProvider clock, ClaimsPrincipal session, IJobQueue jobs, HttpContext http, CancellationToken ct)
     {
         var draw = await db.Set<DrawDate>().FirstOrDefaultAsync(d => d.Id == id, ct);
-        if (draw is null) return BuildingErrors.DrawNotFound.ToProblem(http);
+        if (draw is null) return ReservationErrors.DrawNotFound.ToProblem(http);
         var waiting = await db.Set<Reservation>().Where(r => r.AreaId == draw.AreaId && r.Date == draw.Date && r.Status == ReservationStatus.Pending).ToListAsync(ct);
         var run = draw.Run(waiting, RandomNumberGenerator.GetInt32, clock.GetUtcNow());
         if (!run.IsSuccess) return run.Error!.ToProblem(http);

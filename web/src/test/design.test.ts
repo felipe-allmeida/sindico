@@ -2,14 +2,18 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, sep } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-const shared = /components\/design-system$/
+const shared = /components\/design-system\//
 
-/** Every screen and component, except tests, stories and the shared pieces themselves (components/design-system). */
+/**
+ * Every screen and component, except tests, stories and the shared pieces themselves (components/design-system). The
+ * sample of a piece on the reference screen (`<Piece>.example.tsx`) is a screen like any other, and follows the rules.
+ */
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name)
-    if (statSync(path).isDirectory()) return shared.test(path.split(sep).join('/')) ? [] : sources(path)
-    return /\.tsx$/.test(name) && !/\.(test|stories)\.tsx$/.test(name) ? [path] : []
+    if (statSync(path).isDirectory()) return sources(path)
+    if (!/\.tsx$/.test(name) || /\.(test|stories)\.tsx$/.test(name)) return []
+    return shared.test(path.split(sep).join('/')) && !/\.example\.tsx$/.test(name) ? [] : [path]
   })
 }
 
@@ -20,6 +24,11 @@ function offenders(pattern: RegExp): string[] {
 describe('the screens are built from the shared components and the MUI theme', () => {
   it('no screen has class names or inline styles: the look comes from MUI and sx', () => {
     expect(offenders(/\bclassName=|\bstyle=\{/)).toEqual([])
+  })
+
+  it('reads the samples of the pieces along with the screens', () => {
+    expect(sources('src').map((path) => path.split(sep).join('/'))).toContain('src/components/design-system/button/Button.example.tsx')
+    expect(sources('src').map((path) => path.split(sep).join('/'))).not.toContain('src/components/design-system/button/Button.tsx')
   })
 
   it('no screen writes a text size: sizes come from the variants of the theme', () => {
