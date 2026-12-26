@@ -11,7 +11,7 @@ import { Select } from '../select/Select'
 import { Filters } from './Filters'
 
 /** Where this sample sits on the reference screen. */
-export const place: DesignPlace = { group: 'data', order: 70 }
+export const place: DesignPlace = { group: 'data', order: 110 }
 
 export function Example(): ReactElement {
   const { t } = useTranslation()

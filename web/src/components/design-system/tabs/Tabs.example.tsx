@@ -6,7 +6,7 @@ import { Piece } from '../../features/design/Piece'
 import { Tabs } from './Tabs'
 
 /** Where this sample sits on the reference screen. */
-export const place: DesignPlace = { group: 'data', order: 40 }
+export const place: DesignPlace = { group: 'data', order: 80 }
 
 export function Example(): ReactElement {
   const { t } = useTranslation()

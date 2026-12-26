@@ -8,7 +8,6 @@ export const texts: Record<string, string> = {
   'Owner': 'Proprietário',
   'Tenant': 'Inquilino',
   'Lives in the unit': 'Mora na unidade',
-  'today': 'hoje',
   'tomorrow': 'amanhã',
   'in {{count}} days_one': 'em {{count}} dia',
   'in {{count}} days_other': 'em {{count}} dias',

@@ -5,7 +5,7 @@ import { Piece } from '../../features/design/Piece'
 import { BarChart } from './BarChart'
 
 /** Where this sample sits on the reference screen. */
-export const place: DesignPlace = { group: 'data', order: 90, wide: true }
+export const place: DesignPlace = { group: 'data', order: 130, wide: true }
 
 export function Example(): ReactElement {
   const { t } = useTranslation()

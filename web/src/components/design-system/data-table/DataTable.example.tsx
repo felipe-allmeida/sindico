@@ -5,7 +5,7 @@ import { Piece } from '../../features/design/Piece'
 import { DataTable } from './DataTable'
 
 /** Where this sample sits on the reference screen. */
-export const place: DesignPlace = { group: 'data', order: 30 }
+export const place: DesignPlace = { group: 'data', order: 70 }
 
 export function Example(): ReactElement {
   const { t } = useTranslation()

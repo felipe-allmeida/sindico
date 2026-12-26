@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 export const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 
 /** The commit the old files are read from: the first argument of the script, or origin/main. */
-export const from = process.argv[2] ?? 'origin/main'
+export const from = process.argv.slice(2).find((arg) => !arg.startsWith('--')) ?? 'origin/main'
 
 /** The text of a file as it is in the commit the script reads from. */
 export function old(path) {

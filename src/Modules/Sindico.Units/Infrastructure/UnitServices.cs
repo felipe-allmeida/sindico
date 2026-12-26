@@ -15,6 +15,7 @@ public sealed class UnitServices : IServiceRegistration
         services.AddScoped<IPartDirectory, PartDirectory>();
         services.AddScoped<IUnitCensus, UnitCensus>();
         services.AddScoped<IUnitDirectory, UnitDirectory>();
+        services.AddScoped<IUnitLabels, UnitLabels>();
         services.AddScoped<RosterDesk>();
         services.AddScoped<IMembershipObserver, UnitDepartures>();
     }

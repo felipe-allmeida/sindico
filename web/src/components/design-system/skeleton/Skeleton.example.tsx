@@ -7,7 +7,7 @@ import { Link as AppLink } from '../link/Link'
 import { Skeleton } from './Skeleton'
 
 /** Where this sample sits on the reference screen. */
-export const place: DesignPlace = { group: 'data', order: 80 }
+export const place: DesignPlace = { group: 'data', order: 120 }
 
 export function Example(): ReactElement {
   const { t } = useTranslation()

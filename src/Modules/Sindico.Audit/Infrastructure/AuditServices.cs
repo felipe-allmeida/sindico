@@ -16,6 +16,7 @@ public sealed class AuditServices : IServiceRegistration
         services.AddScoped<ChangeLogInterceptor>();
         services.AddScoped<IAccessLog, AccessLog>();
         services.AddScoped<ChangeHistory>();
+        services.AddScoped<IChangeTrail, ChangeTrail>();
         services.AddJob<OldAuditRecords, ChangeNames>();
     }
 }

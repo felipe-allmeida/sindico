@@ -8,7 +8,7 @@ import { MoreMenu } from '../more-menu/MoreMenu'
 import { Segmented } from './Segmented'
 
 /** Where this sample sits on the reference screen. */
-export const place: DesignPlace = { group: 'data', order: 50 }
+export const place: DesignPlace = { group: 'data', order: 90 }
 
 export function Example(): ReactElement {
   const { t } = useTranslation()

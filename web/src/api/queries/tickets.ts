@@ -1,7 +1,7 @@
 // The requests: the list, one request, its messages and how the response commitment was kept.
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../client'
-import type { DayRange, Ticket, TicketCategory, TicketDetails, TicketOverview, TicketStatus, TicketSummary } from '../types'
+import type { DayRange, Ticket, TicketCategory, TicketDetails, TicketOverview, TicketPage, TicketStatus, TicketSummary } from '../types'
 import { everyMinute, keys, between } from './shared'
 
 export function useTickets(status: TicketStatus | '') {
@@ -10,6 +10,28 @@ export function useTickets(status: TicketStatus | '') {
     queryFn: () => api<Ticket[]>(status ? `/tickets?status=${status}` : '/tickets'),
     refetchInterval: everyMinute,
   })
+}
+
+/**
+ * The list of requests a stretch at a time, as the server filters, searches and orders it.
+ * @param query The filters as the address of the API takes them, without the place to continue from.
+ */
+export function useTicketList(query: string, enabled = true) {
+  return useInfiniteQuery({
+    enabled,
+    queryKey: [...keys.tickets, 'search', query],
+    queryFn: ({ pageParam }) => api<TicketPage>(`/tickets/search${withAfter(query, pageParam)}`),
+    initialPageParam: null as number | null,
+    getNextPageParam: (last) => last.next,
+    refetchInterval: everyMinute,
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** The address of one stretch: the filters, and the protocol number the stretch comes after. */
+export function withAfter(query: string, after: number | null): string {
+  const all = [query, after === null ? '' : `after=${after}`].filter(Boolean).join('&')
+  return all ? `?${all}` : ''
 }
 
 export function useTicket(id: string) {

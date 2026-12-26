@@ -5,7 +5,7 @@ import { Piece } from '../../features/design/Piece'
 import { LineChart } from './LineChart'
 
 /** Where this sample sits on the reference screen. */
-export const place: DesignPlace = { group: 'data', order: 100, wide: true }
+export const place: DesignPlace = { group: 'data', order: 140, wide: true }
 
 export function Example(): ReactElement {
   const { t } = useTranslation()

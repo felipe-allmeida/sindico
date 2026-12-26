@@ -4,7 +4,9 @@
 // already in place is left alone, so this also serves a branch that still added its texts to the old file: after
 // bringing main, run it with the commit of the branch (HEAD) and only the new texts are placed.
 // A text no code uses is listed and left out.
-// Usage: node scripts/split-by-screen/catalog.mjs [commit with the old file, origin/main by default]
+// With --fresh the split catalog is written anew from the old file, which is what redoing the split over a newer main
+// needs: texts main changed or dropped do not stay behind.
+// Usage: node scripts/split-by-screen/catalog.mjs [commit with the old file, origin/main by default] [--fresh]
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { old, remove, root, write } from './lib.mjs'
@@ -22,6 +24,9 @@ function areaOf(path) {
   if ((m = path.match(/^components\/design-system\/([^/]+)\//))) return 'design-system/' + m[1]
   if ((m = path.match(/^([^/]+)\//))) return m[1]
   return 'common'
+}
+if (process.argv.includes('--fresh')) {
+  for (const path of walk(SRC).map((p) => p.slice(SRC.length + 1))) if (isCatalog(path) && path !== 'i18n/pt-BR/index.ts' && path !== 'i18n/pt-BR.ts') remove(`web/src/${path}`)
 }
 const usedBy = {}
 for (const path of files) {

@@ -39,7 +39,6 @@ export const texts: Record<string, string> = {
   'went out': 'saiu',
   'in the month': 'no mês',
   '{{amount}} million': '{{amount}} mi',
-  'Last 3 months': '3 meses',
   'Last 6 months': '6 meses',
   'Last 12 months': '12 meses',
   'Choose the months': 'Escolher os meses',

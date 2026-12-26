@@ -6,7 +6,7 @@ import { chartColor } from '../pie-chart/PieChart'
 import { LineChart } from './LineChart'
 
 /** Where this sample sits on the reference screen. */
-export const place: DesignPlace = { group: 'data', order: 110, wide: true }
+export const place: DesignPlace = { group: 'data', order: 150, wide: true }
 
 export function Example(): ReactElement {
   const { t } = useTranslation()

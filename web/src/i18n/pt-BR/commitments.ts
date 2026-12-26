@@ -38,7 +38,6 @@ export const texts: Record<string, string> = {
   'Next step': 'Próximo passo',
   '{{name}}: {{percent}}%': '{{name}}: {{percent}}%',
   'Answer to requests': 'Resposta aos chamados',
-  'Late': 'Atrasado',
   'See hirings': 'Ver contratações',
   'Receipts of the expenses': 'Comprovantes das despesas',
   'See deadlines': 'Ver prazos',
