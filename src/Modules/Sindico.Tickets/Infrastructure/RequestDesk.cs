@@ -53,10 +53,23 @@ public sealed class RequestDesk(AppDbContext db, IServiceTerms contract, TimePro
         var now = clock.GetUtcNow();
         var message = TicketMessage.Create(ticket.Id, userId, fromTeam: false, body, now);
         if (!message.IsSuccess) return message.Error!;
-        ticket.RegisterMessage(fromTeam: false, now);
+        ticket.RegisterMessage(MessageOrigin.Person, now);
         db.Add(message.Value!);
         await db.SaveChangesAsync(ct);
         return ticket.Subject;
+    }
+
+    public async Task NoteAsync(Guid userId, Guid requestId, string? said, CancellationToken ct)
+    {
+        var ticket = await db.Set<Ticket>().FirstOrDefaultAsync(t => t.Id == requestId && t.OpenedByUserId == userId, ct);
+        if (ticket is null) return;
+        var now = clock.GetUtcNow();
+        var text = (said ?? "").Trim();
+        var message = TicketMessage.FromAssistant(ticket.Id, text.Length > TicketMessage.BodyMaxLength ? text[..TicketMessage.BodyMaxLength] : text, now);
+        if (!message.IsSuccess) return;
+        ticket.RegisterMessage(MessageOrigin.Assistant, now);
+        db.Add(message.Value!);
+        await db.SaveChangesAsync(ct);
     }
 
     public async Task<Result<string>> AttachAsync(Guid userId, Guid requestId, IReadOnlyList<StoredFile> files, CancellationToken ct)

@@ -11,7 +11,7 @@ import { useCurrentUser } from '../../app/session/me'
 import { MonthCalendar, noMarks, type DayMarks } from '../../components/design-system/month-calendar/MonthCalendar'
 import { Icon, iconNames } from '../../components/design-system/icon/Icon'
 import { currentMonth, todayISO } from '../../lib/dates'
-import { initials } from '../../lib/labels'
+import { initials, roleLabel } from '../../lib/labels'
 import { Avatar } from '../../components/design-system/avatar/Avatar'
 import { BarChart } from '../../components/design-system/bar-chart/BarChart'
 import { LineChart } from '../../components/design-system/line-chart/LineChart'
@@ -28,6 +28,10 @@ import { Tabs } from '../../components/design-system/tabs/Tabs'
 import { AddButton } from '../../components/design-system/add-button/AddButton'
 import { BottomSheet } from '../../components/design-system/bottom-sheet/BottomSheet'
 import { Filters } from '../../components/design-system/filters/Filters'
+import { FilterMenu, FilterTags } from '../../components/design-system/filter-menu/FilterMenu'
+import { MessageBubble } from '../../components/design-system/message-bubble/MessageBubble'
+import { Timeline } from '../../components/design-system/timeline/Timeline'
+import { Lightbox } from '../../components/design-system/lightbox/Lightbox'
 import { MoreMenu } from '../../components/design-system/more-menu/MoreMenu'
 import { Segmented } from '../../components/design-system/segmented/Segmented'
 import { Accordion } from '../../components/design-system/accordion/Accordion'
@@ -71,6 +75,9 @@ import { Placeholder } from '../../components/features/design/Placeholder'
 import { Row } from '../../components/features/design/Row'
 import { phoneCorner } from '../../theme/theme'
 
+/** A picture drawn here, so the example of the Lightbox asks nothing of the network. */
+const sampleDrawing = `data:image/svg+xml,${encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 480'><rect width='640' height='480' fill='lightgray'/><rect y='330' width='640' height='150' fill='gray'/><rect x='470' y='170' width='60' height='240' fill='darkgray'/><circle cx='320' cy='250' r='16' fill='steelblue'/><ellipse cx='320' cy='400' rx='120' ry='22' fill='slategray'/></svg>")}`
+
 const corners = [['tag', 0.75], ['field', 1], ['box', 1.5], ['card', 2], ['full', 999], ['phone', phoneCorner]] as const
 
 const steps = [0.5, 1, 1.5, 2, 2.5, 4] as const
@@ -100,6 +107,10 @@ export function DesignPage() {
   const chosenPeriod = usePeriod(['month', 'thirty', 'previous', 'year'] as const, 'month')
   const [sheet, setSheet] = useState(false)
   const [who, setWho] = useState('')
+  const [menuUrgent, setMenuUrgent] = useState(false)
+  const [enlarged, setEnlarged] = useState(false)
+  const [menuCategories, setMenuCategories] = useState<string[]>([])
+  const [menuOrder, setMenuOrder] = useState('newest')
   const [filter, setFilter] = useState<'open' | 'progress' | 'closed' | 'all'>('open')
   const sample = currentMonth()
   const marks: Record<string, DayMarks> = {
@@ -499,6 +510,49 @@ export function DesignPage() {
             options={[{ value: '', label: t('All roles') }, { value: 'resident', label: t('Resident') }, { value: 'counselor', label: t('Board member') }]} />
         </Box>
         <Pager label={t('Pages of the people')} page={peoplePage} total={role === '' ? 554 : 61} onChange={setPeoplePage} />
+      </Piece>
+              <Piece names="FilterMenu, FilterTags" use={t('FilterMenu keeps the filters of a narrow list in a menu behind a button beside the search: what is on or off is marked right there, what has choices opens them beside it, and the menu stays open while the list changes. On a phone it comes up from below. FilterTags shows each filter that is on in a tag that one touch takes away.')}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <SearchField label={t('Search')} value={search} onChange={setSearch} />
+          <FilterMenu label={t('Filters')} active={Number(menuUrgent) + menuCategories.length} clearLabel={t('Clear filters')}
+            onClear={() => { setMenuUrgent(false); setMenuCategories([]) }} items={[
+              { kind: 'toggle', id: 'urgent', icon: 'Exclamation', label: t('Urgent requests'), checked: menuUrgent, onChange: setMenuUrgent },
+              { kind: 'choice', id: 'category', icon: 'Folder', label: t('Category'), multiple: true, value: menuCategories, onChange: setMenuCategories,
+                options: [{ value: 'maintenance', label: t('Maintenance') }, { value: 'documents', label: t('Documents') }] },
+              { kind: 'choice', id: 'order', icon: 'Sort', label: t('Order'), required: true, separated: true, value: [menuOrder], onChange: ([value]) => setMenuOrder(value ?? 'newest'),
+                options: [{ value: 'newest', label: t('Newest first') }, { value: 'oldest', label: t('Oldest first') }] },
+            ]} />
+        </Box>
+        <FilterTags label={t('Filters on')} removeLabel={(name) => t('Remove the filter {{name}}', { name })} clearLabel={t('Clear filters')}
+          onClear={() => { setMenuUrgent(false); setMenuCategories([]) }}
+          tags={[
+            ...(menuUrgent ? [{ id: 'urgent', label: t('Urgent requests'), onRemove: () => setMenuUrgent(false) }] : []),
+            ...menuCategories.map((value) => ({ id: value, label: value === 'maintenance' ? t('Maintenance') : t('Documents'), onRemove: () => setMenuCategories(menuCategories.filter((c) => c !== value)) })),
+          ]} />
+      </Piece>
+              <Piece names="MessageBubble" use={t('MessageBubble is one message of a conversation: who asks on the left, who answers on the right, each balloon with who wrote it, when and what. The colour and the side are never the only sign: the name and a word such as "Automatic" say who speaks.')}>
+        <Box component="ol" sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+          <MessageBubble side="left" tone="paper" avatar={<Avatar alt="">{initials('Bruno Reis')}</Avatar>} author="Bruno Reis" when={t('yesterday')}>
+            <Typography>{t('Water is dripping on parking space 12.')}</Typography>
+          </MessageBubble>
+          <MessageBubble side="right" tone="accent" avatar={<Avatar alt=""><Icon name="Sparkle" size={18} /></Avatar>} author={t('Assistant')} tag={<Tag>{t('Automatic')}</Tag>} when={t('yesterday')}>
+            <Typography>{t('I opened request 1042 and told the team.')}</Typography>
+          </MessageBubble>
+          <MessageBubble side="right" tone="soft" avatar={<Avatar alt="">{initials('Paula Teixeira')}</Avatar>} author={`Paula Teixeira · ${roleLabel('Manager')}`} when={t('today')}>
+            <Typography>{t('The plumber comes tomorrow morning.')}</Typography>
+          </MessageBubble>
+        </Box>
+      </Piece>
+              <Piece names="Timeline" use={t('Timeline tells what happened to something, from the oldest event to the newest, each with who did it and when. The last mark is where things stand.')}>
+        <Timeline label={t('Progress')} items={[
+          { id: 'opened', title: t('Opened as urgent'), detail: `Bruno Reis · ${t('yesterday')}` },
+          { id: 'alerted', title: t('Team alerted by e-mail'), detail: t('yesterday') },
+          { id: 'answered', title: t('First answer'), detail: `Paula Teixeira · ${t('today')}` },
+        ]} />
+      </Piece>
+              <Piece names="Lightbox" use={t('Lightbox enlarges a picture over the screen with one touch and closes with another, with the button or with Esc. It only shows: what asks for a decision stays in the screen, with Confirm.')}>
+        <Box><Button variant="outlined" color="inherit" onClick={() => setEnlarged(true)}>{t('Enlarge the picture')}</Button></Box>
+        <Lightbox open={enlarged} src={sampleDrawing} alt={t('A drawing of a garage')} closeLabel={t('Close')} onClose={() => setEnlarged(false)} />
       </Piece>
               <Piece names="DataTable" use={t('A table for a wide screen, with a caption for screen readers. On a phone the same rows become a list.')}>
         <DataTable caption={t('Units')} getRowId={(row) => row.unit}
