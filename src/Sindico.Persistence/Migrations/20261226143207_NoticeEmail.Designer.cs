@@ -12,8 +12,8 @@ using Sindico.Persistence;
 namespace Sindico.Persistence.Migrations;
 
 [DbContext(typeof(AppDbContext))]
-[Migration("20261225202908_NoticeEmail")]
-partial class _20261225202908_NoticeEmail
+[Migration("20261226143207_NoticeEmail")]
+partial class _20261226143207_NoticeEmail
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -2945,6 +2945,16 @@ partial class _20261225202908_NoticeEmail
                     .HasColumnType("datetimeoffset")
                     .HasColumnName("at");
 
+                b.Property<string>("AuthorName")
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)")
+                    .HasColumnName("author_name");
+
+                b.Property<string>("AuthorRole")
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)")
+                    .HasColumnName("author_role");
+
                 b.Property<Guid>("AuthorUserId")
                     .HasColumnType("uniqueidentifier")
                     .HasColumnName("author_user_id");
@@ -2959,9 +2969,11 @@ partial class _20261225202908_NoticeEmail
                     .HasColumnType("uniqueidentifier")
                     .HasColumnName("condo_id");
 
-                b.Property<bool>("FromTeam")
-                    .HasColumnType("bit")
-                    .HasColumnName("from_team");
+                b.Property<string>("Origin")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)")
+                    .HasColumnName("origin");
 
                 b.Property<Guid>("TicketId")
                     .HasColumnType("uniqueidentifier")

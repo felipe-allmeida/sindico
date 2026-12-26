@@ -100,7 +100,7 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
   | `Facebook__AppId`, `Facebook__AppSecret` | ID e segredo do app no Facebook. O Facebook só liga com os dois; o segredo é segredo |
   | `Admin__Emails__0`, `Admin__Emails__1`… | E-mails dos administradores do serviço |
 - A sessão é um token JWT com o condomínio, o papel e as permissões (`recurso:ação`).
-- Papéis disponíveis: morador, conselheiro, subsíndico, equipe do síndico e síndico. Subsíndico tem as permissões da equipe do síndico. As concessões de papéis seguem `Sindico.Identity/Domain/Role.cs`.
+- Papéis disponíveis: morador, conselheiro, subsíndico, equipe do síndico e síndico. Subsíndico tem as permissões da equipe do síndico e, além delas, lê as conversas com a assistente (`conversations:read`, só dele e do síndico). As concessões de papéis seguem `Sindico.Identity/Domain/Role.cs`.
 - Em Gestão → Funcionários, quem tem `members:manage` administra o diretório de zeladores, pessoal da limpeza e porteiros. O cadastro é de contato e fica separado do login. Com `building:read`, `GET /members/employees` lista nome e função e inclui o telefone quando Mostrar contato está marcado. A edição, o e-mail, a unidade e os telefones privados exigem `members:manage`.
 
 ## Dados
@@ -167,6 +167,7 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 - A primeira mensagem da equipe marca `FirstResponseAt`, também uma vez só. Mensagem da equipe é a de quem tem `tickets:handle` e não abriu o chamado: quem é da equipe e abre um chamado não responde a si mesmo.
 - Cada chamado fica em um de quatro estados: correndo, atrasado sem resposta, respondido no prazo, respondido com atraso.
 - O percentual do mês é respondidos no prazo dividido por todos os que já foram julgados (no prazo, com atraso e atrasados sem resposta), arredondado para baixo. Chamado ainda dentro do prazo não entra na conta. Sem nenhum julgado, não há percentual.
+- `/tickets/search` é a lista da tela de Chamados: filtra (situação, urgentes, atrasados, categoria, aberto em), busca (assunto e protocolo; para a equipe, também nome e unidade de quem abriu), ordena e devolve 20 por vez, com o total e a contagem por situação. `after` é o protocolo do último chamado recebido, não o número da página, para um chamado novo não repetir nem pular linha. Nome e unidade de quem abriu e o primeiro nome de quem respondeu só saem para a equipe; o morador recebe só os próprios chamados. `/tickets` continua devolvendo a lista inteira (até 200) para o Início e o menu.
 - `/tickets/summary` é aberto a toda pessoa do condomínio: o número é o compromisso do serviço e o morador precisa poder conferir. Devolve só contagens.
 - Morador e conselheiro veem só os próprios chamados; o de outra pessoa responde 404.
 
@@ -302,6 +303,7 @@ Quem recebe dados pessoais de outra pessoa deixa uma linha no registro de acesso
 | Cadastro de uma pessoa | `GET /members/{userId}` | `member` | a pessoa | `email`, `name`, `phone` |
 | Contatos dos funcionários, como a equipe vê | `GET /members/employees` com `members:manage` | `employee_list` | o prédio | `email`, `name`, `phone`, `unit` |
 | Conversa de uma pessoa com a assistente | `GET /conversations/{userId}` | `conversation` | a pessoa | `messages` |
+| Lista de quem conversou com a assistente, com a última mensagem de cada pessoa | `GET /conversations` | `conversation_list` | o prédio | `messages` |
 | Perguntas que a assistente não soube responder | `GET /conversations/summary` | `conversation_summary` | o prédio | `questions` |
 | Entrada do administrador do serviço | `POST /admin/condos/{id}/enter` | `condo` | o prédio | `admin_entry` |
 
@@ -309,7 +311,7 @@ Quem recebe dados pessoais de outra pessoa deixa uma linha no registro de acesso
 - Quem abre os próprios dados não grava nada: `/me`, o próprio cadastro, a própria conversa, ou uma lista em que só a própria pessoa aparece (`PersonalRead`).
 - A linha é gravada antes da resposta. Se gravar falhar, o pedido falha e o dado não sai.
 - Só o síndico lê o registro (`audit:read`), em `/audit/access-log`. Nenhuma rota altera ou apaga uma linha.
-- Ficam de fora, por não levarem contato de ninguém: `GET /units` (só os ids das pessoas de cada unidade; nome e contato vêm de `/members`), `GET /conversations` (quem conversou e quando, sem o texto) e o arquivo que a assistente mandou em uma conversa (foto de área ou anexo de aviso, que é do prédio). O diretório de funcionários que o morador vê também não grava: mostra só o telefone que o prédio escolheu mostrar a todos (`ShowContact`).
+- Ficam de fora, por não levarem contato de ninguém: `GET /units` (só os ids das pessoas de cada unidade; nome e contato vêm de `/members`) e o arquivo que a assistente mandou em uma conversa (foto de área ou anexo de aviso, que é do prédio). O diretório de funcionários que o morador vê também não grava: mostra só o telefone que o prédio escolheu mostrar a todos (`ShowContact`).
 - Dois testes impedem que uma rota nova escape. A varredura `PersonalDataSweepTests` chama toda rota da API dentro de um prédio e falha se uma resposta com e-mail ou telefone de outra pessoa não gravou exatamente uma linha. O teste de arquitetura `Answers_with_the_contact_of_a_person_record_the_read` falha, sem Docker, se um arquivo que monta resposta com `Email` ou `Phone` não usa o `IAccessLog`. Nos dois, a exceção entra em uma lista com o motivo.
 
 ## Guarda de arquivos

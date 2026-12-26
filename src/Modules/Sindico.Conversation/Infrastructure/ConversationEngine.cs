@@ -359,7 +359,8 @@ public sealed class ConversationEngine(
         // A file alone needs no reading: it joins the request just opened, or waits for the person to say what it is.
         if (input.Length == 0 && awaiting == Awaiting.Nothing)
         {
-            if (recent is not null && await AttachFilesAsync(person, key, recent.Id, ct) > 0) return [T(Replies.FileAdded, recent.Subject)];
+            if (recent is not null && await AttachFilesAsync(person, key, recent.Id, ct) > 0)
+                return [await NotedAsync(person, recent.Id, T(Replies.FileAdded, recent.Subject), ct)];
             session.Clarify("");
             return [T(Replies.AskAboutFile)];
         }
@@ -394,8 +395,9 @@ public sealed class ConversationEngine(
                 session.ToMenu();
                 session.Remember(opened.Value.Id);
                 Ended(ChatOutcome.RequestOpened, requestId: opened.Value.Id);
-                replies.Add(T(Replies.RequestOpenedAs, T(Replies.Category(read.Category)), subject, Local(opened.Value.ResponseDueAt), opened.Value.Number)
-                    + (went > 0 ? "\n" + T(Replies.FilesWent) : ""));
+                replies.Add(await NotedAsync(person, opened.Value.Id,
+                    T(Replies.RequestOpenedAs, T(Replies.Category(read.Category)), subject, Local(opened.Value.ResponseDueAt), opened.Value.Number)
+                    + (went > 0 ? "\n" + T(Replies.FilesWent) : ""), ct));
                 return replies;
 
             case Intent.AddToRequest:
@@ -403,7 +405,7 @@ public sealed class ConversationEngine(
                 if (!added.IsSuccess) return [.. replies, errors.Localize(added.Error!)];
                 await AttachFilesAsync(person, key, recent.Id, ct);
                 session.ToMenu();
-                replies.Add(T(Replies.AddedToRequest, recent.Subject));
+                replies.Add(await NotedAsync(person, recent.Id, T(Replies.AddedToRequest, recent.Subject), ct));
                 return replies;
 
             case Intent.MyRequests:
@@ -569,7 +571,9 @@ public sealed class ConversationEngine(
                 session.ToMenu();
                 session.Remember(written.Value.Id);
                 Ended(ChatOutcome.RequestOpened, requestId: written.Value.Id);
-                return [T(Replies.RequestOpened, Local(written.Value.ResponseDueAt), written.Value.Number) + (joined > 0 ? "\n" + T(Replies.FilesWent) : "") + "\n" + T(Replies.BackHint)];
+                return [await NotedAsync(person, written.Value.Id,
+                    T(Replies.RequestOpened, Local(written.Value.ResponseDueAt), written.Value.Number) + (joined > 0 ? "\n" + T(Replies.FilesWent) : ""), ct)
+                    + "\n" + T(Replies.BackHint)];
 
             default:
                 switch (input)
@@ -602,7 +606,7 @@ public sealed class ConversationEngine(
                                 ? (await desk.OpenedByAsync(person.UserId, ListedRequests, ct)).FirstOrDefault(r => r.Id == id)
                                 : null;
                             return latest is not null && await AttachFilesAsync(person, key, latest.Id, ct) > 0
-                                ? [T(Replies.FileAdded, latest.Subject)]
+                                ? [await NotedAsync(person, latest.Id, T(Replies.FileAdded, latest.Subject), ct)]
                                 : [T(Replies.FileNeedsRequest)];
                         }
 
@@ -898,6 +902,18 @@ public sealed class ConversationEngine(
 
     private string CategoryList() =>
         string.Join("\n", [T(Replies.ChooseCategory), .. desk.Categories.Select((c, i) => $"{i + 1}. {T(Replies.Category(c))}")]);
+
+    /// <summary>
+    ///     Keeps in the request what is about to be said about it, and returns the same words.
+    /// </summary>
+    /// <remarks>
+    ///     Only what the assistant says about that request goes there; the rest of the conversation stays here.
+    /// </remarks>
+    private async Task<string> NotedAsync(PhonePerson person, Guid requestId, string said, CancellationToken ct)
+    {
+        await desk.NoteAsync(person.UserId, requestId, said, ct);
+        return said;
+    }
 
     private string T(string text, params object[] arguments) =>
         arguments.Length == 0 ? _texts[text].Value : string.Format(CultureInfo.CurrentCulture, _texts[text].Value, arguments);
