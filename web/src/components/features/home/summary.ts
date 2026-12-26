@@ -1,92 +1,136 @@
-import { t } from '../../../i18n'
-import type { ConversationSummary, Obligations, Statement, Ticket, TicketOverview } from '../../../api/types'
-import type { Tone } from '../../design-system/status-tag/StatusTag'
-import { monthName } from '../../../lib/dates'
-import { categoryLabel } from '../../../lib/labels'
+import i18n, { t } from '../../../i18n'
+import type { ConversationSummary, Entry, ExpenseCategory, Statement, TicketOverview, TicketSummary } from '../../../api/types'
+import { shortDate } from '../../../lib/dates'
+import { categoryLabel, entryCategoryLabel } from '../../../lib/labels'
 import { formatCents } from '../../../lib/money'
+import type { Flow } from './cash'
 
-/** One line of the summary of the building: a fact, a word about it, and where to see more. */
-export interface SummaryLine {
-  key: string
+/** One question about the month, already answered: the answer, a line of detail and the screen that tells more. */
+export interface SummaryAnswer {
+  key: 'cash' | 'late' | 'costs' | 'assistant' | 'deadline' | 'subjects'
   to: string
-  title: string
-  detail: string
-  tone: Tone
+  question: string
+  answer: string
+  detail?: string
 }
 
-export interface SummarySources {
-  tickets?: readonly Ticket[]
-  overview?: TicketOverview
+export interface MonthSources {
+  /** The current month, as YYYY-MM. */
+  month: string
+  /** The balance of the accounts now, the one at the end of the month before and the day of the last statement. */
+  balance?: { cents: number; beforeCents: number | null; day: string }
+  /** What came in and went out in the month. */
+  flow?: Flow
+  /** What the units owe, as the last statement told, and the fees received in the month. */
+  late?: { cents: number; feesCents: number }
+  /** The statements of the two last closed months, the older first. */
+  closed?: readonly [Statement | undefined, Statement | undefined]
   conversations?: ConversationSummary
-  obligations?: Obligations
-  /** The statements of this month and of the one before, when the reader sees the accounts. */
-  statement?: Statement
-  previousStatement?: Statement
+  tickets?: TicketSummary
+  overview?: TicketOverview
+  /** The requests of the month before, for the subject people talked about then. */
+  overviewBefore?: TicketOverview
+}
+
+/** From this share of asks answered without the team on, the answer starts with "Yes". */
+export const copes = 70
+
+/** A month by its name alone, such as "dezembro" in pt-BR. */
+export const monthWord = (month: string) => new Intl.DateTimeFormat(i18n.language, { timeZone: 'UTC', month: 'long' }).format(new Date(`${month}-01T12:00:00Z`))
+
+/**
+ * How an amount moved since a day, in words: in percent, or in reais when it more than doubled or when the amount of
+ * before was zero or negative, which a percent cannot tell.
+ */
+export function sinceLabel(nowCents: number, beforeCents: number, day: string, percent = true): string {
+  const diff = nowCents - beforeCents
+  const date = shortDate(day)
+  if (diff === 0) return t('the same as on {{date}}', { date })
+  const share = beforeCents > 0 ? Math.round((Math.abs(diff) * 100) / beforeCents) : null
+  const amount = percent && share !== null && share <= 100 && share > 0 ? `${share}%` : formatCents(Math.abs(diff))
+  return diff > 0 ? t('{{amount}} more than on {{date}}', { amount, date }) : t('{{amount}} less than on {{date}}', { amount, date })
+}
+
+/** What each category of expense summed in a month. */
+function expensesByCategory(entries: readonly Entry[]): Map<ExpenseCategory, number> {
+  const totals = new Map<ExpenseCategory, number>()
+  for (const entry of entries) {
+    if (entry.voided || entry.kind !== 'Expense') continue
+    totals.set(entry.category as ExpenseCategory, (totals.get(entry.category as ExpenseCategory) ?? 0) + entry.amountCents)
+  }
+  return totals
 }
 
 /**
- * The building in a few lines, written from the numbers of the system: the requests waiting, what people asked about,
- * how the WhatsApp assistant did, the deadlines and the expenses of the month. Nothing here is written by an AI.
+ * Six questions about the current month, always in the same order, answered from the numbers of the system; nothing
+ * here is written by an AI. A question without data, or about what the reader may not see, is left out.
  */
-export function buildingSummary(sources: SummarySources): SummaryLine[] {
-  const lines: SummaryLine[] = []
+export function monthSummary(sources: MonthSources): SummaryAnswer[] {
+  const answers: SummaryAnswer[] = []
+  const lastDayBefore = new Date(Date.parse(`${sources.month}-01T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10)
 
-  if (sources.tickets) {
-    const waiting = sources.tickets.filter((ticket) => ticket.status === 'Open')
-    const late = waiting.filter((ticket) => ticket.responseState === 'Overdue').length
-    lines.push(waiting.length === 0
-      ? { key: 'requests', to: '/tickets', tone: 'good', title: t('Every request has an answer'), detail: t('Nobody is waiting for the team.') }
-      : {
-          key: 'requests', to: '/tickets?status=Open', tone: late > 0 ? 'bad' : 'wait',
-          title: t('{{count}} requests without an answer', { count: waiting.length }),
-          detail: late > 0 ? t('{{count}} past the deadline', { count: late }) : t('All still within the deadline'),
-        })
+  const { balance, flow } = sources
+  if (balance) {
+    answers.push({
+      key: 'cash', to: '/accounts/panel', question: t('How is the cash?'),
+      answer: balance.beforeCents === null ? `${formatCents(balance.cents)}.` : `${formatCents(balance.cents)}, ${sinceLabel(balance.cents, balance.beforeCents, lastDayBefore)}.`,
+      detail: flow && t('{{income}} came in and {{expense}} went out up to {{date}}.', { income: formatCents(flow.incomeCents), expense: formatCents(flow.expenseCents), date: shortDate(balance.day) }),
+    })
   }
 
-  const overview = sources.overview
-  if (overview && overview.opened > 0) {
-    const top = [...overview.byCategory].sort((a, b) => b.count - a.count)[0]
-    lines.push({
-      key: 'subjects', to: '/tickets', tone: 'off',
-      title: t('{{count}} requests in the last {{days}} days', { count: overview.opened, days: overview.days }),
-      detail: [top ? t('Most about {{subject}} ({{count}})', { subject: categoryLabel(top.category), count: top.count }) : '',
-        t('{{count}} resolved', { count: overview.resolved })].filter(Boolean).join(' · '),
+  if (sources.late) {
+    const { cents, feesCents } = sources.late
+    answers.push({
+      key: 'late', to: '/accounts/panel', question: t('How much is still to be received?'), answer: `${formatCents(cents)}.`,
+      detail: feesCents > 0 ? t('It equals {{percent}}% of the fees received in the month.', { percent: Math.round((cents * 100) / feesCents) }) : undefined,
     })
+  }
+
+  const [older, newer] = sources.closed ?? []
+  if (older && newer) {
+    const [before, after] = [expensesByCategory(older.entries), expensesByCategory(newer.entries)]
+    const rises = [...after].map(([category, cents]) => ({ category, cents, was: before.get(category) ?? 0 })).filter((rise) => rise.cents > rise.was)
+    const top = rises.sort((a, b) => (b.cents - b.was) - (a.cents - a.was))[0]
+    if (top) {
+      answers.push({
+        key: 'costs', to: '/accounts', question: t('What got more expensive?'),
+        answer: t('{{category}}, {{amount}} more in {{month}}.', { category: entryCategoryLabel(top.category), amount: formatCents(top.cents - top.was), month: monthWord(newer.month) }),
+        detail: t('It went from {{before}} in {{month}} to {{after}}.', { before: formatCents(top.was), month: monthWord(older.month), after: formatCents(top.cents) }),
+      })
+    }
   }
 
   const chat = sources.conversations
-  if (chat && chat.messages > 0) {
-    lines.push({
-      key: 'assistant', to: '/conversations', tone: chat.noAnswer > 0 ? 'wait' : 'good',
-      title: t('The assistant answered {{count}} questions without the team', { count: chat.answered }),
-      detail: `${t('{{count}} people wrote in {{days}} days', { count: chat.people, days: chat.days })} · ${t('{{count}} questions with nothing registered', { count: chat.noAnswer })}`,
+  const asks = chat?.asks ?? 0
+  if (chat && asks > 0) {
+    const counts = { answered: chat.answered, asks }
+    answers.push({
+      key: 'assistant', to: '/conversations', question: t('Is the assistant coping?'),
+      answer: Math.round((chat.answered * 100) / asks) >= copes ? t('Yes, {{answered}} of {{asks}} asks without the team.', counts) : t('{{answered}} of {{asks}} asks without the team.', counts),
+      detail: t('Became a request: {{opened}}. Without an answer: {{none}}.', { opened: chat.requestsOpened, none: chat.noAnswer }),
     })
   }
 
-  const obligations = sources.obligations
-  if (obligations && obligations.open > 0) {
-    const toDate = obligations.pending > 0 ? t('{{count}} to be dated', { count: obligations.pending }) : null
-    const line = (tone: Tone, title: string, detail: string): SummaryLine => ({ key: 'obligations', to: '/commitments?tab=deadlines', tone, title, detail })
-    lines.push(obligations.overdue > 0
-      ? line('bad', t('{{count}} obligations overdue.', { count: obligations.overdue }),
-        [obligations.dueSoon > 0 ? t('{{count}} more due soon', { count: obligations.dueSoon }) : t('No other due soon'), toDate].filter(Boolean).join(' · '))
-      : obligations.dueSoon > 0
-        ? line('wait', t('{{count}} obligations due soon', { count: obligations.dueSoon }), toDate ?? t('None overdue'))
-        : obligations.pending > 0
-          ? line('wait', t('{{count}} obligations to be dated', { count: obligations.pending }), t('None overdue'))
-          : line('good', t('Obligations up to date'), t('None overdue')))
-  }
-
-  const { statement, previousStatement: before } = sources
-  if (statement && statement.incomeCents + statement.expenseCents > 0) {
-    const change = before && before.expenseCents > 0 ? Math.round(((statement.expenseCents - before.expenseCents) / before.expenseCents) * 100) : null
-    lines.push({
-      key: 'expenses', to: '/accounts', tone: 'off',
-      title: t('Expenses of {{month}}: {{amount}}', { month: monthName(statement.month), amount: formatCents(statement.expenseCents) }),
-      detail: change === null ? t('Income of {{amount}}', { amount: formatCents(statement.incomeCents) })
-        : change >= 0 ? t('{{percent}}% above the month before', { percent: change }) : t('{{percent}}% below the month before', { percent: -change }),
+  const tickets = sources.tickets
+  const judged = tickets ? tickets.onTime + tickets.late + tickets.overdue : 0
+  if (tickets && judged > 0) {
+    answers.push({
+      key: 'deadline', to: '/commitments?tab=contract', question: t('Does the team answer in time?'),
+      answer: tickets.onTime === judged ? t('Yes, every answer of {{month}}.', { month: monthWord(sources.month) }) : t('{{onTime}} of {{count}} answers within the deadline.', { onTime: tickets.onTime, count: judged }),
+      detail: t('The agreed time is {{hours}} business hours.', { hours: tickets.targetHours }),
     })
   }
 
-  return lines
+  const leading = (overview?: TicketOverview) => (overview ? [...overview.byCategory].sort((a, b) => b.count - a.count)[0] : undefined)
+  const top = leading(sources.overview)
+  if (sources.overview && top) {
+    const was = leading(sources.overviewBefore)
+    answers.push({
+      key: 'subjects', to: '/tickets', question: t('What do residents talk about most?'),
+      answer: t('{{subject}}, with {{count}} of the {{total}} requests.', { subject: categoryLabel(top.category), count: top.count, total: sources.overview.opened }),
+      detail: was && was.category !== top.category ? t('In {{month}}, the subject was {{subject}}.', { month: monthWord(lastDayBefore.slice(0, 7)), subject: categoryLabel(was.category).toLocaleLowerCase(i18n.language) }) : undefined,
+    })
+  }
+
+  return answers
 }

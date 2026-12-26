@@ -17,15 +17,15 @@ describe('conversations', () => {
     signIn()
     fakeApi({
       'GET /me': me('Manager'),
-      'GET /conversations/summary': { days: 30, people: 4, messages: 12, answered: 7, noAnswer: 3, requestsOpened: 2, unanswered: [{ userId: 'u7', text: 'quais operadoras de internet atendem o prédio?', at: '2026-12-08T18:01:00Z' }] },
+      'GET /conversations/summary': { days: 30, people: 4, messages: 12, asks: 12, answered: 7, noAnswer: 3, requestsOpened: 2, unanswered: [{ userId: 'u7', text: 'quais operadoras de internet atendem o prédio?', at: '2026-12-08T18:01:00Z' }] },
       'GET /tickets/overview': { days: 30, stalledDays: 3, stalled: 1, oldest: [{ id: 't1', number: 41, subject: 'Portão travando', status: 'Open', openedAt: '2026-12-01T10:00:00Z' }], opened: 5, byCategory: [{ category: 'Maintenance', count: 4 }, { category: 'Billing', count: 1 }], resolved: 2, averageResolutionHours: 20 },
     })
     renderAt('/')
 
-    // The questions nobody answered wait on the home page, each leading to its conversation, as the request stalled for days.
-    expect(await screen.findByRole('link', { name: /quais operadoras de internet/ })).toHaveAttribute('href', '/conversations/u7')
+    // The questions nobody answered wait on the home page in one line that leads to where they are answered, as the request stalled for days.
+    expect(await screen.findByRole('link', { name: /3 perguntas sem resposta/ })).toHaveAttribute('href', '/info')
     expect(screen.getByRole('link', { name: /Portão travando/ })).toHaveAttribute('href', '/tickets/t1')
-    expect(await screen.findByText('A assistente respondeu 7 dúvidas sem a equipe')).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /Respondidos pela assistente/ })).toHaveTextContent('7 de 12')
   })
 
   const members = [

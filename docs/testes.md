@@ -31,6 +31,7 @@
 - As horas úteis entre instantes se somam por trechos e nunca passam do tempo de relógio.
 - O prazo de um chamado nunca muda depois da abertura, e a hora da primeira resposta é marcada no máximo uma vez.
 - No resumo do mês, todo chamado aberto cai em exatamente uma das quatro contagens e o percentual, quando existe, fica entre 0 e 100.
+- O começo da última mensagem de um chamado cabe no limite, fica em uma linha e começa como a mensagem; a lista nunca volta até depois de hoje.
 - Os totais do mês são as somas dos lançamentos não cancelados, e o percentual de comprovantes, quando existe, fica entre 0 e 100.
 - Acrescentar lançamentos cancelados não muda nenhum total.
 - Uma decisão sem justificativa só é aceita com três orçamentos ou mais e para um orçamento que nenhum outro bate em preço.
@@ -59,6 +60,7 @@
 - No site: para qualquer mês, avançar e voltar o mesmo número de meses devolve o mês.
 - No site: para qualquer instante, o texto do prazo sempre diz a hora.
 - No site: para qualquer texto digitado, a lista de unidades sai sem vazios e sem repetidos; um intervalo dentro do limite gera todos os números do início ao fim.
+- No site: para quaisquer filtros da lista de chamados, ler o que foi escrito no endereço devolve os mesmos filtros; limpar não deixa nenhum ligado e mantém a situação, a busca e a ordem.
 
 ## Cobertura
 

@@ -51,6 +51,16 @@ public interface IRequestDesk
     Task<Result<string>> AddMessageAsync(Guid userId, Guid requestId, string? body, CancellationToken ct);
 
     /// <summary>
+    ///     Keeps, in one of the requests of the person, what the assistant told them about it.
+    /// </summary>
+    /// <param name="said">The words of the assistant.</param>
+    /// <remarks>
+    ///     It is not an answer of the team: the deadline keeps running and the status of the request stays. Nothing is
+    ///     kept when the request is not of the person or there is nothing said.
+    /// </remarks>
+    Task NoteAsync(Guid userId, Guid requestId, string? said, CancellationToken ct);
+
+    /// <summary>
     ///     Joins stored files to one of the requests of the person.
     /// </summary>
     /// <returns>The subject of the request, or the error.</returns>
