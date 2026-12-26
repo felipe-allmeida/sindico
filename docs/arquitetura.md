@@ -167,6 +167,7 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 - A primeira mensagem da equipe marca `FirstResponseAt`, também uma vez só. Mensagem da equipe é a de quem tem `tickets:handle` e não abriu o chamado: quem é da equipe e abre um chamado não responde a si mesmo.
 - Cada chamado fica em um de quatro estados: correndo, atrasado sem resposta, respondido no prazo, respondido com atraso.
 - O percentual do mês é respondidos no prazo dividido por todos os que já foram julgados (no prazo, com atraso e atrasados sem resposta), arredondado para baixo. Chamado ainda dentro do prazo não entra na conta. Sem nenhum julgado, não há percentual.
+- `/tickets/search` é a lista da tela de Chamados: filtra (situação, urgentes, atrasados, categoria, aberto em), busca (assunto e protocolo; para a equipe, também nome e unidade de quem abriu), ordena e devolve 20 por vez, com o total e a contagem por situação. `after` é o protocolo do último chamado recebido, não o número da página, para um chamado novo não repetir nem pular linha. Nome e unidade de quem abriu e o primeiro nome de quem respondeu só saem para a equipe; o morador recebe só os próprios chamados. `/tickets` continua devolvendo a lista inteira (até 200) para o Início e o menu.
 - `/tickets/summary` é aberto a toda pessoa do condomínio: o número é o compromisso do serviço e o morador precisa poder conferir. Devolve só contagens.
 - Morador e conselheiro veem só os próprios chamados; o de outra pessoa responde 404.
 

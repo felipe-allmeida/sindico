@@ -7,6 +7,7 @@ type BrandColours = { main: string; contrastText: string }
 /** A colour of the drawings of the public pages: `glow` for a soft shape, `main` for a text or a mark on a light surface. */
 type Accent = { glow: string; main: string }
 export type AccentName = 'blue' | 'violet' | 'cyan' | 'orange' | 'black'
+export type ChartTone = 'blue' | 'teal' | 'purple' | 'orange' | 'sky' | 'grey'
 
 declare module '@mui/material/styles' {
   interface CssThemeVariables {
@@ -27,8 +28,11 @@ declare module '@mui/material/styles' {
     /** A state that was not judged, such as a month with nothing to measure. */
     idle: string
     accent: Record<AccentName, Accent>
+    /** The colours that tell the parts of a chart apart; they name a part and never say how it stands. */
+    chart: Record<ChartTone, string>
   }
   interface PaletteOptions {
+    chart?: Record<ChartTone, string>
     whatsapp?: BrandColours
     idle?: string
     accent?: Record<AccentName, Accent>
@@ -99,6 +103,8 @@ export const theme = createTheme(
           divider: '#dfe2ea',
           rail: { main: '#111111', contrastText: '#f2f4f8', soft: '#262b3d', muted: '#a3b0c4', line: '#30333b', glow: '#f7b994' },
           idle: '#c5cbdc',
+          // Told apart by people with the common kinds of colour blindness, on the white of a card.
+          chart: { blue: '#3c5efe', teal: '#12a08a', purple: '#8a3fc4', orange: '#c96a00', sky: '#2b8fd6', grey: '#5a6270' },
           whatsapp,
           accent,
         },
@@ -115,6 +121,8 @@ export const theme = createTheme(
           divider: '#30333b',
           rail: { main: '#08090b', contrastText: '#f1f2f5', soft: '#262b3d', muted: '#a3b0c4', line: '#24262d', glow: '#f7b994' },
           idle: '#434854',
+          // The same hues, lighter, to stand at least 3:1 over the dark paper.
+          chart: { blue: '#98a9ff', teal: '#3fcbb3', purple: '#c79bf2', orange: '#f0a04b', sky: '#7cc4f5', grey: '#9aa1ae' },
           whatsapp,
           accent,
         },

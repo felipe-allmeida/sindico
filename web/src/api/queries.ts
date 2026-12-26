@@ -1,8 +1,8 @@
-import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { session } from '../app/session/session'
 import { api, upload, submitForm } from './client'
-import type { AccessLogEntry, AuditList, EmployeeContact, EmployeeDetails, EmployeeFunction, RecordedChange, RememberedDevice } from './types'
-import type { Brand, BuildingInfo, BuildingProfile, CatalogItem, Draw, Reservation, TakenSlot, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Poll, PollCounting, PollTurnout, Entry, EntryCategory, FinancePanel, FindingVerdict, ImportRecord, MonthSummary, Procurement, Statement, StatementImport, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Roster, RosterEntry, RosterOutcome, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
+import type { AccessLogEntry, AuditList, DayRange, EmployeeContact, EmployeeDetails, EmployeeFunction, RecordedChange, RememberedDevice } from './types'
+import type { Brand, BuildingInfo, BuildingProfile, CatalogItem, Draw, Reservation, TakenSlot, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Poll, PollCounting, PollTurnout, Entry, EntryCategory, FinancePanel, FindingVerdict, ImportRecord, MonthSummary, Procurement, Statement, StatementImport, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Roster, RosterEntry, RosterOutcome, Ticket, TicketCategory, TicketDetails, TicketPage, TicketStatus, TicketSummary, Unit } from './types'
 
 // The panel reloads data every minute; there are no live updates.
 const everyMinute = 60_000
@@ -271,6 +271,28 @@ export function useTickets(status: TicketStatus | '') {
   })
 }
 
+/**
+ * The list of requests a stretch at a time, as the server filters, searches and orders it.
+ * @param query The filters as the address of the API takes them, without the place to continue from.
+ */
+export function useTicketList(query: string, enabled = true) {
+  return useInfiniteQuery({
+    enabled,
+    queryKey: [...keys.tickets, 'search', query],
+    queryFn: ({ pageParam }) => api<TicketPage>(`/tickets/search${withAfter(query, pageParam)}`),
+    initialPageParam: null as number | null,
+    getNextPageParam: (last) => last.next,
+    refetchInterval: everyMinute,
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** The address of one stretch: the filters, and the protocol number the stretch comes after. */
+export function withAfter(query: string, after: number | null): string {
+  const all = [query, after === null ? '' : `after=${after}`].filter(Boolean).join('&')
+  return all ? `?${all}` : ''
+}
+
 export function useTicket(id: string) {
   return useQuery({ queryKey: [...keys.tickets, 'one', id], queryFn: () => api<TicketDetails>(`/tickets/${id}`), refetchInterval: everyMinute })
 }
@@ -281,6 +303,19 @@ export function useTicketSummary(month = '', enabled = true) {
     enabled,
     queryKey: [...keys.tickets, 'summary', month],
     queryFn: () => api<TicketSummary>(month ? `/tickets/summary?month=${month}` : '/tickets/summary'),
+    refetchInterval: everyMinute,
+  })
+}
+
+/** The dates of a period as the API reads them in an address. */
+const between = (range: DayRange) => `from=${range.from}&to=${range.to}`
+
+/** How the response commitment was kept for the requests opened between two dates, with the period before. */
+export function useTicketSummaryBetween(range: DayRange, enabled = true) {
+  return useQuery({
+    enabled,
+    queryKey: [...keys.tickets, 'summary', range.from, range.to],
+    queryFn: () => api<TicketSummary>(`/tickets/summary?${between(range)}`),
     refetchInterval: everyMinute,
   })
 }
@@ -342,8 +377,18 @@ export function useMonthSummaries(months: readonly string[], enabled = true) {
   })
 }
 
-export function useFinancePanel() {
-  return useQuery({ queryKey: [...keys.finance, 'panel'], queryFn: () => api<FinancePanel>('/finance/panel') })
+/** The entries between two dates, with the totals and those of the period before. */
+export function useStatementBetween(range: DayRange, enabled = true) {
+  return useQuery({
+    queryKey: [...keys.finance, 'statement', range.from, range.to],
+    queryFn: () => api<Statement>(`/finance/statement?${between(range)}`),
+    enabled,
+    refetchInterval: everyMinute,
+  })
+}
+
+export function useFinancePanel(enabled = true) {
+  return useQuery({ enabled, queryKey: [...keys.finance, 'panel'], queryFn: () => api<FinancePanel>('/finance/panel') })
 }
 
 export function useImports(enabled = true) {
@@ -610,12 +655,24 @@ export function useAnswerFromDocument() {
   })
 }
 
-export function useConversationSummary(enabled = true) {
-  return useQuery({ enabled, queryKey: ['conversations', 'summary'], queryFn: () => api<ConversationSummary>('/conversations/summary'), refetchInterval: everyMinute })
+/** How the assistant was used between two dates, each ask counted once; without dates, in the last 30 days. */
+export function useConversationSummary(range: DayRange | null = null, enabled = true) {
+  return useQuery({
+    enabled,
+    queryKey: ['conversations', 'summary', range?.from ?? '', range?.to ?? ''],
+    queryFn: () => api<ConversationSummary>(range ? `/conversations/summary?${between(range)}` : '/conversations/summary'),
+    refetchInterval: everyMinute,
+  })
 }
 
-export function useTicketOverview(enabled = true) {
-  return useQuery({ enabled, queryKey: [...keys.tickets, 'overview'], queryFn: () => api<TicketOverview>('/tickets/overview'), refetchInterval: everyMinute })
+/** What the team has to look at, with the requests of a period; without dates, of the last 30 days. */
+export function useTicketOverview(range: DayRange | null = null, enabled = true) {
+  return useQuery({
+    enabled,
+    queryKey: [...keys.tickets, 'overview', range?.from ?? '', range?.to ?? ''],
+    queryFn: () => api<TicketOverview>(range ? `/tickets/overview?${between(range)}` : '/tickets/overview'),
+    refetchInterval: everyMinute,
+  })
 }
 
 export function useConversations() {

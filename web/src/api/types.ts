@@ -197,12 +197,64 @@ export interface Ticket {
   alertedAt: string | null
 }
 
-export interface TicketMessage {
-  id: string
+/** The last message of a request, as a line of the list shows it. */
+export interface TicketLastMessage {
   fromTeam: boolean
   mine: boolean
+  /** The first name of the colleague who wrote it; only the team receives it. */
+  authorName: string | null
+  /** The start of the text, in one line. */
+  excerpt: string
+  at: string
+}
+
+/** One request in the list: who opened it and the units come only to the team. */
+export interface TicketLine {
+  ticket: Ticket
+  openerName: string | null
+  units: { part: string; block: string; number: string }[]
+  lastMessage: TicketLastMessage | null
+}
+
+/** One stretch of the list of requests. */
+export interface TicketPage {
+  /** How many requests the list holds, with the status asked for. */
+  total: number
+  /** How many requests each status holds under the other filters. */
+  counts: { all: number; open: number; answered: number; resolved: number }
+  items: TicketLine[]
+  /** The protocol number that brings the next stretch, or null at the end. */
+  next: number | null
+}
+
+export type TicketOrder = 'Priority' | 'Newest' | 'Oldest'
+export type OpenedWithin = 'Last30Days' | 'Last3Months' | 'ThisYear'
+
+/** Who wrote a message of a request: the person who opened it, the team or the assistant. */
+export type MessageOrigin = 'Person' | 'Team' | 'Assistant'
+
+export interface TicketMessage {
+  id: string
+  origin: MessageOrigin
+  mine: boolean
+  /** Who wrote it: always sent for the team's answers, sent only to the team for the person's, never for the assistant's. */
+  authorName: string | null
+  /** The role of who answered for the team, as it was when the answer was sent. */
+  authorRole: string | null
   body: string
   at: string
+}
+
+export type TicketEventKind = 'Opened' | 'OpenedUrgent' | 'TeamAlerted' | 'FirstResponse' | 'MarkedUrgent' | 'UnmarkedUrgent' | 'Resolved' | 'Reopened'
+
+/** Something that happened to a request, other than a message. */
+export interface TicketEvent {
+  kind: TicketEventKind
+  at: string
+  /** Who did it; null when the system did. */
+  actorName: string | null
+  /** Done in the conversation with the assistant, outside the site. */
+  throughAssistant: boolean
 }
 
 export interface TicketDetails {
@@ -210,6 +262,8 @@ export interface TicketDetails {
   messages: TicketMessage[]
   /** Photos and documents the person sent, for instance by WhatsApp. */
   attachments?: TicketAttachment[]
+  /** What happened to the request; only the team receives it. */
+  events?: TicketEvent[] | null
 }
 
 export interface TicketAttachment {
@@ -218,9 +272,18 @@ export interface TicketAttachment {
   contentType: string
   size: number
   at: string
+  /** Who sent it: the person who opened the request or the team. */
+  origin?: MessageOrigin
+  mine?: boolean
 }
 
-export interface TicketSummary {
+/** The first and the last day a number is counted over, both included, as YYYY-MM-DD. */
+export interface DayRange {
+  from: string
+  to: string
+}
+
+export interface TicketSummary extends Partial<DayRange> {
   month: string
   targetHours: number
   opened: number
@@ -229,6 +292,8 @@ export interface TicketSummary {
   running: number
   overdue: number
   onTimePercent: number | null
+  /** The same counts for the period before; nothing when no request was opened in it. */
+  previous?: (DayRange & { opened: number; onTime: number; late: number; running: number; overdue: number; onTimePercent: number | null }) | null
 }
 
 export type IncomeCategory = 'Fees' | 'Fines' | 'Rentals' | 'OtherIncome'
@@ -379,6 +444,11 @@ export interface Statement {
   entries: Entry[]
   /** What the units of each account paid, summed. Only who records the accounts reads each payment. */
   unitPayments?: { account: string; count: number; cents: number }[]
+  /** The first and the last day of the entries. */
+  from?: string
+  to?: string
+  /** The totals of the period before; nothing when it has no entry the person reads. */
+  previous?: (DayRange & { incomeCents: number; expenseCents: number; resultCents: number }) | null
 }
 
 export interface Quote {
@@ -529,14 +599,26 @@ export interface BuildingDocument {
   reading: 'NotRead' | 'Waiting' | 'Ready' | 'Failed' | 'NoText'
 }
 
-export interface ConversationSummary {
+/** What an ask the assistant answered alone was about; `Other` is what it answered before the topic was recorded. */
+export type ChatTopic = 'BuildingQuestion' | 'Booking' | 'DocumentsAndNotices' | 'Other'
+
+export interface ConversationSummary extends Partial<DayRange> {
   days: number
   people: number
   messages: number
+  /** The asks the assistant answered without the team, each ask counted once by how it ended. */
   answered: number
+  /** The asks that found nothing registered. */
   noAnswer: number
+  /** The asks that ended in a request for the team. */
   requestsOpened: number
-  unanswered: { userId: string; text: string; at: string }[]
+  unanswered: { id?: string; userId: string; text: string; at: string }[]
+  /** The asks that ended in the period. */
+  asks?: number
+  /** What the answered asks were about, always the same topics in the same order. */
+  answeredByTopic?: { topic: ChatTopic; count: number }[]
+  /** The same counts for the period before; nothing when nobody wrote in it. */
+  previous?: (DayRange & { people: number; messages: number; answered: number; noAnswer: number; requestsOpened: number; asks: number }) | null
 }
 
 export interface TicketOverview {
@@ -548,6 +630,10 @@ export interface TicketOverview {
   byCategory: { category: TicketCategory; count: number }[]
   resolved: number
   averageResolutionHours: number | null
+  from?: string
+  to?: string
+  /** The requests of the period before; nothing when none was opened or resolved in it. */
+  previous?: (DayRange & { opened: number; resolved: number; averageResolutionHours: number | null }) | null
 }
 
 export interface Conversation {
