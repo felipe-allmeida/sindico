@@ -26,12 +26,12 @@ public class ConversationListTests(ApiFixture api)
     /// <summary>
     ///     Keeps one message of a conversation, written a number of minutes after the clock of the test.
     /// </summary>
-    private async Task KeepAsync(Guid condoId, Guid userId, int minute, bool fromPerson, string text, ChatOutcome outcome = ChatOutcome.None)
+    private async Task KeepAsync(Guid condoId, Guid userId, int minute, bool fromPerson, string text, ChatOutcome outcome = ChatOutcome.None, Guid? request = null)
     {
         await using var scope = api.Services.CreateAsyncScope();
         scope.ServiceProvider.GetRequiredService<TenantContext>().Set(condoId);
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        db.Add(new ChatMessage(userId, fromPerson, text, 0, api.Clock.GetUtcNow().AddMinutes(minute), outcome, requestId: outcome == ChatOutcome.RequestOpened ? Guid.NewGuid() : null));
+        db.Add(new ChatMessage(userId, fromPerson, text, 0, api.Clock.GetUtcNow().AddMinutes(minute), outcome, requestId: request));
         await db.SaveChangesAsync();
     }
 
@@ -210,6 +210,31 @@ public class ConversationListTests(ApiFixture api)
         Assert.Empty(await PeopleAsync(other, "?q=bruno"));
         Assert.Empty(await PeopleAsync(other, "?outcome=RequestOpened"));
         Assert.Equal([a.Bruno], await PeopleAsync(a.Manager, "?q=reis"));
+    }
+
+    [Fact]
+    public async Task A_message_that_opened_a_request_brings_its_number_only_when_the_request_is_of_the_condo()
+    {
+        var a = await BuildingAsync("Edifício do Protocolo A");
+        var email = Mail("dona-b");
+        await api.RegisterCondoAsync("Edifício do Protocolo B", email);
+        var other = await api.LoginAsync(email);
+        async Task<JsonElement> OpenAsync(HttpClient client) =>
+            await (await client.PostAsJsonAsync("/tickets", new { subject = "Portão travando", category = "Maintenance", body = "O portão para no meio." })).Content.ReadFromJsonAsync<JsonElement>();
+        var (own, foreign) = (await OpenAsync(a.Manager), await OpenAsync(other));
+        await KeepAsync(a.CondoId, a.Livia, 30, true, "O portão travou de novo.", ChatOutcome.RequestOpened, own.GetProperty("id").GetGuid());
+        await KeepAsync(a.CondoId, a.Livia, 31, true, "E o interfone também.", ChatOutcome.RequestOpened, foreign.GetProperty("id").GetGuid());
+
+        var messages = (await a.Manager.GetFromJsonAsync<JsonElement>($"/conversations/{a.Livia}")).EnumerateArray().ToList();
+        var old = (await a.Manager.GetFromJsonAsync<JsonElement>($"/conversations/{a.Bruno}"))[0];
+
+        var (mine, theirs) = (messages[^2], messages[^1]);
+        var number = (await a.Manager.GetFromJsonAsync<JsonElement>($"/tickets/{own.GetProperty("id").GetGuid()}")).GetProperty("ticket").GetProperty("number").GetInt64();
+        Assert.Equal((own.GetProperty("id").GetGuid(), number), (mine.GetProperty("requestId").GetGuid(), mine.GetProperty("requestNumber").GetInt64()));
+        // The request of another condo is never named: the message keeps the result and has no number to show.
+        Assert.Equal(("RequestOpened", JsonValueKind.Null), (theirs.GetProperty("outcome").GetString(), theirs.GetProperty("requestNumber").ValueKind));
+        // A message kept before the request was recorded on it says it became a request, with nothing to open.
+        Assert.Equal(("RequestOpened", JsonValueKind.Null, JsonValueKind.Null), (old.GetProperty("outcome").GetString(), old.GetProperty("requestId").ValueKind, old.GetProperty("requestNumber").ValueKind));
     }
 
     [Theory]
