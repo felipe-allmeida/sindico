@@ -4,6 +4,7 @@ import Typography from '@mui/material/Typography'
 import { useId, useState, type ReactElement, type ReactNode } from 'react'
 import { Link as RouterLink } from 'react-router'
 import { Icon, type IconName } from '../icon/Icon'
+import { Tooltip } from '../tooltip/Tooltip'
 
 /** A day at the start of a row, such as 17 over "dez". */
 export type ListRowDate = { day: string; month: string }
@@ -20,6 +21,12 @@ export type ListRowProps = {
   start?: IconName | ListRowDate
   /** Lets the title run to a second line instead of being cut. */
   wrap?: boolean
+  /**
+   * On a wide screen, one line: the detail in a column of its own beside the title, the same width in every row, and
+   * the title cut when it does not fit, whole in a balloon under the pointer or the keyboard. On a phone the title
+   * takes the lines it needs, with the detail under it.
+   */
+  inline?: boolean
 } & (
   | { /** The address the row opens. */ to: string; children?: never; defaultOpen?: never }
   | { to?: never; /** What the row opens right below itself, in the list. */ children: ReactNode; defaultOpen?: boolean }
@@ -36,7 +43,7 @@ const touch = {
  * A line of a list that opens something: another screen, or what it holds, right below it. It is an item of a `List`
  * with dividers, with the same arrow at the end in every list; the arrow turns down while the row is open.
  */
-export function ListRow({ title, overline, detail, alert, start, wrap = false, to, children, defaultOpen = false }: ListRowProps): ReactElement {
+export function ListRow({ title, overline, detail, alert, start, wrap = false, inline = false, to, children, defaultOpen = false }: ListRowProps): ReactElement {
   const [open, setOpen] = useState(defaultOpen)
   const panel = `list-row-${useId()}`
 
@@ -49,9 +56,12 @@ export function ListRow({ title, overline, detail, alert, start, wrap = false, t
           <Typography component="span" variant="caption" sx={{ display: 'block', color: 'text.secondary' }}>{start.month}</Typography>
         </Box>
       )}
-      <Box component="span" sx={{ flex: 1, minWidth: 0 }}>
+      <Box component="span" sx={{ flex: 1, minWidth: 0, ...(inline && { display: { md: 'grid' }, gridTemplateColumns: { md: 'minmax(0, 1fr) 190px' }, alignItems: 'center', columnGap: 2 }) }}>
         {overline && <Typography component="span" variant="caption" sx={{ display: 'block', color: 'text.secondary' }}>{overline}</Typography>}
-        <Typography component="span" noWrap={!wrap} sx={{ display: 'block', fontWeight: 600, overflowWrap: 'anywhere' }}>{title}</Typography>
+        <Typography component="span" noWrap={!wrap && !inline} sx={{
+          display: 'block', fontWeight: 600, overflowWrap: 'anywhere',
+          ...(inline && { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: { md: 'nowrap' } }),
+        }}>{title}</Typography>
         {(detail || alert) && (
           <Typography component="span" variant="caption" sx={{ display: 'block', color: 'text.secondary', overflowWrap: 'anywhere' }}>
             {detail}{detail && alert && ' · '}
@@ -74,7 +84,9 @@ export function ListRow({ title, overline, detail, alert, start, wrap = false, t
       {/* The lit area passes the text a little on each side, so the text stays in line with what is around the list. */}
       <Box sx={{ mx: -1 }}>
         {to !== undefined
-          ? <Box component={RouterLink} to={to} sx={touch}>{content}</Box>
+          ? inline
+            ? <Tooltip title={title} describeChild={false} placement="top-start"><Box component={RouterLink} to={to} aria-label={[title, detail, alert].filter(Boolean).join(', ')} sx={touch}>{content}</Box></Tooltip>
+            : <Box component={RouterLink} to={to} sx={touch}>{content}</Box>
           : <ButtonBase type="button" aria-expanded={open} aria-controls={open ? panel : undefined} onClick={() => setOpen(!open)} sx={touch}>{content}</ButtonBase>}
       </Box>
       {to === undefined && open && <Box id={panel} role="region" aria-label={title} sx={{ pt: 0.5, pb: 1.5 }}>{children}</Box>}

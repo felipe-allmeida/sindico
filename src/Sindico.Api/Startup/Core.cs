@@ -33,10 +33,12 @@ public static class Core
         services.AddScoped<ChangeLogInterceptor>();
         services.AddScoped<IAccessLog, AccessLog>();
         services.AddScoped<ChangeHistory>();
+        services.AddScoped<IChangeTrail, ChangeTrail>();
         services.AddScoped<Sindico.Common.Security.IMemberDirectory, Sindico.Identity.Infrastructure.MemberDirectory>();
         services.AddScoped<Sindico.Common.Security.IPartDirectory, Sindico.Units.Infrastructure.PartDirectory>();
         services.AddScoped<Sindico.Common.Security.IUnitCensus, Sindico.Units.Infrastructure.UnitCensus>();
         services.AddScoped<Sindico.Common.Security.IUnitDirectory, Sindico.Units.Infrastructure.UnitDirectory>();
+        services.AddScoped<Sindico.Common.Security.IUnitLabels, Sindico.Units.Infrastructure.UnitLabels>();
         services.AddScoped<Sindico.Common.Import.IResidentRegistry, Sindico.Identity.Infrastructure.ResidentRegistry>();
         services.AddScoped<Sindico.Common.Import.IRosterReader, Sindico.Conversation.Infrastructure.ClaudeRosterReader>();
         services.AddScoped<Sindico.Units.Infrastructure.RosterDesk>();
