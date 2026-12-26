@@ -19,6 +19,7 @@ import DeckOutlined from '@mui/icons-material/DeckOutlined'
 import DraftsOutlined from '@mui/icons-material/DraftsOutlined'
 import FilterListOutlined from '@mui/icons-material/FilterListOutlined'
 import FolderOutlined from '@mui/icons-material/FolderOutlined'
+import HelpOutlineOutlined from '@mui/icons-material/HelpOutlineOutlined'
 import HomeOutlined from '@mui/icons-material/HomeOutlined'
 import InfoOutlined from '@mui/icons-material/InfoOutlined'
 import LogoutOutlined from '@mui/icons-material/LogoutOutlined'
@@ -83,6 +84,7 @@ const icons = {
   Emoji: SentimentSatisfiedAltOutlined,
   Filter: FilterListOutlined,
   Folder: FolderOutlined,
+  Help: HelpOutlineOutlined,
   Home: HomeOutlined,
   Info: InfoOutlined,
   Kiosk: DeckOutlined,

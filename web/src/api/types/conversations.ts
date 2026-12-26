@@ -23,10 +23,26 @@ export interface ConversationSummary extends Partial<DayRange> {
   previous?: (DayRange & { people: number; messages: number; answered: number; noAnswer: number; requestsOpened: number; asks: number }) | null
 }
 
+/** How something asked to the assistant ended: it answered, it found nothing registered, or a request was opened for the team. */
+export type ChatOutcome = 'Answered' | 'NoAnswer' | 'RequestOpened'
+
 export interface Conversation {
   userId: string
+  /** When the last message was written, by the person or by the assistant. */
   lastAt: string
   asked: number
+  /** The last message the person wrote; empty when it had no text, such as an audio. */
+  lastText: string
+  /** How the last ask that ended did; null while none ended. */
+  lastOutcome: ChatOutcome | null
+}
+
+export interface ConversationList {
+  items: Conversation[]
+  /** How many conversations of the building have an ask the assistant could not answer, whatever the filters. */
+  noAnswer: number
+  /** The asks that ended in the current month and how many of them the assistant answered without the team. */
+  month: { from: string; to: string; asks: number; answered: number }
 }
 
 export interface ChatMessage {
@@ -37,4 +53,10 @@ export interface ChatMessage {
   at: string
   fileName?: string | null
   isImage?: boolean
+  /** How the ask ended, on the message of the person that ended it; a step in the middle of an ask has none. */
+  outcome?: ChatOutcome | null
+  /** The request the message opened; a message kept before this was recorded has none. */
+  requestId?: string | null
+  /** The protocol number of that request, while it exists. */
+  requestNumber?: number | null
 }

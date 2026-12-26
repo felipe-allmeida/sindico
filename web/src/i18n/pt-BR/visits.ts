@@ -1,6 +1,5 @@
 // Texts of src/pages/visits and src/components/features/visits.
 export const texts: Record<string, string> = {
-  'Visits': 'Visitas',
   'Record visit': 'Registrar visita',
   'A week runs from Monday to Sunday and counts in the month of its Monday.': 'A semana vai de segunda a domingo e conta no mês da sua segunda-feira.',
   'No visits recorded in these weeks.': 'Nenhuma visita registrada nestas semanas.',

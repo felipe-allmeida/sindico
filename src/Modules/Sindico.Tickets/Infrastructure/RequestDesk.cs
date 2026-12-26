@@ -84,4 +84,9 @@ public sealed class RequestDesk(AppDbContext db, IServiceTerms contract, TimePro
         await db.SaveChangesAsync(ct);
         return ticket.Subject;
     }
+
+    public async Task<IReadOnlyDictionary<Guid, long>> NumbersAsync(IReadOnlyCollection<Guid> requestIds, CancellationToken ct) =>
+        requestIds.Count == 0
+            ? new Dictionary<Guid, long>()
+            : await db.Set<Ticket>().AsNoTracking().Where(t => requestIds.Contains(t.Id)).ToDictionaryAsync(t => t.Id, t => t.Number, ct);
 }

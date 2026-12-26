@@ -72,4 +72,5 @@ export const Permission = {
   MembersManage: 'members:manage',
   ContractWrite: 'contract:write',
   AuditRead: 'audit:read',
+  ConversationsRead: 'conversations:read',
 } as const

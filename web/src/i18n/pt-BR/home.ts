@@ -1,6 +1,5 @@
 // Texts of src/pages/home and src/components/features/home.
 export const texts: Record<string, string> = {
-  'Home': 'Início',
   'Hello, {{name}}': 'Olá, {{name}}',
   'Units without anyone linked': 'Unidades sem ninguém vinculado',
   'Start with the units': 'Comece pelas unidades',

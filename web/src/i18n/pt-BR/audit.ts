@@ -1,6 +1,5 @@
 // Texts of src/pages/audit and src/components/features/audit.
 export const texts: Record<string, string> = {
-  'Audit': 'Auditoria',
   'Only the manager reads the audit of the building.': 'Só o síndico vê a auditoria do prédio.',
   'Search by person or data': 'Buscar por pessoa ou dado',
   'What': 'O quê',
@@ -29,7 +28,7 @@ export const texts: Record<string, string> = {
   'questions': 'perguntas',
   'List of people': 'Lista de pessoas',
   'Contacts of the employees': 'Contatos dos funcionários',
-  'Conversation with the assistant': 'Conversa com a assistente',
+  'List of conversations with the assistant': 'Lista de conversas com a assistente',
   'Questions the assistant could not answer': 'Perguntas que a assistente não soube responder',
   'Service administrator': 'Administrador do serviço',
   'Someone outside the building': 'Alguém de fora do prédio',

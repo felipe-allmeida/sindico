@@ -7,5 +7,5 @@ export const route: AppRoute = {
   path: '/conversations',
   order: 40,
   page: screen(() => import('./ConversationsPage'), 'ConversationsPage'),
-  menu: { group: 'service', label: (t) => t('Conversations'), icon: 'ChatBubble', permission: Permission.TicketsHandle },
+  menu: { group: 'service', label: (t) => t('Conversations'), icon: 'ChatBubble', permission: Permission.ConversationsRead },
 }

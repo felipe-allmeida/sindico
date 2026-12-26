@@ -30,7 +30,7 @@ export const texts: Record<string, string> = {
   'Keep the convention and the house rules in Documents: the WhatsApp assistant answers from them.': 'Guarde a convenção e o regimento em Documentos: a assistente do WhatsApp responde a partir deles.',
   'Import the statement of the administradora in Accounts and the panel points out what is unusual in the month.': 'Importe o extrato da administradora em Contas e o painel aponta o que foge do comum no mês.',
   'A request opened over WhatsApp shows in Requests with the response deadline already running.': 'Um chamado aberto pelo WhatsApp aparece em Chamados com o prazo de resposta já correndo.',
-  'In Conversations, the team reads what residents asked the assistant and what it answered.': 'Em Conversas, a equipe lê o que perguntaram à assistente e o que ela respondeu.',
+  'In Conversations, the manager reads what residents asked the assistant and what it answered.': 'Em Conversas, o síndico lê o que perguntaram à assistente e o que ela respondeu.',
   'Register every unit and resident at once by sending a spreadsheet in Units.': 'Cadastre todas as unidades e moradores de uma vez enviando uma planilha em Unidades.',
   'By signing in, you agree to the <terms>Terms of service</terms> and the <privacy>Privacy policy</privacy>.': 'Ao entrar, você concorda com os <terms>Termos de Serviço</terms> e a <privacy>Política de Privacidade</privacy>.',
 }

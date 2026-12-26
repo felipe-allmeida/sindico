@@ -3,7 +3,6 @@ export const texts: Record<string, string> = {
   '{{count}} need attention_zero': '{{count}} pedem atenção',
   '{{count}} need attention_one': '{{count}} pede atenção',
   '{{count}} need attention_other': '{{count}} pedem atenção',
-  'Commitments': 'Compromissos',
   'Change the contract': 'Alterar o contrato',
   'Business hours to answer a request': 'Horas úteis para responder um chamado',
   'Quotes for every hiring': 'Orçamentos em cada contratação',
