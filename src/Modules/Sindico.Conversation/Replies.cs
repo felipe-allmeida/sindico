@@ -29,7 +29,13 @@ public static class Replies
     public const string NoNotices = "There are no notices.";
     public const string NoticesHeader = "Latest notices:";
     public const string NoticeHeading = "{0:dd/MM} - {1}";
-    public const string NoticeAnnouncement = "Notice from {0}";
+    public const string NoticeAnnouncement = "📢 *Notice from {0}*";
+    public const string NoticeSubject = "*Subject:* {0}";
+    public const string NoticeMessage = "*Message:*";
+    public const string NoticeReplyHint = "_To talk to the building, reply to this message._";
+    public const string NoticeRest = "The full text is on the panel";
+    public const string NoticeOtherFiles = "The other files are on the panel";
+    public const string NoticeRestAndFiles = "The full text and the other files are on the panel";
     public const string Label = "*Virtual assistant*";
     public const string LabelOf = "*Virtual assistant · {0}*";
     public const string GreetingFree = "Hello, {0}. I am the assistant of {1}. Tell me in your own words what you need: I can open a request for the management team, show your requests or the latest notices.";
