@@ -43,8 +43,9 @@ jobs:
   web-mutation:
     runs-on: ubuntu-latest
     needs: web-test
-    # A change tests only the lines it touched. The full run tests everything that is not in the cache.
-    timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 120 || 10 }}
+    # A change tests only the lines it touched, and a wide one (many screens in one branch) takes over half an hour.
+    # The full run tests everything that is not in the cache.
+    timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 120 || 60 }}
     defaults:
       run:
         working-directory: web
