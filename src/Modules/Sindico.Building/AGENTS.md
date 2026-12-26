@@ -6,7 +6,7 @@
 - A situação de uma obrigação (a informar, em dia, a vencer, vencida, encerrada) nunca é gravada: `Obligation.StateAt(today)` calcula na leitura, com o dia vindo de `CondoCalendar`. A vencer é dentro da antecedência da própria obrigação (`LeadDays`, de 0 a 180, 30 se não for dita); a informar é a que ainda não tem vencimento.
 - Marcar como feita (`Complete`) agenda o próximo vencimento para o dia em que foi feita mais a repetição; a que acontece uma vez só é encerrada. O dia não pode ser futuro.
 - Obrigação não se apaga: a que deixa de valer é encerrada com motivo (`Cancel`).
-- Aviso não se edita depois de publicado, só se retira (`Withdraw`). A hora da publicação vem do servidor.
+- Aviso não se edita depois de publicado, só se retira (`Withdraw`). A hora da publicação vem do servidor. A lista (`GET /building/notices`) devolve o nome de quem publicou e como foi o envio só a quem tem `building:write`; `GET /building/notices/reach` (também `building:write`) conta a quem um aviso iria agora, sem nomes.
 - Documento removido e aviso retirado somem das listas e continuam no banco.
 - O comprovante de uma obrigação é um `Document` deste condomínio; `CompleteObligation` confere que ele existe antes de vincular.
 - O tipo do arquivo vem dos primeiros bytes (`FileRules.DetectType`), nunca do cabeçalho enviado. Os bytes ficam em `IFileStore`.
