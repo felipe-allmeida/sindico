@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225193024_AskResults";
+    public override string LastMigrationId => "20261225204244_TicketMessageOrigin";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2925,6 +2925,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("datetimeoffset")
                     .HasColumnName("at");
 
+                b.Property<string>("AuthorName")
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)")
+                    .HasColumnName("author_name");
+
+                b.Property<string>("AuthorRole")
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)")
+                    .HasColumnName("author_role");
+
                 b.Property<Guid>("AuthorUserId")
                     .HasColumnType("uniqueidentifier")
                     .HasColumnName("author_user_id");
@@ -2939,9 +2949,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uniqueidentifier")
                     .HasColumnName("condo_id");
 
-                b.Property<bool>("FromTeam")
-                    .HasColumnType("bit")
-                    .HasColumnName("from_team");
+                b.Property<string>("Origin")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)")
+                    .HasColumnName("origin");
 
                 b.Property<Guid>("TicketId")
                     .HasColumnType("uniqueidentifier")

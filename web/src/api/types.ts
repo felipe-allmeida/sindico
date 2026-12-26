@@ -230,12 +230,31 @@ export interface TicketPage {
 export type TicketOrder = 'Priority' | 'Newest' | 'Oldest'
 export type OpenedWithin = 'Last30Days' | 'Last3Months' | 'ThisYear'
 
+/** Who wrote a message of a request: the person who opened it, the team or the assistant. */
+export type MessageOrigin = 'Person' | 'Team' | 'Assistant'
+
 export interface TicketMessage {
   id: string
-  fromTeam: boolean
+  origin: MessageOrigin
   mine: boolean
+  /** Who wrote it: always sent for the team's answers, sent only to the team for the person's, never for the assistant's. */
+  authorName: string | null
+  /** The role of who answered for the team, as it was when the answer was sent. */
+  authorRole: string | null
   body: string
   at: string
+}
+
+export type TicketEventKind = 'Opened' | 'OpenedUrgent' | 'TeamAlerted' | 'FirstResponse' | 'MarkedUrgent' | 'UnmarkedUrgent' | 'Resolved' | 'Reopened'
+
+/** Something that happened to a request, other than a message. */
+export interface TicketEvent {
+  kind: TicketEventKind
+  at: string
+  /** Who did it; null when the system did. */
+  actorName: string | null
+  /** Done in the conversation with the assistant, outside the site. */
+  throughAssistant: boolean
 }
 
 export interface TicketDetails {
@@ -243,6 +262,8 @@ export interface TicketDetails {
   messages: TicketMessage[]
   /** Photos and documents the person sent, for instance by WhatsApp. */
   attachments?: TicketAttachment[]
+  /** What happened to the request; only the team receives it. */
+  events?: TicketEvent[] | null
 }
 
 export interface TicketAttachment {
@@ -251,6 +272,9 @@ export interface TicketAttachment {
   contentType: string
   size: number
   at: string
+  /** Who sent it: the person who opened the request or the team. */
+  origin?: MessageOrigin
+  mine?: boolean
 }
 
 /** The first and the last day a number is counted over, both included, as YYYY-MM-DD. */

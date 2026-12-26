@@ -403,6 +403,37 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
     }
 
     [Fact]
+    public async Task What_the_assistant_says_about_a_request_joins_its_conversation_without_answering_it()
+    {
+        var (manager, phone) = await CondoWithResident("Edifício Automático");
+        Model(_ => Understood(Intent.OpenRequest, "Maintenance", "Portão da garagem travando"));
+        var opened = Assert.Single(await Photo(phone, "o portão da garagem tá travando de novo"));
+        Model(_ => Understood(Intent.AddToRequest));
+        var added = Assert.Single(await Say(phone, "agora parou de vez"));
+        // Another subject stays in the conversation and out of the request.
+        Model(_ => new Interpretation(Intent.MyRequests, "", "", "", false));
+        await Say(phone, "como estão meus chamados?");
+
+        var details = await OnlyTicket(manager);
+        var messages = details.GetProperty("messages").EnumerateArray().ToList();
+        var ticket = details.GetProperty("ticket");
+        var line = (await manager.GetFromJsonAsync<JsonElement>("/tickets/search")).GetProperty("items")[0];
+        var events = details.GetProperty("events").EnumerateArray().ToList();
+
+        Assert.Equal(["Person", "Assistant", "Person", "Assistant"], messages.Select(m => m.GetProperty("origin").GetString()));
+        Assert.Equal(["o portão da garagem tá travando de novo", opened, "agora parou de vez", added], messages.Select(m => m.GetProperty("body").GetString()));
+        Assert.All(messages.Where(m => m.GetProperty("origin").GetString() == "Assistant"), m =>
+            Assert.Equal((false, JsonValueKind.Null, JsonValueKind.Null), (m.GetProperty("mine").GetBoolean(), m.GetProperty("authorName").ValueKind, m.GetProperty("authorRole").ValueKind)));
+        // The assistant is not the team: the deadline keeps running and the request still waits.
+        Assert.Equal(("Open", "Running", JsonValueKind.Null), (ticket.GetProperty("status").GetString(), ticket.GetProperty("responseState").GetString(), ticket.GetProperty("firstResponseAt").ValueKind));
+        Assert.Equal((false, "agora parou de vez"), (line.GetProperty("lastMessage").GetProperty("fromTeam").GetBoolean(), line.GetProperty("lastMessage").GetProperty("excerpt").GetString()));
+        Assert.Equal(("Opened", true, "Rita Moradora"), (events[0].GetProperty("kind").GetString(), events[0].GetProperty("throughAssistant").GetBoolean(), events[0].GetProperty("actorName").GetString()));
+        Assert.DoesNotContain(events, e => e.GetProperty("kind").GetString() == "FirstResponse");
+        Assert.Equal("Person", details.GetProperty("attachments")[0].GetProperty("origin").GetString());
+        Assert.False(details.GetProperty("attachments")[0].GetProperty("mine").GetBoolean());
+    }
+
+    [Fact]
     public async Task A_file_of_a_request_is_hidden_from_another_resident()
     {
         var (manager, phone) = await CondoWithResident("Edifício Reservado");
