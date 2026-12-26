@@ -20,11 +20,18 @@ public sealed class DownloadNoticeAttachment : IEndpoint
     ///     Returns a file of a notice that was not withdrawn.
     /// </summary>
     /// <remarks>
-    ///     The content type is the one found when the file was stored, and the browser is told not to guess another.
+    ///     <para>
+    ///         The files of a notice that has not gone out yet are returned only to who can publish notices.
+    ///     </para>
+    ///     <para>
+    ///         The content type is the one found when the file was stored, and the browser is told not to guess another.
+    ///     </para>
     /// </remarks>
-    private static async Task<IResult> Handle(Guid id, Guid attachmentId, AppDbContext db, IFileStore store, HttpContext http, CancellationToken ct)
+    private static async Task<IResult> Handle(Guid id, Guid attachmentId, AppDbContext db, IFileStore store, System.Security.Claims.ClaimsPrincipal session, HttpContext http,
+        CancellationToken ct)
     {
-        var visible = await db.Set<Notice>().AnyAsync(n => n.Id == id && n.WithdrawnAt == null, ct);
+        var team = session.Can(Permissions.BuildingWrite);
+        var visible = await db.Set<Notice>().AnyAsync(n => n.Id == id && n.WithdrawnAt == null && (team || n.SentAt != null), ct);
         var attachment = visible
             ? await db.Set<NoticeAttachment>().AsNoTracking().FirstOrDefaultAsync(a => a.Id == attachmentId && a.NoticeId == id, ct)
             : null;

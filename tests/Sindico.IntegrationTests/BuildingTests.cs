@@ -168,6 +168,12 @@ public class BuildingTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.Forbidden, (await resident.PutAsJsonAsync($"/building/obligations/{obligation}/cancel", new { reason = "x" })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await Notices.PublishAsync(resident, "x", "x")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await resident.PutAsync($"/building/notices/{notice}/withdraw", null)).StatusCode);
+        var waiting = await IdOf(await Notices.ScheduleAsync(manager, "Agendado", "Texto.", api.Clock.GetUtcNow().AddDays(200)));
+        Assert.Equal(HttpStatusCode.Forbidden, (await Notices.ScheduleAsync(resident, "x", "x", api.Clock.GetUtcNow().AddDays(200))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Notices.EditAsync(resident, waiting, "x", "x", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await resident.PutAsync($"/building/notices/{waiting}/send-now", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await resident.PutAsync($"/building/notices/{waiting}/cancel", null)).StatusCode);
+        Assert.Equal(["Aviso"], (await resident.GetFromJsonAsync<JsonElement>("/building/notices?scheduled=true")).EnumerateArray().Select(n => n.GetProperty("title").GetString()));
         Assert.Equal(HttpStatusCode.Forbidden, (await UploadAsync(resident, Pdf)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await resident.PutAsync($"/building/documents/{document}/remove", null)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await api.Anonymous().GetAsync("/building/notices")).StatusCode);
@@ -178,6 +184,11 @@ public class BuildingTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/building/documents/{document}/file")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsync($"/building/documents/{document}/remove", null)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsync($"/building/notices/{notice}/withdraw", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Notices.EditAsync(other, waiting, "x", "x", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsync($"/building/notices/{waiting}/send-now", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsync($"/building/notices/{waiting}/cancel", null)).StatusCode);
+        Assert.Empty((await other.GetFromJsonAsync<JsonElement>("/building/notices?scheduled=true")).EnumerateArray());
+        Assert.Equal(["Agendado", "Aviso"], (await manager.GetFromJsonAsync<JsonElement>("/building/notices?scheduled=true")).EnumerateArray().Select(n => n.GetProperty("title").GetString()));
         Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsJsonAsync($"/building/obligations/{obligation}/cancel", new { reason = "x" })).StatusCode);
         // A document of another condo cannot be given as the proof of an obligation.
         var theirs = await IdOf(await ObligationAsync(other, "Seguro", Today));

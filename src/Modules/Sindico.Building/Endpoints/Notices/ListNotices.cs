@@ -18,21 +18,37 @@ public sealed class ListNotices : IEndpoint
     public const int MaxItems = 100;
 
     /// <summary>
-    ///     Returns the notices that were not withdrawn, newest first.
+    ///     Returns the notices that went out and were not withdrawn, newest first.
     /// </summary>
     /// <remarks>
-    ///     How the sending outside the site went is shown only to who can publish notices.
+    ///     <para>
+    ///         How the sending outside the site went and who published each notice are shown only to who can publish
+    ///         notices.
+    ///     </para>
+    ///     <para>
+    ///         With <c>scheduled=true</c>, who can publish notices also gets the ones waiting for their time, first
+    ///         and by the time they go out. Nobody else ever gets them.
+    ///     </para>
     /// </remarks>
     private static async Task<IResult> Handle(
-        AppDbContext db, Sindico.Common.Conversation.IAnnouncementLog log, ClaimsPrincipal session, CancellationToken ct)
+        bool? scheduled, AppDbContext db, Sindico.Common.Conversation.IAnnouncementLog log, IMemberDirectory members,
+        ClaimsPrincipal session, CancellationToken ct)
     {
-        var notices = await db.Set<Notice>().AsNoTracking()
-            .Where(n => n.WithdrawnAt == null).OrderByDescending(n => n.PublishedAt).Take(MaxItems).ToListAsync(ct);
+        var team = session.Can(Permissions.BuildingWrite);
+        var waiting = team && scheduled == true
+            ? await db.Set<Notice>().AsNoTracking().Where(n => n.WithdrawnAt == null && n.SentAt == null)
+                .OrderBy(n => n.ScheduledFor).Take(MaxItems).ToListAsync(ct)
+            : [];
+        var sent = await db.Set<Notice>().AsNoTracking()
+            .Where(n => n.WithdrawnAt == null && n.SentAt != null).OrderByDescending(n => n.PublishedAt).Take(MaxItems).ToListAsync(ct);
+        List<Notice> notices = [.. waiting, .. sent];
         var ids = notices.Select(n => n.Id).ToList();
         var attachments = await db.Set<NoticeAttachment>().AsNoTracking().Where(a => ids.Contains(a.NoticeId)).ToListAsync(ct);
-        var deliveries = session.Can(Permissions.BuildingWrite)
-            ? await log.ForAsync(ids, ct)
-            : new Dictionary<Guid, Sindico.Common.Conversation.AnnouncementLine>();
-        return Results.Ok(notices.Select(n => NoticeResponse.From(n, attachments, deliveries.GetValueOrDefault(n.Id))));
+        var deliveries = team ? await log.ForAsync(ids, ct) : new Dictionary<Guid, Sindico.Common.Conversation.AnnouncementLine>();
+        var names = team
+            ? await members.NamesAsync([.. notices.Select(n => n.PublishedByUserId).Distinct()], ct)
+            : new Dictionary<Guid, string>();
+        return Results.Ok(notices.Select(n =>
+            NoticeResponse.From(n, attachments, deliveries.GetValueOrDefault(n.Id), names.GetValueOrDefault(n.PublishedByUserId))));
     }
 }
