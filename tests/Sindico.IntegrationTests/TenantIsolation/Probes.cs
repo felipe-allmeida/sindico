@@ -259,6 +259,7 @@ public static class Probes
         // Tickets
         Own("GET /tickets", _ => Get("/tickets")),
         Own("POST /tickets", _ => Json(HttpMethod.Post, "/tickets", new { subject = "Lâmpada", category = "Maintenance", body = "Queimou no hall." })),
+        Own("GET /tickets/search", _ => Get("/tickets/search?q=Vazamento")),
         Own("GET /tickets/summary", _ => Get("/tickets/summary")),
         Own("GET /tickets/overview", _ => Get("/tickets/overview")),
         Foreign("GET /tickets/{id:guid}", (a, _) => Get($"/tickets/{a.Ticket}")),

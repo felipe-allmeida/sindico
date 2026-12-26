@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Sindico.Persistence.Migrations;
 
 /// <inheritdoc />
-public partial class _20261225201109_NoticeSchedule : Migration
+public partial class _20261226143136_NoticeSchedule : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
