@@ -636,10 +636,26 @@ export interface TicketOverview {
   previous?: (DayRange & { opened: number; resolved: number; averageResolutionHours: number | null }) | null
 }
 
+/** How something asked to the assistant ended: it answered, it found nothing registered, or a request was opened for the team. */
+export type ChatOutcome = 'Answered' | 'NoAnswer' | 'RequestOpened'
+
 export interface Conversation {
   userId: string
+  /** When the last message was written, by the person or by the assistant. */
   lastAt: string
   asked: number
+  /** The last message the person wrote; empty when it had no text, such as an audio. */
+  lastText: string
+  /** How the last ask that ended did; null while none ended. */
+  lastOutcome: ChatOutcome | null
+}
+
+export interface ConversationList {
+  items: Conversation[]
+  /** How many conversations of the building have an ask the assistant could not answer, whatever the filters. */
+  noAnswer: number
+  /** The asks that ended in the current month and how many of them the assistant answered without the team. */
+  month: { from: string; to: string; asks: number; answered: number }
 }
 
 export interface ChatMessage {
@@ -747,6 +763,7 @@ export const Permission = {
   MembersManage: 'members:manage',
   ContractWrite: 'contract:write',
   AuditRead: 'audit:read',
+  ConversationsRead: 'conversations:read',
 } as const
 
 /** What the management service promised to the building. */

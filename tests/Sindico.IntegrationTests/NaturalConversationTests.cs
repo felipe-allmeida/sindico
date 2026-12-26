@@ -256,7 +256,7 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         var answered = await Say(phone, "quanto custa o coliving?");
         var asked = await Say(phone, "tem foto do coliving?");
         var general = await Say(phone, "tem foto da piscina?");
-        var person = (await manager.GetFromJsonAsync<JsonElement>("/conversations"))[0].GetProperty("userId").GetGuid();
+        var person = (await manager.GetFromJsonAsync<JsonElement>("/conversations")).GetProperty("items")[0].GetProperty("userId").GetGuid();
         var kept = (await manager.GetFromJsonAsync<JsonElement>($"/conversations/{person}")).EnumerateArray().ToList();
         var sent = kept.Last(m => m.GetProperty("fileName").GetString() == "mesa.jpg");
         var seen = await manager.GetAsync($"/conversations/{person}/messages/{sent.GetProperty("id").GetGuid()}/file");
@@ -506,7 +506,7 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
 
         var first = Assert.Single(await Say(phone, "tem vaga para visitante?"));
         var second = Assert.Single(await Say(phone, "e bicicletário?"));
-        var people = await manager.GetFromJsonAsync<JsonElement>("/conversations");
+        var people = (await manager.GetFromJsonAsync<JsonElement>("/conversations")).GetProperty("items");
         var person = Assert.Single(people.EnumerateArray());
         var address = $"/conversations/{person.GetProperty("userId").GetGuid()}";
         var messages = (await manager.GetFromJsonAsync<JsonElement>(address)).EnumerateArray().ToList();
@@ -1070,7 +1070,7 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         await Say(phone, "e os meus chamados?");
 
         var summary = await manager.GetFromJsonAsync<JsonElement>("/conversations/summary");
-        var person = (await manager.GetFromJsonAsync<JsonElement>("/conversations"))[0].GetProperty("userId").GetGuid();
+        var person = (await manager.GetFromJsonAsync<JsonElement>("/conversations")).GetProperty("items")[0].GetProperty("userId").GetGuid();
         var written = (await manager.GetFromJsonAsync<JsonElement>($"/conversations/{person}")).EnumerateArray().Where(m => m.GetProperty("fromPerson").GetBoolean())
             .Select(m => (m.GetProperty("text").GetString(), m.GetProperty("outcome").GetString(), m.GetProperty("topic").GetString())).ToList();
         var unanswered = Assert.Single(summary.GetProperty("unanswered").EnumerateArray());
@@ -1133,17 +1133,18 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
     }
 
     [Theory]
-    [InlineData("Manager", HttpStatusCode.OK)]
-    [InlineData("DeputyManager", HttpStatusCode.OK)]
-    [InlineData("Staff", HttpStatusCode.OK)]
-    [InlineData("Counselor", HttpStatusCode.Forbidden)]
-    [InlineData("Resident", HttpStatusCode.Forbidden)]
-    public async Task Only_who_handles_requests_reads_what_the_assistant_settled(string role, HttpStatusCode expected)
+    [InlineData("Manager", HttpStatusCode.OK, HttpStatusCode.OK)]
+    [InlineData("DeputyManager", HttpStatusCode.OK, HttpStatusCode.OK)]
+    [InlineData("Staff", HttpStatusCode.OK, HttpStatusCode.Forbidden)]
+    [InlineData("Counselor", HttpStatusCode.Forbidden, HttpStatusCode.Forbidden)]
+    [InlineData("Resident", HttpStatusCode.Forbidden, HttpStatusCode.Forbidden)]
+    public async Task Who_handles_requests_reads_what_the_assistant_settled_and_only_the_manager_and_the_deputy_read_the_conversations(
+        string role, HttpStatusCode expected, HttpStatusCode reading)
     {
         var (manager, phone) = await CondoWithResident($"Edifício Papel {role}");
         Model(_ => Understood(Intent.OfferRequest, subject: "Question"));
         await Say(phone, "tem vaga para visitante?");
-        var person = (await manager.GetFromJsonAsync<JsonElement>("/conversations"))[0].GetProperty("userId").GetGuid();
+        var person = (await manager.GetFromJsonAsync<JsonElement>("/conversations")).GetProperty("items")[0].GetProperty("userId").GetGuid();
         var email = Mail("papel");
         (await manager.PostAsJsonAsync("/members", new { name = "Pessoa do Papel", email, role })).EnsureSuccessStatusCode();
         var member = await api.LoginAsync(email);
@@ -1152,7 +1153,14 @@ public class NaturalConversationTests(ApiFixture api) : IDisposable
         var conversation = await member.GetAsync($"/conversations/{person}");
         var anonymous = await api.Anonymous().GetAsync("/conversations/summary");
 
-        Assert.Equal((expected, expected, HttpStatusCode.Unauthorized), (summary.StatusCode, conversation.StatusCode, anonymous.StatusCode));
+        var list = await member.GetAsync("/conversations");
+        var file = await member.GetAsync($"/conversations/{person}/messages/{Guid.NewGuid()}/file");
+
+        Assert.Equal((expected, reading, HttpStatusCode.Unauthorized), (summary.StatusCode, conversation.StatusCode, anonymous.StatusCode));
+        // The file of a message that does not exist is not found by who may read, and refused to the others.
+        Assert.Equal((reading, reading == HttpStatusCode.OK ? HttpStatusCode.NotFound : reading), (list.StatusCode, file.StatusCode));
+        foreach (var address in new[] { "/conversations", $"/conversations/{person}", $"/conversations/{person}/messages/{Guid.NewGuid()}/file" })
+            Assert.Equal(HttpStatusCode.Unauthorized, (await api.Anonymous().GetAsync(address)).StatusCode);
         if (expected == HttpStatusCode.OK)
             Assert.Equal(1, (await summary.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("noAnswer").GetInt32());
     }

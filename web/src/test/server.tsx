@@ -67,8 +67,8 @@ const permissions: Record<Role, string[]> = {
   Resident: ['tickets:open', 'finance:read', 'building:read', 'service:read'],
   Counselor: ['tickets:open', 'finance:read', 'building:read', 'service:read', 'units:read', 'members:read'],
   Staff: teamPermissions,
-  DeputyManager: teamPermissions,
-  Manager: [...teamPermissions, 'audit:read', 'contract:write'],
+  DeputyManager: [...teamPermissions, 'conversations:read'],
+  Manager: [...teamPermissions, 'conversations:read', 'audit:read', 'contract:write'],
 }
 
 export function me(role: Role, name = 'Paula Souza'): Me {
