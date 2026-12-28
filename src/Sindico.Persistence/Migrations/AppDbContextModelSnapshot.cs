@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226143136_NoticeSchedule";
+    public override string LastMigrationId => "20261226143207_NoticeEmail";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1102,6 +1102,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uniqueidentifier")
                     .HasColumnName("condo_id");
 
+                b.Property<int>("EmailFailed")
+                    .HasColumnType("int")
+                    .HasColumnName("email_failed");
+
+                b.Property<int>("EmailSent")
+                    .HasColumnType("int")
+                    .HasColumnName("email_sent");
+
                 b.Property<int>("Failed")
                     .HasColumnType("int")
                     .HasColumnName("failed");
@@ -1109,6 +1117,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("FinishedAt")
                     .HasColumnType("datetimeoffset")
                     .HasColumnName("finished_at");
+
+                b.Property<int>("Missed")
+                    .HasColumnType("int")
+                    .HasColumnName("missed");
 
                 b.Property<int>("NoPhone")
                     .HasColumnType("int")
