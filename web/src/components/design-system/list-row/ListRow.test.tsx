@@ -17,6 +17,21 @@ describe('ListRow that opens an address', () => {
     expect(within(row).queryByRole('button')).not.toBeInTheDocument()
   })
 
+  it('says when it happened at the end of the detail and marks the row of the item open beside the list', () => {
+    render(
+      <MemoryRouter>
+        <List dividers aria-label="Notices">
+          <ListRow to="/notices?notice=1" title="Water off on Thursday" detail="The pump of the tank goes through maintenance." meta="09:12" current />
+          <ListRow to="/notices?notice=2" title="Assembly in January" detail="On the 20th." meta="04/12" />
+        </List>
+      </MemoryRouter>,
+    )
+
+    const open = screen.getByRole('link', { name: 'Water off on Thursday The pump of the tank goes through maintenance. 09:12' })
+    expect(open).toHaveAttribute('aria-current', 'true')
+    expect(screen.getByRole('link', { name: 'Assembly in January On the 20th. 04/12' })).not.toHaveAttribute('aria-current')
+  })
+
   it('takes the person to the address when any part of it is pressed', async () => {
     render(
       <MemoryRouter>
@@ -120,5 +135,15 @@ describe('ListRow that opens what it holds', () => {
     expect(screen.getByRole('button', { name: 'Closed' })).toHaveFocus()
     await user.keyboard('{Enter}')
     expect(screen.getByText('First content')).toBeVisible()
+  })
+
+  it('names an inline row by its title and how it stands, and shows the whole title in a balloon', async () => {
+    const user = userEvent.setup()
+    render(<MemoryRouter><List dividers><ListRow to="/tickets/1" start="MailOpen" title="Leak in the garage" detail="Urgent" alert="answer by 13:41" inline /></List></MemoryRouter>)
+
+    const link = screen.getByRole('link', { name: 'Leak in the garage, Urgent, answer by 13:41' })
+    expect(link).toHaveAttribute('href', '/tickets/1')
+    await user.hover(link)
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Leak in the garage')
   })
 })

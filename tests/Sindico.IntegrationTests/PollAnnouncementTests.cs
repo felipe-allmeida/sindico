@@ -237,7 +237,7 @@ public class PollAnnouncementTests(ApiFixture api) : IDisposable
         var first = Assert.Single(await Say(person.Phone, "Oi"));
         await Say(person.Phone, "1");
 
-        Assert.StartsWith("Aviso do Edifício Juntos\n*Falta de água*\n\nQuinta de manhã.\n\nNova enquete do Edifício Juntos\n\n*Trocar o piso?*\n", first);
+        Assert.StartsWith("📢 *Aviso do Edifício Juntos*\n\n*Assunto:* Falta de água\n\n*Mensagem:*\nQuinta de manhã.\n\n_Para falar com o prédio, responda esta mensagem._\n\nNova enquete do Edifício Juntos\n\n*Trocar o piso?*\n", first);
         Assert.EndsWith("Responda com o número da sua opção." + Back, first);
         Assert.Equal(1, await VotedAsync(manager, poll));
     }

@@ -70,7 +70,7 @@ describe('home', () => {
     renderAt('/')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Início' })).toBeInTheDocument()
-    expect(screen.getByText(/^Residencial Jacarandá · /)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Início' }).nextElementSibling).toHaveTextContent(/^Residencial Jacarandá · \d/)
     const pending = await screen.findByRole('list', { name: 'Para resolver' })
     expect(await within(pending).findByText('3 unidades sem ninguém vinculado')).toBeInTheDocument()
     expect(within(pending).getByRole('link')).toHaveAttribute('href', '/units')
@@ -82,8 +82,7 @@ describe('home', () => {
     fakeApi({ 'GET /me': me('Manager'), 'GET /dashboard': { units: 0, unitsWithoutResident: 0, residents: 0 }, 'GET /my/units': [] })
     renderAt('/')
 
-    expect(await screen.findByText('Comece pelas unidades')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Cadastrar unidades' })).toHaveAttribute('href', '/units')
+    expect(await screen.findByRole('link', { name: 'Comece pelas unidades, Para cadastrar' })).toHaveAttribute('href', '/units')
   })
 
   it('the resident sees the own unit and never asks for the lists of the building', async () => {
