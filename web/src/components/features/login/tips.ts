@@ -18,7 +18,7 @@ const screenTips: ScreenTip[] = [
     tip: (t) => ({ where: t('Accounts'), text: t('Import the statement of the administradora in Accounts and the panel points out what is unusual in the month.') }),
   },
   { path: '/tickets', tip: (t) => ({ where: t('Requests'), text: t('A request opened over WhatsApp shows in Requests with the response deadline already running.') }) },
-  { path: '/conversations', tip: (t) => ({ where: t('Conversations'), text: t('In Conversations, the team reads what residents asked the assistant and what it answered.') }) },
+  { path: '/conversations', tip: (t) => ({ where: t('Conversations'), text: t('In Conversations, the manager reads what residents asked the assistant and what it answered.') }) },
   { path: '/units', tip: (t) => ({ where: t('Units'), text: t('Register every unit and resident at once by sending a spreadsheet in Units.') }) },
 ]
 

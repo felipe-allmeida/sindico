@@ -31,40 +31,29 @@ public sealed class PublishNotice : IEndpoint
     ///         The sending outside the site is queued in the same save as the notice and happens after it, without
     ///         holding this call.
     ///     </para>
+    ///     <para>
+    ///         With <c>day</c> (<c>yyyy-MM-dd</c>) and <c>time</c> (<c>HH:mm</c>), in the time of the condo, the notice
+    ///         waits for that time, up to one year ahead: until then only the team sees it.
+    ///     </para>
     /// </remarks>
     private static async Task<IResult> Handle(
-        [FromForm] string? title, [FromForm] string? body, IFormFileCollection files, AppDbContext db, IFileStore store,
-        ITenantContext tenant, IJobQueue jobs, TimeProvider clock, ClaimsPrincipal session, HttpContext http,
-        CancellationToken ct)
+        [FromForm] string? title, [FromForm] string? body, [FromForm] string? day, [FromForm] string? time,
+        IFormFileCollection files, AppDbContext db, IFileStore store, ITenantContext tenant, IJobQueue jobs, TimeProvider clock,
+        ClaimsPrincipal session, HttpContext http, CancellationToken ct)
     {
-        var published = Notice.Publish(title, body, session.UserId(), clock.GetUtcNow());
+        var sendAt = NoticeFiles.SendAt(day, time);
+        if (!sendAt.IsSuccess) return sendAt.Error!.ToProblem(http);
+        var published = Notice.Publish(title, body, session.UserId(), clock.GetUtcNow(), sendAt.Value);
         if (!published.IsSuccess) return published.Error!.ToProblem(http);
         var notice = published.Value!;
-        if (files.Count > Notice.MaxAttachments) return BuildingErrors.TooManyFiles.ToProblem(http);
-
-        // Every file is checked before any is stored, so a refused file leaves nothing behind.
-        List<NoticeAttachment> attachments = [];
-        foreach (var file in files)
-        {
-            await using var content = file.OpenReadStream();
-            var header = new byte[FileRules.HeaderLength];
-            var read = await content.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false, ct);
-            var created = NoticeAttachment.Create(notice.Id, attachments.Count, file.FileName, header.AsSpan(0, read), file.Length);
-            if (!created.IsSuccess) return created.Error!.ToProblem(http);
-            attachments.Add(created.Value!);
-        }
-
-        var condoId = tenant.CondoId!.Value;
-        for (var i = 0; i < attachments.Count; i++)
-        {
-            await using var content = files[i].OpenReadStream();
-            await store.SaveAsync(FileRules.StorageKey(condoId, attachments[i].Id), content, ct);
-        }
+        var attachments = await NoticeFiles.CheckAsync(notice.Id, files, kept: 0, ct);
+        if (!attachments.IsSuccess) return attachments.Error!.ToProblem(http);
+        await NoticeFiles.StoreAsync(store, tenant.CondoId!.Value, files, attachments.Value!, ct);
 
         db.Add(notice);
-        db.AddRange(attachments);
-        jobs.Enqueue(new NoticeAnnouncement(notice.Id));
+        db.AddRange(attachments.Value!);
+        jobs.Enqueue(new NoticeAnnouncement(notice.Id, notice.ScheduledFor), notBefore: notice.ScheduledFor);
         await db.SaveChangesAsync(ct);
-        return Results.Created($"/building/notices/{notice.Id}", NoticeResponse.From(notice, attachments));
+        return Results.Created($"/building/notices/{notice.Id}", NoticeResponse.From(notice, attachments.Value!));
     }
 }

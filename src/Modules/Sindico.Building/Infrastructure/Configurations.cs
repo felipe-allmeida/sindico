@@ -50,6 +50,9 @@ internal sealed class NoticeConfiguration : IEntityTypeConfiguration<Notice>
         b.ToTable("notices");
         b.Property(x => x.Title).HasMaxLength(Notice.TitleMaxLength);
         b.Property(x => x.Body).HasMaxLength(Notice.BodyMaxLength);
+        // Checked again on every save: the sending that starts and a change made at the same moment cannot both be written.
+        b.Property(x => x.ScheduledFor).IsConcurrencyToken();
+        b.Property(x => x.SentAt).IsConcurrencyToken();
         b.HasIndex(x => new { x.CondoId, x.PublishedAt });
     }
 }
