@@ -6,7 +6,7 @@ import { errorMessage } from '../../../api/client'
 import { useRemoveArea, useReservations, useSaveArea } from '../../../api/queries'
 import type { CommonArea } from '../../../api/types'
 import { useAddress } from '../../../app/routing/address'
-import { bodyOf, draftOf, openBookings, type AreaDraft } from '../../../lib/areas'
+import { areaStatus, bodyOf, draftOf, openBookings, scheduleComplete, type AreaDraft } from '../../../lib/areas'
 import { todayISO } from '../../../lib/dates'
 import { Button } from '../../design-system/button/Button'
 import { Card } from '../../design-system/card/Card'
@@ -14,6 +14,7 @@ import { DetailHeader } from '../../design-system/detail-header/DetailHeader'
 import { Done, useDone } from '../../design-system/done/Done'
 import { ErrorNote } from '../../design-system/error-note/ErrorNote'
 import { Split } from '../../design-system/split/Split'
+import { StatusTag } from '../../design-system/status-tag/StatusTag'
 import { Tabs } from '../../design-system/tabs/Tabs'
 import { AreaCover } from '../areas/AreaCover'
 import { muted } from '../areas/look'
@@ -44,11 +45,13 @@ export function AreaEditor({ area }: AreaEditorProps): ReactElement {
   const tab = address.oneOf('tab', areaTabs, 'data')
   const [draft, setDraft] = useState<AreaDraft>(() => draftOf(area))
   const [missing, setMissing] = useState(false)
+  const [incomplete, setIncomplete] = useState(false)
   const [done, setDone] = useDone()
   const save = useSaveArea()
   const remove = useRemoveArea()
   const reservations = useReservations()
   const change = (values: Partial<AreaDraft>) => setDraft((current) => ({ ...current, ...values }))
+  const status = areaStatus(area)
   const bookings = openBookings(area.id, reservations.data ?? [], todayISO()).length
 
   async function submit(event: FormEvent) {
@@ -57,6 +60,9 @@ export function AreaEditor({ area }: AreaEditorProps): ReactElement {
     setMissing(nameless)
     // The name is on the first tab, so that is where the person is taken to see what is missing.
     if (nameless) return address.change({ tab: null })
+    const unfinished = !scheduleComplete(draft.schedule)
+    setIncomplete(unfinished)
+    if (unfinished) return address.change({ tab: 'hours' })
     const saved = await save.mutateAsync({ id: area.id, body: bodyOf(draft) }).catch(() => null)
     if (saved) setDone(t('Saved'))
   }
@@ -78,7 +84,9 @@ export function AreaEditor({ area }: AreaEditorProps): ReactElement {
   return (
     <>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 1.5 }}>
-        <DetailHeader back="/areas" backLabel={t('Back to common areas')} title={area.name} />
+        <DetailHeader back="/areas" backLabel={t('Back to common areas')} title={area.name}>
+          {status && <Box><StatusTag tone={status.tone}>{status.text}</StatusTag></Box>}
+        </DetailHeader>
         {area.booking?.mode === 'Team' && <Button variant="outlined" to={`/reservations?area=${area.id}`}>{t('See bookings')}</Button>}
       </Box>
       {address.text('photos') === 'failed' && <ErrorNote>{t('The area was saved, but the photos were not sent. Add them again.')}</ErrorNote>}
@@ -96,7 +104,7 @@ export function AreaEditor({ area }: AreaEditorProps): ReactElement {
               <RemoveArea area={area} bookings={bookings} pending={remove.isPending} onRemove={() => remove.mutate(area.id, { onSuccess: () => navigate('/areas') })} />,
             ),
           },
-          { value: 'hours', label: t('Hours'), content: tab === 'hours' && panel(<AreaHoursCard draft={draft} onChange={change} />) },
+          { value: 'hours', label: t('Hours'), content: tab === 'hours' && panel(<AreaHoursCard draft={draft} onChange={change} incomplete={incomplete} />) },
           { value: 'booking', label: t('Booking'), content: tab === 'booking' && panel(<AreaBookingCards draft={draft} onChange={change} />) },
         ]} />
       </Box>

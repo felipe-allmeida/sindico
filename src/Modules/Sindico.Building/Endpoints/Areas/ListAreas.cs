@@ -15,12 +15,13 @@ public sealed class ListAreas : IEndpoint
         app.MapGet("/building/areas", Handle).RequirePermission(Permissions.BuildingRead).WithTags("Building");
 
     /// <summary>
-    ///     Returns the common areas of the building that were not removed, by name, each with its photos.
+    ///     Returns the common areas of the building that were not removed, by name, each with its photos and how it
+    ///     stands now by the clock of the building.
     /// </summary>
-    private static async Task<IResult> Handle(AppDbContext db, CancellationToken ct)
+    private static async Task<IResult> Handle(AppDbContext db, TimeProvider clock, CancellationToken ct)
     {
         var areas = await db.Set<CommonArea>().AsNoTracking().Where(a => a.RemovedAt == null).OrderBy(a => a.Name).ToListAsync(ct);
         var photos = (await db.Set<AreaPhoto>().AsNoTracking().OrderBy(p => p.AddedAt).ThenBy(p => p.Id).ToListAsync(ct)).ToLookup(p => p.AreaId);
-        return Results.Ok(areas.Select(a => AreaResponse.From(a, photos[a.Id])));
+        return Results.Ok(areas.Select(a => AreaResponse.From(a, photos[a.Id], clock)));
     }
 }

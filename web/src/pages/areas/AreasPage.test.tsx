@@ -52,14 +52,37 @@ describe('common areas', () => {
     expect(screen.getByRole('link', { name: 'Adicionar área' })).toHaveAttribute('href', '/areas/new')
   })
 
+  it('each area tells how it stands now and its hours day by day, to the team and to a resident', async () => {
+    const week = (['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'] as const).map((day) => ({ day, opens: '09:00', closes: '22:00' }))
+    const areas = [
+      { ...area, schedule: week, status: { state: 'Open', at: '22:00' } },
+      { ...area, id: 'a2', name: 'Quadra', schedule: [{ day: 'Saturday', opens: '18:00', closes: '23:30' }], status: { state: 'OpensLater', at: '18:00' } },
+      { ...area, id: 'a3', name: 'Piscina', schedule: week, status: { state: 'ClosedToday', at: null } },
+      { ...area, id: 'a4', name: 'Academia', schedule: [], status: { state: 'MissingHours', at: null } },
+    ]
+    signIn()
+    fakeApi({ 'GET /me': me('Resident'), 'GET /building/areas': areas })
+    renderAt('/areas')
+
+    expect(await screen.findByText('Aberta até 22h')).toBeInTheDocument()
+    expect(screen.getByText('Abre às 18h')).toBeInTheDocument()
+    expect(screen.getByText('Fechada hoje')).toBeInTheDocument()
+    expect(screen.getByText('Falta o horário')).toBeInTheDocument()
+    expect(screen.getAllByText('Seg a sex, das 9h às 22h')).toHaveLength(2)
+    expect(screen.getByText('Sáb, das 18h às 23h30')).toBeInTheDocument()
+    // Only the area that has no day told keeps the hours written as a text.
+    expect(screen.getAllByText('Todos os dias, das 8h às 22h')).toHaveLength(1)
+  })
+
   it('on a phone each area of the team is a row with how it is booked', async () => {
     await onPhone(async () => {
       signIn()
-      fakeApi({ 'GET /me': me('Manager'), 'GET /building/areas': [area], 'GET /building/reservations': [] })
+      fakeApi({ 'GET /me': me('Manager'), 'GET /building/areas': [{ ...area, status: { state: 'Open', at: '22:00' } }], 'GET /building/reservations': [] })
       renderAt('/areas')
 
       const row = await screen.findByRole('link', { name: 'Coliving' })
       expect(within(row).getByText('Reserva para o dia todo, a equipe confirma')).toBeInTheDocument()
+      expect(within(row).getByText('Aberta até 22h')).toBeInTheDocument()
       expect(within(row).getByText('Sem foto ainda')).toBeInTheDocument()
       expect(screen.queryByText('Todos os dias, das 8h às 22h')).not.toBeInTheDocument()
     })

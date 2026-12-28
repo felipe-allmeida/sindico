@@ -378,6 +378,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(200)")
                     .HasColumnName("hours");
 
+                b.Property<string>("HoursByDay")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)")
+                    .HasColumnName("hours_by_day");
+
                 b.Property<string>("Name")
                     .IsRequired()
                     .HasMaxLength(80)

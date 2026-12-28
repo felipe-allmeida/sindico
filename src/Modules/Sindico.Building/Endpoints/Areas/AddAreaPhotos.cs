@@ -54,6 +54,6 @@ public sealed class AddAreaPhotos : IEndpoint
 
         db.AddRange(photos);
         await db.SaveChangesAsync(ct);
-        return Results.Ok(AreaResponse.From(area, [.. kept, .. photos]));
+        return Results.Ok(AreaResponse.From(area, [.. kept, .. photos], clock));
     }
 }
