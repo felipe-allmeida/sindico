@@ -1,14 +1,21 @@
 namespace Sindico.Common.Conversation;
 
 /// <summary>
-///     Represents a published notice waiting to be sent to the people of its condo outside the site.
+///     Represents a notice waiting to be sent to the people of its condo outside the site.
 /// </summary>
 /// <remarks>
-///     Queued by the building module in the same save as the notice and sent by the conversation module, so
-///     publishing a notice never waits for the channel.
+///     <para>
+///         Queued by the building module in the same save as the notice and sent by the conversation module, so
+///         publishing a notice never waits for the channel.
+///     </para>
+///     <para>
+///         A scheduled notice is queued not to run before its time. When the team changes the time, a new job is
+///         queued and the earlier one, which carries the old time, sends nothing.
+///     </para>
 /// </remarks>
 /// <param name="NoticeId">The notice.</param>
-public sealed record NoticeAnnouncement(Guid NoticeId) : Sindico.Common.Jobs.IJob
+/// <param name="ScheduledFor">The time the notice had when the job was queued, or <see langword="null" /> for one sent as soon as it was written.</param>
+public sealed record NoticeAnnouncement(Guid NoticeId, DateTimeOffset? ScheduledFor = null) : Sindico.Common.Jobs.IJob
 {
     public static string Kind => "notice-announcement";
 }

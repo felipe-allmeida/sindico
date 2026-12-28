@@ -7,15 +7,33 @@ using Microsoft.EntityFrameworkCore;
 namespace Sindico.Building.Infrastructure;
 
 /// <summary>
-///     Reads the published notices of the condo of the current request, with their files.
+///     Reads the notices of the condo of the current request that went out, with their files.
 /// </summary>
-public sealed class NoticeBoard(AppDbContext db) : INoticeBoard
+public sealed class NoticeBoard(AppDbContext db, TimeProvider clock) : INoticeBoard
 {
     public Task<IReadOnlyList<NoticeLine>> LatestAsync(int take, CancellationToken ct) =>
-        LinesAsync(db.Set<Notice>().Where(n => n.WithdrawnAt == null).OrderByDescending(n => n.PublishedAt).Take(take), ct);
+        LinesAsync(db.Set<Notice>().Where(n => n.WithdrawnAt == null && n.SentAt != null).OrderByDescending(n => n.PublishedAt).Take(take), ct);
 
     public Task<IReadOnlyList<NoticeLine>> ByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct) =>
-        LinesAsync(db.Set<Notice>().Where(n => n.WithdrawnAt == null && ids.Contains(n.Id)).OrderBy(n => n.PublishedAt), ct);
+        LinesAsync(db.Set<Notice>().Where(n => n.WithdrawnAt == null && n.SentAt != null && ids.Contains(n.Id)).OrderBy(n => n.PublishedAt), ct);
+
+    public async Task<NoticeLine?> TakeAsync(Guid noticeId, DateTimeOffset? scheduledFor, CancellationToken ct)
+    {
+        var notice = await db.Set<Notice>().FirstOrDefaultAsync(n => n.Id == noticeId, ct);
+        if (notice is null || !notice.StartSending(scheduledFor, clock.GetUtcNow())) return null;
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // The team changed or cancelled the notice at this very moment: this job sends nothing.
+            db.Entry(notice).State = EntityState.Detached;
+            return null;
+        }
+
+        return (await ByIdsAsync([noticeId], ct)).FirstOrDefault();
+    }
 
     private async Task<IReadOnlyList<NoticeLine>> LinesAsync(IQueryable<Notice> query, CancellationToken ct)
     {

@@ -15,6 +15,10 @@ namespace Sindico.Conversation.Infrastructure;
 /// </summary>
 /// <remarks>
 ///     <para>
+///         Who receives is read when the sending starts, not when the notice was written. A notice that was cancelled,
+///         or whose time is no longer the one the job carries, is not sent.
+///     </para>
+///     <para>
 ///         Who wrote in the last day gets the notice right away, in one message with its first file. Anyone else
 ///         gets the approved template, when there is one, and the notice itself when they next write.
 ///     </para>
@@ -33,8 +37,8 @@ public sealed class NoticeBroadcast(
     public async Task HandleAsync(NoticeAnnouncement job, CancellationToken ct)
     {
         audit.Source = "conversation";
-        var notice = (await board.ByIdsAsync([job.NoticeId], ct)).FirstOrDefault();
-        if (notice is null) return;
+        // The notice is marked as going out here: from now on the team can no longer edit or cancel it.
+        if (await board.TakeAsync(job.NoticeId, job.ScheduledFor, ct) is not { } notice) return;
         // The counts are written in the last save of the sending, before the job is marked done: a job taken again
         // after that save has nobody left to reach.
         if (await db.Set<Announcement>().AnyAsync(a => a.NoticeId == notice.Id, ct)) return;
