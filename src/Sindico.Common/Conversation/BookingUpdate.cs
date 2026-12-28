@@ -15,6 +15,11 @@ public enum BookingOutcome
     ///     The team confirmed the booking of someone else for the same day or shift.
     /// </summary>
     GaveWay,
+
+    /// <summary>
+    ///     The area was removed from the building, and the booking was cancelled with it.
+    /// </summary>
+    AreaRemoved,
 }
 
 /// <summary>
