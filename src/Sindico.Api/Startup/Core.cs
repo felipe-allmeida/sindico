@@ -36,7 +36,10 @@ public static class Core
         services.AddScoped<AccessHistory>();
         services.AddScoped<IChangeTrail, ChangeTrail>();
         services.AddScoped<Sindico.Common.Security.IMemberDirectory, Sindico.Identity.Infrastructure.MemberDirectory>();
-        services.AddScoped<Sindico.Common.Security.IPartDirectory, Sindico.Units.Infrastructure.PartDirectory>();
+        services.AddScoped<Sindico.Units.Infrastructure.PartDirectory>();
+        services.AddScoped<Sindico.Common.Security.IPartDirectory>(sp => sp.GetRequiredService<Sindico.Units.Infrastructure.PartDirectory>());
+        services.AddScoped<Sindico.Common.Security.IPartObserver, Sindico.Finance.Infrastructure.PartAccounts>();
+        services.AddScoped<Sindico.Common.Security.IMemberContacts, Sindico.Identity.Infrastructure.MemberContacts>();
         services.AddScoped<Sindico.Common.Security.IUnitCensus, Sindico.Units.Infrastructure.UnitCensus>();
         services.AddScoped<Sindico.Common.Security.IUnitDirectory, Sindico.Units.Infrastructure.UnitDirectory>();
         services.AddScoped<Sindico.Common.Security.IUnitLabels, Sindico.Units.Infrastructure.UnitLabels>();
@@ -92,6 +95,7 @@ public static class Core
         services.AddScoped<Sindico.Common.Conversation.INoticeBoard, Sindico.Building.Infrastructure.NoticeBoard>();
         services.AddScoped<Sindico.Common.Knowledge.IBuildingKnowledge, Sindico.Building.Infrastructure.BuildingKnowledge>();
         services.AddScoped<Sindico.Building.Infrastructure.BookingDesk>();
+        services.AddScoped<Sindico.Building.Infrastructure.BookingCancellation>();
         services.AddScoped<Sindico.Building.Infrastructure.PollDesk>();
         services.AddScoped<Sindico.Common.Conversation.IBallotBox, Sindico.Building.Infrastructure.BallotBox>();
         services.AddScoped<Sindico.Common.Conversation.IBookingDesk>(sp => sp.GetRequiredService<Sindico.Building.Infrastructure.BookingDesk>());

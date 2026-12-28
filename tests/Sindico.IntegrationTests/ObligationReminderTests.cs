@@ -122,7 +122,7 @@ public class ObligationReminderTests(ApiFixture api)
         var title = $"Extintores {Guid.NewGuid():N}";
         var id = await CreateAsync(manager, title, api.Today.AddDays(3), leadDays: 2, recurrence: 6);
         Assert.Equal(HttpStatusCode.OK,
-            (await manager.PutAsJsonAsync($"/building/obligations/{id}/completion", new { doneOn = Iso(api.Today), note = "" })).StatusCode);
+            (await manager.PutAsJsonAsync($"/building/obligations/{id}/completion", new { company = "Empresa Modelo", doneOn = Iso(api.Today), note = "" })).StatusCode);
 
         await AdvanceAsync(condoId, TimeSpan.FromDays(3));
 
@@ -138,7 +138,7 @@ public class ObligationReminderTests(ApiFixture api)
         var id = await CreateAsync(manager, title, api.Today.AddDays(3), leadDays: 2, recurrence: 1);
         for (var i = 0; i < 2; i++)
             Assert.Equal(HttpStatusCode.OK,
-                (await manager.PutAsJsonAsync($"/building/obligations/{id}/completion", new { doneOn = Iso(api.Today), note = "" })).StatusCode);
+                (await manager.PutAsJsonAsync($"/building/obligations/{id}/completion", new { company = "Empresa Modelo", doneOn = Iso(api.Today), note = "" })).StatusCode);
         var due = api.Today.AddMonths(1);
 
         await AdvanceAsync(condoId, TimeSpan.FromDays(due.DayNumber - api.Today.DayNumber + 1));
@@ -146,6 +146,37 @@ public class ObligationReminderTests(ApiFixture api)
         var sent = Reminders(title);
         Assert.Equal(team.Length * 2, sent.Count);
         Assert.All(sent.GroupBy(m => (m.To, m.Subject)), g => Assert.Single(g));
+    }
+
+    [Fact]
+    public async Task A_corrected_deadline_is_reminded_only_of_its_new_date()
+    {
+        var (condoId, manager, team) = await NewCondoAsync("Edifício Corrigido");
+        var title = $"Laudo {Guid.NewGuid():N}";
+        var id = await CreateAsync(manager, title, api.Today.AddDays(3), leadDays: 2);
+        var due = api.Today.AddDays(8);
+        object Body(DateOnly dueDate, string notes) =>
+            new { title, category = "Inspection", dueDate = Iso(dueDate), recurrenceMonths = 12, notes, leadDays = 2 };
+
+        Assert.Equal(HttpStatusCode.OK, (await manager.PutAsJsonAsync($"/building/obligations/{id}", Body(due, ""))).StatusCode);
+        Assert.Equal(4, await WaitingRemindersAsync(condoId));
+        Assert.Equal(HttpStatusCode.OK, (await manager.PutAsJsonAsync($"/building/obligations/{id}", Body(due, "Só a observação mudou."))).StatusCode);
+        Assert.Equal(4, await WaitingRemindersAsync(condoId));
+
+        await AdvanceAsync(condoId, TimeSpan.FromDays(3));
+        Assert.Empty(Reminders(title));
+        Assert.Equal(2, await WaitingRemindersAsync(condoId));
+
+        await AdvanceAsync(condoId, TimeSpan.FromDays(3));
+        var ahead = Reminders(title);
+        Assert.Equal(team.Order(StringComparer.Ordinal), ahead.Select(m => m.To).Order(StringComparer.Ordinal));
+        Assert.All(ahead, m => Assert.Equal($"{title} vence em {due:dd/MM/yyyy} no Edifício Corrigido", m.Subject));
+
+        await AdvanceAsync(condoId, TimeSpan.FromDays(2));
+        var today = Reminders(title).Skip(2).ToList();
+        Assert.Equal(2, today.Count);
+        Assert.All(today, m => Assert.Equal($"{title} vence hoje no Edifício Corrigido", m.Subject));
+        Assert.Equal(0, await WaitingRemindersAsync(condoId));
     }
 
     [Fact]

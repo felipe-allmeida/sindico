@@ -41,6 +41,8 @@ export interface Roster {
   /** How the lines were taken from the file: straight from the columns, or by the language model. */
   source: 'Table' | 'Model' | null
   lines: RosterLine[]
+  /** The condos the lines name that the building does not have yet; saving creates them only when confirmed. */
+  newParts?: string[]
 }
 
 export interface RosterOutcome {
@@ -491,8 +493,15 @@ export interface Completion {
   /** The due date when it was done; null when the obligation had none yet. */
   dueDate: string | null
   onTime: boolean | null
+  /** Who did the service; null in a record made before it was asked, or for a deadline that had no date yet. */
+  company: string | null
   note: string
+  /** The proof; null when there is none or it was removed from the documents. */
   documentId: string | null
+  /** The name of the file of the proof. */
+  fileName: string | null
+  /** The name of who recorded it; null for who is not of the team. */
+  recordedBy: string | null
 }
 
 export interface Obligation {
@@ -729,8 +738,8 @@ export interface Reservation {
   answer: string
   createdAt: string
   mine: boolean
-  /** Why a refused booking gave way: another one was confirmed, or it was not drawn. */
-  cause?: 'None' | 'OtherConfirmed' | 'NotDrawn'
+  /** Why a booking was refused or cancelled without the team deciding on it: another one was confirmed, it was not drawn, or the area was removed. */
+  cause?: 'None' | 'OtherConfirmed' | 'NotDrawn' | 'AreaRemoved' | 'AreaClosed'
 }
 
 /** A day or shift of an area that someone holds, or that people wait for when `waiting` is true. */
@@ -751,10 +760,38 @@ export interface Draw {
   entries: number | null
 }
 
+/** How an area stands now by the clock of the building; `at` is the time that changes it, as HH:mm, when there is one. */
+export interface AreaStatus {
+  state: 'MissingHours' | 'Open' | 'OpensLater' | 'ClosedToday' | 'ClosedUntil'
+  at: string | null
+  /** The last day the area is closed, when it is closed for a while. */
+  until?: string | null
+}
+
+/** The days an area is closed for a while, both closed; `reason` is empty when the team gave none. */
+export interface AreaClosure {
+  firstDay: string
+  lastDay: string
+  reason: string
+}
+
+/** The hours an area is open on one day of the week, as HH:mm; closing at or before the opening is on the next day. */
+export interface AreaDay {
+  day: 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday' | 'Sunday'
+  opens: string
+  closes: string
+}
+
 export interface CommonArea {
   id: string
   name: string
+  /** The hours as a text, from before they were told day by day; what is told while `schedule` is empty. */
   hours: string
+  /** The hours day by day, from Monday to Sunday. A day that is not here is a day the area is closed. */
+  schedule?: AreaDay[]
+  status?: AreaStatus
+  /** The closure of the area that is going on or the next one to start, when there is one. */
+  closure?: AreaClosure | null
   capacity: number | null
   needsBooking: boolean
   booking?: AreaBooking
@@ -895,7 +932,7 @@ export interface SurveyComment {
 
 /** The kinds of thing whose changes the audit shows, by the names the server gives them. */
 export type ChangedKind =
-  | 'BuildingInfo' | 'BuildingProfile' | 'CommitmentMark' | 'CommonArea' | 'Condo' | 'CustomCommitment' | 'Document' | 'DrawDate'
+  | 'AreaClosure' | 'BuildingInfo' | 'BuildingProfile' | 'CommitmentMark' | 'CommonArea' | 'Condo' | 'CustomCommitment' | 'Document' | 'DrawDate'
   | 'Employee' | 'FindingReview' | 'LedgerEntry' | 'Membership' | 'Notice' | 'Obligation' | 'ObligationCompletion' | 'Occupancy' | 'Poll'
   | 'Procurement' | 'Quote' | 'Reservation' | 'ServiceBrand' | 'ServiceContract' | 'StatementImport' | 'StoredFile' | 'Survey'
   | 'Ticket' | 'Unit' | 'User' | 'Visit' | 'VisitPhoto'
@@ -1033,4 +1070,57 @@ export interface PollTurnout {
   missing: string[]
   /** The units nobody can vote for yet. */
   unitsWithoutVoter: string[]
+}
+
+/** How a building calls its constructions. */
+export type BlockWord = 'Block' | 'Tower'
+
+/** One of the condos that share a building, such as the residential and the commercial ones. */
+export type BuildingPart = { id: string; name: string; units: number }
+
+/** How the building is laid out: its condos, in the order the team gave them, and how it calls its towers. */
+export type UnitLayout = { blockWord: BlockWord; parts: BuildingPart[]; units: number }
+
+/** A unit on the map of its tower: the line it is drawn on, how many people it has and whether a phone is missing. */
+export type MapUnit = { id: string; number: string; group: string; people: number; missingPhone: boolean }
+
+/** One tower of the building, unit by unit, with the counts of the whole building. No name comes with it. */
+export type UnitMap = {
+  blockWord: BlockWord
+  parts: string[]
+  counts: { all: number; empty: number; missingPhone: number }
+  part: string
+  blocks: string[]
+  block: string
+  units: MapUnit[]
+}
+
+/** What narrows the units of the building to the ones that lack something. */
+export type UnitFilter = 'Empty' | 'MissingPhone'
+
+export type CardPerson = { userId: string; name: string; kind: ResidentKind; livesHere: boolean; missingPhone: boolean }
+
+/** A unit with the names of its people, as a floor, a filter or a search lists it. */
+export type UnitCard = { id: string; part: string; block: string; number: string; people: CardPerson[] }
+
+/** One page of the units found, sixty at a time. */
+export type UnitCards = { total: number; units: UnitCard[] }
+
+export type UnitPerson = { userId: string; name: string; kind: ResidentKind; livesHere: boolean; phone: string | null; email: string; role: Role }
+
+/** One unit with its people and their contacts. */
+export type UnitDetails = { id: string; part: string; block: string; number: string; people: UnitPerson[] }
+
+/** A range of units as the team types it. */
+export type UnitRange = { part: string; blocks: string; first: string; last: string; mode: 'Floor' | 'Sequence' | ''; missing: string }
+
+/** What a range of units creates, floor by floor and tower by tower. */
+export type UnitPlan = {
+  canChooseMode: boolean
+  mode: 'Floor' | 'Sequence'
+  floors: { floor: number | null; first: string | null; last: string | null; count: number }[]
+  blocks: { block: string; fresh: number; existing: number }[]
+  fresh: number
+  existing: number
+  outside: string[]
 }

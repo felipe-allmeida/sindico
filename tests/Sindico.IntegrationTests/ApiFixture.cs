@@ -238,6 +238,15 @@ public sealed class ApiFixture : IAsyncLifetime
         return (body!.CondoId, body.ManagerUserId);
     }
 
+    /// <summary>
+    ///     Registers the condos that share a building, so that its units can be created in them.
+    /// </summary>
+    /// <param name="manager">A session of the team of the building.</param>
+    /// <param name="names">The names of the condos, two or more.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public static async Task SetPartsAsync(HttpClient manager, params string[] names) =>
+        (await manager.PutAsJsonAsync("/units/layout", new { blockWord = "Block", parts = names.Select(name => new { name }) })).EnsureSuccessStatusCode();
+
     public async Task<HttpClient> LoginAsync(string email, Guid? condoId = null)
     {
         var client = Anonymous();

@@ -26,6 +26,9 @@ const EmployeesPage = screen(() => import('../../pages/employees/EmployeesPage')
 const PeoplePage = screen(() => import('../../pages/people/PeoplePage'), 'PeoplePage')
 const ProcurementPage = screen(() => import('../../pages/procurement/ProcurementPage'), 'ProcurementPage')
 const ProcurementsPage = screen(() => import('../../pages/procurements/ProcurementsPage'), 'ProcurementsPage')
+const DeadlinePage = screen(() => import('../../pages/deadline/DeadlinePage'), 'DeadlinePage')
+const DeadlineDatesPage = screen(() => import('../../pages/deadline-dates/DeadlineDatesPage'), 'DeadlineDatesPage')
+const NewDeadlinePage = screen(() => import('../../pages/new-deadline/NewDeadlinePage'), 'NewDeadlinePage')
 const CommitmentsPage = screen(() => import('../../pages/commitments/CommitmentsPage'), 'CommitmentsPage')
 const ReportPage = screen(() => import('../../pages/report/ReportPage'), 'ReportPage')
 const SurveyPage = screen(() => import('../../pages/survey/SurveyPage'), 'SurveyPage')
@@ -36,6 +39,10 @@ const ImportPage = screen(() => import('../../pages/import/ImportPage'), 'Import
 const AuditPage = screen(() => import('../../pages/audit/AuditPage'), 'AuditPage')
 const AccountPage = screen(() => import('../../pages/account/AccountPage'), 'AccountPage')
 const UnitsPage = screen(() => import('../../pages/units/UnitsPage'), 'UnitsPage')
+const UnitPage = screen(() => import('../../pages/unit/UnitPage'), 'UnitPage')
+const NewUnitPage = screen(() => import('../../pages/new-unit/NewUnitPage'), 'NewUnitPage')
+const NewUnitRangePage = screen(() => import('../../pages/new-units/NewUnitRangePage'), 'NewUnitRangePage')
+const BuildingDataPage = screen(() => import('../../pages/building-data/BuildingDataPage'), 'BuildingDataPage')
 
 /** One permission of the API, such as tickets:open. */
 type PermissionName = (typeof Permission)[keyof typeof Permission]
@@ -88,6 +95,9 @@ export const routes: readonly AppRoute[] = [
   { path: '/conversations', page: ConversationsPage, menu: { group: 'service', label: (t) => t('Conversations'), icon: 'ChatBubble', permission: Permission.ConversationsRead } },
   { path: '/conversations/:userId', page: ConversationPage },
   { path: '/commitments', page: CommitmentsPage, menu: { group: 'management', label: (t) => t('Commitments'), icon: 'Checklist', permission: Permission.ServiceRead } },
+  { path: '/commitments/deadlines/new', page: NewDeadlinePage },
+  { path: '/commitments/deadlines/dates', page: DeadlineDatesPage },
+  { path: '/commitments/deadlines/:id', page: DeadlinePage },
   { path: '/report', page: ReportPage },
   { path: '/notices', page: NoticesPage, menu: { group: 'service', label: (t) => t('Notices'), icon: 'Bell', permission: Permission.BuildingRead } },
   { path: '/polls', page: PollsPage, menu: { group: 'service', label: (t) => t('Polls'), icon: 'Poll', permission: Permission.BuildingRead } },
@@ -110,6 +120,10 @@ export const routes: readonly AppRoute[] = [
   { path: '/reservations', page: ReservationsPage, menu: { group: 'building', label: (t) => t('Bookings'), icon: 'Calendar', permission: Permission.BuildingRead } },
   { path: '/units', page: UnitsPage, menu: { group: 'building', label: (t) => t('Units'), icon: 'Building', permission: Permission.UnitsRead } },
   { path: '/units/import', page: ImportPage },
+  { path: '/units/new', page: NewUnitPage },
+  { path: '/units/new/range', page: NewUnitRangePage },
+  { path: '/units/:unitId', page: UnitPage },
+  { path: '/building', page: BuildingDataPage },
   { path: '/account', page: AccountPage },
   { path: '/people', page: PeoplePage, menu: { group: 'building', label: (t) => t('People'), icon: 'People', permission: Permission.MembersRead } },
   { path: '/audit', page: AuditPage, menu: { group: 'control', label: (t) => t('Audit'), icon: 'Shield', permission: Permission.AuditRead } },

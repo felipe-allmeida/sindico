@@ -1,6 +1,7 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { session } from '../app/session/session'
 import { api, upload, submitForm } from './client'
+import type { UnitCards, UnitDetails, UnitFilter, UnitLayout, UnitMap, UnitPlan, UnitRange } from './types'
 import type { AccessLogEntry, AuditList, AuditQuery, DayRange, EmployeeContact, EmployeeDetails, EmployeeFunction, RecordedChange, RememberedDevice } from './types'
 import type { Brand, BuildingInfo, BuildingProfile, CatalogItem, Draw, Reservation, TakenSlot, ChatMessage, ChatOutcome, ConversationList, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, NoticeReach, Obligation, ObligationCategory, Obligations, Poll, PollCounting, PollTurnout, Entry, EntryCategory, FinancePanel, FindingVerdict, ImportRecord, MonthSummary, Procurement, Statement, StatementImport, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Roster, RosterEntry, RosterOutcome, Ticket, TicketCategory, TicketDetails, TicketPage, TicketStatus, TicketSummary, Unit } from './types'
 
@@ -12,6 +13,8 @@ export const keys = {
   devices: ['me', 'devices'] as const,
   dashboard: ['dashboard'] as const,
   units: ['units'] as const,
+  /** Everything the screen of the units reads: the layout, the map, the cards and each unit. */
+  unitScreen: ['unit-screen'] as const,
   myUnits: ['my-units'] as const,
   members: ['members'] as const,
   employees: ['employees'] as const,
@@ -155,15 +158,89 @@ export function useRemoveEmployee() {
 function useRefresh() {
   const client = useQueryClient()
   return () => {
-    for (const queryKey of [keys.units, keys.members, keys.dashboard, keys.myUnits]) void client.invalidateQueries({ queryKey })
+    for (const queryKey of [keys.units, keys.members, keys.dashboard, keys.myUnits, keys.unitScreen]) void client.invalidateQueries({ queryKey })
   }
+}
+
+/** The condos that share the building and how it calls its towers. */
+export function useUnitLayout(enabled = true) {
+  return useQuery({ queryKey: [...keys.unitScreen, 'layout'], queryFn: () => api<UnitLayout>('/units/layout'), enabled })
+}
+
+/** Saves the whole list of the condos of the building and how it calls its towers. */
+export function useSaveUnitLayout() {
+  const onSuccess = useRefresh()
+  return useMutation({
+    mutationFn: (body: { blockWord: string; parts: { id: string | null; name: string }[] }) => api<UnitLayout>('/units/layout', { method: 'PUT', body }),
+    onSuccess,
+  })
+}
+
+/** The part of an address after the question mark, without the values left empty. */
+const asked = (values: Record<string, string | number | undefined>): string => {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(values)) if (value !== undefined && value !== '') params.set(key, String(value))
+  const text = params.toString()
+  return text ? `?${text}` : ''
+}
+
+/** One tower of the building, unit by unit, with the counts of the whole building; no name comes with it. */
+export function useUnitMap(part: string, block: string) {
+  return useQuery({
+    queryKey: [...keys.unitScreen, 'map', part, block], queryFn: () => api<UnitMap>(`/units/map${asked({ part, block })}`),
+    placeholderData: keepPreviousData, refetchInterval: everyMinute,
+  })
+}
+
+/** What the cards of units are asked for: the line of a tower, or a filter and a search over the whole building. */
+export type UnitCardsQuery = { part?: string; block?: string; group?: string; filter?: UnitFilter | ''; q?: string }
+
+/** The units of a floor, of a filter or of a search with the names of their people, sixty at a time. */
+export function useUnitCards(cards: UnitCardsQuery, enabled = true) {
+  return useInfiniteQuery({
+    queryKey: [...keys.unitScreen, 'cards', cards],
+    queryFn: ({ pageParam }) => {
+      const params = new URLSearchParams()
+      for (const [key, value] of Object.entries({ part: cards.part, block: cards.block, filter: cards.filter, q: cards.q })) if (value) params.set(key, value)
+      // The group of the numbers with no pattern is the empty text, which still has to reach the server.
+      if (cards.group !== undefined) params.set('group', cards.group)
+      if (pageParam > 0) params.set('skip', String(pageParam))
+      return api<UnitCards>(`/units/cards?${params.toString()}`)
+    },
+    initialPageParam: 0,
+    getNextPageParam: (last, pages) => {
+      const shown = pages.reduce((sum, page) => sum + page.units.length, 0)
+      return last.units.length > 0 && shown < last.total ? shown : undefined
+    },
+    placeholderData: keepPreviousData, enabled,
+  })
+}
+
+/** One unit with its people and their contacts. */
+export function useUnit(unitId: string) {
+  return useQuery({ queryKey: [...keys.unitScreen, 'unit', unitId], queryFn: () => api<UnitDetails>(`/units/${unitId}`) })
+}
+
+/** What a range of units would create, without saving it. Asked only when both ends are typed. */
+export function useUnitPlan(range: UnitRange) {
+  return useQuery({
+    queryKey: [...keys.unitScreen, 'plan', range],
+    queryFn: () => api<UnitPlan>('/units/range/plan', { method: 'POST', body: range }),
+    enabled: range.first.trim() !== '' && range.last.trim() !== '', placeholderData: keepPreviousData, retry: false,
+  })
+}
+
+/** Creates the units of a range, in one or more towers. */
+export function useCreateUnitRange() {
+  const onSuccess = useRefresh()
+  return useMutation({ mutationFn: (range: UnitRange) => api<UnitPlan>('/units/range', { method: 'POST', body: range }), onSuccess })
 }
 
 export function useCreateUnits() {
   const onSuccess = useRefresh()
   return useMutation({
     mutationFn: (body: { part: string; block: string; numbers: string[] }) =>
-      api<{ created: number; alreadyExisting: number }>('/units', { method: 'POST', body }),
+      api<{ created: number; alreadyExisting: number; ids: string[] }>('/units', { method: 'POST', body }),
     onSuccess,
   })
 }
@@ -185,7 +262,8 @@ export function useCheckRoster() {
 export function useSaveRoster() {
   const onSuccess = useRefresh()
   return useMutation({
-    mutationFn: (lines: RosterEntry[]) => api<RosterOutcome>('/units/import', { method: 'POST', body: { lines } }),
+    mutationFn: ({ lines, createParts }: { lines: RosterEntry[]; createParts: boolean }) =>
+      api<RosterOutcome>('/units/import', { method: 'POST', body: { lines, createParts } }),
     onSuccess,
   })
 }
@@ -552,8 +630,31 @@ function useRefreshBuilding() {
 export function useCreateObligation() {
   const onSuccess = useRefreshBuilding()
   return useMutation({
-    mutationFn: (body: { title: string; category: ObligationCategory; dueDate: string; recurrenceMonths: number; notes: string; leadDays: number }) =>
-      api<Obligation>('/building/obligations', { method: 'POST', body }),
+    mutationFn: (body: ObligationTerms) => api<Obligation>('/building/obligations', { method: 'POST', body }),
+    onSuccess,
+  })
+}
+
+/** What the team writes about a deadline, when adding it and when correcting it. */
+export type ObligationTerms = { title: string; category: ObligationCategory; dueDate: string; recurrenceMonths: number; notes: string; leadDays: number }
+
+/** Corrects what was written about a deadline; what was recorded each time it was done stays as it is. */
+export function useCorrectObligation() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({
+    mutationFn: ({ id, ...body }: ObligationTerms & { id: string }) => api<Obligation>(`/building/obligations/${id}`, { method: 'PUT', body }),
+    onSuccess,
+  })
+}
+
+/** Gives a record left without proof its report, stored first as a document of the building under this title. */
+export function useAttachProof() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({
+    mutationFn: async ({ id, completionId, file, title }: { id: string; completionId: string; file: File; title: string }) => {
+      const documentId = (await upload<BuildingDocument>('/building/documents', file, { title, category: 'Reports' })).id
+      return api<Obligation>(`/building/obligations/${id}/completions/${completionId}/proof`, { method: 'PUT', body: { documentId } })
+    },
     onSuccess,
   })
 }
@@ -607,6 +708,8 @@ export function useOnboardBuilding() {
 export interface NewCompletion {
   id: string
   doneOn: string
+  /** Who did the service; asked once the deadline has a due date. */
+  company?: string
   note: string
   /** The proof, stored as a document of the building under this title before the completion is recorded. */
   proof: { file: File; title: string } | null
@@ -615,11 +718,11 @@ export interface NewCompletion {
 export function useCompleteObligation() {
   const onSuccess = useRefreshBuilding()
   return useMutation({
-    mutationFn: async ({ id, doneOn, note, proof }: NewCompletion) => {
+    mutationFn: async ({ id, doneOn, company, note, proof }: NewCompletion) => {
       const documentId = proof
         ? (await upload<BuildingDocument>('/building/documents', proof.file, { title: proof.title, category: 'Reports' })).id
         : null
-      return api<Obligation>(`/building/obligations/${id}/completion`, { method: 'PUT', body: { doneOn, note, documentId } })
+      return api<Obligation>(`/building/obligations/${id}/completion`, { method: 'PUT', body: { doneOn, company, note, documentId } })
     },
     onSuccess,
   })
@@ -744,8 +847,8 @@ export function useSaveArea() {
   })
 }
 
-export function useReservations() {
-  return useQuery({ queryKey: [...keys.building, 'reservations'], queryFn: () => api<Reservation[]>('/building/reservations'), refetchInterval: everyMinute })
+export function useReservations(enabled = true) {
+  return useQuery({ queryKey: [...keys.building, 'reservations'], queryFn: () => api<Reservation[]>('/building/reservations'), refetchInterval: everyMinute, enabled })
 }
 
 export function useTakenSlots(areaId: string) {
@@ -829,6 +932,33 @@ export function useAddAreaPhotos() {
 export function useRemoveAreaPhoto() {
   const onSuccess = useRefreshBuilding()
   return useMutation({ mutationFn: ({ id, photoId }: { id: string; photoId: string }) => api<void>(`/building/areas/${id}/photos/${photoId}`, { method: 'DELETE' }), onSuccess })
+}
+
+/** The bookings of an area that still stand between two days, which closing it on those days cancels. */
+export function useClosureBookings(areaId: string, firstDay: string, lastDay: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...keys.building, 'closure-bookings', areaId, firstDay, lastDay],
+    queryFn: () => api<Reservation[]>(`/building/areas/${areaId}/closure/bookings?firstDay=${firstDay}&lastDay=${lastDay}`),
+    enabled,
+  })
+}
+
+/** Closes an area for a while, or changes the closure it has; `bookings` are the ones seen, which are cancelled. */
+export function useCloseArea() {
+  const onSuccess = useRefreshBuilding()
+  const onError = useRefreshBuilding()
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: { reason: string; firstDay: string; lastDay: string; bookings: string[] } }) =>
+      api<CommonArea>(`/building/areas/${id}/closure`, { method: 'PUT', body }),
+    onSuccess,
+    // A refusal can be that the bookings changed, so the list is read again either way.
+    onError,
+  })
+}
+
+export function useReopenArea() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({ mutationFn: (id: string) => api<CommonArea>(`/building/areas/${id}/reopen`, { method: 'PUT' }), onSuccess })
 }
 
 export function useRemoveArea() {

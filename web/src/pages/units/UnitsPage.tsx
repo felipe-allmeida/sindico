@@ -1,94 +1,157 @@
 import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import type { Theme } from '@mui/material/styles'
-import { useState } from 'react'
+import { useLocation } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { useMembers, useUnits } from '../../api/queries'
+import { useUnitMap } from '../../api/queries'
 import { errorMessage } from '../../api/client'
-import { Permission, type Unit } from '../../api/types'
+import { Permission, type UnitFilter } from '../../api/types'
 import { useAddress } from '../../app/routing/address'
 import { useCurrentUser } from '../../app/session/me'
+import { AddMenu } from '../../components/design-system/add-menu/AddMenu'
 import { Button } from '../../components/design-system/button/Button'
 import { Card } from '../../components/design-system/card/Card'
-import { Done, useDone } from '../../components/design-system/done/Done'
+import { Done } from '../../components/design-system/done/Done'
 import { EmptyState } from '../../components/design-system/empty-state/EmptyState'
 import { ErrorNote } from '../../components/design-system/error-note/ErrorNote'
 import { PageHeader } from '../../components/design-system/page-header/PageHeader'
 import { Page } from '../../components/design-system/page/Page'
 import { SearchField } from '../../components/design-system/search-field/SearchField'
+import { Segmented } from '../../components/design-system/segmented/Segmented'
+import { Select } from '../../components/design-system/select/Select'
 import { Skeleton } from '../../components/design-system/skeleton/Skeleton'
-import { kindLabel, partLabel, unitLabel } from '../../lib/labels'
-import { EditUnit } from '../../components/features/units/EditUnit'
-import { LinkPerson } from '../../components/features/units/LinkPerson'
-import { NewUnits } from '../../components/features/units/NewUnits'
-import { folded, PageFooter, perPage } from '../../components/features/units/PageFooter'
-import { UnitsTable } from '../../components/features/units/UnitsTable'
+import { AddWays } from '../../components/features/units/AddWays'
+import { addWays } from '../../components/features/units/unitWays'
+import { FloorMap } from '../../components/features/units/FloorMap'
+import { UnitCardList } from '../../components/features/units/UnitCardList'
+import { partLabel } from '../../lib/labels'
+import { blockLabel, blockWordLabel, groupLabel } from '../../lib/units'
 
-/** The units of the building and who is linked to each one: a table on a wide screen, a list on a phone, ten at a time. The address keeps the search and the page. */
+const filters = ['', 'Empty', 'MissingPhone'] as const
+
+/** The line of numbers with no pattern has the empty text as its group, which an address cannot tell from no line. */
+const noPattern = 'x'
+
+/**
+ * The whole building, one tower at a time, floor by floor: a square for each unit, coloured by what it lacks.
+ * @remarks The address keeps the condo, the tower, the line open, the filter and the search. A filter or a search
+ * looks at the whole building and lists units with names, sixty at a time; names come only for who may read them. Up
+ * to three condos and four towers (three on a phone) sit side by side; more become a list to choose from.
+ */
 export function UnitsPage() {
   const { t } = useTranslation()
   const me = useCurrentUser()
   const canWrite = me.can(Permission.UnitsWrite)
-  const canImport = canWrite && me.can(Permission.MembersManage)
-  const units = useUnits()
-  const members = useMembers(me.can(Permission.MembersRead))
+  const canNames = me.can(Permission.MembersRead)
   const wide = useMediaQuery((theme: Theme) => theme.breakpoints.up('md'), { noSsr: true })
-  const [adding, setAdding] = useState(false)
-  const [linking, setLinking] = useState<string | null>(null)
-  const [editing, setEditing] = useState<string | null>(null)
-  // The search and the page live in the address, so coming back to the list opens it as the person left it.
+  const said = (useLocation().state as { notice?: string } | null)?.notice
   const address = useAddress()
+  const filter = address.oneOf('filter', filters, '')
   const query = address.text('q')
-  const [notice, setNotice] = useDone()
+  const line = address.text('line')
+  const map = useUnitMap(address.text('part'), address.text('block'))
 
-  const all = units.data ?? []
-  const names = new Map((members.data ?? []).map((m) => [m.userId, m.name]))
-  const text = (unit: Unit) => [unitLabel(unit), unit.number, partLabel(unit.part), ...unit.residents.flatMap((r) => [names.get(r.userId) ?? '', kindLabel(r.kind)])].join(' ')
-  const found = query.trim() === '' ? all : all.filter((unit) => folded(text(unit)).includes(folded(query.trim())))
-  const pages = Math.max(1, Math.ceil(found.length / perPage))
-  const shown = Math.min(address.page, pages)
-  const list = found.slice((shown - 1) * perPage, shown * perPage)
-  const linked = all.find((u) => u.id === linking)
-  const corrected = all.find((u) => u.id === editing)
-  const blocks = new Set(all.map((u) => `${u.part}|${u.block}`).filter((b) => b !== '|')).size
+  const building = map.data
+  const word = building?.blockWord ?? 'Block'
+  const across = canNames && (filter !== '' || query.trim() !== '')
+  const group = line === noPattern ? '' : line
+  const lineOpen = canNames && line !== '' && (building?.units.some((unit) => unit.group === group) ?? false)
+  const ways = addWays(t, { part: building?.part ?? '', block: building?.block ?? '' }, canWrite && me.can(Permission.MembersManage))
+  const blocks = building?.blocks ?? []
+  const parts = building?.parts ?? []
+  const sideBySide = wide ? 4 : 3
+  const withPlace = parts.length > 0 || blocks.length > 1
+
+  const choose = (values: Record<string, string | null>) => address.change({ line: null, ...values })
 
   return (
     <Page>
-      <PageHeader title={t('Units')} description={units.data && [t('{{count}} units', { count: all.length }), blocks > 1 ? t('{{count}} blocks', { count: blocks }) : ''].filter(Boolean).join(' · ')}>
+      <PageHeader title={t('Units')}>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
-          {notice && <Done>{notice}</Done>}
-          {canImport && !adding && <Button variant="outlined" color="inherit" to="/units/import">{t('Import from a file')}</Button>}
-          {canWrite && !adding && <Button variant="contained" onClick={() => { setAdding(true); setNotice(null) }}>{t('Add units')}</Button>}
+          {said && <Done>{said}</Done>}
+          {canWrite && building && building.counts.all > 0 && <AddMenu label={t('Add units')} items={ways} />}
         </Box>
       </PageHeader>
 
-      {adding && <NewUnits onClose={() => setAdding(false)} onDone={(message) => { setNotice(message); setAdding(false) }} />}
-      {corrected && <EditUnit key={corrected.id} unit={corrected} onClose={() => setEditing(null)} onDone={(message) => { setNotice(message); setEditing(null) }} />}
-      {linked && <LinkPerson key={linked.id} unit={linked} members={members.data ?? []} onClose={() => setLinking(null)} />}
+      {map.isPending && <Skeleton rows={6} label={t('Loading the units')} />}
+      {map.isError && <ErrorNote>{errorMessage(map.error)}</ErrorNote>}
 
-      {units.isPending && <Skeleton rows={6} label={t('Loading the units')} />}
-      {units.isError && <ErrorNote>{errorMessage(units.error)}</ErrorNote>}
-      {units.data?.length === 0 && !adding && (
-        <EmptyState action={canImport && <Button variant="contained" to="/units/import">{t('Import from a file')}</Button>}>{t('No units registered yet.')}</EmptyState>
-      )}
+      {building && building.counts.all === 0 && parts.length === 0 && (canWrite ? (
+        <Card title={t('The building has no units yet')}>
+          <Typography sx={{ color: 'text.secondary', mb: 1.5 }}>{t('Choose how to add them. If the building has more than one condo, such as residential and commercial, say so first under "Building details", in the menu of the name of the building.')}</Typography>
+          <AddWays label={t('Add units')} ways={ways} />
+        </Card>
+      ) : <EmptyState>{t('No units registered yet.')}</EmptyState>)}
 
-      {all.length > 0 && (
-        <>
-          <Box sx={{ display: 'flex' }}>
-            <SearchField label={t('Search by unit or name')} value={query} onChange={(value) => address.change({ q: value })} />
+      {building && (building.counts.all > 0 || parts.length > 0) && (
+        <Card>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5, mb: 2 }}>
+            {canNames && (
+              <Box sx={{ display: 'flex', minWidth: 0, maxWidth: '100%' }}>
+                <Segmented<'' | UnitFilter> label={t('Show')} value={filter} onChange={(value) => address.change({ filter: value })} options={[
+                  { value: '', label: t('Every unit'), count: building.counts.all },
+                  { value: 'Empty', label: t('Nobody in it'), count: building.counts.empty },
+                  { value: 'MissingPhone', label: t('No telephone'), count: building.counts.missingPhone },
+                ]} />
+              </Box>
+            )}
+            {!across && parts.length > 1 && (parts.length <= 3 ? (
+              <Box sx={{ display: 'flex', minWidth: 0, maxWidth: '100%' }}>
+                <Segmented label={t('Condo')} value={building.part} onChange={(value) => choose({ part: value, block: null })}
+                  options={parts.map((part) => ({ value: part, label: partLabel(part) }))} />
+              </Box>
+            ) : (
+              <Box sx={{ flex: '0 1 220px' }}>
+                <Select label={t('Condo')} hideLabel value={building.part} onChange={(value) => choose({ part: value, block: null })}
+                  options={parts.map((part) => ({ value: part, label: partLabel(part) }))} />
+              </Box>
+            ))}
+            {!across && blocks.length > 1 && (blocks.length <= sideBySide ? (
+              <Box sx={{ display: 'flex', minWidth: 0, maxWidth: '100%' }}>
+                <Segmented label={blockWordLabel(word)} value={building.block} onChange={(value) => choose({ block: value })}
+                  options={blocks.map((block) => ({ value: block, label: blockLabel(word, block) }))} />
+              </Box>
+            ) : (
+              <Box sx={{ flex: '0 1 180px' }}>
+                <Select label={blockWordLabel(word)} hideLabel value={building.block} onChange={(value) => choose({ block: value })}
+                  options={blocks.map((block) => ({ value: block, label: blockLabel(word, block) }))} />
+              </Box>
+            ))}
+            {canNames && (
+              <Box sx={{ display: 'flex', flex: '1 1 220px', justifyContent: 'flex-end', minWidth: 0 }}>
+                <SearchField label={t('Unit or name')} value={query} onChange={(value) => address.change({ q: value })} />
+              </Box>
+            )}
           </Box>
-          {found.length === 0 ? (
-            <EmptyState action={<Button variant="outlined" color="inherit" onClick={() => address.change({ q: null })}>{t('Clear the search')}</Button>}>
-              {t('No unit found. Check the number or the name typed.')}
-            </EmptyState>
-          ) : (
-            <Card>
-              <UnitsTable units={list} names={names} canWrite={canWrite} wide={wide} onLink={(unit) => { setLinking(unit.id); setEditing(null); setAdding(false) }}
-                onEdit={(unit) => { setEditing(unit.id); setLinking(null); setAdding(false); setNotice(null) }} />
-              <PageFooter page={shown} total={found.length} label={t('Pages of the units')} onPage={(next) => address.change({ page: next })} />
-            </Card>
+
+          {across && (
+            <UnitCardList cards={{ filter, q: query.trim() }} blockWord={word} withPlace={withPlace}
+              empty={query.trim() !== '' ? t('No unit found. Check the number or the name typed.') : t('No unit lacks this.')}
+              emptyAction={<Button variant="outlined" color="inherit" onClick={() => address.change({ q: null, filter: null })}>{t('See all units')}</Button>} />
           )}
-        </>
+
+          {!across && building.units.length === 0 && (canWrite ? (
+            <Box>
+              <Typography sx={{ color: 'text.secondary', mb: 1.5 }}>{t('No units in {{condo}} yet. Choose how to add them.', { condo: partLabel(building.part) })}</Typography>
+              <AddWays label={t('Add units')} ways={ways} />
+            </Box>
+          ) : <EmptyState>{t('No units registered yet.')}</EmptyState>)}
+
+          {!across && lineOpen && (
+            <Box>
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 2, mb: 1.5 }}>
+                <Typography variant="title" component="h2">{groupLabel(group)}</Typography>
+                <Button variant="text" onClick={() => address.change({ line: null })}>{group.startsWith('f') ? t('All floors') : t('All units')}</Button>
+              </Box>
+              <UnitCardList cards={{ part: building.part, block: building.block, group }} blockWord={word} withPlace={false} empty={t('No units registered yet.')} />
+            </Box>
+          )}
+
+          {!across && !lineOpen && building.units.length > 0 && (
+            <FloorMap units={building.units} onOpen={canNames ? (opened) => address.change({ line: opened === '' ? noPattern : opened }, { push: true }) : undefined} />
+          )}
+        </Card>
       )}
     </Page>
   )
