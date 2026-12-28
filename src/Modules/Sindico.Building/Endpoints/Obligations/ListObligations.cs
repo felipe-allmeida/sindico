@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Sindico.Building.Domain;
 using Sindico.Common.Endpoints;
 using Sindico.Common.Security;
@@ -26,9 +27,12 @@ public sealed class ListObligations : IEndpoint
     /// </summary>
     /// <remarks>
     ///     Open obligations with no due date come first, by title, then the other open ones by due date; closed ones
-    ///     follow, most recently closed first.
+    ///     follow, most recently closed first. Each record of completion says who did the service and the file of its
+    ///     proof; who recorded it is named only to the team.
     /// </remarks>
-    private static async Task<IResult> Handle(AppDbContext db, TimeProvider clock, IStringLocalizer<CatalogItem> catalog, CancellationToken ct)
+    private static async Task<IResult> Handle(
+        AppDbContext db, TimeProvider clock, ClaimsPrincipal session, IStringLocalizer<CatalogItem> catalog, IMemberDirectory members,
+        CancellationToken ct)
     {
         var today = CondoCalendar.Today(clock);
         var loaded = await db.Set<Obligation>().AsNoTracking()
@@ -40,12 +44,13 @@ public sealed class ListObligations : IEndpoint
             .. loaded.Where(o => o.IsClosed).OrderByDescending(o => o.ClosedAt),
         ];
         var ids = obligations.Select(o => o.Id).ToList();
-        var completions = (await db.Set<ObligationCompletion>().AsNoTracking().Where(c => ids.Contains(c.ObligationId)).ToListAsync(ct))
-            .ToLookup(c => c.ObligationId);
+        var records = await db.Set<ObligationCompletion>().AsNoTracking().Where(c => ids.Contains(c.ObligationId)).ToListAsync(ct);
+        var completions = records.ToLookup(c => c.ObligationId);
+        var details = await CompletionDetails.LoadAsync(db, members, session, records, ct);
         var summary = ObligationSummary.Of(obligations, today);
 
         return Results.Ok(new ObligationsResponse(
             summary.Open, summary.Overdue, summary.DueSoon, summary.Pending,
-            [.. obligations.Select(o => ObligationResponse.From(o, completions[o.Id], today, catalog))]));
+            [.. obligations.Select(o => ObligationResponse.From(o, completions[o.Id], today, catalog, details))]));
     }
 }

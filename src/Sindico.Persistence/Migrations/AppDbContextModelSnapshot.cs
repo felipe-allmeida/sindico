@@ -804,6 +804,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uniqueidentifier")
                     .HasColumnName("id");
 
+                b.Property<string>("Company")
+                    .HasMaxLength(120)
+                    .HasColumnType("nvarchar(120)")
+                    .HasColumnName("company");
+
                 b.Property<Guid>("CondoId")
                     .HasColumnType("uniqueidentifier")
                     .HasColumnName("condo_id");

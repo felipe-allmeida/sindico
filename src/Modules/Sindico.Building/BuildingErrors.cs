@@ -10,6 +10,8 @@ public static class BuildingErrors
     public static readonly Error InvalidDate = new("building.invalid_date", "Invalid date.");
     public static readonly Error DateInFuture = new("building.date_in_future", "The date cannot be in the future.");
     public static readonly Error NotesTooLong = new("building.notes_too_long", "The notes are too long.");
+    public static readonly Error CompanyRequired = new("building.company_required", "Tell who did the service.");
+    public static readonly Error CompanyTooLong = new("building.company_too_long", "The name of the company takes at most 120 characters.");
     public static readonly Error ReasonRequired = new("building.reason_required", "Enter the reason.");
     public static readonly Error ReasonTooLong = new("building.reason_too_long", "The reason is too long.");
 

@@ -30,6 +30,12 @@
   <data name="building.notes_too_long" xml:space="preserve">
     <value>As observações estão longas demais.</value>
   </data>
+  <data name="building.company_required" xml:space="preserve">
+    <value>Informe quem fez o serviço.</value>
+  </data>
+  <data name="building.company_too_long" xml:space="preserve">
+    <value>O nome da empresa leva no máximo 120 caracteres.</value>
+  </data>
   <data name="building.reason_required" xml:space="preserve">
     <value>Informe o motivo.</value>
   </data>

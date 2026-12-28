@@ -55,7 +55,7 @@ public class BuildingProperties
         var today = Day(ushort.MaxValue);
         var doneOn = today.AddDays(-(doneBefore % 400));
 
-        var done = o.Complete(doneOn, null, null, Staff, today, Now).Value!;
+        var done = o.Complete(doneOn, "Empresa Modelo", null, null, Staff, today, Now).Value!;
 
         return done.DueDate == before
                && done.OnTime == (doneOn <= before)

@@ -35,6 +35,7 @@ internal sealed class ObligationCompletionConfiguration : IEntityTypeConfigurati
     public void Configure(EntityTypeBuilder<ObligationCompletion> b)
     {
         b.ToTable("obligation_completions");
+        b.Property(x => x.Company).HasMaxLength(Obligation.CompanyMaxLength);
         b.Property(x => x.Note).HasMaxLength(Obligation.ReasonMaxLength);
         b.HasIndex(x => new { x.ObligationId, x.DoneOn });
         b.HasOne<Obligation>().WithMany().HasForeignKey(x => x.ObligationId).OnDelete(DeleteBehavior.Cascade);
