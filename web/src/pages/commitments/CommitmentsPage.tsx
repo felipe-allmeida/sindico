@@ -3,6 +3,7 @@ import { useObligations } from '../../api/queries'
 import { Permission } from '../../api/types'
 import { useAddress } from '../../app/routing/address'
 import { useCurrentUser } from '../../app/session/me'
+import { AddButton } from '../../components/design-system/add-button/AddButton'
 import { EmptyState } from '../../components/design-system/empty-state/EmptyState'
 import { PageHeader } from '../../components/design-system/page-header/PageHeader'
 import { Page } from '../../components/design-system/page/Page'
@@ -40,7 +41,9 @@ export function CommitmentsPage() {
 
   return (
     <Page>
-      <PageHeader title={t('Commitments')} description={t('Everything that has to be up to date in the building. Everyone in the building sees this screen.')} />
+      <PageHeader title={t('Commitments')} description={t('Everything that has to be up to date in the building. Everyone in the building sees this screen.')}>
+        {tab === 'deadlines' && me.can(Permission.BuildingWrite) && <AddButton label={t('Add deadline')} to="/commitments/deadlines/new" />}
+      </PageHeader>
       {tab === undefined ? <EmptyState>{t('Nothing to show here for your role.')}</EmptyState> : (
         <Tabs label={t('Commitments')} value={tab} onChange={(next) => address.change({ tab: next === 'contract' ? next : null }, { clear: true })}
           items={[

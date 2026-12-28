@@ -35,6 +35,7 @@ internal sealed class ObligationCompletionConfiguration : IEntityTypeConfigurati
     public void Configure(EntityTypeBuilder<ObligationCompletion> b)
     {
         b.ToTable("obligation_completions");
+        b.Property(x => x.Company).HasMaxLength(Obligation.CompanyMaxLength);
         b.Property(x => x.Note).HasMaxLength(Obligation.ReasonMaxLength);
         b.HasIndex(x => new { x.ObligationId, x.DoneOn });
         b.HasOne<Obligation>().WithMany().HasForeignKey(x => x.ObligationId).OnDelete(DeleteBehavior.Cascade);
@@ -94,6 +95,17 @@ internal sealed class AreaPhotoConfiguration : IEntityTypeConfiguration<AreaPhot
     }
 }
 
+internal sealed class AreaClosureConfiguration : IEntityTypeConfiguration<AreaClosure>
+{
+    public void Configure(EntityTypeBuilder<AreaClosure> b)
+    {
+        b.ToTable("area_closures");
+        b.Property(x => x.Reason).HasMaxLength(AreaClosure.ReasonMaxLength);
+        b.HasOne<CommonArea>().WithMany().HasForeignKey(x => x.AreaId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => new { x.CondoId, x.AreaId, x.LastDay });
+    }
+}
+
 internal sealed class ReservationConfiguration : IEntityTypeConfiguration<Reservation>
 {
     public void Configure(EntityTypeBuilder<Reservation> b)
@@ -149,8 +161,10 @@ internal sealed class CommonAreaConfiguration : IEntityTypeConfiguration<CommonA
         b.Property(x => x.ShiftList).HasMaxLength(400);
         b.Property(x => x.BookingLink).HasMaxLength(BookingRules.LinkMaxLength);
         b.Property(x => x.BookingNotes).HasMaxLength(BookingRules.NotesMaxLength);
+        b.Property(x => x.HoursByDay).HasMaxLength(WeekHours.StoredMaxLength);
         b.Ignore(x => x.NeedsBooking);
         b.Ignore(x => x.Shifts);
+        b.Ignore(x => x.Schedule);
     }
 }
 

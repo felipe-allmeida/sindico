@@ -14,7 +14,8 @@ using Sindico.Common.Time;
 
 namespace Sindico.Building.Endpoints.Obligations;
 
-public sealed record CompleteObligationRequest(DateOnly? DoneOn, string? Note, Guid? DocumentId);
+/// <param name="Company">Who did the service; required once the obligation has a due date.</param>
+public sealed record CompleteObligationRequest(DateOnly? DoneOn, string? Note, Guid? DocumentId, string? Company = null);
 
 public sealed class CompleteObligation : IEndpoint
 {
@@ -25,11 +26,12 @@ public sealed class CompleteObligation : IEndpoint
     ///     Records that an obligation was done, with the document that proves it when there is one.
     /// </summary>
     /// <remarks>
-    ///     A repeating obligation gets its next due date; one that happens once is closed.
+    ///     A repeating obligation gets its next due date; one that happens once is closed. Without a document the
+    ///     record stands and shows as missing the report.
     /// </remarks>
     private static async Task<IResult> Handle(
         Guid id, CompleteObligationRequest request, AppDbContext db, IJobQueue jobs, TimeProvider clock, ClaimsPrincipal session,
-        HttpContext http, IStringLocalizer<CatalogItem> catalog, CancellationToken ct)
+        HttpContext http, IStringLocalizer<CatalogItem> catalog, IMemberDirectory members, CancellationToken ct)
     {
         var obligation = await db.Set<Obligation>().FirstOrDefaultAsync(o => o.Id == id, ct);
         if (obligation is null) return BuildingErrors.ObligationNotFound.ToProblem(http);
@@ -38,13 +40,14 @@ public sealed class CompleteObligation : IEndpoint
             return BuildingErrors.DocumentNotFound.ToProblem(http);
 
         var today = CondoCalendar.Today(clock);
-        var done = obligation.Complete(request.DoneOn, request.Note, request.DocumentId, session.UserId(), today, clock.GetUtcNow());
+        var done = obligation.Complete(request.DoneOn, request.Company, request.Note, request.DocumentId, session.UserId(), today, clock.GetUtcNow());
         if (!done.IsSuccess) return done.Error!.ToProblem(http);
 
         db.Add(done.Value!);
         ObligationReminders.Schedule(jobs, obligation, clock.GetUtcNow());
         await db.SaveChangesAsync(ct);
         var completions = await db.Set<ObligationCompletion>().AsNoTracking().Where(c => c.ObligationId == id).ToListAsync(ct);
-        return Results.Ok(ObligationResponse.From(obligation, completions, today, catalog));
+        var details = await CompletionDetails.LoadAsync(db, members, session, completions, ct);
+        return Results.Ok(ObligationResponse.From(obligation, completions, today, catalog, details));
     }
 }

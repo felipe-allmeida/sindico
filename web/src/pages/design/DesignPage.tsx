@@ -27,6 +27,8 @@ import { Skeleton } from '../../components/design-system/skeleton/Skeleton'
 import { Tabs } from '../../components/design-system/tabs/Tabs'
 import { AddButton } from '../../components/design-system/add-button/AddButton'
 import { AddMenu } from '../../components/design-system/add-menu/AddMenu'
+import { DayMark } from '../../components/design-system/day-mark/DayMark'
+import { StepNav } from '../../components/design-system/step-nav/StepNav'
 import { BottomSheet } from '../../components/design-system/bottom-sheet/BottomSheet'
 import { Filters } from '../../components/design-system/filters/Filters'
 import { FilterMenu, FilterTags } from '../../components/design-system/filter-menu/FilterMenu'
@@ -35,6 +37,8 @@ import { Timeline } from '../../components/design-system/timeline/Timeline'
 import { Lightbox } from '../../components/design-system/lightbox/Lightbox'
 import { MoreMenu } from '../../components/design-system/more-menu/MoreMenu'
 import { Segmented } from '../../components/design-system/segmented/Segmented'
+import { WeekHours } from '../../components/design-system/week-hours/WeekHours'
+import type { DayHours } from '../../lib/weekHours'
 import { Accordion } from '../../components/design-system/accordion/Accordion'
 import { Brand } from '../../components/design-system/brand/Brand'
 import { Button } from '../../components/design-system/button/Button'
@@ -101,6 +105,7 @@ export function DesignPage() {
   const [month, setMonth] = useState(currentMonth())
   const today = todayISO()
   const [day, setDay] = useState(today)
+  const [sampleYear, setSampleYear] = useState(2026)
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [role, setRole] = useState('')
@@ -113,6 +118,7 @@ export function DesignPage() {
   const [menuCategories, setMenuCategories] = useState<string[]>([])
   const [menuOrder, setMenuOrder] = useState('newest')
   const [filter, setFilter] = useState<'open' | 'progress' | 'closed' | 'all'>('open')
+  const [week, setWeek] = useState<DayHours[]>([{ day: 'Monday', opens: '09:00', closes: '22:00' }, { day: 'Friday', opens: '19:00', closes: '01:00' }])
   const sample = currentMonth()
   const marks: Record<string, DayMarks> = {
     [`${sample}-05`]: { ...noMarks, confirmed: 1 },
@@ -579,6 +585,9 @@ export function DesignPage() {
           <Box sx={{ ml: 'auto' }}><MoreMenu label={t('More actions')} items={[{ label: t('Close the request'), onClick: () => {} }]} /></Box>
         </Box>
       </Piece>
+              <Piece names="WeekHours" use={t('WeekHours tells the hours of a week day by day: the switch turns the day on, the two times say when it opens and closes, and on a wide screen the bar shows where the hours fall from 0h to 24h. Closing at or before the opening is closing on the next day.')}>
+        <WeekHours label={t('Days and hours')} closedLabel={t('Closed on this day')} value={week} onChange={setWeek} />
+      </Piece>
               <Piece names="AddButton" use={t('AddButton is the action that creates something on a screen: the button with its text on a wide screen, a round plus above the bar of the menu on a phone. One for each screen, and it leaves the phone while a form or an item is open.')}>
         {/* The frame holds the round button inside the sample, as the screen of a phone would. */}
         <Box sx={{ position: 'relative', transform: 'translateZ(0)', minHeight: { xs: 160, md: 0 }, display: 'flex', alignItems: 'start' }}>
@@ -592,6 +601,19 @@ export function DesignPage() {
             { label: t('Several at once'), detail: t('From the first to the last, in one or more towers.'), icon: 'Add', to: '/design' },
           ]} />
         </Box>
+      </Piece>
+              <Piece names="DayMark, StepNav" use={t('DayMark is one day of a deadline in the grid of the year: the day with the sign of its state, which never rests on the colour alone. As a button it opens the day; without a day it is the sample of a legend. StepNav walks one step back or forward, such as through the years or the months, with arrows a finger can hit; with fill it takes the whole width on a phone.')}>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
+          <DayMark state="done" day={28} label={t('Done, with the report')} onClick={() => {}} />
+          <DayMark state="noProof" day={28} label={t('Done, report missing')} onClick={() => {}} />
+          <DayMark state="overdue" day={17} label={t('Past due')} onClick={() => {}} />
+          <DayMark state="next" day={28} label={t('Next to do')} open onClick={() => {}} />
+          <DayMark state="planned" day={28} label={t('Planned')} onClick={() => {}} />
+          <DayMark state="done" /><DayMark state="planned" />
+        </Box>
+        <StepNav fill label={t('Year')} value={String(sampleYear)}
+          previous={{ label: t('Previous year'), onClick: () => setSampleYear(sampleYear - 1) }}
+          next={{ label: t('Next year'), onClick: () => setSampleYear(sampleYear + 1), disabled: sampleYear >= 2028 }} />
       </Piece>
               <Piece names="Filters, BottomSheet" use={t('Filters keeps the filters of a list beside its search: in a row on a wide screen, behind a button with the number of filters on and in a sheet from below on a phone. BottomSheet is that sheet, for anything a phone opens over the screen; it closes on a tap outside it or on Escape.')}>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'end', gap: 1.5 }}>

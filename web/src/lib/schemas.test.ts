@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { t } from '../i18n'
 import {
-  answerSchema, changePasswordSchema, codeSchema, completionSchema, contractSchema, emailSchema, messageSchema, newCondoSchema, newDocumentSchema, newEntrySchema,
+  answerSchema, changePasswordSchema, codeSchema, contractSchema, emailSchema, messageSchema, newCondoSchema, newDocumentSchema, newEntrySchema,
   newNoticeSchema, newObligationSchema, newPersonSchema, newProcurementSchema, newQuoteSchema, newSurveySchema, newTicketSchema,
-  newPasswordSchema, newUnitsSchema, newVisitSchema, passwordSignInSchema, phoneSchema, reasonSchema,
+  newPasswordSchema, newUnitsSchema, newVisitSchema, passwordSignInSchema, phoneSchema, reasonSchema, recordSchema,
 } from './schemas'
 
 const first = (result: { error?: { issues: { message: string }[] } }) => result.error?.issues[0]?.message
@@ -97,7 +97,8 @@ const textFields: Record<string, TextField> = {
   'notes of a quote': { schema: newQuoteSchema, valid: { supplier: 'Tintas Sul', amount: '1.500,00', notes: '' }, field: 'notes', max: 500, tooLong: 'The notes are too long.' },
   'title of an obligation': { schema: newObligationSchema, valid: { title: 'Extintores', category: 'Safety', dueDate: '2026-12-14', recurrenceMonths: '12', leadDays: '30', notes: '' }, field: 'title', max: 120, tooLong: 'The title is too long.', required: 'Enter the title.' },
   'notes of an obligation': { schema: newObligationSchema, valid: { title: 'Extintores', category: 'Safety', dueDate: '2026-12-14', recurrenceMonths: '12', leadDays: '30', notes: '' }, field: 'notes', max: 1000, tooLong: 'The notes are too long.' },
-  'note of a completion': { schema: completionSchema, valid: { doneOn: '2026-12-14', note: '' }, field: 'note', max: 500, tooLong: 'The notes are too long.' },
+  'note of a completion': { schema: recordSchema, valid: { doneOn: '2026-12-14', company: 'Empresa Modelo', note: '' }, field: 'note', max: 500, tooLong: 'The notes are too long.' },
+  'company of a completion': { schema: recordSchema, valid: { doneOn: '2026-12-14', company: 'Empresa Modelo', note: '' }, field: 'company', max: 120, tooLong: 'The name of the company takes at most 120 characters.', required: 'Tell who did the service.' },
   'title of a notice': { schema: newNoticeSchema, valid: { title: 'Água', body: 'Sem água das 9h às 12h.' }, field: 'title', max: 120, tooLong: 'The title is too long.', required: 'Enter the title.' },
   'text of a notice': { schema: newNoticeSchema, valid: { title: 'Água', body: 'Sem água das 9h às 12h.' }, field: 'body', max: 4000, tooLong: 'The notice is too long.', required: 'Write the notice.' },
   'title of a document': { schema: newDocumentSchema, valid: { title: 'Ata', category: 'Minutes' }, field: 'title', max: 120, tooLong: 'The title is too long.', required: 'Enter the title.' },
@@ -135,7 +136,6 @@ describe('the other fields of the forms', () => {
   const dateFields: [Schema, Record<string, unknown>, string][] = [
     [newEntrySchema, entry, 'date'],
     [newObligationSchema, textFields['title of an obligation']!.valid, 'dueDate'],
-    [completionSchema, textFields['note of a completion']!.valid, 'doneOn'],
     [newVisitSchema, textFields['text of a visit']!.valid, 'date'],
   ]
 

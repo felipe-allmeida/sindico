@@ -8,6 +8,7 @@ public class ObligationTests
     private static readonly DateOnly Today = new(2026, 12, 7);
     private static readonly DateTimeOffset Now = new(2026, 12, 7, 13, 0, 0, TimeSpan.Zero);
     private static readonly Guid Staff = Guid.CreateVersion7();
+    private const string Company = " Elevadores Modelo ";
 
     private static Obligation New(DateOnly due, int recurrence = 12) =>
         Obligation.Create(" Laudo do elevador ", "Inspection", due, recurrence, " Empresa credenciada. ", Staff, Now).Value!;
@@ -104,7 +105,7 @@ public class ObligationTests
         var o = Obligation.Pending("Seguro", ObligationCategory.Insurance, 12, 30, "building-insurance", Staff, Now);
         var doneOn = Today.AddDays(-400);
 
-        var done = o.Complete(doneOn, null, null, Staff, Today, Now).Value!;
+        var done = o.Complete(doneOn, Company, null, null, Staff, Today, Now).Value!;
 
         Assert.Equal((DateOnly?)doneOn.AddMonths(12), o.DueDate);
         Assert.Equal(ObligationState.Overdue, o.StateAt(Today));
@@ -117,7 +118,7 @@ public class ObligationTests
     {
         var o = Obligation.Pending("CNPJ", ObligationCategory.Other, 0, 30, "setup-cnpj", Staff, Now);
 
-        Assert.True(o.Complete(Today, null, null, Staff, Today, Now).IsSuccess);
+        Assert.True(o.Complete(Today, Company, null, null, Staff, Today, Now).IsSuccess);
 
         Assert.Equal((true, (DateOnly?)null, ObligationState.Closed), (o.IsClosed, o.DueDate, o.StateAt(Today)));
     }
@@ -147,10 +148,10 @@ public class ObligationTests
     [Fact]
     public void A_completion_on_time_is_measured_only_against_a_due_date()
     {
-        Assert.True(New(Today).Complete(Today, null, null, Staff, Today, Now).Value!.OnTime);
-        Assert.False(New(Today.AddDays(-1)).Complete(Today, null, null, Staff, Today, Now).Value!.OnTime);
+        Assert.True(New(Today).Complete(Today, Company, null, null, Staff, Today, Now).Value!.OnTime);
+        Assert.False(New(Today.AddDays(-1)).Complete(Today, Company, null, null, Staff, Today, Now).Value!.OnTime);
         Assert.Null(Obligation.Pending("x", ObligationCategory.Other, 12, 30, "general-assembly", Staff, Now)
-            .Complete(Today, null, null, Staff, Today, Now).Value!.OnTime);
+            .Complete(Today, Company, null, null, Staff, Today, Now).Value!.OnTime);
     }
 
     [Fact]
@@ -160,10 +161,11 @@ public class ObligationTests
         var document = Guid.CreateVersion7();
         var doneOn = Today.AddDays(-2);
 
-        var done = o.Complete(doneOn, " Laudo sem ressalvas. ", document, Staff, Today, Now).Value!;
+        var done = o.Complete(doneOn, Company, " Laudo sem ressalvas. ", document, Staff, Today, Now).Value!;
 
         Assert.Equal((o.Id, doneOn, (DateOnly?)Today.AddDays(-10), "Laudo sem ressalvas.", (Guid?)document, Staff, Now),
             (done.ObligationId, done.DoneOn, done.DueDate, done.Note, done.DocumentId, done.RecordedByUserId, done.RecordedAt));
+        Assert.Equal("Elevadores Modelo", done.Company);
         Assert.False(done.OnTime);
         Assert.Equal(((DateOnly?)doneOn.AddMonths(12), (DateOnly?)doneOn, false), (o.DueDate, o.LastDoneOn, o.IsClosed));
         Assert.Equal(ObligationState.Ok, o.StateAt(Today));
@@ -172,9 +174,9 @@ public class ObligationTests
     [Fact]
     public void Doing_it_on_the_due_date_or_before_is_on_time()
     {
-        Assert.True(New(Today).Complete(Today, null, null, Staff, Today, Now).Value!.OnTime);
-        Assert.True(New(Today.AddDays(5)).Complete(Today, null, null, Staff, Today, Now).Value!.OnTime);
-        Assert.False(New(Today.AddDays(-1)).Complete(Today, null, null, Staff, Today, Now).Value!.OnTime);
+        Assert.True(New(Today).Complete(Today, Company, null, null, Staff, Today, Now).Value!.OnTime);
+        Assert.True(New(Today.AddDays(5)).Complete(Today, Company, null, null, Staff, Today, Now).Value!.OnTime);
+        Assert.False(New(Today.AddDays(-1)).Complete(Today, Company, null, null, Staff, Today, Now).Value!.OnTime);
     }
 
     [Fact]
@@ -182,11 +184,11 @@ public class ObligationTests
     {
         var o = New(Today.AddDays(3), recurrence: 0);
 
-        Assert.True(o.Complete(Today, null, null, Staff, Today, Now).IsSuccess);
+        Assert.True(o.Complete(Today, Company, null, null, Staff, Today, Now).IsSuccess);
 
         Assert.Equal((true, (DateTimeOffset?)Now, (DateOnly?)Today.AddDays(3), ObligationState.Closed), (o.IsClosed, o.ClosedAt, o.DueDate, o.StateAt(Today)));
         Assert.Null(o.CancelReason);
-        Assert.Equal(BuildingErrors.ObligationClosed, o.Complete(Today, null, null, Staff, Today, Now).Error);
+        Assert.Equal(BuildingErrors.ObligationClosed, o.Complete(Today, Company, null, null, Staff, Today, Now).Error);
         Assert.Equal(BuildingErrors.ObligationClosed, o.Cancel("x", Now));
     }
 
@@ -195,12 +197,122 @@ public class ObligationTests
     {
         var o = New(Today);
 
-        Assert.Equal(BuildingErrors.InvalidDate, o.Complete(null, null, null, Staff, Today, Now).Error);
-        Assert.Equal(BuildingErrors.InvalidDate, o.Complete(new DateOnly(1999, 1, 1), null, null, Staff, Today, Now).Error);
-        Assert.Equal(BuildingErrors.DateInFuture, o.Complete(Today.AddDays(1), null, null, Staff, Today, Now).Error);
-        Assert.Equal(BuildingErrors.NotesTooLong, o.Complete(Today, new string('x', 501), null, Staff, Today, Now).Error);
+        Assert.Equal(BuildingErrors.InvalidDate, o.Complete(null, Company, null, null, Staff, Today, Now).Error);
+        Assert.Equal(BuildingErrors.InvalidDate, o.Complete(new DateOnly(1999, 1, 1), Company, null, null, Staff, Today, Now).Error);
+        Assert.Equal(BuildingErrors.DateInFuture, o.Complete(Today.AddDays(1), Company, null, null, Staff, Today, Now).Error);
+        Assert.Equal(BuildingErrors.NotesTooLong, o.Complete(Today, Company, new string('x', 501), null, Staff, Today, Now).Error);
         Assert.Equal(((DateOnly?)Today, (DateOnly?)null), (o.DueDate, o.LastDoneOn));
-        Assert.True(o.Complete(Today, new string('x', 500), null, Staff, Today, Now).IsSuccess);
+        Assert.True(o.Complete(Today, Company, new string('x', 500), null, Staff, Today, Now).IsSuccess);
+    }
+
+    [Fact]
+    public void A_dated_obligation_is_done_only_with_who_did_the_service()
+    {
+        var o = New(Today);
+
+        Assert.Equal(BuildingErrors.CompanyRequired, o.Complete(Today, null, null, null, Staff, Today, Now).Error);
+        Assert.Equal(BuildingErrors.CompanyRequired, o.Complete(Today, "  ", null, null, Staff, Today, Now).Error);
+        Assert.Equal(BuildingErrors.CompanyTooLong, o.Complete(Today, new string('x', 121), null, null, Staff, Today, Now).Error);
+        Assert.Equal(((DateOnly?)Today, (DateOnly?)null), (o.DueDate, o.LastDoneOn));
+        Assert.Equal(new string('x', 120), o.Complete(Today, new string('x', 120), null, null, Staff, Today, Now).Value!.Company);
+        Assert.Equal(120, Obligation.CompanyMaxLength);
+    }
+
+    [Fact]
+    public void A_pending_obligation_takes_the_last_time_without_the_company()
+    {
+        static Obligation Pending() => Obligation.Pending("Seguro", ObligationCategory.Insurance, 12, 30, "building-insurance", Staff, Now);
+
+        Assert.Null(Pending().Complete(Today, " ", null, null, Staff, Today, Now).Value!.Company);
+        Assert.Equal("Seguradora Modelo", Pending().Complete(Today, " Seguradora Modelo ", null, null, Staff, Today, Now).Value!.Company);
+        Assert.Equal(BuildingErrors.CompanyTooLong, Pending().Complete(Today, new string('x', 121), null, null, Staff, Today, Now).Error);
+    }
+
+    [Fact]
+    public void A_record_without_proof_stands()
+    {
+        var o = New(Today);
+
+        var done = o.Complete(Today, Company, null, null, Staff, Today, Now);
+
+        Assert.True(done.IsSuccess);
+        Assert.Null(done.Value!.DocumentId);
+        Assert.Equal((DateOnly?)Today, o.LastDoneOn);
+    }
+
+    [Fact]
+    public void Correcting_changes_what_was_written_about_the_obligation()
+    {
+        var o = New(Today.AddDays(20));
+
+        var error = o.Correct(" Laudo dos elevadores ", "Maintenance", Today.AddDays(45), 6, " Dois elevadores. ", 15);
+
+        Assert.Null(error);
+        Assert.Equal(("Laudo dos elevadores", ObligationCategory.Maintenance, Today.AddDays(45), 6, "Dois elevadores.", 15),
+            (o.Title, o.Category, o.DueDate, o.RecurrenceMonths, o.Notes, o.LeadDays));
+        Assert.Equal((Now, Staff, false), (o.CreatedAt, o.CreatedByUserId, o.IsClosed));
+    }
+
+    [Fact]
+    public void A_correction_is_checked_as_a_new_obligation_is_and_a_refused_one_changes_nothing()
+    {
+        var o = New(Today.AddDays(20));
+        var due = Today.AddDays(45);
+
+        Assert.Equal(BuildingErrors.TitleRequired, o.Correct("  ", "Inspection", due, 12, null, 30));
+        Assert.Equal(BuildingErrors.TitleTooLong, o.Correct(new string('x', Obligation.TitleMaxLength + 1), "Inspection", due, 12, null, 30));
+        Assert.Equal(BuildingErrors.InvalidCategory, o.Correct("x", "Taxes", due, 12, null, 30));
+        Assert.Equal(BuildingErrors.InvalidCategory, o.Correct("x", "2", due, 12, null, 30));
+        Assert.Equal(BuildingErrors.InvalidDate, o.Correct("x", "Inspection", null, 12, null, 30));
+        Assert.Equal(BuildingErrors.InvalidDate, o.Correct("x", "Inspection", Obligation.LatestDate.AddDays(1), 12, null, 30));
+        Assert.Equal(BuildingErrors.InvalidRecurrence, o.Correct("x", "Inspection", due, 5, null, 30));
+        Assert.Equal(BuildingErrors.NotesTooLong, o.Correct("x", "Inspection", due, 12, new string('x', Obligation.NotesMaxLength + 1), 30));
+        Assert.Equal(BuildingErrors.InvalidLeadDays, o.Correct("x", "Inspection", due, 12, null, Obligation.MaxLeadDays + 1));
+        Assert.Equal(("Laudo do elevador", ObligationCategory.Inspection, Today.AddDays(20), 12, "Empresa credenciada.", Obligation.DefaultLeadDays),
+            (o.Title, o.Category, o.DueDate, o.RecurrenceMonths, o.Notes, o.LeadDays));
+    }
+
+    [Fact]
+    public void A_closed_obligation_and_one_with_no_due_date_are_not_corrected()
+    {
+        var done = New(Today.AddDays(20), recurrence: 0);
+        done.Complete(Today, Company, null, null, Staff, Today, Now);
+        var cancelled = New(Today.AddDays(20));
+        cancelled.Cancel("Elevador desativado.", Now);
+        var pending = Obligation.Pending("Limpeza da caixa de gordura", ObligationCategory.Maintenance, 6, 15, "grease-trap", Staff, Now);
+
+        Assert.Equal(BuildingErrors.ObligationClosed, done.Correct("x", "Inspection", Today.AddDays(45), 12, null, 30));
+        Assert.Equal(BuildingErrors.ObligationClosed, cancelled.Correct("x", "Inspection", Today.AddDays(45), 12, null, 30));
+        Assert.Equal(BuildingErrors.ObligationNotDated, pending.Correct("x", "Inspection", Today.AddDays(45), 12, null, 30));
+        Assert.Equal((null, "Limpeza da caixa de gordura"), (pending.DueDate, pending.Title));
+    }
+
+    [Fact]
+    public void Correcting_the_due_date_leaves_what_was_recorded_as_it_was_recorded()
+    {
+        var o = New(Today.AddDays(-10));
+        var late = o.Complete(Today.AddDays(-2), Company, "Sem ressalvas.", null, Staff, Today, Now).Value!;
+        var onTime = o.Complete(Today, Company, null, null, Staff, Today, Now).Value!;
+
+        Assert.Null(o.Correct("Laudo do elevador", "Inspection", Today.AddDays(5), 12, null, 30));
+
+        Assert.Equal((Today.AddDays(-2), Today.AddDays(-10), false, "Sem ressalvas."), (late.DoneOn, late.DueDate, late.OnTime, late.Note));
+        Assert.Equal((Today, Today.AddDays(-2).AddMonths(12), true), (onTime.DoneOn, onTime.DueDate, onTime.OnTime));
+        Assert.Equal((Today, Today.AddDays(5), ObligationState.DueSoon), (o.LastDoneOn, o.DueDate, o.StateAt(Today)));
+    }
+
+    [Fact]
+    public void A_record_takes_a_proof_only_while_it_has_none()
+    {
+        var (first, second, third) = (Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7());
+        var o = New(Today.AddDays(20));
+        var bare = o.Complete(Today, Company, "Sem ressalvas.", null, Staff, Today, Now).Value!;
+
+        Assert.Null(bare.AttachProof(first, proofRemoved: false));
+        Assert.Equal(BuildingErrors.CompletionHasProof, bare.AttachProof(second, proofRemoved: false));
+        Assert.Equal(first, bare.DocumentId);
+        Assert.Null(bare.AttachProof(third, proofRemoved: true));
+        Assert.Equal((third, Today, "Elevadores Modelo", "Sem ressalvas.", Staff), (bare.DocumentId, bare.DoneOn, bare.Company, bare.Note, bare.RecordedByUserId));
     }
 
     [Fact]

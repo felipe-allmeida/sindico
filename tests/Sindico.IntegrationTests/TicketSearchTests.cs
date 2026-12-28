@@ -237,7 +237,8 @@ public class TicketSearchTests(ApiFixture api)
         });
         Assert.True(Counts(page).All <= 2);
         Assert.True(page.GetProperty("total").GetInt32() <= 2);
-        Assert.All(["Carla", "Bruno", "Paula", "Boleto", "Barulho", "Ata de 2025", "502", "301"], s => Assert.DoesNotContain(s, raw));
+        // The unit numbers are looked for as whole JSON strings: bare digits also turn up inside ids and timestamps.
+        Assert.All(["Carla", "Bruno", "Paula", "Boleto", "Barulho", "Ata de 2025", "\"502\"", "\"301\""], s => Assert.DoesNotContain(s, raw));
     }
 
     [Fact]
