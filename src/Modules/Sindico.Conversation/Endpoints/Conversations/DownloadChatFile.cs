@@ -13,7 +13,7 @@ namespace Sindico.Conversation.Endpoints.Conversations;
 public sealed class DownloadChatFile : IEndpoint
 {
     public void Map(IEndpointRouteBuilder app) =>
-        app.MapGet("/conversations/{userId:guid}/messages/{id:guid}/file", Handle).RequirePermission(Permissions.TicketsHandle).WithTags("Conversations");
+        app.MapGet("/conversations/{userId:guid}/messages/{id:guid}/file", Handle).RequirePermission(Permissions.ConversationsRead).WithTags("Conversations");
 
     /// <summary>
     ///     Returns the file the assistant sent in one message of a conversation, such as a photo of a common area.

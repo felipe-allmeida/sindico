@@ -13,6 +13,7 @@ import { Icon } from '../components/design-system/icon/Icon'
 import { AccountMenu } from './AccountMenu'
 import { CondoSwitch } from './CondoSwitch'
 import { useMenuCounts, type MenuCount } from './useMenuCounts'
+import { usePublishedHeight } from './usePublishedHeight'
 
 type Entry = AppRoute & { menu: MenuEntry }
 
@@ -89,6 +90,7 @@ function MenuList({ onPick }: { onPick?: () => void }): ReactElement {
  */
 export function LayoutNavigation(): ReactElement {
   const { t } = useTranslation()
+  const bottomBar = usePublishedHeight('--panel-bottom')
   const me = useCurrentUser()
   const counts = useMenuCounts()
   const { pathname } = useLocation()
@@ -126,7 +128,7 @@ export function LayoutNavigation(): ReactElement {
       </Box>
 
       {/* Phones: three screens and More at the bottom. */}
-      <Box component="nav" aria-label={t('Shortcuts')} sx={{
+      <Box component="nav" ref={bottomBar} aria-label={t('Shortcuts')} sx={{
         display: { xs: 'grid', md: 'none' }, gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 0.5, position: 'fixed', insetInline: 0, bottom: 0, zIndex: 20,
         bgcolor: 'rail.main', borderTop: 1, borderColor: 'rail.line', px: 0.75, pt: 0.75, pb: 1, ...noPrint,
       }}>

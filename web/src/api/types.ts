@@ -199,12 +199,64 @@ export interface Ticket {
   alertedAt: string | null
 }
 
-export interface TicketMessage {
-  id: string
+/** The last message of a request, as a line of the list shows it. */
+export interface TicketLastMessage {
   fromTeam: boolean
   mine: boolean
+  /** The first name of the colleague who wrote it; only the team receives it. */
+  authorName: string | null
+  /** The start of the text, in one line. */
+  excerpt: string
+  at: string
+}
+
+/** One request in the list: who opened it and the units come only to the team. */
+export interface TicketLine {
+  ticket: Ticket
+  openerName: string | null
+  units: { part: string; block: string; number: string }[]
+  lastMessage: TicketLastMessage | null
+}
+
+/** One stretch of the list of requests. */
+export interface TicketPage {
+  /** How many requests the list holds, with the status asked for. */
+  total: number
+  /** How many requests each status holds under the other filters. */
+  counts: { all: number; open: number; answered: number; resolved: number }
+  items: TicketLine[]
+  /** The protocol number that brings the next stretch, or null at the end. */
+  next: number | null
+}
+
+export type TicketOrder = 'Priority' | 'Newest' | 'Oldest'
+export type OpenedWithin = 'Last30Days' | 'Last3Months' | 'ThisYear'
+
+/** Who wrote a message of a request: the person who opened it, the team or the assistant. */
+export type MessageOrigin = 'Person' | 'Team' | 'Assistant'
+
+export interface TicketMessage {
+  id: string
+  origin: MessageOrigin
+  mine: boolean
+  /** Who wrote it: always sent for the team's answers, sent only to the team for the person's, never for the assistant's. */
+  authorName: string | null
+  /** The role of who answered for the team, as it was when the answer was sent. */
+  authorRole: string | null
   body: string
   at: string
+}
+
+export type TicketEventKind = 'Opened' | 'OpenedUrgent' | 'TeamAlerted' | 'FirstResponse' | 'MarkedUrgent' | 'UnmarkedUrgent' | 'Resolved' | 'Reopened'
+
+/** Something that happened to a request, other than a message. */
+export interface TicketEvent {
+  kind: TicketEventKind
+  at: string
+  /** Who did it; null when the system did. */
+  actorName: string | null
+  /** Done in the conversation with the assistant, outside the site. */
+  throughAssistant: boolean
 }
 
 export interface TicketDetails {
@@ -212,6 +264,8 @@ export interface TicketDetails {
   messages: TicketMessage[]
   /** Photos and documents the person sent, for instance by WhatsApp. */
   attachments?: TicketAttachment[]
+  /** What happened to the request; only the team receives it. */
+  events?: TicketEvent[] | null
 }
 
 export interface TicketAttachment {
@@ -220,6 +274,9 @@ export interface TicketAttachment {
   contentType: string
   size: number
   at: string
+  /** Who sent it: the person who opened the request or the team. */
+  origin?: MessageOrigin
+  mine?: boolean
 }
 
 /** The first and the last day a number is counted over, both included, as YYYY-MM-DD. */
@@ -513,6 +570,12 @@ export interface Notice {
   attachments?: NoticeAttachment[]
   /** How the sending by WhatsApp went. Only the team receives it, and only after the sending finished. */
   delivery?: NoticeDelivery | null
+  /** The name of who published it. Only the team receives it. */
+  publishedBy?: string | null
+  /** False while the notice waits for the time chosen for it. Only the team receives a notice that waits. */
+  sent?: boolean
+  /** The time chosen for the notice to go out, when one was chosen. */
+  scheduledFor?: string | null
 }
 
 export interface NoticeAttachment {
@@ -526,6 +589,12 @@ export interface NoticeDelivery {
   sent: number
   waiting: number
   failed: number
+  noPhone: number
+}
+
+/** Who a notice sent now would go to, counted by the rule of the sending. */
+export interface NoticeReach {
+  byPhone: number
   noPhone: number
 }
 
@@ -581,10 +650,26 @@ export interface TicketOverview {
   previous?: (DayRange & { opened: number; resolved: number; averageResolutionHours: number | null }) | null
 }
 
+/** How something asked to the assistant ended: it answered, it found nothing registered, or a request was opened for the team. */
+export type ChatOutcome = 'Answered' | 'NoAnswer' | 'RequestOpened'
+
 export interface Conversation {
   userId: string
+  /** When the last message was written, by the person or by the assistant. */
   lastAt: string
   asked: number
+  /** The last message the person wrote; empty when it had no text, such as an audio. */
+  lastText: string
+  /** How the last ask that ended did; null while none ended. */
+  lastOutcome: ChatOutcome | null
+}
+
+export interface ConversationList {
+  items: Conversation[]
+  /** How many conversations of the building have an ask the assistant could not answer, whatever the filters. */
+  noAnswer: number
+  /** The asks that ended in the current month and how many of them the assistant answered without the team. */
+  month: { from: string; to: string; asks: number; answered: number }
 }
 
 export interface ChatMessage {
@@ -595,6 +680,12 @@ export interface ChatMessage {
   at: string
   fileName?: string | null
   isImage?: boolean
+  /** How the ask ended, on the message of the person that ended it; a step in the middle of an ask has none. */
+  outcome?: ChatOutcome | null
+  /** The request the message opened; a message kept before this was recorded has none. */
+  requestId?: string | null
+  /** The protocol number of that request, while it exists. */
+  requestNumber?: number | null
 }
 
 export interface AreaShift {
@@ -692,6 +783,7 @@ export const Permission = {
   MembersManage: 'members:manage',
   ContractWrite: 'contract:write',
   AuditRead: 'audit:read',
+  ConversationsRead: 'conversations:read',
 } as const
 
 /** What the management service promised to the building. */
