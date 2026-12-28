@@ -20,6 +20,7 @@ import { RadioGroup } from '../../design-system/radio-group/RadioGroup'
 import { Textarea } from '../../design-system/textarea/Textarea'
 import { acceptedFiles } from '../files/FileField'
 import { newNoticeSchema, type NewNoticeForm } from '../../../lib/schemas'
+import { EmailOff } from './EmailOff'
 import { MessagePreview } from './MessagePreview'
 import { NoticePanel } from './NoticePanel'
 import { ReachSummary } from './ReachSummary'
@@ -132,9 +133,11 @@ export function WriteNotice({ condoName, editing, onClose, onSent }: WriteNotice
           <MessagePreview condoName={condoName} title={title} body={body} files={[...kept.map((file) => file.fileName), ...files.map((file) => file.name)]} />
           <Typography variant="caption" component="p" sx={{ color: 'text.secondary', mt: 1 }}>
             {t('Who did not write to the number in the last 24 hours gets a message with the title only, and the notice when they write.')}
+            {reach.data?.emailOn && ` ${t('The whole notice also goes to them by e-mail.')}`}
           </Typography>
         </Box>
         {ahead && <ReachSummary title={t('Who receives')} {...ahead} />}
+        {reach.data?.emailOn === false && <EmailOff />}
         {ahead && later && (
           <Typography variant="caption" component="p" sx={{ color: 'text.secondary' }}>{t('Who receives is counted again when the notice goes out.')}</Typography>
         )}

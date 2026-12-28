@@ -415,8 +415,14 @@ public sealed class CapturingChatSender : Sindico.Conversation.Infrastructure.IC
     public Task<bool> SendFileAsync(string to, Sindico.Common.Conversation.ChatFile file, string? caption, CancellationToken ct) =>
         SendAsync(to, $"[{file.Name} {file.ContentType}] {caption}".TrimEnd(), ct);
 
+    /// <summary>
+    ///     Makes the channel refuse every notice template while set, as it does with a template that was not approved.
+    /// </summary>
+    public bool RefuseTemplates { get; set; }
+
     public Task<bool> SendNoticeTemplateAsync(string to, string condoName, string title, CancellationToken ct)
     {
+        if (RefuseTemplates) return Task.FromResult(false);
         Templates.Enqueue((to, condoName, title));
         return Task.FromResult(true);
     }

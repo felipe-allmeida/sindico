@@ -23,7 +23,19 @@ public sealed record PhoneContact(Guid UserId, string Phone, string PhoneKey, IR
 ///     Represents the people of one condo as a channel sees them.
 /// </summary>
 /// <param name="WithoutPhone">How many people of the condo have no registered phone.</param>
-public sealed record CondoContacts(string CondoName, IReadOnlyList<PhoneContact> People, int WithoutPhone);
+public sealed record CondoContacts(string CondoName, IReadOnlyList<PhoneContact> People, int WithoutPhone)
+{
+    /// <summary>
+    ///     Gets the people of the condo without a registered phone, who can only be reached another way.
+    /// </summary>
+    public IReadOnlyList<PhonelessMember> PeopleWithoutPhone { get; init; } = [];
+}
+
+/// <summary>
+///     Represents a person of the condo without a registered phone.
+/// </summary>
+/// <param name="Permissions">What the role of the person in the condo allows.</param>
+public sealed record PhonelessMember(Guid UserId, IReadOnlySet<string> Permissions);
 
 /// <summary>
 ///     Finds who a phone number belongs to, across condos.
