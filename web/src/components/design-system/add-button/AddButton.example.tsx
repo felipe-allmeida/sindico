@@ -6,7 +6,7 @@ import { Piece } from '../../features/design/Piece'
 import { AddButton } from './AddButton'
 
 /** Where this sample sits on the reference screen. */
-export const place: DesignPlace = { group: 'data', order: 100 }
+export const place: DesignPlace = { group: 'data', order: 110 }
 
 export function Example(): ReactElement {
   const { t } = useTranslation()

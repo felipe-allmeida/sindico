@@ -12,7 +12,8 @@ public sealed class UnitServices : IServiceRegistration
 {
     public void Register(IServiceCollection services, IConfiguration config)
     {
-        services.AddScoped<IPartDirectory, PartDirectory>();
+        services.AddScoped<PartDirectory>();
+        services.AddScoped<IPartDirectory>(sp => sp.GetRequiredService<PartDirectory>());
         services.AddScoped<IUnitCensus, UnitCensus>();
         services.AddScoped<IUnitDirectory, UnitDirectory>();
         services.AddScoped<IUnitLabels, UnitLabels>();

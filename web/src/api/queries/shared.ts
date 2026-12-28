@@ -10,6 +10,8 @@ export const keys = {
   devices: ['me', 'devices'] as const,
   dashboard: ['dashboard'] as const,
   units: ['units'] as const,
+  /** Everything the screen of the units reads: the layout, the map, the cards and each unit. */
+  unitScreen: ['unit-screen'] as const,
   myUnits: ['my-units'] as const,
   members: ['members'] as const,
   employees: ['employees'] as const,
@@ -24,7 +26,7 @@ export const keys = {
 export function useRefresh() {
   const client = useQueryClient()
   return () => {
-    for (const queryKey of [keys.units, keys.members, keys.dashboard, keys.myUnits]) void client.invalidateQueries({ queryKey })
+    for (const queryKey of [keys.units, keys.members, keys.dashboard, keys.myUnits, keys.unitScreen]) void client.invalidateQueries({ queryKey })
   }
 }
 

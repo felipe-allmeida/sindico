@@ -20,6 +20,7 @@ public sealed class CheckRoster : IEndpoint
     {
         var lines = request.Lines ?? [];
         if (lines.Count > RosterDesk.MaxLines) return UnitErrors.ImportTooMany.ToProblem(http);
-        return Results.Ok(new RosterResponse(null, [.. (await desk.CheckAsync(lines, ct)).Select(RosterLineResponse.From)]));
+        var rows = await desk.CheckAsync(lines, ct);
+        return Results.Ok(new RosterResponse(null, [.. rows.Select(RosterLineResponse.From)], await desk.NewPartsAsync(rows, ct)));
     }
 }

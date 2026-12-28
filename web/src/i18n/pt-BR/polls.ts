@@ -1,6 +1,5 @@
 // Texts of src/pages/polls and src/components/features/polls.
 export const texts: Record<string, string> = {
-  'Polls': 'Enquetes',
   'Questions of the management team to the building. A poll asks for an opinion and does not replace the vote of an assembly.': 'Perguntas da equipe de gestão ao prédio. A enquete é uma consulta de opinião e não substitui a votação da assembleia.',
   'Loading the polls': 'Carregando as enquetes',
   'No poll has been opened yet.': 'Nenhuma enquete foi aberta ainda.',

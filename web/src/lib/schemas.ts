@@ -4,6 +4,7 @@ import { t } from '../i18n'
 import { maxCents, parseMoney } from './money'
 import { parseUnitNumbers } from './units'
 import { employeeFunctions } from '../api/types'
+import { todayISO } from './dates'
 
 // These are built once, when the file loads, before Stryker switches a change on: the tests almost never see it, and each one takes half a minute.
 // What runs inside the functions is still tested.
@@ -104,6 +105,16 @@ export const newPersonSchema = z.object({
   kind: z.string(),
 })
 
+/** A person added to a unit: who they are and how they relate to it. */
+export const unitPersonSchema = z.object({ name: newPersonFields.name, email: newPersonFields.email, phone, kind: z.string() })
+
+export type UnitPersonForm = z.infer<typeof unitPersonSchema>
+
+/** What is corrected of a person from the page of a unit. The name is not: the account is theirs in other buildings too. */
+export const unitPersonChangeSchema = z.object({ email: newPersonFields.email, phone, kind: z.string() })
+
+export type UnitPersonChangeForm = z.infer<typeof unitPersonChangeSchema>
+
 export const newEmployeeSchema = z.object({
   ...newPersonFields,
   jobFunction: z.enum(employeeFunctions, { error: () => t('Choose an option.') }),
@@ -191,11 +202,12 @@ export const newObligationSchema = z.object({
   notes: z.string().trim().max(1000, { error: () => t('The notes are too long.') }),
 })
 
-/** The date an obligation never done must be done by. */
-export const dueDateSchema = z.object({ dueDate: date })
-
-export const completionSchema = z.object({
-  doneOn: date,
+/** A record that a deadline was done: the day, never after today, who did the service and what was done. */
+export const recordSchema = z.object({
+  doneOn: date.refine((value) => value <= todayISO(), { error: () => t('Choose a day up to today.') }),
+  company: z.string().trim()
+    .min(1, { error: () => t('Tell who did the service.') })
+    .max(120, { error: () => t('The name of the company takes at most 120 characters.') }),
   note: z.string().trim().max(500, { error: () => t('The notes are too long.') }),
 })
 
@@ -237,8 +249,7 @@ export type NewPollForm = z.infer<typeof newPollSchema>
 export type LastDayForm = z.infer<typeof lastDaySchema>
 
 export type NewObligationForm = z.infer<typeof newObligationSchema>
-export type CompletionForm = z.infer<typeof completionSchema>
-export type DueDateForm = z.infer<typeof dueDateSchema>
+export type RecordForm = z.infer<typeof recordSchema>
 export type NewNoticeForm = z.infer<typeof newNoticeSchema>
 export type NewDocumentForm = z.infer<typeof newDocumentSchema>
 export type NewEntryForm = z.infer<typeof newEntrySchema>

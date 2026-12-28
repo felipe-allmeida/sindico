@@ -10,8 +10,6 @@ export const texts: Record<string, string> = {
   'Search for a document': 'Buscar documento',
   'Loading the documents…': 'Carregando os documentos…',
   'No document matches the search.': 'Nenhum documento combina com a busca.',
-  '{{count}} documents_one': '{{count}} documento',
-  '{{count}} documents_other': '{{count}} documentos',
   'Hide group': 'Recolher',
   'Show group': 'Mostrar',
   'Open the file': 'Abrir o arquivo',
@@ -28,5 +26,4 @@ export const texts: Record<string, string> = {
   '{{type}}, {{size}}, added on {{date}}': '{{type}}, {{size}}, adicionado em {{date}}',
   'Image': 'Imagem',
   'Remove document': 'Remover documento',
-  'Choose a file.': 'Escolha um arquivo.',
 }

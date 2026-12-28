@@ -4,6 +4,6 @@ import { screen } from '../../app/routing/screen'
 /** The address of this screen in the panel. */
 export const route: AppRoute = {
   path: '/units/import',
-  order: 270,
+  order: 300,
   page: screen(() => import('./ImportPage'), 'ImportPage'),
 }

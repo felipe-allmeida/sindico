@@ -5,6 +5,6 @@ import { screen } from '../../app/routing/screen'
 /** The address of this screen in the panel. */
 export const route: AppRoute = {
   path: '/obligations',
-  order: 160,
+  order: 190,
   page: screen(() => import('./ObligationsPage'), 'ObligationsPage'),
 }

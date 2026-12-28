@@ -4,7 +4,7 @@ import { screen } from '../../app/routing/screen'
 /** The address of this screen in the panel. */
 export const route: AppRoute = {
   path: '/procurements/:id',
-  order: 150,
+  order: 180,
   page: screen(() => import('./ProcurementPage'), 'ProcurementPage'),
   feature: 'procurements',
 }

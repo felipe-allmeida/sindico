@@ -11,8 +11,19 @@ export function useObligations(enabled = true) {
 export function useCreateObligation() {
   const onSuccess = useRefreshBuilding()
   return useMutation({
-    mutationFn: (body: { title: string; category: ObligationCategory; dueDate: string; recurrenceMonths: number; notes: string; leadDays: number }) =>
-      api<Obligation>('/building/obligations', { method: 'POST', body }),
+    mutationFn: (body: ObligationTerms) => api<Obligation>('/building/obligations', { method: 'POST', body }),
+    onSuccess,
+  })
+}
+
+/** What the team writes about a deadline, when adding it and when correcting it. */
+export type ObligationTerms = { title: string; category: ObligationCategory; dueDate: string; recurrenceMonths: number; notes: string; leadDays: number }
+
+/** Corrects what was written about a deadline; what was recorded each time it was done stays as it is. */
+export function useCorrectObligation() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({
+    mutationFn: ({ id, ...body }: ObligationTerms & { id: string }) => api<Obligation>(`/building/obligations/${id}`, { method: 'PUT', body }),
     onSuccess,
   })
 }

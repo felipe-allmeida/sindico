@@ -1,5 +1,10 @@
 // Texts of src/pages/import and src/components/features/import.
 export const texts: Record<string, string> = {
+  'Part of the building (optional)': 'Parte do prédio (opcional)',
+  'This file names condos the building does not have yet: {{names}}. Check the names before creating them.': 'Este arquivo cita condomínios que o prédio ainda não tem: {{names}}. Confira os nomes antes de criar.',
+  'Create these condos': 'Criar estes condomínios',
+  '{{count}} already existed._one': '{{count}} já existia.',
+  '{{count}} already existed._other': '{{count}} já existiam.',
   'units-and-people-template.csv': 'modelo-unidades-e-pessoas.csv',
   'Download the template': 'Baixar modelo',
   'No list yet? Download the template, fill one line per unit in Excel and send it here. A list in this format is read without mistakes.': 'Ainda não tem a lista? Baixe o modelo, preencha uma linha por unidade no Excel e envie aqui. Lista neste formato é lida sem erro.',
@@ -61,5 +66,6 @@ export const texts: Record<string, string> = {
   '{{count}} people stayed out for lack of an e-mail. Register them on the People screen when you have it._other': '{{count}} pessoas ficaram de fora por falta de e-mail. Cadastre na tela Pessoas quando tiver o e-mail.',
   'See the units': 'Ver as unidades',
   'See the people': 'Ver as pessoas',
+  'Nobody linked': 'Ninguém vinculado',
   'Lines to show': 'Linhas mostradas',
 }

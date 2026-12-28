@@ -32,6 +32,16 @@ public sealed class CommonArea : ITenantOwned, IChangeTracked
     public string Hours { get; private set; } = "";
 
     /// <summary>
+    ///     Gets the hours day by day as they are kept, one day per line, or an empty text while they were not told.
+    /// </summary>
+    public string HoursByDay { get; private set; } = "";
+
+    /// <summary>
+    ///     Gets the hours of the area day by day. While it has none, the hours are only the text the team wrote.
+    /// </summary>
+    public WeekHours Schedule => WeekHours.Parse(HoursByDay);
+
+    /// <summary>
     ///     Gets how many people fit, or <see langword="null" /> when there is no limit to tell.
     /// </summary>
     public int? Capacity { get; private set; }
@@ -105,6 +115,23 @@ public sealed class CommonArea : ITenantOwned, IChangeTracked
         ShiftList = string.Join('\n', b.Shifts.Select(s => $"{s.Name}|{s.StartText}|{s.EndText}"));
         return null;
     }
+
+    /// <summary>
+    ///     Sets the hours of the area day by day. The text written before stays kept, and is no longer what is told.
+    /// </summary>
+    public Error? ChangeHours(WeekHours hours)
+    {
+        if (IsRemoved) return BuildingErrors.AreaNotFound;
+        HoursByDay = hours.Stored;
+        return null;
+    }
+
+    /// <summary>
+    ///     Returns how the area stands at a moment of the clock of the building.
+    /// </summary>
+    /// <param name="closure">The closure of the area that is going on or still to come, when there is one.</param>
+    public AreaSituation SituationAt(DateTime now, AreaClosure? closure = null) =>
+        AreaSituation.Of(Schedule, now, closure is not null && closure.Covers(DateOnly.FromDateTime(now)) ? closure.LastDay : null);
 
     public Error? Remove(DateTimeOffset now)
     {

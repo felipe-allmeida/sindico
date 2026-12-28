@@ -33,6 +33,16 @@ export function fullDate(iso: string): string {
   return formatDate(iso, { day: '2-digit', month: '2-digit', year: 'numeric' })
 }
 
+/** Day and month in words, such as "28 de setembro" in pt-BR, with the year when it is not the current one. */
+export function dayAndMonth(iso: string, today: string = todayISO()): string {
+  return formatDate(iso, { day: 'numeric', month: 'long', ...(iso.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }) })
+}
+
+/** The short name of the month of a date, such as "dez" in pt-BR. */
+export function shortMonth(iso: string): string {
+  return formatDate(iso, { month: 'short' }).replace('.', '')
+}
+
 /** Distance in days, in words: today, tomorrow, in 3 days, yesterday, 2 days ago. */
 export function relativeDay(iso: string, today: string = todayISO()): string {
   const n = daysBetween(today, iso)

@@ -1,11 +1,11 @@
 // Texts of src/pages/notices and src/components/features/notices.
 export const texts: Record<string, string> = {
-  'Yesterday': 'Ontem',
   'This week': 'Esta semana',
   'Last week': 'Semana passada',
   'Earlier this month': 'Antes, neste mês',
   'Write notice': 'Escrever aviso',
   'No notices at the moment.': 'Nenhum aviso no momento.',
+  'Notice': 'Aviso',
   'Files of the notice': 'Arquivos do aviso',
   'Files (optional)': 'Arquivos (opcional)',
   'A notice takes at most 5 files.': 'Um aviso leva no máximo 5 arquivos.',
@@ -79,8 +79,6 @@ export const texts: Record<string, string> = {
   '{{count}} failed on WhatsApp_other': '{{count}} com falha no WhatsApp',
   'Register phones': 'Cadastrar telefones',
   'Search the title or the text': 'Buscar no título ou no texto',
-  '{{count}} notices_one': '{{count}} aviso',
-  '{{count}} notices_other': '{{count}} avisos',
   'No notice found.': 'Nenhum aviso encontrado.',
   'Back to the notices': 'Voltar aos avisos',
   '{{count}} receive when they next write_one': '{{count}} recebe quando escrever',

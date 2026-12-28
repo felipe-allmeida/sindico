@@ -172,6 +172,54 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("change_log");
             });
 
+        modelBuilder.Entity("Sindico.Building.Domain.AreaClosure", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("AreaId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("area_id");
+
+                b.Property<Guid>("CondoId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("condo_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("created_at");
+
+                b.Property<DateOnly>("FirstDay")
+                    .HasColumnType("date")
+                    .HasColumnName("first_day");
+
+                b.Property<DateOnly>("LastDay")
+                    .HasColumnType("date")
+                    .HasColumnName("last_day");
+
+                b.Property<string>("Reason")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("nvarchar(80)")
+                    .HasColumnName("reason");
+
+                b.HasKey("Id")
+                    .HasName("pk_area_closures");
+
+                b.HasIndex("AreaId")
+                    .HasDatabaseName("ix_area_closures_area_id");
+
+                b.HasIndex("CondoId")
+                    .HasDatabaseName("ix_area_closures_condo_id");
+
+                b.HasIndex("CondoId", "AreaId", "LastDay")
+                    .HasDatabaseName("ix_area_closures_condo_id_area_id_last_day");
+
+                b.ToTable("area_closures");
+            });
+
         modelBuilder.Entity("Sindico.Building.Domain.AreaPhoto", b =>
             {
                 b.Property<Guid>("Id")
@@ -377,6 +425,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(200)
                     .HasColumnType("nvarchar(200)")
                     .HasColumnName("hours");
+
+                b.Property<string>("HoursByDay")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)")
+                    .HasColumnName("hours_by_day");
 
                 b.Property<string>("Name")
                     .IsRequired()
@@ -749,6 +803,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uniqueidentifier")
                     .HasColumnName("id");
+
+                b.Property<string>("Company")
+                    .HasMaxLength(120)
+                    .HasColumnType("nvarchar(120)")
+                    .HasColumnName("company");
 
                 b.Property<Guid>("CondoId")
                     .HasColumnType("uniqueidentifier")
@@ -2993,6 +3052,33 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("ticket_messages");
             });
 
+        modelBuilder.Entity("Sindico.Units.Domain.BuildingLayout", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("id");
+
+                b.Property<string>("BlockWord")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("nvarchar(10)")
+                    .HasColumnName("block_word");
+
+                b.Property<Guid>("CondoId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("condo_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_building_layouts");
+
+                b.HasIndex("CondoId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_building_layouts_condo_id");
+
+                b.ToTable("building_layouts");
+            });
+
         modelBuilder.Entity("Sindico.Units.Domain.Occupancy", b =>
             {
                 b.Property<Guid>("Id")
@@ -3036,6 +3122,44 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_occupancies_unit_id_user_id");
 
                 b.ToTable("occupancies");
+            });
+
+        modelBuilder.Entity("Sindico.Units.Domain.Part", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("CondoId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("condo_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)")
+                    .HasColumnName("name");
+
+                b.Property<int>("Position")
+                    .HasColumnType("int")
+                    .HasColumnName("position");
+
+                b.HasKey("Id")
+                    .HasName("pk_parts");
+
+                b.HasIndex("CondoId")
+                    .HasDatabaseName("ix_parts_condo_id");
+
+                b.HasIndex("CondoId", "Name")
+                    .IsUnique()
+                    .HasDatabaseName("ix_parts_condo_id_name");
+
+                b.ToTable("parts");
             });
 
         modelBuilder.Entity("Sindico.Units.Domain.Unit", b =>
@@ -3084,6 +3208,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_units_condo_id_part_block_number");
 
                 b.ToTable("units");
+            });
+
+        modelBuilder.Entity("Sindico.Building.Domain.AreaClosure", b =>
+            {
+                b.HasOne("Sindico.Building.Domain.CommonArea", null)
+                    .WithMany()
+                    .HasForeignKey("AreaId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_area_closures_common_area_area_id");
             });
 
         modelBuilder.Entity("Sindico.Building.Domain.AreaPhoto", b =>

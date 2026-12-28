@@ -19,7 +19,7 @@ public interface IMemberDirectory
     /// <returns>The name of each person found.</returns>
     /// <remarks>
     ///     A person keeps one account in every condo, so the audit still names who left the building. Names are personal
-    ///     data: only what the manager reads uses this.
+    ///     data: only what the manager or the team reads uses this, never what a resident reads.
     /// </remarks>
     Task<IReadOnlyDictionary<Guid, string>> NamesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken ct);
 

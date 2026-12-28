@@ -4,7 +4,6 @@ export const texts: Record<string, string> = {
   'Per question answered': 'Por dúvida respondida',
   'Service administration': 'Administração do serviço',
   'Above every building': 'Acima de todos os prédios',
-  'Buildings': 'Prédios',
   '{{count}} buildings_zero': '{{count}} prédios',
   '{{count}} buildings_one': '{{count}} prédio',
   '{{count}} buildings_other': '{{count}} prédios',

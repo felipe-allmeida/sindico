@@ -14,6 +14,7 @@ public sealed class MemberServices : IServiceRegistration
     public void Register(IServiceCollection services, IConfiguration config)
     {
         services.AddScoped<IMemberDirectory, MemberDirectory>();
+        services.AddScoped<IMemberContacts, MemberContacts>();
         services.AddScoped<IResidentRegistry, ResidentRegistry>();
         // Who leaves the condo or changes e-mail: one desk does it, and every module that keeps something of the
         // person is told, in the same save. A unit with history in any module is kept.
@@ -22,6 +23,7 @@ public sealed class MemberServices : IServiceRegistration
         services.AddScoped<SharedAccounts>();
         services.AddScoped<IMembershipObserver, RememberedDeviceDepartures>();
         services.AddScoped<IMembershipObserver, PasswordDepartures>();
+        services.AddScoped<IMemberExit, MemberExit>();
         services.AddScoped<IUnitHistory, EmployeeUnitHistory>();
         services.AddScoped<IPhoneDirectory, PhoneDirectory>();
         services.AddScoped<ITeamDirectory, TeamDirectory>();

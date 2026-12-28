@@ -8,4 +8,8 @@ export const texts: Record<string, string> = {
   '1 to 30 November': '1 a 30 de novembro',
   'January to December': 'Janeiro a dezembro',
   'All roles': 'Todos os papéis',
+  'Page {{page}}, the one open': 'Página {{page}}, a aberta',
+  'Go to page {{page}}': 'Ir para a página {{page}}',
+  'Next page': 'Próxima página',
+  'Previous page': 'Página anterior',
 }

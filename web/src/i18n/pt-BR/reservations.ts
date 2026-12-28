@@ -1,5 +1,8 @@
 // Texts of src/pages/reservations and src/components/features/reservations.
 export const texts: Record<string, string> = {
+  'Cancelled because who booked left the building.': 'Cancelada porque quem reservou saiu do prédio.',
+  'The area was removed.': 'A área foi removida.',
+  'The area was closed on that day.': 'A área foi fechada nesse dia.',
   'Back to bookings': 'Voltar às reservas',
   'Loading the bookings': 'Carregando as reservas',
   'Areas': 'Áreas',
@@ -66,7 +69,6 @@ export const texts: Record<string, string> = {
   'Each person can have up to {{count}} bookings of this area in a month._other': 'Cada pessoa pode ter até {{count}} reservas dessa área por mês.',
   'Request kept. You will be told the result of the draw.': 'Pedido registrado. Você será avisado do resultado do sorteio.',
   'Not approved': 'Não aprovada',
-  'Reason: {{reason}}': 'Motivo: {{reason}}',
   'Refuse {{name}}': 'Recusar {{name}}',
   'Cancel {{name}}': 'Cancelar {{name}}',
   'Cancel booking': 'Cancelar reserva',
@@ -80,4 +82,5 @@ export const texts: Record<string, string> = {
   'A free day or shift is confirmed at once.': 'Dia ou turno livre é confirmado na hora.',
   'Booking confirmed.': 'Reserva confirmada.',
   'Booking asked for. The management team will confirm it.': 'Reserva pedida. A administração vai confirmar.',
+  'Booked somewhere else': 'Reserva em outro lugar',
 }

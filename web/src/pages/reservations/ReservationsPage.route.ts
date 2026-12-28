@@ -5,7 +5,7 @@ import { screen } from '../../app/routing/screen'
 /** The address of this screen in the panel and its entry in the menu. */
 export const route: AppRoute = {
   path: '/reservations',
-  order: 250,
+  order: 280,
   page: screen(() => import('./ReservationsPage'), 'ReservationsPage'),
   menu: { group: 'building', label: (t) => t('Bookings'), icon: 'Calendar', permission: Permission.BuildingRead },
 }

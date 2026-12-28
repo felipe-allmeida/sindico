@@ -199,4 +199,47 @@ public class ReservationTests
         Assert.Null(elsewhere.BookingMaxPerMonth);
         Assert.Null(Area().BookingMaxPerMonth);
     }
+
+    [Fact]
+    public void A_booking_ends_with_the_departure_of_who_booked_only_while_it_is_open()
+    {
+        var (pending, refused) = (Pending(), Pending());
+        refused.Refuse("Sem vaga.", Now);
+        var later = Now.AddHours(2);
+
+        pending.EndWithDeparture(later);
+        refused.EndWithDeparture(later);
+
+        Assert.Equal((ReservationStatus.Cancelled, ReservationCause.PersonLeft, later, ""), (pending.Status, pending.Cause, pending.DecidedAt, pending.Answer));
+        Assert.False(pending.IsOpen);
+        Assert.Equal((ReservationStatus.Refused, ReservationCause.None, Now, "Sem vaga."), (refused.Status, refused.Cause, refused.DecidedAt, refused.Answer));
+    }
+
+    [Fact]
+    public void What_happens_to_the_area_cancels_a_booking_that_stands_even_on_its_day_and_keeps_why()
+    {
+        var waiting = Reservation.Ask(Area(), Resident, Today, null, null, Today, Now).Value!;
+        var confirmed = Reservation.Ask(Area(approval: false), Resident, Today, null, null, Today, Now).Value!;
+        var later = Now.AddHours(2);
+
+        Assert.Null(waiting.CancelFor(ReservationCause.AreaRemoved, null, later));
+        Assert.Null(confirmed.CancelFor(ReservationCause.AreaRemoved, "  Obra. ", later));
+
+        Assert.Equal((ReservationStatus.Cancelled, ReservationCause.AreaRemoved, "", later, false), (waiting.Status, waiting.Cause, waiting.Answer, waiting.DecidedAt, waiting.IsOpen));
+        Assert.Equal((ReservationStatus.Cancelled, ReservationCause.AreaRemoved, "Obra."), (confirmed.Status, confirmed.Cause, confirmed.Answer));
+    }
+
+    [Fact]
+    public void What_happens_to_the_area_does_not_touch_a_booking_already_closed_or_take_a_reason_too_long()
+    {
+        var refused = Pending();
+        refused.Refuse("Sem vaga.", Now);
+        var open = Pending();
+
+        Assert.Equal(ReservationErrors.ReservationClosed, refused.CancelFor(ReservationCause.AreaRemoved, null, Now));
+        Assert.Equal(ReservationErrors.ReservationNoteTooLong, open.CancelFor(ReservationCause.AreaRemoved, new string('a', Reservation.NoteMaxLength + 1), Now));
+
+        Assert.Equal((ReservationStatus.Refused, ReservationCause.None, "Sem vaga."), (refused.Status, refused.Cause, refused.Answer));
+        Assert.Equal((ReservationStatus.Pending, ReservationCause.None), (open.Status, open.Cause));
+    }
 }

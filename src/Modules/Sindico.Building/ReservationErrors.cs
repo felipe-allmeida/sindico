@@ -11,6 +11,7 @@ namespace Sindico.Building;
 /// </remarks>
 public static class ReservationErrors
 {
+    public static readonly Error ReservationDayClosed = new("building.reservation_day_closed", "The area is closed on that day.", ErrorKind.Conflict);
     public static readonly Error ReservationNotFound = new("building.reservation_not_found", "Booking not found.", ErrorKind.NotFound);
     public static readonly Error ReservationNotHere = new("building.reservation_not_here", "This area is not booked here.");
     public static readonly Error ReservationDatePast = new("building.reservation_date_past", "Choose today or a day ahead.");

@@ -1,6 +1,8 @@
 // Texts of src/pages/info and src/components/features/info.
 export const texts: Record<string, string> = {
+  'Edit {{name}}': 'Editar {{name}}',
   'The assistant will stop answering with it.': 'O assistente deixa de responder com ela.',
+  'Building information': 'Informações do prédio',
   'What residents ask most about the building. The WhatsApp assistant answers from what is written here.': 'O que os moradores mais perguntam sobre o prédio. A assistente do WhatsApp responde com o que está escrito aqui.',
   '{{filled}} of {{total}} topics filled in': '{{filled}} de {{total}} assuntos preenchidos',
   'Topics filled in': 'Assuntos preenchidos',

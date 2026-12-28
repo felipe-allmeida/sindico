@@ -12,9 +12,23 @@ export function useDocuments() {
   })
 }
 
+/** Gives a record left without proof its report, stored first as a document of the building under this title. */
+export function useAttachProof() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({
+    mutationFn: async ({ id, completionId, file, title }: { id: string; completionId: string; file: File; title: string }) => {
+      const documentId = (await upload<BuildingDocument>('/building/documents', file, { title, category: 'Reports' })).id
+      return api<Obligation>(`/building/obligations/${id}/completions/${completionId}/proof`, { method: 'PUT', body: { documentId } })
+    },
+    onSuccess,
+  })
+}
+
 export interface NewCompletion {
   id: string
   doneOn: string
+  /** Who did the service; asked once the deadline has a due date. */
+  company?: string
   note: string
   /** The proof, stored as a document of the building under this title before the completion is recorded. */
   proof: { file: File; title: string } | null
@@ -23,11 +37,11 @@ export interface NewCompletion {
 export function useCompleteObligation() {
   const onSuccess = useRefreshBuilding()
   return useMutation({
-    mutationFn: async ({ id, doneOn, note, proof }: NewCompletion) => {
+    mutationFn: async ({ id, doneOn, company, note, proof }: NewCompletion) => {
       const documentId = proof
         ? (await upload<BuildingDocument>('/building/documents', proof.file, { title: proof.title, category: 'Reports' })).id
         : null
-      return api<Obligation>(`/building/obligations/${id}/completion`, { method: 'PUT', body: { doneOn, note, documentId } })
+      return api<Obligation>(`/building/obligations/${id}/completion`, { method: 'PUT', body: { doneOn, company, note, documentId } })
     },
     onSuccess,
   })

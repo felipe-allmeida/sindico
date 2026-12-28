@@ -3,7 +3,7 @@ import type { Role } from './people'
 
 /** The kinds of thing whose changes the audit shows, by the names the server gives them. */
 export type ChangedKind =
-  | 'BuildingInfo' | 'BuildingProfile' | 'CommitmentMark' | 'CommonArea' | 'Condo' | 'CustomCommitment' | 'Document' | 'DrawDate'
+  | 'AreaClosure' | 'BuildingInfo' | 'BuildingProfile' | 'CommitmentMark' | 'CommonArea' | 'Condo' | 'CustomCommitment' | 'Document' | 'DrawDate'
   | 'Employee' | 'FindingReview' | 'LedgerEntry' | 'Membership' | 'Notice' | 'Obligation' | 'ObligationCompletion' | 'Occupancy' | 'Poll'
   | 'Procurement' | 'Quote' | 'Reservation' | 'ServiceBrand' | 'ServiceContract' | 'StatementImport' | 'StoredFile' | 'Survey'
   | 'Ticket' | 'Unit' | 'User' | 'Visit' | 'VisitPhoto'
@@ -13,6 +13,18 @@ export interface FieldChange {
   field: string
   before: string | number | boolean | null
   after: string | number | boolean | null
+}
+
+/** What the audit is asked for: a page of what a period, who did it and a search leave. */
+export interface AuditQuery {
+  page: number
+  /** The first and the last day, as YYYY-MM-DD; without them there is no limit on that side. */
+  from?: string
+  to?: string
+  /** The roles of who did it; empty for anyone. */
+  roles: readonly string[]
+  /** The text searched in every record. */
+  q: string
 }
 
 /** A page of the audit and how many records the filters leave in all. */
@@ -69,5 +81,7 @@ export interface AccessLogEntry {
   resourceName: string | null
   /** The fields read, separated by commas, such as admin_entry or email,phone. */
   fields: string
+  /** How many times the same person opened the same thing in that day; the line is the last of them. */
+  times: number
   at: string
 }

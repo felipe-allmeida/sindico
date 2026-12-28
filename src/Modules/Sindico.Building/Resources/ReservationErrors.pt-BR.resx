@@ -12,6 +12,9 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="building.reservation_day_closed" xml:space="preserve">
+    <value>A área está fechada nesse dia.</value>
+  </data>
   <data name="building.reservation_not_found" xml:space="preserve">
     <value>Reserva não encontrada.</value>
   </data>

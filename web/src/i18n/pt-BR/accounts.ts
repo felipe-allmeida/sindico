@@ -32,6 +32,7 @@ export const texts: Record<string, string> = {
   'Where the money went in {{month}}': 'Para onde foi o dinheiro em {{month}}',
   '{{category}} against the largest expense of the month': '{{category}} comparado à maior despesa do mês',
   'Open the summary of {{month}}': 'Abrir o resumo de {{month}}',
+  '{{done}} of {{total}}': '{{done}} de {{total}}',
   'Month by month': 'Mês a mês',
   'Open a month to see its expenses': 'Abra um mês para ver as despesas',
   'See expenses': 'Ver despesas',

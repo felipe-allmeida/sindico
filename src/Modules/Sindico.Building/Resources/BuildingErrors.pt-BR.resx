@@ -24,6 +24,15 @@
   <data name="building.document_not_found" xml:space="preserve">
     <value>Documento não encontrado.</value>
   </data>
+  <data name="building.area_hours_invalid" xml:space="preserve">
+    <value>Cada dia da semana vem uma vez, com a hora em que abre e a hora em que fecha.</value>
+  </data>
+  <data name="building.closure_days_invalid" xml:space="preserve">
+    <value>O último dia do fechamento é o primeiro dia ou um depois dele, e não pode ser antes de hoje.</value>
+  </data>
+  <data name="building.closure_reason_too_long" xml:space="preserve">
+    <value>O motivo tem no máximo 80 caracteres.</value>
+  </data>
   <data name="building.attachment_not_found" xml:space="preserve">
     <value>Arquivo não encontrado.</value>
   </data>

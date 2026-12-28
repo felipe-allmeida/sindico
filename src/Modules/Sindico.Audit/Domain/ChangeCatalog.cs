@@ -25,8 +25,10 @@ public static class ChangeCatalog
 
     public static readonly IReadOnlyDictionary<string, ChangeKind> Shown = new Dictionary<string, ChangeKind>
     {
+        ["AreaClosure"] = new([], "CommonArea", "AreaId"),
         ["BuildingInfo"] = new(["Title"]),
         ["BuildingProfile"] = new([]),
+        ["BuildingLayout"] = new([]),
         ["CommitmentMark"] = new([], "CustomCommitment", "CommitmentId"),
         ["CommonArea"] = new(["Name"]),
         ["Condo"] = new(["Name"]),
@@ -41,6 +43,7 @@ public static class ChangeCatalog
         ["Obligation"] = new(["Title"]),
         ["ObligationCompletion"] = new([], "Obligation", "ObligationId"),
         ["Occupancy"] = new([], "Unit", "UnitId", "UserId"),
+        ["Part"] = new(["Name"]),
         ["Poll"] = new(["Question"]),
         ["Procurement"] = new(["Title"]),
         ["Quote"] = new(["Supplier"], "Procurement", "ProcurementId"),
@@ -83,4 +86,14 @@ public static class ChangeCatalog
         "Id", "CondoId", "PhoneKey", "ImportKey", "ImportId", "FindingKey", "CatalogKey", "Topic", "ContentType", "Size",
         "LogoContentType", "LogoSize", "Position", "CreatedAt", "UpdatedAt", "MarkedAt", "ReviewedAt",
     };
+
+    /// <summary>
+    ///     The dates that take a thing out of use without deleting it: setting one is a removal or a cancellation.
+    /// </summary>
+    public static readonly IReadOnlySet<string> Endings = new HashSet<string> { "WithdrawnAt", "RemovedAt", "VoidedAt" };
+
+    /// <summary>
+    ///     The name of the choice that says a thing was cancelled, in any property that is a choice.
+    /// </summary>
+    public const string Cancelled = "Cancelled";
 }

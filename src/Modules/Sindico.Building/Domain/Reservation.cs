@@ -28,6 +28,21 @@ public enum ReservationCause
     ///     The day was given by a draw and another booking was drawn.
     /// </summary>
     NotDrawn,
+
+    /// <summary>
+    ///     The area was removed from the building while the booking still stood.
+    /// </summary>
+    AreaRemoved,
+
+    /// <summary>
+    ///     The area was closed for a while on the day of the booking.
+    /// </summary>
+    AreaClosed,
+
+    /// <summary>
+    ///     Who booked left the building, so the booking was cancelled with the departure.
+    /// </summary>
+    PersonLeft,
 }
 
 /// <summary>
@@ -99,6 +114,7 @@ public sealed class Reservation : ITenantOwned, IChangeTracked
         if (area.IsRemoved || area.Booking != BookingMode.Team) return ReservationErrors.ReservationNotHere;
         if (date < today) return ReservationErrors.ReservationDatePast;
         if (date > today.AddDays(MaxDaysAhead)) return ReservationErrors.ReservationDateTooFar;
+        if (!area.Schedule.OpensOn(date)) return ReservationErrors.ReservationDayClosed;
         var text = (note ?? "").Trim();
         if (text.Length > NoteMaxLength) return ReservationErrors.ReservationNoteTooLong;
 
@@ -148,6 +164,32 @@ public sealed class Reservation : ITenantOwned, IChangeTracked
         if (!IsOpen) return ReservationErrors.ReservationClosed;
         if (!byTeam && Date <= today) return ReservationErrors.ReservationCancelTooLate;
         return Close(ReservationStatus.Cancelled, reason, now);
+    }
+
+    /// <summary>
+    ///     Cancels the booking because who booked left the building.
+    /// </summary>
+    /// <param name="now">The moment of the departure.</param>
+    /// <remarks>
+    ///     A booking already refused or cancelled stays as it is.
+    /// </remarks>
+    public void EndWithDeparture(DateTimeOffset now)
+    {
+        if (IsOpen) (Status, Cause, DecidedAt) = (ReservationStatus.Cancelled, ReservationCause.PersonLeft, now);
+    }
+
+    /// <summary>
+    ///     Cancels a booking that still stands because of something that happened to the area, such as its removal.
+    /// </summary>
+    /// <remarks>
+    ///     The day of the booking does not hold it back: what happened to the area takes every booking it reaches.
+    /// </remarks>
+    public Error? CancelFor(ReservationCause cause, string? reason, DateTimeOffset now)
+    {
+        if (!IsOpen) return ReservationErrors.ReservationClosed;
+        if (Close(ReservationStatus.Cancelled, reason, now) is { } error) return error;
+        Cause = cause;
+        return null;
     }
 
     private Error? Close(ReservationStatus status, string? reason, DateTimeOffset now)

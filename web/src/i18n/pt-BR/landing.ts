@@ -353,7 +353,6 @@ export const texts: Record<string, string> = {
   'Booking requests': 'Pedidos de reserva',
   'Party room, Saturday, 19/12': 'Salão de festas, sábado, 19/12',
   'Ana Souza, unit 302': 'Ana Souza, apto 302',
-  'Confirm': 'Confirmar',
   'Pause': 'Pausar',
   'Go on': 'Continuar',
   'Watch again': 'Ver de novo',

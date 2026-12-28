@@ -1,7 +1,6 @@
 // Texts of src/pages/people and src/components/features/people.
 export const texts: Record<string, string> = {
   'Add phone': 'Cadastrar celular',
-  'Change': 'Alterar',
   'Change the phone of {{name}}': 'Alterar o celular de {{name}}',
   'Phone of {{name}}': 'Celular de {{name}}',
   'The phone is what recognizes the person on WhatsApp. A number that is not registered here sees nothing of the building.': 'O celular é o que reconhece a pessoa no WhatsApp. Um número que não está cadastrado aqui não vê nada do prédio.',

@@ -17,7 +17,6 @@ export const texts: Record<string, string> = {
   'due since {{when}}': 'venceu {{when}}',
   'You: {{text}}': 'Você: {{text}}',
   '{{name}}: {{text}}': '{{name}}: {{text}}',
-  'Team': 'Equipe',
   'Late requests': 'Atrasados',
   'Opened in': 'Aberto em',
   'Last 30 days': '30 dias',
@@ -26,6 +25,4 @@ export const texts: Record<string, string> = {
   'Loading more requests…': 'Carregando mais chamados…',
   'Loading the requests…': 'Carregando os chamados…',
   'No request matches the search.': 'Nenhum chamado combina com a busca.',
-  '{{count}} requests_one': '{{count}} chamado',
-  '{{count}} requests_other': '{{count}} chamados',
 }
