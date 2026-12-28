@@ -738,8 +738,8 @@ export interface Reservation {
   answer: string
   createdAt: string
   mine: boolean
-  /** Why a booking was refused or cancelled without the team deciding on it: another one was confirmed, it was not drawn, or the area was removed. */
-  cause?: 'None' | 'OtherConfirmed' | 'NotDrawn' | 'AreaRemoved' | 'AreaClosed'
+  /** Why a booking was refused or cancelled without the team deciding on it: another one was confirmed, it was not drawn, the area was removed or closed, or who booked left the building. */
+  cause?: 'None' | 'OtherConfirmed' | 'NotDrawn' | 'AreaRemoved' | 'AreaClosed' | 'PersonLeft'
 }
 
 /** A day or shift of an area that someone holds, or that people wait for when `waiting` is true. */
@@ -1096,6 +1096,9 @@ export type UnitPerson = { userId: string; name: string; kind: ResidentKind; liv
 
 /** One unit with its people and their contacts. */
 export type UnitDetails = { id: string; part: string; block: string; number: string; people: UnitPerson[] }
+
+/** What leaving a unit does to a person: they leave the building too, or stay by another unit or by their role. */
+export type UnitExit = { access: 'Lost' | 'OtherUnit' | 'Role'; bookings: number }
 
 /** A range of units as the team types it. */
 export type UnitRange = { part: string; blocks: string; first: string; last: string; mode: 'Floor' | 'Sequence' | ''; missing: string }

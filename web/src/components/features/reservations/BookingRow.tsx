@@ -47,6 +47,7 @@ export function BookingRow({ reservation: r, team = false, who, unit, rivals = 0
         {r.cause === 'OtherConfirmed' && <Typography variant="body2">{t('Another booking was confirmed for it.')}</Typography>}
         {r.cause === 'AreaRemoved' && <Typography variant="body2">{t('The area was removed.')}</Typography>}
         {r.cause === 'AreaClosed' && <Typography variant="body2">{t('The area was closed on that day.')}</Typography>}
+        {r.cause === 'PersonLeft' && <Typography variant="body2">{t('Cancelled because who booked left the building.')}</Typography>}
         {r.cause === 'NotDrawn' && <Typography variant="body2">{t('The day went to a draw and this request was not drawn.')}</Typography>}
         {draw && <Typography variant="body2" sx={{ fontWeight: 600 }}>{t('Waits for the draw: {{title}}', { title: draw.title })}</Typography>}
         {team && !draw && rivals > 0 && (

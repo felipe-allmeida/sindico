@@ -117,4 +117,16 @@
   <data name="units.import_part_required" xml:space="preserve">
     <value>Algumas linhas não dizem o condomínio, e este prédio tem mais de um.</value>
   </data>
+  <data name="units.person_name_required" xml:space="preserve">
+    <value>Informe o nome da pessoa.</value>
+  </data>
+  <data name="units.person_email_invalid" xml:space="preserve">
+    <value>Informe um e-mail válido. É com ele que a pessoa entra.</value>
+  </data>
+  <data name="units.person_phone_invalid" xml:space="preserve">
+    <value>Informe o telefone com DDD.</value>
+  </data>
+  <data name="units.person_phone_taken" xml:space="preserve">
+    <value>Outra pessoa do prédio já usa este telefone.</value>
+  </data>
 </root>

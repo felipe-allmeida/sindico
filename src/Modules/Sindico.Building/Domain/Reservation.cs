@@ -38,6 +38,11 @@ public enum ReservationCause
     ///     The area was closed for a while on the day of the booking.
     /// </summary>
     AreaClosed,
+
+    /// <summary>
+    ///     Who booked left the building, so the booking was cancelled with the departure.
+    /// </summary>
+    PersonLeft,
 }
 
 /// <summary>
@@ -159,6 +164,18 @@ public sealed class Reservation : ITenantOwned, IChangeTracked
         if (!IsOpen) return BuildingErrors.ReservationClosed;
         if (!byTeam && Date <= today) return BuildingErrors.ReservationCancelTooLate;
         return Close(ReservationStatus.Cancelled, reason, now);
+    }
+
+    /// <summary>
+    ///     Cancels the booking because who booked left the building.
+    /// </summary>
+    /// <param name="now">The moment of the departure.</param>
+    /// <remarks>
+    ///     A booking already refused or cancelled stays as it is.
+    /// </remarks>
+    public void EndWithDeparture(DateTimeOffset now)
+    {
+        if (IsOpen) (Status, Cause, DecidedAt) = (ReservationStatus.Cancelled, ReservationCause.PersonLeft, now);
     }
 
     /// <summary>

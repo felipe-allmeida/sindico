@@ -201,6 +201,21 @@ public class ReservationTests
     }
 
     [Fact]
+    public void A_booking_ends_with_the_departure_of_who_booked_only_while_it_is_open()
+    {
+        var (pending, refused) = (Pending(), Pending());
+        refused.Refuse("Sem vaga.", Now);
+        var later = Now.AddHours(2);
+
+        pending.EndWithDeparture(later);
+        refused.EndWithDeparture(later);
+
+        Assert.Equal((ReservationStatus.Cancelled, ReservationCause.PersonLeft, later, ""), (pending.Status, pending.Cause, pending.DecidedAt, pending.Answer));
+        Assert.False(pending.IsOpen);
+        Assert.Equal((ReservationStatus.Refused, ReservationCause.None, Now, "Sem vaga."), (refused.Status, refused.Cause, refused.DecidedAt, refused.Answer));
+    }
+
+    [Fact]
     public void What_happens_to_the_area_cancels_a_booking_that_stands_even_on_its_day_and_keeps_why()
     {
         var waiting = Reservation.Ask(Area(), Resident, Today, null, null, Today, Now).Value!;
