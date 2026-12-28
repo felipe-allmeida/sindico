@@ -1,4 +1,5 @@
-import type { AreaBooking, AreaShift, CommonArea, Reservation } from '../api/types'
+import type { AreaBooking, AreaClosure, AreaShift, CommonArea, Reservation } from '../api/types'
+import { shortDate } from './dates'
 import { t } from '../i18n'
 import { hourText, inWeekOrder, isTime, scheduleSummary, type DayHours } from './weekHours'
 
@@ -77,13 +78,25 @@ export function hoursSummary(area: Pick<CommonArea, 'hours' | 'schedule'>): stri
  * How an area stands now, in the words and the colour of its tag: open is right, everything else asks for attention.
  * @returns Nothing when the API did not tell how the area stands.
  */
-export function areaStatus(area: Pick<CommonArea, 'status'>): { tone: 'good' | 'wait'; text: string } | null {
+export function areaStatus(area: Pick<CommonArea, 'status'>): { tone: 'good' | 'wait' | 'bad'; text: string } | null {
   const status = area.status
   if (!status) return null
+  if (status.state === 'ClosedUntil' && status.until) return { tone: 'bad', text: t('Closed until {{date}}', { date: shortDate(status.until) }) }
   if (status.state === 'Open') return { tone: 'good', text: status.at ? t('Open until {{time}}', { time: hourText(status.at) }) : t('Open now') }
   if (status.state === 'OpensLater' && status.at) return { tone: 'wait', text: t('Opens at {{time}}', { time: hourText(status.at) }) }
   if (status.state === 'MissingHours') return { tone: 'wait', text: t('Hours missing') }
   return { tone: 'wait', text: t('Closed today') }
+}
+
+/** The closure of an area when it holds on a day, which is when the area is closed by it. */
+export function closedOn(area: Pick<CommonArea, 'closure'>, day: string): AreaClosure | null {
+  const closure = area.closure
+  return closure && closure.firstDay <= day && day <= closure.lastDay ? closure : null
+}
+
+/** A booking in a few words, for a list of the ones a closure cancels: its day, and its shift when it has one. */
+export function bookingDay(booking: Pick<Reservation, 'date' | 'shift'>): string {
+  return booking.shift ? t('{{date}} ({{shift}})', { date: shortDate(booking.date), shift: booking.shift }) : shortDate(booking.date)
 }
 
 /** How an area is booked, in one line of its card. */
@@ -107,11 +120,16 @@ export function openBookings(areaId: string, reservations: readonly Reservation[
  * @remarks The name of the area is not one of the lines: the screen draws it in bold above them. There is always the line
  * that tells how the area is booked.
  */
-export function areaMessage(draft: AreaDraft): string[] {
+export function areaMessage(draft: AreaDraft, closed?: AreaClosure | null): string[] {
   const lines: string[] = []
   const days = draft.schedule.filter((d) => isTime(d.opens) && isTime(d.closes))
   const hours = draft.hours.trim()
-  if (days.length) lines.push(t('It is open {{hours}}.', { hours: scheduleSummary(days).replace(/^./, (first) => first.toLowerCase()) }))
+  if (closed) {
+    const until = t('It is closed until {{date}}.', { date: shortDate(closed.lastDay) })
+    lines.push(closed.reason ? `${until} ${t('Reason: {{reason}}', { reason: closed.reason })}` : until)
+  }
+  const week = scheduleSummary(days).replace(/^./, (first) => first.toLowerCase())
+  if (days.length) lines.push(closed ? t('After that, it is open {{hours}}.', { hours: week }) : t('It is open {{hours}}.', { hours: week }))
   else if (hours) lines.push(t('Hours: {{hours}}', { hours }))
   const capacity = numberOf(draft.capacity)
   if (capacity) lines.push(t('It fits {{count}} people.', { count: capacity }))

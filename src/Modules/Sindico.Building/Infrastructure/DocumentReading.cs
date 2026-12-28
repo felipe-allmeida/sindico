@@ -117,7 +117,7 @@ public sealed class DocumentReader(
 /// <summary>
 ///     Gives the conversation the texts of the documents marked to answer questions.
 /// </summary>
-public sealed class BuildingKnowledge(AppDbContext db) : IBuildingKnowledge
+public sealed class BuildingKnowledge(AppDbContext db, TimeProvider clock) : IBuildingKnowledge
 {
     public async Task<IReadOnlyList<KnowledgeText>> InfoAsync(CancellationToken ct) =>
         await db.Set<BuildingInfo>().AsNoTracking().Where(i => i.RemovedAt == null).OrderBy(i => i.Title).ThenBy(i => i.Id)
@@ -136,10 +136,12 @@ public sealed class BuildingKnowledge(AppDbContext db) : IBuildingKnowledge
     {
         var areas = await db.Set<CommonArea>().AsNoTracking().Where(a => a.RemovedAt == null).OrderBy(a => a.Name).ThenBy(a => a.Id).ToListAsync(ct);
         var photos = (await db.Set<AreaPhoto>().AsNoTracking().OrderBy(p => p.AddedAt).ThenBy(p => p.Id).ToListAsync(ct)).ToLookup(p => p.AreaId);
+        var closures = await db.CurrentByAreaAsync(Sindico.Common.Time.CondoCalendar.Today(clock), ct);
         return [.. areas.Select(a => new AreaLine(a.Id, a.Name, a.Hours, a.Capacity, a.NeedsBooking, a.Rules,
             [.. photos[a.Id].Select(p => new Sindico.Common.Conversation.ChatFile(Sindico.Common.Files.FileRules.StorageKey(p.CondoId, p.Id), p.FileName, p.ContentType))],
             new AreaBookingLine(a.Booking == BookingMode.Elsewhere, a.BookingLink, a.BookingNotes, [.. a.Shifts.Select(s => $"{s.Name} ({s.StartText}-{s.EndText})")], a.BookingNeedsApproval, a.BookingMaxPerMonth),
-            [.. a.Schedule.Days.Select(d => new AreaDayLine(d.Day, d.OpensText, d.ClosesText))]))];
+            [.. a.Schedule.Days.Select(d => new AreaDayLine(d.Day, d.OpensText, d.ClosesText))],
+            closures.GetValueOrDefault(a.Id) is { } closed ? new AreaClosureLine(closed.FirstDay, closed.LastDay, closed.Reason) : null))];
     }
 
     /// <summary>

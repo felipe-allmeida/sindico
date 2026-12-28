@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CommonArea, Reservation } from '../api/types'
-import { areaMessage, areaStatus, bodyOf, bookingSummary, draftOf, hoursSummary, openBookings, scheduleComplete } from './areas'
+import { areaMessage, areaStatus, bodyOf, bookingDay, bookingSummary, closedOn, draftOf, hoursSummary, openBookings, scheduleComplete } from './areas'
 
 const hall: CommonArea = {
   id: 'a1', name: 'Salão', hours: 'Todos os dias, das 9h às 22h', capacity: 60, needsBooking: true, rules: 'Som até as 22h.', photos: [],
@@ -58,6 +58,29 @@ describe('the hours and the situation of an area', () => {
     expect(areaStatus({ status: { state: 'OpensLater', at: null } })).toEqual({ tone: 'wait', text: 'Fechada hoje' })
     expect(areaStatus({ status: { state: 'MissingHours', at: null } })).toEqual({ tone: 'wait', text: 'Falta o horário' })
     expect(areaStatus({})).toBeNull()
+  })
+
+  it('says until when an area closed for a while is closed, in the colour of what is wrong', () => {
+    expect(areaStatus({ status: { state: 'ClosedUntil', at: null, until: '2099-01-05' } })).toEqual({ tone: 'bad', text: 'Fechada até 05/01' })
+    expect(areaStatus({ status: { state: 'ClosedUntil', at: null } })).toEqual({ tone: 'wait', text: 'Fechada hoje' })
+  })
+
+  it('a closure counts on the days from its first to its last', () => {
+    const closure = { firstDay: '2099-01-02', lastDay: '2099-01-05', reason: 'Pintura' }
+
+    expect(['2099-01-01', '2099-01-02', '2099-01-05', '2099-01-06'].map((day) => closedOn({ closure }, day) !== null)).toEqual([false, true, true, false])
+    expect(closedOn({ closure: null }, '2099-01-02')).toBeNull()
+    expect(closedOn({}, '2099-01-02')).toBeNull()
+    expect([bookingDay({ date: '2099-01-02', shift: '' }), bookingDay({ date: '2099-01-03', shift: 'Noite' })]).toEqual(['02/01', '03/01 (Noite)'])
+  })
+
+  it('tells the resident that the area is closed, why, and the hours it has after that', () => {
+    const draft = { ...draftOf(hall), schedule: everyDay }
+
+    expect(areaMessage(draft, { firstDay: '2099-01-02', lastDay: '2099-01-05', reason: 'Pintura' }).slice(0, 2))
+      .toEqual(['Está fechada até 05/01. Motivo: Pintura', 'Depois disso, funciona todos os dias, das 9h às 22h.'])
+    expect(areaMessage(draft, { firstDay: '2099-01-02', lastDay: '2099-01-05', reason: '' })[0]).toBe('Está fechada até 05/01.')
+    expect(areaMessage(draft, null)[0]).toBe('Funciona todos os dias, das 9h às 22h.')
   })
 
   it('tells the resident the days when there are any, and leaves out a day still without a time', () => {

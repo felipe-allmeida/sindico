@@ -110,13 +110,19 @@ public enum AreaState
     ///     It does not open on this day, or it already closed.
     /// </summary>
     ClosedToday,
+
+    /// <summary>
+    ///     It is closed for a while, whatever its hours, until a day.
+    /// </summary>
+    ClosedUntil,
 }
 
 /// <summary>
 ///     Represents how an area stands at a moment, with the time that ends it when there is one.
 /// </summary>
 /// <param name="At">When open, the time it closes; when it opens later, the time it opens.</param>
-public sealed record AreaSituation(AreaState State, TimeOnly? At = null)
+/// <param name="Until">When closed for a while, the last day it is closed.</param>
+public sealed record AreaSituation(AreaState State, TimeOnly? At = null, DateOnly? Until = null)
 {
     /// <summary>
     ///     Returns how an area with these hours stands at a moment of the clock of the building.
@@ -126,9 +132,12 @@ public sealed record AreaSituation(AreaState State, TimeOnly? At = null)
     ///     The night that started the day before comes first: an area open from 19:00 to 01:00 on Friday is still
     ///     open at 00:30 on Saturday, whatever the hours of Saturday.
     /// </remarks>
-    public static AreaSituation Of(WeekHours hours, DateTime now)
+    /// <param name="closedUntil">The last day of the closure that holds on the day of <paramref name="now" />, when there is one.</param>
+    public static AreaSituation Of(WeekHours hours, DateTime now, DateOnly? closedUntil = null)
     {
+        // The hours that are missing come first: they are what the team still has to tell, closed or not.
         if (hours.IsEmpty) return new AreaSituation(AreaState.MissingHours);
+        if (closedUntil is { } last) return new AreaSituation(AreaState.ClosedUntil, Until: last);
         var time = TimeOnly.FromDateTime(now);
         if (hours.On(now.AddDays(-1).DayOfWeek) is { PastMidnight: true } before && time < before.Closes) return new AreaSituation(AreaState.Open, before.Closes);
         if (hours.On(now.DayOfWeek) is not { } today) return new AreaSituation(AreaState.ClosedToday);

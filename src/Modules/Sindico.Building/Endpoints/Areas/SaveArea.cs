@@ -1,4 +1,5 @@
 using Sindico.Building.Domain;
+using Sindico.Building.Infrastructure;
 using Sindico.Common.Endpoints;
 using Sindico.Common.Results;
 using Sindico.Common.Security;
@@ -26,11 +27,21 @@ public sealed record BookingBody(string? Mode, string? Period, IReadOnlyList<Shi
 /// <param name="Closes">The time it closes, as HH:mm; one that is not after the opening is on the next day.</param>
 public sealed record DayHoursBody(string? Day, string? Opens, string? Closes);
 
-/// <param name="State">MissingHours, Open, OpensLater or ClosedToday.</param>
+/// <param name="State">MissingHours, Open, OpensLater, ClosedToday or ClosedUntil.</param>
 /// <param name="At">The time the area closes when open, or opens when it opens later, as HH:mm.</param>
-public sealed record AreaStatusBody(string State, string? At)
+/// <param name="Until">The last day the area is closed, when it is closed for a while.</param>
+public sealed record AreaStatusBody(string State, string? At, DateOnly? Until)
 {
-    public static AreaStatusBody From(AreaSituation s) => new(s.State.ToString(), s.At?.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture));
+    public static AreaStatusBody From(AreaSituation s) => new(s.State.ToString(), s.At?.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture), s.Until);
+}
+
+/// <summary>
+///     Represents the days an area is closed for a while.
+/// </summary>
+/// <param name="Reason">Why, as the team wrote it, or an empty text.</param>
+public sealed record AreaClosureBody(DateOnly FirstDay, DateOnly LastDay, string Reason)
+{
+    public static AreaClosureBody? From(AreaClosure? closure) => closure is null ? null : new(closure.FirstDay, closure.LastDay, closure.Reason);
 }
 
 /// <param name="NeedsBooking">Used only when <paramref name="Booking" /> is not sent: booked with the team, or not booked.</param>
@@ -82,14 +93,15 @@ public sealed record AreaPhotoResponse(Guid Id, string FileName);
 /// <param name="Hours">The hours as the team wrote them before telling them day by day, which are what is told while <paramref name="Schedule" /> is empty.</param>
 /// <param name="Schedule">The hours day by day, from Monday to Sunday. A day that is not here is a day the area is closed.</param>
 /// <param name="Status">How the area stands now, by the clock of the building.</param>
+/// <param name="Closure">The closure of the area that is going on or the next one to start, when there is one.</param>
 public sealed record AreaResponse(
     Guid Id, string Name, string Hours, int? Capacity, bool NeedsBooking, string Rules, IReadOnlyList<AreaPhotoResponse> Photos, BookingBody Booking,
-    IReadOnlyList<DayHoursBody> Schedule, AreaStatusBody Status)
+    IReadOnlyList<DayHoursBody> Schedule, AreaStatusBody Status, AreaClosureBody? Closure)
 {
-    public static AreaResponse From(CommonArea a, IEnumerable<AreaPhoto> photos, TimeProvider clock) =>
+    public static AreaResponse From(CommonArea a, IEnumerable<AreaPhoto> photos, TimeProvider clock, AreaClosure? closure = null) =>
         new(a.Id, a.Name, a.Hours, a.Capacity, a.NeedsBooking, a.Rules, [.. photos.Select(p => new AreaPhotoResponse(p.Id, p.FileName))], BookingBody.From(a),
             [.. a.Schedule.Days.Select(d => new DayHoursBody(d.Day.ToString(), d.OpensText, d.ClosesText))],
-            AreaStatusBody.From(a.SituationAt(Sindico.Common.Time.CondoCalendar.ClockAt(clock.GetUtcNow()))));
+            AreaStatusBody.From(a.SituationAt(Sindico.Common.Time.CondoCalendar.ClockAt(clock.GetUtcNow()), closure)), AreaClosureBody.From(closure));
 }
 
 public sealed class SaveArea : IEndpoint
@@ -137,6 +149,6 @@ public sealed class SaveArea : IEndpoint
 
         await db.SaveChangesAsync(ct);
         var photos = await db.Set<AreaPhoto>().AsNoTracking().Where(p => p.AreaId == id).OrderBy(p => p.AddedAt).ThenBy(p => p.Id).ToListAsync(ct);
-        return Results.Ok(AreaResponse.From(area, photos, clock));
+        return Results.Ok(AreaResponse.From(area, photos, clock, await db.CurrentAsync(id, Sindico.Common.Time.CondoCalendar.Today(clock), ct)));
     }
 }

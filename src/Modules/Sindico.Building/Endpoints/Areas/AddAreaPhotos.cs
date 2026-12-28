@@ -1,4 +1,5 @@
 using Sindico.Building.Domain;
+using Sindico.Building.Infrastructure;
 using Sindico.Common.Endpoints;
 using Sindico.Common.Files;
 using Sindico.Common.Security;
@@ -54,6 +55,6 @@ public sealed class AddAreaPhotos : IEndpoint
 
         db.AddRange(photos);
         await db.SaveChangesAsync(ct);
-        return Results.Ok(AreaResponse.From(area, [.. kept, .. photos], clock));
+        return Results.Ok(AreaResponse.From(area, [.. kept, .. photos], clock, await db.CurrentAsync(id, Sindico.Common.Time.CondoCalendar.Today(clock), ct)));
     }
 }
