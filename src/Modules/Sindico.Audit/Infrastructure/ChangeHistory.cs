@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using System.Text.Json;
 using Sindico.Audit.Domain;
 using Sindico.Common.Security;
@@ -41,13 +42,32 @@ public sealed record ChangePage(int Total, IReadOnlyList<RecordedChange> Items);
 /// <param name="Period">The days to read.</param>
 /// <param name="Roles">The roles of who made the change; empty for anyone.</param>
 /// <param name="Entities">The kinds of entity; empty for all of them.</param>
-/// <param name="Actions">The actions, as the change log names them; empty for all of them.</param>
+/// <param name="Actions">
+///     The actions; empty for all of them. Each is one the change log names, <see cref="ChangeActions.Ended" /> or
+///     <see cref="ChangeActions.Changed" />.
+/// </param>
 /// <param name="Text">A text to find in the name of who did it, of the thing or of the person, or in a value.</param>
 public sealed record ChangeFilter(
     AuditPeriod Period, IReadOnlyCollection<string> Roles, IReadOnlyCollection<string> Entities, IReadOnlyCollection<string> Actions,
     string? Text)
 {
     public static readonly ChangeFilter Everything = new(new AuditPeriod(null, null), [], [], [], null);
+}
+
+/// <summary>
+///     Names the actions the audit filters by besides the ones the change log writes.
+/// </summary>
+public static class ChangeActions
+{
+    /// <summary>
+    ///     What was removed or cancelled: deleted, or edited so that it is out of use.
+    /// </summary>
+    public const string Ended = "Ended";
+
+    /// <summary>
+    ///     What was edited and is still in use.
+    /// </summary>
+    public const string Changed = "Changed";
 }
 
 /// <summary>
@@ -83,18 +103,22 @@ public sealed class ChangeHistory(AppDbContext db, IMemberDirectory members)
         if (filter.Period.Start is { } start) rows = rows.Where(x => x.At >= start);
         if (filter.Period.End is { } end) rows = rows.Where(x => x.At < end);
         if (filter.Roles.Count > 0) rows = rows.Where(x => x.ActorRole != null && filter.Roles.Contains(x.ActorRole));
-        if (filter.Actions.Count > 0) rows = rows.Where(x => filter.Actions.Contains(x.Action));
+        if (filter.Actions.Count > 0) rows = rows.Where(Acted(filter.Actions));
         if (filter.Text is { } text)
         {
             var actors = await all.Where(x => x.ActorUserId != null).Select(x => x.ActorUserId!.Value).Distinct().ToListAsync(ct);
             var named = await AuditSearch.NamedAsync(members, actors, text, ct);
             var (now, before) = AuditSearch.AsRecorded(text);
-            rows = rows.Where(x =>
-                (x.Subject != null && x.Subject.Contains(text))
-                || (x.PersonName != null && x.PersonName.Contains(text))
-                || x.ChangesJson.Contains(now)
-                || x.ChangesJson.Contains(before)
-                || (x.ActorUserId != null && named.Contains(x.ActorUserId.Value)));
+            Expression<Func<ChangeLogEntry, bool>> found = e =>
+                (e.Subject != null && e.Subject.Contains(text))
+                || (e.PersonName != null && e.PersonName.Contains(text))
+                || e.ChangesJson.Contains(now)
+                || e.ChangesJson.Contains(before)
+                || (e.ActorUserId != null && named.Contains(e.ActorUserId.Value));
+            // A value typed as the screen shows it is also looked for as the change log keeps it.
+            var entry = found.Parameters[0];
+            var typed = AuditSearch.AsValues(text).Select(v => Holds(entry, v)).Aggregate(found.Body, Expression.OrElse);
+            rows = rows.Where(Expression.Lambda<Func<ChangeLogEntry, bool>>(typed, entry));
         }
 
         var lines = rows
@@ -143,6 +167,47 @@ public sealed class ChangeHistory(AppDbContext db, IMemberDirectory members)
         }
         return new ChangePage(total, items);
     }
+
+    private static Expression Holds(ParameterExpression entry, string text) => Expression.Call(
+        Expression.Property(entry, nameof(ChangeLogEntry.ChangesJson)), typeof(string).GetMethod(nameof(string.Contains), [typeof(string)])!,
+        Expression.Constant(text));
+
+    /// <summary>
+    ///     Returns the test of whether a record is of one of the given actions.
+    /// </summary>
+    private Expression<Func<ChangeLogEntry, bool>> Acted(IReadOnlyCollection<string> actions)
+    {
+        var x = Expression.Parameter(typeof(ChangeLogEntry), "x");
+        Expression Is(string property, string value) => Expression.Equal(Expression.Property(x, property), Expression.Constant(value));
+        Expression Did(string action) => Is(nameof(ChangeLogEntry.Action), action);
+
+        var ending = ChangeCatalog.Endings.Select(field => Holds(x, $"\"{field}\":[null,\""))
+            .Concat(Cancellations().Select(c => Expression.AndAlso(Is(nameof(ChangeLogEntry.Entity), c.Entity), Holds(x, c.Change))))
+            .Aggregate(Expression.OrElse);
+        var edited = Did(nameof(EntityState.Modified));
+
+        var wanted = actions.Select(action => action switch
+        {
+            ChangeActions.Ended => Expression.OrElse(Did(nameof(EntityState.Deleted)), Expression.AndAlso(edited, ending)),
+            ChangeActions.Changed => Expression.AndAlso(edited, Expression.Not(ending)),
+            _ => Did(action),
+        }).Aggregate(Expression.OrElse);
+        return Expression.Lambda<Func<ChangeLogEntry, bool>>(wanted, x);
+    }
+
+    /// <summary>
+    ///     Returns how the change log writes a choice that became <see cref="ChangeCatalog.Cancelled" />, by entity.
+    /// </summary>
+    private IEnumerable<(string Entity, string Change)> Cancellations() =>
+        from type in db.Model.GetEntityTypes()
+        where ChangeCatalog.Shown.ContainsKey(type.ClrType.Name)
+        from property in type.GetProperties()
+        let choice = Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType
+        where choice.IsEnum && Enum.IsDefined(choice, ChangeCatalog.Cancelled)
+        let cancelled = Convert.ToInt32(Enum.Parse(choice, ChangeCatalog.Cancelled))
+        from other in Enum.GetValues(choice).Cast<object>().Select(Convert.ToInt32)
+        where other != cancelled
+        select (type.ClrType.Name, $"\"{property.Name}\":[{other},{cancelled}]");
 
     private static async Task<HashSet<(string Entity, string Id)>> RemovedAsync(
         IQueryable<ChangeLogEntry> all, List<ChangeLogEntry> entries, CancellationToken ct)
