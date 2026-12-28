@@ -30,7 +30,8 @@ public sealed class ConversationEngine(
     AppDbContext db, IPhoneDirectory phones, IRequestDesk desk, INoticeBoard board, TenantContext tenant,
     AuditContext audit, TimeProvider clock, IStringLocalizerFactory localization, ErrorLocalizer errors,
     IMessageInterpreter interpreter, Sindico.Common.Files.IFileStore store,
-    Sindico.Common.Knowledge.IBuildingKnowledge knowledge, IQuestionAnswerer answerer, IBookingDesk bookings, IBallotBox ballots)
+    Sindico.Common.Knowledge.IBuildingKnowledge knowledge, IQuestionAnswerer answerer, IBookingDesk bookings, IBallotBox ballots,
+    Microsoft.Extensions.Options.IOptions<Sindico.Common.Site.SiteOptions> site)
 {
     // The files that came with this message and have not joined a request yet.
     private readonly List<StoredFile> _incoming = [];
@@ -57,7 +58,21 @@ public sealed class ConversationEngine(
     public const int ListedRequests = 5;
     public const int ListedNotices = 3;
     public const int NoticeBodyLength = 500;
-    public const int AnnouncedBodyLength = 3500;
+
+    /// <summary>
+    ///     How much of the text of a notice goes in the message that announces it. The rest is read on the panel.
+    /// </summary>
+    public const int AnnouncedBodyLength = 700;
+
+    /// <summary>
+    ///     The longest text WhatsApp takes as the caption of a file.
+    /// </summary>
+    public const int CaptionLength = 1024;
+
+    /// <summary>
+    ///     The path of the screen of notices inside the site.
+    /// </summary>
+    public const string NoticesScreen = "notices";
     public const int SubjectLength = 120;
 
     /// <summary>
@@ -192,7 +207,7 @@ public sealed class ConversationEngine(
         db.RemoveRange(pending);
         if (!person.Permissions.Contains(Permissions.BuildingRead)) return [];
         var notices = await board.ByIdsAsync([.. pending.Select(p => p.NoticeId).Distinct()], ct);
-        return [.. notices.SelectMany(n => Announced(_texts, person.CondoName, n))];
+        return [.. notices.SelectMany(n => Announced(_texts, person.CondoName, n, site.Value.AddressOf(NoticesScreen)))];
     }
 
     /// <summary>
@@ -223,13 +238,44 @@ public sealed class ConversationEngine(
     ]);
 
     /// <summary>
-    ///     Returns a notice as the messages sent to a person: the text, then one message for each file.
+    ///     Returns a notice as it is sent to a person: one message with the name of the condo, the title and the text,
+    ///     carried by the first file when there is one.
     /// </summary>
-    public static IEnumerable<ChatReply> Announced(IStringLocalizer texts, string condoName, NoticeLine notice)
+    /// <param name="texts">The texts of the conversation.</param>
+    /// <param name="condoName">The name of the condo.</param>
+    /// <param name="notice">The notice.</param>
+    /// <param name="panel">The address of the notices on the site, or an empty text when the site has no address.</param>
+    /// <remarks>
+    ///     <para>
+    ///         A text over <see cref="AnnouncedBodyLength" /> goes cut, and the files after the first do not go:
+    ///         the message says they are on the panel.
+    ///     </para>
+    ///     <para>
+    ///         A message too long to be the caption of the file goes as a text, followed by the file.
+    ///     </para>
+    /// </remarks>
+    public static IReadOnlyList<ChatReply> Announced(IStringLocalizer texts, string condoName, NoticeLine notice, string panel)
     {
-        var heading = string.Format(CultureInfo.CurrentCulture, texts[Replies.NoticeAnnouncement].Value, condoName);
-        yield return $"{heading}\n*{notice.Title}*\n\n{Shorten(notice.Body, AnnouncedBodyLength)}";
-        foreach (var file in notice.Files) yield return new ChatReply("", file);
+        var cut = notice.Body.Length > AnnouncedBodyLength;
+        // A pair of code units that makes one letter is never split.
+        var end = cut && char.IsHighSurrogate(notice.Body[AnnouncedBodyLength - 1]) ? AnnouncedBodyLength - 1 : AnnouncedBodyLength;
+        var body = cut ? notice.Body[..end].TrimEnd() + "…" : notice.Body;
+        var elsewhere = (cut, notice.Files.Count > 1) switch
+        {
+            (true, true) => Replies.NoticeRestAndFiles,
+            (true, false) => Replies.NoticeRest,
+            (false, true) => Replies.NoticeOtherFiles,
+            _ => null,
+        };
+        var text = string.Join("\n\n", [
+            string.Format(CultureInfo.CurrentCulture, texts[Replies.NoticeAnnouncement].Value, condoName),
+            string.Format(CultureInfo.CurrentCulture, texts[Replies.NoticeSubject].Value, notice.Title),
+            texts[Replies.NoticeMessage].Value + "\n" + body,
+            .. elsewhere is null ? Array.Empty<string>() : [texts[elsewhere].Value + (panel.Length > 0 ? $": {panel}" : ".")],
+            texts[Replies.NoticeReplyHint].Value,
+        ]);
+        if (notice.Files.Count == 0) return [text];
+        return text.Length <= CaptionLength ? [new ChatReply(text, notice.Files[0])] : [text, new ChatReply("", notice.Files[0])];
     }
 
     /// <summary>
@@ -290,7 +336,8 @@ public sealed class ConversationEngine(
         // A file alone needs no reading: it joins the request just opened, or waits for the person to say what it is.
         if (input.Length == 0 && awaiting == Awaiting.Nothing)
         {
-            if (recent is not null && await AttachFilesAsync(person, key, recent.Id, ct) > 0) return [T(Replies.FileAdded, recent.Subject)];
+            if (recent is not null && await AttachFilesAsync(person, key, recent.Id, ct) > 0)
+                return [await NotedAsync(person, recent.Id, T(Replies.FileAdded, recent.Subject), ct)];
             session.Clarify("");
             return [T(Replies.AskAboutFile)];
         }
@@ -325,8 +372,9 @@ public sealed class ConversationEngine(
                 session.ToMenu();
                 session.Remember(opened.Value.Id);
                 Ended(ChatOutcome.RequestOpened, requestId: opened.Value.Id);
-                replies.Add(T(Replies.RequestOpenedAs, T(Replies.Category(read.Category)), subject, Local(opened.Value.ResponseDueAt), opened.Value.Number)
-                    + (went > 0 ? "\n" + T(Replies.FilesWent) : ""));
+                replies.Add(await NotedAsync(person, opened.Value.Id,
+                    T(Replies.RequestOpenedAs, T(Replies.Category(read.Category)), subject, Local(opened.Value.ResponseDueAt), opened.Value.Number)
+                    + (went > 0 ? "\n" + T(Replies.FilesWent) : ""), ct));
                 return replies;
 
             case Intent.AddToRequest:
@@ -334,7 +382,7 @@ public sealed class ConversationEngine(
                 if (!added.IsSuccess) return [.. replies, errors.Localize(added.Error!)];
                 await AttachFilesAsync(person, key, recent.Id, ct);
                 session.ToMenu();
-                replies.Add(T(Replies.AddedToRequest, recent.Subject));
+                replies.Add(await NotedAsync(person, recent.Id, T(Replies.AddedToRequest, recent.Subject), ct));
                 return replies;
 
             case Intent.MyRequests:
@@ -500,7 +548,9 @@ public sealed class ConversationEngine(
                 session.ToMenu();
                 session.Remember(written.Value.Id);
                 Ended(ChatOutcome.RequestOpened, requestId: written.Value.Id);
-                return [T(Replies.RequestOpened, Local(written.Value.ResponseDueAt), written.Value.Number) + (joined > 0 ? "\n" + T(Replies.FilesWent) : "") + "\n" + T(Replies.BackHint)];
+                return [await NotedAsync(person, written.Value.Id,
+                    T(Replies.RequestOpened, Local(written.Value.ResponseDueAt), written.Value.Number) + (joined > 0 ? "\n" + T(Replies.FilesWent) : ""), ct)
+                    + "\n" + T(Replies.BackHint)];
 
             default:
                 switch (input)
@@ -533,7 +583,7 @@ public sealed class ConversationEngine(
                                 ? (await desk.OpenedByAsync(person.UserId, ListedRequests, ct)).FirstOrDefault(r => r.Id == id)
                                 : null;
                             return latest is not null && await AttachFilesAsync(person, key, latest.Id, ct) > 0
-                                ? [T(Replies.FileAdded, latest.Subject)]
+                                ? [await NotedAsync(person, latest.Id, T(Replies.FileAdded, latest.Subject), ct)]
                                 : [T(Replies.FileNeedsRequest)];
                         }
 
@@ -848,6 +898,18 @@ public sealed class ConversationEngine(
 
     private string CategoryList() =>
         string.Join("\n", [T(Replies.ChooseCategory), .. desk.Categories.Select((c, i) => $"{i + 1}. {T(Replies.Category(c))}")]);
+
+    /// <summary>
+    ///     Keeps in the request what is about to be said about it, and returns the same words.
+    /// </summary>
+    /// <remarks>
+    ///     Only what the assistant says about that request goes there; the rest of the conversation stays here.
+    /// </remarks>
+    private async Task<string> NotedAsync(PhonePerson person, Guid requestId, string said, CancellationToken ct)
+    {
+        await desk.NoteAsync(person.UserId, requestId, said, ct);
+        return said;
+    }
 
     private string T(string text, params object[] arguments) =>
         arguments.Length == 0 ? _texts[text].Value : string.Format(CultureInfo.CurrentCulture, _texts[text].Value, arguments);

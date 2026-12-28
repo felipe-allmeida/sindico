@@ -1,13 +1,15 @@
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { TicketStatus } from '../../../api/types'
+import type { TicketPage } from '../../../api/types'
 import { Segmented } from '../../design-system/segmented/Segmented'
+import type { StatusChoice } from './filters'
 
 export type TicketFiltersProps = {
-  status: TicketStatus | ''
-  setStatus: (status: TicketStatus | '') => void
-  /** How many requests each status holds, and all of them under the empty status. */
-  counts: Record<TicketStatus | '', number>
+  /** The status shown: one of them, or every request. */
+  status: StatusChoice
+  setStatus: (status: StatusChoice) => void
+  /** How many requests each status holds under the other filters; nothing while the list has not come. */
+  counts?: TicketPage['counts']
 }
 
 /**
@@ -18,9 +20,9 @@ export function TicketFilters({ status, setStatus, counts }: TicketFiltersProps)
   const { t } = useTranslation()
 
   return (
-    <Segmented label={t('Filter by status')} value={status || 'all'} onChange={(value) => setStatus(value === 'all' ? '' : value)} options={[
-      { value: 'Open', label: t('Open requests'), count: counts.Open },
-      { value: 'Answered', label: t('In progress'), count: counts.Answered },
+    <Segmented label={t('Filter by status')} value={status || 'all'} onChange={setStatus} options={[
+      { value: 'Open', label: t('Open requests'), count: counts?.open },
+      { value: 'Answered', label: t('In progress'), count: counts?.answered },
       { value: 'Resolved', label: t('Closed requests') },
       { value: 'all', label: t('All') },
     ]} />

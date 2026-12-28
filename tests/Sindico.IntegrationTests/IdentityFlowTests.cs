@@ -33,6 +33,7 @@ public class IdentityFlowTests(ApiFixture api)
         Assert.Equal("Condomínio A", me.GetProperty("condoName").GetString());
         Assert.Contains("units:write", me.GetProperty("permissions").EnumerateArray().Select(p => p.GetString()));
         Assert.Contains("audit:read", me.GetProperty("permissions").EnumerateArray().Select(p => p.GetString()));
+        Assert.Contains("conversations:read", me.GetProperty("permissions").EnumerateArray().Select(p => p.GetString()));
         Assert.Equal(email, me.GetProperty("email").GetString());
         Assert.Equal(JsonValueKind.Null, me.GetProperty("phone").ValueKind);
     }
