@@ -25,5 +25,6 @@ public sealed class MemberServices : IServiceRegistration
         services.AddScoped<IUnitHistory, EmployeeUnitHistory>();
         services.AddScoped<IPhoneDirectory, PhoneDirectory>();
         services.AddScoped<ITeamDirectory, TeamDirectory>();
+        services.AddScoped<Sindico.Common.Email.IMemberMailer, MemberMailer>();
     }
 }

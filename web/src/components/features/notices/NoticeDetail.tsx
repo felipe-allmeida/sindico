@@ -11,6 +11,7 @@ import { Button } from '../../design-system/button/Button'
 import { Confirm } from '../../design-system/confirm/Confirm'
 import { ErrorNote } from '../../design-system/error-note/ErrorNote'
 import { FileLink } from '../files/FileLink'
+import { EmailOff } from './EmailOff'
 import { NoticePanel } from './NoticePanel'
 import { ReachSummary } from './ReachSummary'
 import { reachAhead, reachDone } from './reachLines'
@@ -60,6 +61,7 @@ function WaitingAside({ notice }: { notice: Notice }): ReactElement {
   return (
     <>
       {reach.data && <ReachSummary title={t('Who receives')} {...reachAhead(reach.data)} />}
+      {reach.data?.emailOn === false && <EmailOff />}
       {reach.data && (
         <Typography variant="caption" component="p" sx={{ color: 'text.secondary' }}>{t('Who receives is counted again when the notice goes out.')}</Typography>
       )}
