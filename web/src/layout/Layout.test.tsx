@@ -137,7 +137,8 @@ it('opens the list of buildings from the name of the building, with the account'
   const header = (await screen.findAllByRole('banner'))[0]!
   await user.click(within(header).getByRole('button', { name: /Residencial Jacarandá/ }))
   const list = await screen.findByRole('menu')
-  expect(within(list).getByText('Condomínios')).toBeInTheDocument()
+  expect(within(list).getByText('Prédios')).toBeInTheDocument()
+  expect(within(list).getByRole('menuitem', { name: /Dados do prédio/ })).toBeInTheDocument()
   expect(within(list).getByRole('menuitem', { name: /Residencial Jacarandá/ })).toHaveTextContent('Atual')
   expect(within(list).getByRole('menuitem', { name: /Minha conta/ })).toBeInTheDocument()
 })
@@ -163,7 +164,7 @@ describe('a person of more than one building', () => {
 
     const list = await openList(user, /Residencial Jacarandá/)
     expect(within(list).getAllByRole('menuitem').map((i) => i.textContent)).toEqual([
-      expect.stringContaining('Edifício Aroeira'), expect.stringContaining('Atual'), expect.stringContaining('Minha conta'),
+      expect.stringContaining('Edifício Aroeira'), expect.stringContaining('Atual'), expect.stringContaining('Dados do prédio'), expect.stringContaining('Minha conta'),
     ])
     await user.click(within(list).getByRole('menuitem', { name: /Edifício Aroeira/ }))
 

@@ -8,6 +8,7 @@ import { useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { errorMessage } from '../api/client'
+import { Permission } from '../api/types'
 import { useCurrentUser } from '../app/session/me'
 import { session } from '../app/session/session'
 import { ErrorNote } from '../components/design-system/error-note/ErrorNote'
@@ -53,7 +54,7 @@ export function CondoSwitch(): ReactElement {
         <Icon name="Switch" size={18} />
       </ButtonBase>
       <Menu anchorEl={anchor} open={anchor !== null} onClose={() => setAnchor(null)} slotProps={{ paper: { sx: { minWidth: 260, borderRadius: 1.5 } } }}>
-        <Typography component="li" variant="caption" sx={{ px: 2, pt: 0.5, pb: 0.25, color: 'text.secondary', fontWeight: 600 }}>{t('Condominiums')}</Typography>
+        <Typography component="li" variant="caption" sx={{ px: 2, pt: 0.5, pb: 0.25, color: 'text.secondary', fontWeight: 600 }}>{t('Buildings')}</Typography>
         {condos.map(({ id, name, role }) => {
           const current = id === me.condoId
           return (
@@ -69,6 +70,14 @@ export function CondoSwitch(): ReactElement {
         {error && <Box component="li" role="presentation" sx={{ px: 2, py: 1 }}><ErrorNote>{errorMessage(error)}</ErrorNote></Box>}
         {admin && <MenuItem onClick={backToBuildings} sx={{ minHeight: 44 }}>{t('Back to the condominiums')}</MenuItem>}
         <Box component="li" role="separator" sx={{ borderTop: 1, borderColor: 'divider', my: 0.5 }} />
+        {me.can(Permission.UnitsWrite) && (
+          <MenuItem onClick={() => go('/building')} sx={{ minHeight: 48 }}>
+            <Box component="span">
+              <Box component="b" sx={{ display: 'block', fontWeight: 600 }}>{t('Building details')}</Box>
+              <Box component="span" sx={{ typography: 'caption', color: 'text.secondary' }}>{t('Condos, towers or blocks')}</Box>
+            </Box>
+          </MenuItem>
+        )}
         <MenuItem onClick={() => go('/account')} sx={{ minHeight: 48 }}>
           <Box component="span">
             <Box component="b" sx={{ display: 'block', fontWeight: 600 }}>{t('My account')}</Box>
