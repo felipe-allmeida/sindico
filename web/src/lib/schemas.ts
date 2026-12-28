@@ -192,14 +192,6 @@ export const newObligationSchema = z.object({
   notes: z.string().trim().max(1000, { error: () => t('The notes are too long.') }),
 })
 
-/** The date an obligation never done must be done by. */
-export const dueDateSchema = z.object({ dueDate: date })
-
-export const completionSchema = z.object({
-  doneOn: date,
-  note: z.string().trim().max(500, { error: () => t('The notes are too long.') }),
-})
-
 /** A record that a deadline was done: the day, never after today, who did the service and what was done. */
 export const recordSchema = z.object({
   doneOn: date.refine((value) => value <= todayISO(), { error: () => t('Choose a day up to today.') }),
@@ -247,8 +239,6 @@ export type NewPollForm = z.infer<typeof newPollSchema>
 export type LastDayForm = z.infer<typeof lastDaySchema>
 
 export type NewObligationForm = z.infer<typeof newObligationSchema>
-export type CompletionForm = z.infer<typeof completionSchema>
-export type DueDateForm = z.infer<typeof dueDateSchema>
 export type RecordForm = z.infer<typeof recordSchema>
 export type NewNoticeForm = z.infer<typeof newNoticeSchema>
 export type NewDocumentForm = z.infer<typeof newDocumentSchema>

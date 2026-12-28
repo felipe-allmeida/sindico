@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import type { Completion, Obligation } from '../api/types'
-import { addMonths, groupOrder, horizon, lastCompany, minusDays, monthGroups, nextDueDate, proofCount, reminderDate, slotsOf, slotsOfYear, yearGroups, yearRange } from './deadlines'
+import { addMonths, dateOutcome, groupOrder, horizon, lastCompany, minusDays, monthGroups, nextDueDate, proofCount, reminderDate, slotsOf, slotsOfYear, yearGroups, yearRange } from './deadlines'
 
 const today = '2026-12-23'
 
@@ -208,5 +208,38 @@ describe('what a record changes', () => {
     expect(lastCompany({ completions: [record('2026-11-28', { company: null }), record('2026-10-28', { company: 'Elevadores Modelo' }), record('2026-09-28', { company: 'Outra' })] })).toBe('Elevadores Modelo')
     expect(lastCompany({ completions: [record('2026-11-28', { company: null })] })).toBe('')
     expect(lastCompany({ completions: [] })).toBe('')
+  })
+})
+
+describe('what saving the answer about a deadline without a date does', () => {
+  const day = fc.date({ min: new Date('2000-01-01T00:00:00Z'), max: new Date('2090-12-31T00:00:00Z'), noInvalidDate: true }).map((d) => d.toISOString().slice(0, 10))
+
+  it('an empty answer saves nothing, whatever was chosen', () => {
+    for (const mode of ['done', 'never', 'na'] as const) expect(dateOutcome(12, { mode, value: '  ' }, today)).toEqual({ kind: 'blank' })
+  })
+
+  it('a deadline done before is due its repetition after that day, at the end of the month when the day does not exist', () => {
+    expect(dateOutcome(6, { mode: 'done', value: '2026-08-31' }, today)).toEqual({ kind: 'due', date: '2027-02-28', past: false })
+    expect(dateOutcome(12, { mode: 'done', value: '2025-08-31' }, today)).toEqual({ kind: 'due', date: '2026-08-31', past: true })
+    expect(dateOutcome(12, { mode: 'done', value: today }, today)).toEqual({ kind: 'due', date: '2027-12-23', past: false })
+  })
+
+  it('a deadline that happens once is closed by its last time, and one that does not apply by its reason', () => {
+    expect(dateOutcome(0, { mode: 'done', value: '2026-12-01' }, today)).toEqual({ kind: 'once' })
+    expect(dateOutcome(12, { mode: 'na', value: 'Não há gerador.' }, today)).toEqual({ kind: 'closed' })
+  })
+
+  it('one never done is due on the day given, said as past when it is before today', () => {
+    expect(dateOutcome(12, { mode: 'never', value: '2027-04-30' }, today)).toEqual({ kind: 'due', date: '2027-04-30', past: false })
+    expect(dateOutcome(12, { mode: 'never', value: '2026-12-22' }, today)).toEqual({ kind: 'due', date: '2026-12-22', past: true })
+    expect(dateOutcome(12, { mode: 'never', value: today }, today)).toEqual({ kind: 'due', date: today, past: false })
+  })
+
+  it('for any day and repetition, a last time after today is refused and any other gives a due date after it', () => {
+    fc.assert(fc.property(day, day, fc.integer({ min: 1, max: 60 }), (doneOn, now, months) => {
+      const outcome = dateOutcome(months, { mode: 'done', value: doneOn }, now)
+      if (doneOn > now) return outcome.kind === 'future'
+      return outcome.kind === 'due' && outcome.date > doneOn && outcome.past === (outcome.date < now)
+    }))
   })
 })
