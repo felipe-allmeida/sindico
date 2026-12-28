@@ -105,6 +105,16 @@ export const newPersonSchema = z.object({
   kind: z.string(),
 })
 
+/** A person added to a unit: who they are and how they relate to it. */
+export const unitPersonSchema = z.object({ name: newPersonFields.name, email: newPersonFields.email, phone, kind: z.string() })
+
+export type UnitPersonForm = z.infer<typeof unitPersonSchema>
+
+/** What is corrected of a person from the page of a unit. The name is not: the account is theirs in other buildings too. */
+export const unitPersonChangeSchema = z.object({ email: newPersonFields.email, phone, kind: z.string() })
+
+export type UnitPersonChangeForm = z.infer<typeof unitPersonChangeSchema>
+
 export const newEmployeeSchema = z.object({
   ...newPersonFields,
   jobFunction: z.enum(employeeFunctions, { error: () => t('Choose an option.') }),

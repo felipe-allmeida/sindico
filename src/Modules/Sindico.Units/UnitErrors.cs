@@ -29,6 +29,10 @@ public static class UnitErrors
     public static readonly Error ImportNewParts = new("units.import_new_parts", "The file names condos that are not registered for the building. Confirm that they are to be created.", ErrorKind.Conflict);
     public static readonly Error ImportPartsNeedSetup = new("units.import_parts_need_setup", "The file names condos, and the building has units with none. Register the condos in the data of the building first.", ErrorKind.Conflict);
     public static readonly Error ImportPartRequired = new("units.import_part_required", "Some lines name no condo, and this building has more than one.");
+    public static readonly Error PersonNameRequired = new("units.person_name_required", "Enter the name of the person.");
+    public static readonly Error PersonEmailInvalid = new("units.person_email_invalid", "Enter a valid e-mail. It is how the person signs in.");
+    public static readonly Error PersonPhoneInvalid = new("units.person_phone_invalid", "Enter the phone with the area code.");
+    public static readonly Error PersonPhoneTaken = new("units.person_phone_taken", "Another person of the building already uses this phone.", ErrorKind.Conflict);
     public static readonly Error PersonNotFound = new("units.person_not_found", "This person is not registered in the condo.", ErrorKind.NotFound);
     public static readonly Error ImportFileRequired = new("units.import_file_required", "Choose the file to import.");
     public static readonly Error ImportFileTooLarge = new("units.import_file_too_large", "The file is too large. The limit is 10 MB.");
