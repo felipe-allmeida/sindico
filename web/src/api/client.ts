@@ -85,12 +85,19 @@ export async function upload<T>(path: string, file: File, fields: Record<string,
   return read<T>(await send(path, { method: 'POST', body: form }))
 }
 
-/** Sends a form with text fields and any number of files under one field name, and returns what the API answers. */
-export async function submitForm<T>(path: string, fields: Record<string, string>, files: File[], fileField = 'files'): Promise<T> {
+/**
+ * Sends a form with text fields and any number of files under one field name, and returns what the API answers.
+ * A field with a list of values goes once for each value.
+ */
+export async function submitForm<T>(
+  path: string, fields: Record<string, string | readonly string[]>, files: File[], fileField = 'files', method: 'POST' | 'PUT' = 'POST',
+): Promise<T> {
   const form = new FormData()
-  for (const [name, value] of Object.entries(fields)) form.append(name, value)
+  for (const [name, value] of Object.entries(fields)) {
+    for (const one of typeof value === 'string' ? [value] : value) form.append(name, one)
+  }
   for (const file of files) form.append(fileField, file, file.name)
-  return read<T>(await send(path, { method: 'POST', body: form }))
+  return read<T>(await send(path, { method, body: form }))
 }
 
 /** Downloads a file with the session, which a plain link cannot carry. */

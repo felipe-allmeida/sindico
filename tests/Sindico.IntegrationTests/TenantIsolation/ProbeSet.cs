@@ -47,10 +47,12 @@ public abstract class ProbeSet
     protected static HttpRequestMessage Form(string url, string field, string name, byte[] bytes, params (string Name, string Value)[] fields) =>
         new(HttpMethod.Post, url) { Content = Condo.Form(field, name, bytes, fields) };
 
-    protected static HttpRequestMessage Fields(string url, params (string Name, string Value)[] fields)
+    protected static HttpRequestMessage Fields(string url, params (string Name, string Value)[] fields) => Fields(url, HttpMethod.Post, fields);
+
+    protected static HttpRequestMessage Fields(string url, HttpMethod method, params (string Name, string Value)[] fields)
     {
         var form = new MultipartFormDataContent();
         foreach (var (name, value) in fields) form.Add(new StringContent(value), name);
-        return new HttpRequestMessage(HttpMethod.Post, url) { Content = form };
+        return new HttpRequestMessage(method, url) { Content = form };
     }
 }

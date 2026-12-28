@@ -1,5 +1,6 @@
 // Texts of src/pages/employees and src/components/features/employees.
 export const texts: Record<string, string> = {
+  'Employees': 'Funcionários',
   'Add employee': 'Adicionar funcionário',
   'Loading the employees': 'Carregando os funcionários',
   'No employees registered yet.': 'Nenhum funcionário cadastrado.',

@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225204244_TicketMessageOrigin";
+    public override string LastMigrationId => "20261226143136_NoticeSchedule";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -576,6 +576,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("PublishedByUserId")
                     .HasColumnType("uniqueidentifier")
                     .HasColumnName("published_by_user_id");
+
+                b.Property<DateTimeOffset?>("ScheduledFor")
+                    .IsConcurrencyToken()
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("scheduled_for");
+
+                b.Property<DateTimeOffset?>("SentAt")
+                    .IsConcurrencyToken()
+                    .HasColumnType("datetimeoffset")
+                    .HasColumnName("sent_at");
 
                 b.Property<string>("Title")
                     .IsRequired()

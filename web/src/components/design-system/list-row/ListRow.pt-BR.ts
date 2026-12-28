@@ -2,7 +2,12 @@
 export const texts: Record<string, string> = {
   'Nobody in these units can open a request yet.': 'Ninguém dessas unidades consegue abrir chamado ainda.',
   'Urgent request': 'Chamado urgente',
-  'ListRow is a line of a list that opens something: another screen or, right below it, what it holds. It takes an icon or a date at the start and a part of the detail in red, for what is urgent or overdue. ListGroup puts rows under a thin band with a name and a count.': 'ListRow é uma linha de lista que abre alguma coisa: outra tela ou, logo abaixo, o que ela guarda. Leva um ícone ou uma data no começo e um trecho do detalhe em vermelho, para o que é urgente ou está vencido. ListGroup põe as linhas embaixo de uma faixa fina com nome e quantidade.',
+  'ListRow is a line of a list that opens something: another screen or, right below it, what it holds. It takes an icon or a date at the start, a part of the detail in red, for what is urgent or overdue, and a few words at the end of the detail, such as when it happened. Beside the item it opens, the row of that item stays lit. ListGroup puts rows under a thin band with a name and a count.': 'ListRow é uma linha de lista que abre alguma coisa: outra tela ou, logo abaixo, o que ela guarda. Leva um ícone ou uma data no começo, um trecho do detalhe em vermelho, para o que é urgente ou está vencido, e poucas palavras no fim do detalhe, como quando aconteceu. Ao lado do item que ela abre, a linha desse item fica acesa. ListGroup põe as linhas embaixo de uma faixa fina com nome e quantidade.',
+  'Beside the open item': 'Ao lado do item aberto',
+  'Water off on Thursday, 9 to 12': 'Falta de água na quinta, das 9h às 12h',
+  'The pump of the water tank goes through maintenance on Thursday.': 'A bomba da caixa d’água vai passar por manutenção na quinta.',
+  'Assembly in January': 'Assembleia em janeiro',
+  'The ordinary assembly is on the 20th of January, at 19:30.': 'A assembleia ordinária será no dia 20 de janeiro, às 19h30.',
   'answer by 13:41': 'responder até 13h41',
   '3 expenses without a receipt': '3 despesas sem comprovante',
   'In December': 'Em dezembro',

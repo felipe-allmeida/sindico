@@ -16,4 +16,8 @@ public static class NoticeErrors
     public static readonly Error BodyTooLong = new("building.body_too_long", "The notice is too long.");
     public static readonly Error TooManyFiles = new("building.too_many_files", "A notice takes at most 5 files.");
     public static readonly Error NoticeWithdrawn = new("building.notice_withdrawn", "This notice was already withdrawn.", ErrorKind.Conflict);
+    public static readonly Error NoticeAlreadySent = new("building.notice_already_sent", "This notice was already sent and can no longer be changed.", ErrorKind.Conflict);
+    public static readonly Error SendTimeInvalid = new("building.send_time_invalid", "Choose a day and a time for the notice to go out.");
+    public static readonly Error SendTimePast = new("building.send_time_past", "Choose a day and a time that have not passed yet.");
+    public static readonly Error SendTimeTooFar = new("building.send_time_too_far", "A notice is scheduled up to one year ahead.");
 }
