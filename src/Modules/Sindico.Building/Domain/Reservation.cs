@@ -28,6 +28,16 @@ public enum ReservationCause
     ///     The day was given by a draw and another booking was drawn.
     /// </summary>
     NotDrawn,
+
+    /// <summary>
+    ///     The area was removed from the building while the booking still stood.
+    /// </summary>
+    AreaRemoved,
+
+    /// <summary>
+    ///     The area was closed for a while on the day of the booking.
+    /// </summary>
+    AreaClosed,
 }
 
 /// <summary>
@@ -99,6 +109,7 @@ public sealed class Reservation : ITenantOwned, IChangeTracked
         if (area.IsRemoved || area.Booking != BookingMode.Team) return BuildingErrors.ReservationNotHere;
         if (date < today) return BuildingErrors.ReservationDatePast;
         if (date > today.AddDays(MaxDaysAhead)) return BuildingErrors.ReservationDateTooFar;
+        if (!area.Schedule.OpensOn(date)) return BuildingErrors.ReservationDayClosed;
         var text = (note ?? "").Trim();
         if (text.Length > NoteMaxLength) return BuildingErrors.ReservationNoteTooLong;
 
@@ -148,6 +159,20 @@ public sealed class Reservation : ITenantOwned, IChangeTracked
         if (!IsOpen) return BuildingErrors.ReservationClosed;
         if (!byTeam && Date <= today) return BuildingErrors.ReservationCancelTooLate;
         return Close(ReservationStatus.Cancelled, reason, now);
+    }
+
+    /// <summary>
+    ///     Cancels a booking that still stands because of something that happened to the area, such as its removal.
+    /// </summary>
+    /// <remarks>
+    ///     The day of the booking does not hold it back: what happened to the area takes every booking it reaches.
+    /// </remarks>
+    public Error? CancelFor(ReservationCause cause, string? reason, DateTimeOffset now)
+    {
+        if (!IsOpen) return BuildingErrors.ReservationClosed;
+        if (Close(ReservationStatus.Cancelled, reason, now) is { } error) return error;
+        Cause = cause;
+        return null;
     }
 
     private Error? Close(ReservationStatus status, string? reason, DateTimeOffset now)
