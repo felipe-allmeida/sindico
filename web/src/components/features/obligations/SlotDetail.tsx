@@ -14,6 +14,7 @@ import { FileLink } from '../files/FileLink'
 import { dayAndMonth, fullDate, relativeDay, todayISO } from '../../../lib/dates'
 import { reminderDate, type Slot } from '../../../lib/deadlines'
 import { demandLabel, recurrenceLabel } from '../../../lib/labels'
+import { ProofForm } from './ProofForm'
 import { RecordForm } from './RecordForm'
 
 /** The address of the screen of one deadline. */
@@ -110,9 +111,10 @@ export function SlotDetail({ obligation, slot, writes, onClose, onStep }: SlotDe
                 <FileLink path={`/building/documents/${record.documentId}/file`}>{t('Open')}</FileLink>
               </Box>
             ) : (
-              <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 0.5 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 0.75 }}>
                 <StatusTag tone="wait">{t('Report missing')}</StatusTag>
                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>{t('The record stands without it.')}</Typography>
+                {writes && <ProofForm obligation={obligation} record={record} />}
               </Box>
             )}
           </Column>
@@ -128,7 +130,7 @@ export function SlotDetail({ obligation, slot, writes, onClose, onStep }: SlotDe
       <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 1.5 }}>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 2, mb: 1 }}>
           <Typography component="h4" variant="body2" sx={{ fontWeight: 600 }}>{t('About the deadline')}</Typography>
-          <Link component={RouterLink} to={deadlinePath(obligation.id)} variant="body2" sx={{ fontWeight: 600, textUnderlineOffset: 4 }}>{t('See the history')} ›</Link>
+          <Link component={RouterLink} to={deadlinePath(obligation.id)} variant="body2" sx={{ fontWeight: 600, textUnderlineOffset: 4 }}>{writes && open ? t('See the history and correct') : t('See the history')} ›</Link>
         </Box>
         <Facts>
           <Fact label={t('Repeats')}>{recurrenceLabel(obligation.recurrenceMonths)}</Fact>

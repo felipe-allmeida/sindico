@@ -20,6 +20,9 @@ public static class BuildingErrors
     public static readonly Error ObligationClosed = new("building.obligation_closed", "This obligation is already closed.", ErrorKind.Conflict);
     public static readonly Error InvalidLeadDays = new("building.invalid_lead_days", "The notice is a number of days from 0 to 180.");
     public static readonly Error ObligationNotPending = new("building.obligation_not_pending", "This obligation already has a due date.", ErrorKind.Conflict);
+    public static readonly Error ObligationNotDated = new("building.obligation_not_dated", "This obligation has no due date yet. Tell its date first.", ErrorKind.Conflict);
+    public static readonly Error CompletionNotFound = new("building.completion_not_found", "Record not found.", ErrorKind.NotFound);
+    public static readonly Error CompletionHasProof = new("building.completion_has_proof", "This record already has its proof.", ErrorKind.Conflict);
     public static readonly Error UnknownCatalogItem = new("building.unknown_catalog_item", "Choose items of the list offered.");
     public static readonly Error NothingChosen = new("building.nothing_chosen", "Choose at least one item.");
     public static readonly Error AgendaChanged = new("building.agenda_changed", "The agenda changed at the same time. Try again.", ErrorKind.Conflict);
