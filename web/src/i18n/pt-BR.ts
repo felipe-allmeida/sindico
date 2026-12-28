@@ -656,7 +656,6 @@ export const ptBR: Record<string, string> = {
   'See the units': 'Ver as unidades',
   'See the people': 'Ver as pessoas',
   'Nobody linked': 'Ninguém vinculado',
-  'Person': 'Pessoa',
   'Relation to the unit': 'Relação com a unidade',
 
   // Units: search, table and pages (mock)
