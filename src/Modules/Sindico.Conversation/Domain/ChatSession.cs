@@ -195,7 +195,13 @@ public sealed class Announcement : Sindico.Common.Tenancy.ITenantOwned
     {
         Id = Guid.CreateVersion7();
         (NoticeId, Sent, Waiting, Failed, NoPhone, FinishedAt) = (noticeId, sent, waiting, failed, noPhone, now);
+        Missed = failed + noPhone;
     }
+
+    /// <summary>
+    ///     Records how the e-mail of the notice went and how many people got the notice by no way at all.
+    /// </summary>
+    public void Emailed(int sent, int failed, int missed) => (EmailSent, EmailFailed, Missed) = (sent, failed, missed);
 
     public Guid Id { get; private set; }
     public Guid CondoId { get; private set; }
@@ -204,6 +210,22 @@ public sealed class Announcement : Sindico.Common.Tenancy.ITenantOwned
     public int Waiting { get; private set; }
     public int Failed { get; private set; }
     public int NoPhone { get; private set; }
+
+    /// <summary>
+    ///     Gets how many people the notice was sent to by e-mail.
+    /// </summary>
+    public int EmailSent { get; private set; }
+
+    /// <summary>
+    ///     Gets how many people the e-mail could not be sent to.
+    /// </summary>
+    public int EmailFailed { get; private set; }
+
+    /// <summary>
+    ///     Gets how many people got the notice neither on WhatsApp nor by e-mail.
+    /// </summary>
+    public int Missed { get; private set; }
+
     public DateTimeOffset FinishedAt { get; private set; }
 }
 
