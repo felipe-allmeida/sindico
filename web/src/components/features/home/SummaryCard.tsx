@@ -1,30 +1,33 @@
 import type { ReactElement } from 'react'
-import Typography from '@mui/material/Typography'
+import useMediaQuery from '@mui/material/useMediaQuery'
+import type { Theme } from '@mui/material/styles'
 import { useTranslation } from 'react-i18next'
 import { Card } from '../../design-system/card/Card'
 import { List } from '../../design-system/list/List'
 import { ListRow } from '../../design-system/list-row/ListRow'
-import type { SummaryLine } from './summary'
+import type { SummaryAnswer } from './summary'
 
 type SummaryCardProps = {
-  lines: SummaryLine[]
+  /** The month the answers are about, in words. */
+  month: string
+  answers: SummaryAnswer[]
 }
 
 /**
- * The building in a few lines. The API writes no summary of its own, so the lines are put together from its numbers
- * and the card says so, without passing them off as written by the assistant.
+ * The month in a few questions already answered from the numbers of the system. On a wide screen they come three in a
+ * row, each with a line of detail; on a phone, one under the other with the answer alone. The whole line opens the
+ * screen of the subject.
  */
-export function SummaryCard({ lines }: SummaryCardProps): ReactElement {
+export function SummaryCard({ month, answers }: SummaryCardProps): ReactElement {
   const { t } = useTranslation()
+  const wide = useMediaQuery((theme: Theme) => theme.breakpoints.up('md'), { noSsr: true })
+  const title = t('Summary of {{month}}', { month })
 
   return (
-    <Card title={t('Summary of the building')}>
-      <List dividers aria-label={t('Summary of the building')}>
-        {lines.map((line) => (
-          <ListRow key={line.key} to={line.to} title={line.title} {...(line.tone === 'bad' ? { alert: line.detail } : { detail: line.detail })} wrap />
-        ))}
+    <Card title={title}>
+      <List dividers columns={3} aria-label={title}>
+        {answers.map((line) => <ListRow key={line.key} to={line.to} overline={line.question} title={line.answer} detail={wide ? line.detail : undefined} wrap />)}
       </List>
-      <Typography variant="caption" component="p" sx={{ mt: 1.5, color: 'text.secondary' }}>{t('Put together from the numbers of the system, not written by the assistant.')}</Typography>
     </Card>
   )
 }

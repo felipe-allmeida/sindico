@@ -18,6 +18,7 @@ const opened: Record<string, Opened> = {
   member_list: { label: () => t('List of people'), phrase: () => t('Saw the'), item: () => t('list of people'), to: () => '/people', opens: () => t('People') },
   employee_list: { label: () => t('Contacts of the employees'), phrase: () => t('Viewed the'), item: () => t('contacts of the employees'), to: () => '/employees', opens: () => t('Employees') },
   conversation: { label: () => t('Conversation with the assistant'), phrase: () => t('Read the conversation of'), to: (id) => `/conversations/${id}`, opens: () => t('Conversations') },
+  conversation_list: { label: () => t('List of conversations with the assistant'), phrase: () => t('Saw the'), item: () => t('list of conversations with the assistant'), to: () => '/conversations', opens: () => t('Conversations') },
   conversation_summary: { label: () => t('Questions the assistant could not answer'), phrase: () => t('Looked at the'), item: () => t('questions the assistant could not answer'), to: () => '/conversations', opens: () => t('Conversations') },
   condo: { label: () => t('Entry in the building'), phrase: () => t('Entered the building') },
 }

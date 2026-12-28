@@ -9,8 +9,8 @@ export const openingPeriod: AuditPeriod = '30d'
 
 export const auditPeriodOptions = (): { value: AuditPeriod; label: string }[] => [
   { value: 'today', label: t('Today') },
-  { value: '7d', label: t('Last 7 days') },
-  { value: '30d', label: t('Last 30 days') },
+  { value: '7d', label: t('The last 7 days') },
+  { value: '30d', label: t('The last 30 days') },
   { value: 'year', label: t('This year') },
   { value: 'custom', label: t('Choose dates') },
 ]
@@ -36,7 +36,7 @@ const people: Record<string, { label: () => string; roles: readonly AuditRole[] 
   management: { label: () => t('Manager and deputy'), roles: ['Manager', 'DeputyManager'] },
   staff: { label: () => t('Team'), roles: ['Staff'] },
   residents: { label: () => t('Residents'), roles: ['Resident', 'Counselor'] },
-  system: { label: () => t('Automatic'), roles: ['System'] },
+  system: { label: () => t('Automatically'), roles: ['System'] },
   admin: { label: () => t('Service administrator'), roles: ['Admin'] },
 }
 

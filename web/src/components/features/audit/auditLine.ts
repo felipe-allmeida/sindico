@@ -30,7 +30,7 @@ export const plain = (code: string) => code.replace(/_/g, ' ')
 /** Who acted and in which role, from what the server recorded with the line. */
 export function actorOf(record: { actorUserId: string | null; actorName: string | null; actorRole: AuditRole | null; source: string }): Pick<AuditLine, 'who' | 'role'> {
   const role = record.actorRole === 'Admin' ? t('Service administrator')
-    : record.actorRole === 'System' || (record.actorRole === null && record.actorUserId === null) ? t('Automatic')
+    : record.actorRole === 'System' || (record.actorRole === null && record.actorUserId === null) ? t('Automatically')
     : record.actorRole === null ? '' : roleLabel(record.actorRole)
   const who = record.actorUserId === null ? t('System')
     : record.actorName ?? (record.actorRole === 'Admin' ? t('Service administrator') : t('Someone outside the building'))

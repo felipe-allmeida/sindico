@@ -31,4 +31,18 @@ describe('PieChart', () => {
     const table = within(figure).getByRole('table', { name: 'Tickets by status' })
     expect(within(table).getByRole('cell', { name: 'No tickets in this period.' })).toBeVisible()
   })
+
+  it('becomes a ring with a number in the middle, each slice in the colour of its tone, inside a card that names it', () => {
+    render(<PieChart compact title="Asks by how they ended" categoryLabel="How it ended" valueLabel="Asks" center={{ value: '82%', label: 'without the team' }}
+      data={[{ id: 'alone', label: 'Answered alone', value: 18, tone: 'blue' }, { id: 'request', label: 'Became a request', value: 4, tone: 'orange' }]}
+    />)
+    const figure = screen.getByRole('figure', { name: 'Asks by how they ended' })
+    const arcs = [...figure.querySelectorAll('.MuiPieChart-arc')]
+    expect(arcs.map((arc) => arc.getAttribute('fill'))).toEqual(['var(--mui-palette-chart-blue)', 'var(--mui-palette-chart-orange)'])
+    expect(within(figure).getByText('82%')).toBeInTheDocument()
+    expect(within(figure).getByText('without the team')).toBeInTheDocument()
+    // The numbers stay in a table for screen readers, with nothing to open.
+    expect(within(figure).getByRole('row', { name: /Became a request 4/ })).toBeInTheDocument()
+    expect(figure.querySelector('details')).toBeNull()
+  })
 })

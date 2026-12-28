@@ -104,8 +104,8 @@ public class TicketTests
     {
         var ticket = Opened();
 
-        ticket.RegisterMessage(fromTeam: true, Monday10.AddHours(1));
-        ticket.RegisterMessage(fromTeam: true, Monday10.AddHours(9));
+        ticket.RegisterMessage(MessageOrigin.Team, Monday10.AddHours(1));
+        ticket.RegisterMessage(MessageOrigin.Team, Monday10.AddHours(9));
 
         Assert.Equal(Monday10.AddHours(1), ticket.FirstResponseAt);
         Assert.Equal(TicketStatus.Answered, ticket.Status);
@@ -116,15 +116,15 @@ public class TicketTests
     public void A_message_from_the_person_does_not_count_as_a_response_and_puts_the_request_back_in_the_queue()
     {
         var ticket = Opened();
-        ticket.RegisterMessage(fromTeam: true, Monday10.AddHours(1));
+        ticket.RegisterMessage(MessageOrigin.Team, Monday10.AddHours(1));
 
-        ticket.RegisterMessage(fromTeam: false, Monday10.AddHours(2));
+        ticket.RegisterMessage(MessageOrigin.Person, Monday10.AddHours(2));
 
         Assert.Equal(TicketStatus.Open, ticket.Status);
         Assert.Equal(Monday10.AddHours(1), ticket.FirstResponseAt);
 
         var silent = Opened();
-        silent.RegisterMessage(fromTeam: false, Monday10.AddHours(2));
+        silent.RegisterMessage(MessageOrigin.Person, Monday10.AddHours(2));
         Assert.Null(silent.FirstResponseAt);
         Assert.Equal(Monday10.AddHours(2), silent.LastActivityAt);
     }
@@ -147,11 +147,11 @@ public class TicketTests
         var ticket = Opened();
         ticket.Resolve(Monday10.AddHours(1));
 
-        ticket.RegisterMessage(fromTeam: true, Monday10.AddHours(2));
+        ticket.RegisterMessage(MessageOrigin.Team, Monday10.AddHours(2));
         Assert.Equal(TicketStatus.Resolved, ticket.Status);
         Assert.NotNull(ticket.ResolvedAt);
 
-        ticket.RegisterMessage(fromTeam: false, Monday10.AddHours(3));
+        ticket.RegisterMessage(MessageOrigin.Person, Monday10.AddHours(3));
         Assert.Equal(TicketStatus.Open, ticket.Status);
         Assert.Null(ticket.ResolvedAt);
     }
@@ -165,11 +165,11 @@ public class TicketTests
         Assert.Equal(ResponseState.Overdue, waiting.ResponseStateAt(due.AddTicks(1)));
 
         var onTime = Opened();
-        onTime.RegisterMessage(fromTeam: true, due);
+        onTime.RegisterMessage(MessageOrigin.Team, due);
         Assert.Equal(ResponseState.OnTime, onTime.ResponseStateAt(due.AddDays(30)));
 
         var late = Opened();
-        late.RegisterMessage(fromTeam: true, due.AddTicks(1));
+        late.RegisterMessage(MessageOrigin.Team, due.AddTicks(1));
         Assert.Equal(ResponseState.Late, late.ResponseStateAt(Monday10));
     }
 
@@ -180,9 +180,53 @@ public class TicketTests
 
         var message = TicketMessage.Create(ticket, author, fromTeam: true, "  Vamos olhar hoje. ", Monday10).Value!;
 
-        Assert.Equal((ticket, author, true, "Vamos olhar hoje.", Monday10), (message.TicketId, message.AuthorUserId, message.FromTeam, message.Body, message.At));
+        Assert.Equal((ticket, author, MessageOrigin.Team, "Vamos olhar hoje.", Monday10), (message.TicketId, message.AuthorUserId, message.Origin, message.Body, message.At));
         Assert.NotEqual(Guid.Empty, message.Id);
-        Assert.False(TicketMessage.Create(ticket, author, fromTeam: false, "x", Monday10).Value!.FromTeam);
+        Assert.Equal(MessageOrigin.Person, TicketMessage.Create(ticket, author, fromTeam: false, "x", Monday10).Value!.Origin);
+    }
+
+    [Fact]
+    public void A_message_of_the_team_keeps_the_name_and_the_role_of_its_author_and_one_of_the_person_keeps_neither()
+    {
+        var (ticket, author) = (Guid.CreateVersion7(), Guid.CreateVersion7());
+
+        var answer = TicketMessage.Create(ticket, author, fromTeam: true, "Feito.", Monday10, "  Paula Teixeira ", "Manager").Value!;
+        var unnamed = TicketMessage.Create(ticket, author, fromTeam: true, "Feito.", Monday10, " ", null).Value!;
+        var long_ = TicketMessage.Create(ticket, author, fromTeam: true, "Feito.", Monday10, new string('a', TicketMessage.AuthorNameMaxLength + 5), new string('b', TicketMessage.AuthorRoleMaxLength + 5)).Value!;
+        var own = TicketMessage.Create(ticket, author, fromTeam: false, "Oi.", Monday10, "Bruno Reis", "Resident").Value!;
+
+        Assert.Equal(("Paula Teixeira", "Manager"), (answer.AuthorName, answer.AuthorRole));
+        Assert.Equal((null, null), (unnamed.AuthorName, unnamed.AuthorRole));
+        Assert.Equal((TicketMessage.AuthorNameMaxLength, TicketMessage.AuthorRoleMaxLength), (long_.AuthorName!.Length, long_.AuthorRole!.Length));
+        Assert.Equal((null, null), (own.AuthorName, own.AuthorRole));
+    }
+
+    [Fact]
+    public void What_the_assistant_says_has_no_author_and_needs_text_within_the_limit()
+    {
+        var ticket = Guid.CreateVersion7();
+
+        var said = TicketMessage.FromAssistant(ticket, " Abri o chamado 1042. ", Monday10).Value!;
+
+        Assert.Equal((ticket, Guid.Empty, MessageOrigin.Assistant, "Abri o chamado 1042.", Monday10), (said.TicketId, said.AuthorUserId, said.Origin, said.Body, said.At));
+        Assert.Equal((null, null), (said.AuthorName, said.AuthorRole));
+        Assert.Same(TicketErrors.BodyRequired, TicketMessage.FromAssistant(ticket, " ", Monday10).Error);
+        Assert.Same(TicketErrors.BodyTooLong, TicketMessage.FromAssistant(ticket, new string('a', TicketMessage.BodyMaxLength + 1), Monday10).Error);
+    }
+
+    [Fact]
+    public void What_the_assistant_says_neither_answers_the_request_nor_changes_where_it_stands()
+    {
+        var waiting = Opened();
+        var answered = Opened(); answered.RegisterMessage(MessageOrigin.Team, Monday10.AddHours(1));
+        var resolved = Opened(); resolved.Resolve(Monday10.AddHours(1));
+
+        foreach (var ticket in new[] { waiting, answered, resolved }) ticket.RegisterMessage(MessageOrigin.Assistant, Monday10.AddHours(2));
+
+        Assert.Equal((TicketStatus.Open, null, ResponseState.Overdue), (waiting.Status, waiting.FirstResponseAt, waiting.ResponseStateAt(Monday10.AddDays(30))));
+        Assert.Equal(Monday10, waiting.LastActivityAt);
+        Assert.Equal((TicketStatus.Answered, Monday10.AddHours(1)), (answered.Status, answered.FirstResponseAt!.Value));
+        Assert.Equal((TicketStatus.Resolved, Monday10.AddHours(1), Monday10.AddHours(1)), (resolved.Status, resolved.ResolvedAt!.Value, resolved.LastActivityAt));
     }
 
     [Fact]
@@ -199,9 +243,9 @@ public class TicketTests
     [Fact]
     public void Summary_counts_each_state_and_judges_overdue_requests_before_they_are_answered()
     {
-        var onTimeA = Opened(); onTimeA.RegisterMessage(true, Monday10.AddHours(1));
-        var onTimeB = Opened(); onTimeB.RegisterMessage(true, Monday10.AddHours(2));
-        var late = Opened(); late.RegisterMessage(true, Monday10.AddHours(5));
+        var onTimeA = Opened(); onTimeA.RegisterMessage(MessageOrigin.Team, Monday10.AddHours(1));
+        var onTimeB = Opened(); onTimeB.RegisterMessage(MessageOrigin.Team, Monday10.AddHours(2));
+        var late = Opened(); late.RegisterMessage(MessageOrigin.Team, Monday10.AddHours(5));
         var waiting = Opened();
         var fresh = Ticket.Open(Resident, "Novo", "Other", Monday10.AddHours(5)).Value!;
 

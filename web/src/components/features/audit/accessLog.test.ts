@@ -43,9 +43,13 @@ describe('reads of personal data in words', () => {
     expect(words({ resource: 'gate_log', resourceId: 'c1', fields: 'plate_number' })).toEqual(['Abriu', 'gate log', 'Plate number', undefined])
   })
 
+  it('says that someone saw the list of conversations', () => {
+    expect(words({ resource: 'conversation_list', resourceId: 'c1', fields: 'name' }).slice(0, 2)).toEqual(['Viu a', 'lista de conversas com a assistente'])
+  })
+
   it('filters only by the kinds of thing it knows', () => {
     expect(openedKinds().map((kind) => kind.label)).toEqual([
-      'Cadastro de pessoa', 'Lista de pessoas', 'Contatos dos funcionários', 'Conversa com a assistente', 'Perguntas que a assistente não soube responder', 'Entrada no prédio',
+      'Cadastro de pessoa', 'Lista de pessoas', 'Contatos dos funcionários', 'Conversa com a assistente', 'Lista de conversas com a assistente', 'Perguntas que a assistente não soube responder', 'Entrada no prédio',
     ])
     expect([isOpenedKind('member'), isOpenedKind('spaceship'), isOpenedKind('')]).toEqual([true, false, false])
   })

@@ -1,8 +1,8 @@
-import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { session } from '../app/session/session'
 import { api, upload, submitForm } from './client'
-import type { AccessLogEntry, AuditList, AuditQuery, EmployeeContact, EmployeeDetails, EmployeeFunction, RecordedChange, RememberedDevice } from './types'
-import type { Brand, BuildingInfo, BuildingProfile, CatalogItem, Draw, Reservation, TakenSlot, ChatMessage, Conversation, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, Obligation, ObligationCategory, Obligations, Poll, PollCounting, PollTurnout, Entry, EntryCategory, FinancePanel, FindingVerdict, ImportRecord, MonthSummary, Procurement, Statement, StatementImport, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Roster, RosterEntry, RosterOutcome, Ticket, TicketCategory, TicketDetails, TicketStatus, TicketSummary, Unit } from './types'
+import type { AccessLogEntry, AuditList, AuditQuery, DayRange, EmployeeContact, EmployeeDetails, EmployeeFunction, RecordedChange, RememberedDevice } from './types'
+import type { Brand, BuildingInfo, BuildingProfile, CatalogItem, Draw, Reservation, TakenSlot, ChatMessage, ChatOutcome, ConversationList, ConversationSummary, TicketOverview, CommonArea, AdminCondo, Contract, Session, SignInOptions, Survey, SurveyComment, Visit, VisitPhoto, Visits, BuildingDocument, Dashboard, DocumentCategory, Notice, NoticeReach, Obligation, ObligationCategory, Obligations, Poll, PollCounting, PollTurnout, Entry, EntryCategory, FinancePanel, FindingVerdict, ImportRecord, MonthSummary, Procurement, Statement, StatementImport, StoredFile, Me, Member, MyUnit, ResidentKind, Role, Roster, RosterEntry, RosterOutcome, Ticket, TicketCategory, TicketDetails, TicketPage, TicketStatus, TicketSummary, Unit } from './types'
 
 // The panel reloads data every minute; there are no live updates.
 const everyMinute = 60_000
@@ -271,6 +271,28 @@ export function useTickets(status: TicketStatus | '') {
   })
 }
 
+/**
+ * The list of requests a stretch at a time, as the server filters, searches and orders it.
+ * @param query The filters as the address of the API takes them, without the place to continue from.
+ */
+export function useTicketList(query: string, enabled = true) {
+  return useInfiniteQuery({
+    enabled,
+    queryKey: [...keys.tickets, 'search', query],
+    queryFn: ({ pageParam }) => api<TicketPage>(`/tickets/search${withAfter(query, pageParam)}`),
+    initialPageParam: null as number | null,
+    getNextPageParam: (last) => last.next,
+    refetchInterval: everyMinute,
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** The address of one stretch: the filters, and the protocol number the stretch comes after. */
+export function withAfter(query: string, after: number | null): string {
+  const all = [query, after === null ? '' : `after=${after}`].filter(Boolean).join('&')
+  return all ? `?${all}` : ''
+}
+
 export function useTicket(id: string) {
   return useQuery({ queryKey: [...keys.tickets, 'one', id], queryFn: () => api<TicketDetails>(`/tickets/${id}`), refetchInterval: everyMinute })
 }
@@ -281,6 +303,19 @@ export function useTicketSummary(month = '', enabled = true) {
     enabled,
     queryKey: [...keys.tickets, 'summary', month],
     queryFn: () => api<TicketSummary>(month ? `/tickets/summary?month=${month}` : '/tickets/summary'),
+    refetchInterval: everyMinute,
+  })
+}
+
+/** The dates of a period as the API reads them in an address. */
+const between = (range: DayRange) => `from=${range.from}&to=${range.to}`
+
+/** How the response commitment was kept for the requests opened between two dates, with the period before. */
+export function useTicketSummaryBetween(range: DayRange, enabled = true) {
+  return useQuery({
+    enabled,
+    queryKey: [...keys.tickets, 'summary', range.from, range.to],
+    queryFn: () => api<TicketSummary>(`/tickets/summary?${between(range)}`),
     refetchInterval: everyMinute,
   })
 }
@@ -342,8 +377,18 @@ export function useMonthSummaries(months: readonly string[], enabled = true) {
   })
 }
 
-export function useFinancePanel() {
-  return useQuery({ queryKey: [...keys.finance, 'panel'], queryFn: () => api<FinancePanel>('/finance/panel') })
+/** The entries between two dates, with the totals and those of the period before. */
+export function useStatementBetween(range: DayRange, enabled = true) {
+  return useQuery({
+    queryKey: [...keys.finance, 'statement', range.from, range.to],
+    queryFn: () => api<Statement>(`/finance/statement?${between(range)}`),
+    enabled,
+    refetchInterval: everyMinute,
+  })
+}
+
+export function useFinancePanel(enabled = true) {
+  return useQuery({ enabled, queryKey: [...keys.finance, 'panel'], queryFn: () => api<FinancePanel>('/finance/panel') })
 }
 
 export function useImports(enabled = true) {
@@ -588,9 +633,48 @@ export function useCancelObligation() {
   })
 }
 
+/** Who a notice sent now would go to. Asked again each time the form opens, since the people of the building change. */
+export function useNoticeReach() {
+  return useQuery({ queryKey: [...keys.building, 'notices', 'reach'], queryFn: () => api<NoticeReach>('/building/notices/reach') })
+}
+
+/** The notices as the team sees them: the ones waiting for their time first, then the ones that went out. */
+export function useTeamNotices() {
+  return useQuery({
+    queryKey: [...keys.building, 'notices', 'team'], queryFn: () => api<Notice[]>('/building/notices?scheduled=true'), refetchInterval: everyMinute,
+  })
+}
+
+/** What is written in a notice. With a day and a time, in Brasília, it waits for them; without, it goes out now. */
+export type NoticeText = { title: string; body: string; day?: string; time?: string; files: File[] }
+
+const noticeFields = (notice: NoticeText): Record<string, string> => ({
+  title: notice.title, body: notice.body, ...(notice.day && notice.time ? { day: notice.day, time: notice.time } : {}),
+})
+
 export function usePublishNotice() {
   const onSuccess = useRefreshBuilding()
-  return useMutation({ mutationFn: (notice: { title: string; body: string; files: File[] }) => submitForm<Notice>('/building/notices', { title: notice.title, body: notice.body }, notice.files), onSuccess })
+  return useMutation({ mutationFn: (notice: NoticeText) => submitForm<Notice>('/building/notices', noticeFields(notice), notice.files), onSuccess })
+}
+
+/** Changes a notice that waits for its time. `keep` names the files it already has and keeps. */
+export function useEditNotice() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({
+    mutationFn: (notice: NoticeText & { id: string; keep: string[] }) =>
+      submitForm<Notice>(`/building/notices/${notice.id}`, { ...noticeFields(notice), keep: notice.keep }, notice.files, 'files', 'PUT'),
+    onSuccess,
+  })
+}
+
+export function useSendNoticeNow() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({ mutationFn: (id: string) => api<void>(`/building/notices/${id}/send-now`, { method: 'PUT' }), onSuccess })
+}
+
+export function useCancelNotice() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({ mutationFn: (id: string) => api<void>(`/building/notices/${id}/cancel`, { method: 'PUT' }), onSuccess })
 }
 
 export function useUploadDocument() {
@@ -610,16 +694,37 @@ export function useAnswerFromDocument() {
   })
 }
 
-export function useConversationSummary(enabled = true) {
-  return useQuery({ enabled, queryKey: ['conversations', 'summary'], queryFn: () => api<ConversationSummary>('/conversations/summary'), refetchInterval: everyMinute })
+/** How the assistant was used between two dates, each ask counted once; without dates, in the last 30 days. */
+export function useConversationSummary(range: DayRange | null = null, enabled = true) {
+  return useQuery({
+    enabled,
+    queryKey: ['conversations', 'summary', range?.from ?? '', range?.to ?? ''],
+    queryFn: () => api<ConversationSummary>(range ? `/conversations/summary?${between(range)}` : '/conversations/summary'),
+    refetchInterval: everyMinute,
+  })
 }
 
-export function useTicketOverview(enabled = true) {
-  return useQuery({ enabled, queryKey: [...keys.tickets, 'overview'], queryFn: () => api<TicketOverview>('/tickets/overview'), refetchInterval: everyMinute })
+/** What the team has to look at, with the requests of a period; without dates, of the last 30 days. */
+export function useTicketOverview(range: DayRange | null = null, enabled = true) {
+  return useQuery({
+    enabled,
+    queryKey: [...keys.tickets, 'overview', range?.from ?? '', range?.to ?? ''],
+    queryFn: () => api<TicketOverview>(range ? `/tickets/overview?${between(range)}` : '/tickets/overview'),
+    refetchInterval: everyMinute,
+  })
 }
 
-export function useConversations() {
-  return useQuery({ queryKey: ['conversations'], queryFn: () => api<Conversation[]>('/conversations'), refetchInterval: everyMinute })
+/**
+ * The conversations with the assistant that a result and a search leave, filtered by the server.
+ * @remarks Each read is recorded in the audit, so the list is not asked again every minute. While a new search is on its way the list of the one before stays.
+ */
+export function useConversations(outcome: ChatOutcome | '' = '', q = '') {
+  const search = new URLSearchParams({ ...(outcome && { outcome }), ...(q && { q }) }).toString()
+  return useQuery({
+    queryKey: ['conversations', 'list', outcome, q],
+    queryFn: () => api<ConversationList>(`/conversations${search ? `?${search}` : ''}`),
+    placeholderData: (previous) => previous,
+  })
 }
 
 export function useConversation(userId: string) {
