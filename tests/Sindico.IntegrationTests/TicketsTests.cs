@@ -48,7 +48,7 @@ public class TicketsTests(ApiFixture api)
         Assert.Equal(("Answered", "OnTime"), (ticket.GetProperty("status").GetString(), ticket.GetProperty("responseState").GetString()));
         Assert.True(ticket.GetProperty("responseDueAt").GetDateTimeOffset() > ticket.GetProperty("openedAt").GetDateTimeOffset());
         var messages = details.GetProperty("messages").EnumerateArray().ToList();
-        Assert.Equal([false, true, false, true], messages.Select(m => m.GetProperty("fromTeam").GetBoolean()));
+        Assert.Equal(["Person", "Team", "Person", "Team"], messages.Select(m => m.GetProperty("origin").GetString()));
         Assert.Equal([true, false, true, false], messages.Select(m => m.GetProperty("mine").GetBoolean()));
         Assert.Equal("Tem água pingando na vaga 12.", messages[0].GetProperty("body").GetString());
     }

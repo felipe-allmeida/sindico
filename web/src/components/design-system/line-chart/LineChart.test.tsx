@@ -47,4 +47,20 @@ describe('LineChart', () => {
     expect([...gradient.querySelectorAll('stop')].map((stop) => stop.getAttribute('stop-color'))).toEqual(['#ff0000', '#111111'])
     expect(figure.querySelectorAll('.MuiLineChart-line')).toHaveLength(1)
   })
+
+  it('draws a series as a broken line and marks one category with a few words', () => {
+    render(<LineChart title="Balance" dataLabel="See" categoryLabel="Day" dashed={['expected']} mark={{ category: '2', label: 'Today' }} straight points={false} hideLegend
+      series={[{ id: 'balance', label: 'Balance' }, { id: 'expected', label: 'Expected' }]}
+      data={[{ category: '1', values: { balance: 5 } }, { category: '2', values: { balance: 7, expected: 7 } }, { category: '3', values: { expected: 9 } }]} />)
+    const figure = screen.getByRole('figure', { name: 'Balance' })
+    expect([...figure.querySelectorAll('.MuiLineChart-line')].map((line) => line.getAttribute('data-series'))).toEqual(['balance', 'expected'])
+    expect(within(figure).getByText('Today')).toBeInTheDocument()
+    expect(figure.querySelector('.MuiChartsLegend-root')).toBeNull()
+  })
+
+  it('leaves the mark out when its category is not among the ones drawn', () => {
+    render(<LineChart title="Balance" dataLabel="See" categoryLabel="Day" mark={{ category: '9', label: 'Today' }}
+      series={[{ id: 'balance', label: 'Balance' }]} data={[{ category: '1', values: { balance: 5 } }, { category: '2', values: { balance: 7 } }]} />)
+    expect(within(screen.getByRole('figure', { name: 'Balance' })).queryByText('Today')).not.toBeInTheDocument()
+  })
 })

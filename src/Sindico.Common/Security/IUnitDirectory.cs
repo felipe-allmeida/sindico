@@ -18,6 +18,17 @@ public interface IUnitDirectory
     ///     Returns every unit of the condo, the ones without anybody included, in the order they were created.
     /// </summary>
     Task<IReadOnlyList<UnitPeople>> AllAsync(CancellationToken ct);
+
+    /// <summary>
+    ///     Returns the people linked to a unit whose label holds the text, whatever the capitals and the accents.
+    /// </summary>
+    /// <param name="text">What to look for in the label of the unit.</param>
+    /// <param name="ct">A <see cref="CancellationToken" /> to observe while waiting for the task to complete.</param>
+    /// <returns>The people of the units found, each once.</returns>
+    /// <remarks>
+    ///     The label is the part, the block and the number with a space between them, as in <c>RESIDENCIAL A 301</c>.
+    /// </remarks>
+    Task<IReadOnlyCollection<Guid>> PeopleOfUnitsLabelledAsync(string text, CancellationToken ct);
 }
 
 /// <summary>

@@ -123,12 +123,14 @@ public sealed class Ticket : ITenantOwned, IChangeTracked
     /// </summary>
     /// <remarks>
     ///     The first message from the team stamps the first response. A message from the person reopens a resolved
-    ///     request and puts it back in the queue of the team.
+    ///     request and puts it back in the queue of the team. What the assistant says changes nothing: it is not an
+    ///     answer of the team, so the deadline keeps running and the status stays.
     /// </remarks>
-    public void RegisterMessage(bool fromTeam, DateTimeOffset now)
+    public void RegisterMessage(MessageOrigin origin, DateTimeOffset now)
     {
+        if (origin == MessageOrigin.Assistant) return;
         LastActivityAt = now;
-        if (fromTeam)
+        if (origin == MessageOrigin.Team)
         {
             FirstResponseAt ??= now;
             if (Status == TicketStatus.Open) Status = TicketStatus.Answered;
@@ -174,42 +176,99 @@ public sealed class Ticket : ITenantOwned, IChangeTracked
 }
 
 /// <summary>
-///     Represents a message of a request, written by the person or by the team.
+///     Specifies who wrote a message of a request.
+/// </summary>
+public enum MessageOrigin
+{
+    /// <summary>
+    ///     The person who opened the request.
+    /// </summary>
+    Person = 1,
+    /// <summary>
+    ///     Someone of the management team, answering the request of another person.
+    /// </summary>
+    Team = 2,
+    /// <summary>
+    ///     The assistant, telling the person what it did to the request.
+    /// </summary>
+    Assistant = 3,
+}
+
+/// <summary>
+///     Represents a message of a request, written by the person, by the team or by the assistant.
 /// </summary>
 /// <remarks>
-///     Messages are only added, never changed or removed.
+///     Messages are only added, never changed or removed. A message of the team keeps the name and the role its
+///     author had when it was sent, so the conversation reads the same after the author changes role or leaves. A
+///     message of the assistant has no author: <see cref="AuthorUserId" /> is <see cref="Guid.Empty" />.
 /// </remarks>
 public sealed class TicketMessage : ITenantOwned
 {
     public const int BodyMaxLength = 4000;
+    public const int AuthorNameMaxLength = 200;
+    public const int AuthorRoleMaxLength = 20;
 
     private TicketMessage() { }
 
-    private TicketMessage(Guid ticketId, Guid author, bool fromTeam, string body, DateTimeOffset now)
+    private TicketMessage(Guid ticketId, Guid author, MessageOrigin origin, string body, DateTimeOffset now, string? authorName, string? authorRole)
     {
         Id = Guid.CreateVersion7();
         TicketId = ticketId;
         AuthorUserId = author;
-        FromTeam = fromTeam;
+        Origin = origin;
         Body = body;
         At = now;
+        AuthorName = Cut(authorName, AuthorNameMaxLength);
+        AuthorRole = Cut(authorRole, AuthorRoleMaxLength);
     }
 
     public Guid Id { get; private set; }
     public Guid CondoId { get; private set; }
     public Guid TicketId { get; private set; }
     public Guid AuthorUserId { get; private set; }
-    public bool FromTeam { get; private set; }
+    public MessageOrigin Origin { get; private set; }
+
+    /// <summary>
+    ///     Gets the name the author had when the message was sent, or <see langword="null" /> when it was not kept.
+    /// </summary>
+    public string? AuthorName { get; private set; }
+
+    /// <summary>
+    ///     Gets the role the author held in the condo when the message was sent, by its name, or <see
+    ///     langword="null" /> when it was not kept.
+    /// </summary>
+    public string? AuthorRole { get; private set; }
+
     public string Body { get; private set; } = "";
     public DateTimeOffset At { get; private set; }
 
-    public static Result<TicketMessage> Create(Guid ticketId, Guid author, bool fromTeam, string? body, DateTimeOffset now)
+    /// <summary>
+    ///     Creates a message written by a person, as who opened the request or as the team.
+    /// </summary>
+    /// <param name="authorName">The name of the author now, kept with a message of the team.</param>
+    /// <param name="authorRole">The role of the author in the condo now, kept with a message of the team.</param>
+    public static Result<TicketMessage> Create(
+        Guid ticketId, Guid author, bool fromTeam, string? body, DateTimeOffset now, string? authorName = null, string? authorRole = null) =>
+        Create(ticketId, author, fromTeam ? MessageOrigin.Team : MessageOrigin.Person, body, now,
+            fromTeam ? authorName : null, fromTeam ? authorRole : null);
+
+    /// <summary>
+    ///     Creates a message with what the assistant told the person about the request.
+    /// </summary>
+    public static Result<TicketMessage> FromAssistant(Guid ticketId, string? body, DateTimeOffset now) =>
+        Create(ticketId, Guid.Empty, MessageOrigin.Assistant, body, now, null, null);
+
+    private static Result<TicketMessage> Create(
+        Guid ticketId, Guid author, MessageOrigin origin, string? body, DateTimeOffset now, string? authorName, string? authorRole)
     {
         var b = (body ?? "").Trim();
         if (b.Length == 0) return TicketErrors.BodyRequired;
         if (b.Length > BodyMaxLength) return TicketErrors.BodyTooLong;
-        return new TicketMessage(ticketId, author, fromTeam, b, now);
+        return new TicketMessage(ticketId, author, origin, b, now, authorName, authorRole);
     }
+
+    private static string? Cut(string? value, int max) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim() is { } said && said.Length > max ? said[..max] : value.Trim();
 }
 
 /// <summary>

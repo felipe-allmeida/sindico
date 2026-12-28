@@ -58,11 +58,19 @@ public static class Permissions
     /// </remarks>
     public const string ContractWrite = "contract:write";
     public const string AuditRead = "audit:read";
+    /// <summary>
+    ///     Allows reading what each person of the condo and the assistant wrote to each other.
+    /// </summary>
+    /// <remarks>
+    ///     Granted to the manager and the deputy manager only. The counts of the assistant and the questions it could
+    ///     not answer, which carry no name, stay with <see cref="TicketsHandle" />.
+    /// </remarks>
+    public const string ConversationsRead = "conversations:read";
 
     public static readonly IReadOnlySet<string> Sensitive = new HashSet<string> { MembersRead };
 
     public static readonly IReadOnlySet<string> All = new HashSet<string>
     {
-        UnitsRead, UnitsWrite, MembersRead, MembersManage, TicketsOpen, TicketsHandle, FinanceRead, FinanceWrite, BuildingRead, BuildingWrite, ServiceRead, ServiceWrite, ContractWrite, AuditRead,
+        UnitsRead, UnitsWrite, MembersRead, MembersManage, TicketsOpen, TicketsHandle, FinanceRead, FinanceWrite, BuildingRead, BuildingWrite, ServiceRead, ServiceWrite, ContractWrite, AuditRead, ConversationsRead,
     };
 }
