@@ -1,6 +1,7 @@
 import AccountBalanceWalletOutlined from '@mui/icons-material/AccountBalanceWalletOutlined'
 import AddOutlined from '@mui/icons-material/AddOutlined'
 import ApartmentOutlined from '@mui/icons-material/ApartmentOutlined'
+import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined'
 import ArrowUpwardOutlined from '@mui/icons-material/ArrowUpwardOutlined'
 import AttachFileOutlined from '@mui/icons-material/AttachFileOutlined'
 import MoreHorizOutlined from '@mui/icons-material/MoreHorizOutlined'
@@ -18,6 +19,7 @@ import DeckOutlined from '@mui/icons-material/DeckOutlined'
 import DraftsOutlined from '@mui/icons-material/DraftsOutlined'
 import FilterListOutlined from '@mui/icons-material/FilterListOutlined'
 import FolderOutlined from '@mui/icons-material/FolderOutlined'
+import HelpOutlineOutlined from '@mui/icons-material/HelpOutlineOutlined'
 import HomeOutlined from '@mui/icons-material/HomeOutlined'
 import InfoOutlined from '@mui/icons-material/InfoOutlined'
 import LogoutOutlined from '@mui/icons-material/LogoutOutlined'
@@ -42,6 +44,13 @@ import UnfoldMoreOutlined from '@mui/icons-material/UnfoldMoreOutlined'
 import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined'
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined'
 import WhatsApp from '@mui/icons-material/WhatsApp'
+import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined'
+import ErrorIcon from '@mui/icons-material/Error'
+import PriorityHighOutlined from '@mui/icons-material/PriorityHighOutlined'
+import RadioButtonUncheckedOutlined from '@mui/icons-material/RadioButtonUncheckedOutlined'
+import ReplyOutlined from '@mui/icons-material/ReplyOutlined'
+import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined'
+import SwapVertOutlined from '@mui/icons-material/SwapVertOutlined'
 import type { ReactElement } from 'react'
 
 /**
@@ -50,6 +59,7 @@ import type { ReactElement } from 'react'
  */
 const icons = {
   Add: AddOutlined,
+  Alert: ErrorIcon,
   ArrowUp: ArrowUpwardOutlined,
   Attachment: AttachFileOutlined,
   Back: ChevronLeftOutlined,
@@ -63,13 +73,18 @@ const icons = {
   Check: CheckOutlined,
   Checklist: ChecklistOutlined,
   Chevron: ChevronRightOutlined,
+  Circle: RadioButtonUncheckedOutlined,
+  Clock: ScheduleOutlined,
   Close: CloseOutlined,
+  Done: CheckCircleOutlined,
+  Exclamation: PriorityHighOutlined,
   Expand: OpenInFullOutlined,
   Eye: VisibilityOutlined,
   EyeOff: VisibilityOffOutlined,
   Emoji: SentimentSatisfiedAltOutlined,
   Filter: FilterListOutlined,
   Folder: FolderOutlined,
+  Help: HelpOutlineOutlined,
   Home: HomeOutlined,
   Info: InfoOutlined,
   Kiosk: DeckOutlined,
@@ -85,9 +100,12 @@ const icons = {
   Poll: PollOutlined,
   Quotes: RequestQuoteOutlined,
   Refresh: RefreshOutlined,
+  Reply: ReplyOutlined,
   Search: SearchOutlined,
   Send,
   Shield: ShieldOutlined,
+  Sort: SwapVertOutlined,
+  Sparkle: AutoAwesomeOutlined,
   Star: StarBorderOutlined,
   Switch: UnfoldMoreOutlined,
   Theme: ContrastOutlined,

@@ -123,6 +123,9 @@ public static class AccessRecords
     /// <summary>The conversation of one person with the assistant.</summary>
     public const string Conversation = "conversation";
 
+    /// <summary>The list of who talked to the assistant, with the last message of each person.</summary>
+    public const string ConversationList = "conversation_list";
+
     /// <summary>The questions of several people that the assistant could not answer.</summary>
     public const string ConversationSummary = "conversation_summary";
 
