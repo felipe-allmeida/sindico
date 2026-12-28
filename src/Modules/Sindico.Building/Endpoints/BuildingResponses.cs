@@ -114,15 +114,19 @@ public sealed record NoticeAttachmentResponse(Guid Id, string FileName, string C
 ///     Represents a notice as the site shows it.
 /// </summary>
 /// <param name="Delivery">How the sending outside the site went, or <see langword="null" /> while it has not finished.</param>
+/// <param name="PublishedBy">The name of who published it, or <see langword="null" /> for who cannot publish notices.</param>
+/// <param name="Sent">Whether the notice went out. One that waits for its time is seen only by who can publish notices.</param>
+/// <param name="ScheduledFor">The time chosen for the notice to go out, or <see langword="null" /> for one sent as soon as it was written.</param>
 public sealed record NoticeResponse(
     Guid Id, string Title, string Body, DateTimeOffset PublishedAt, IReadOnlyList<NoticeAttachmentResponse> Attachments,
-    Sindico.Common.Conversation.AnnouncementLine? Delivery)
+    Sindico.Common.Conversation.AnnouncementLine? Delivery, string? PublishedBy, bool Sent, DateTimeOffset? ScheduledFor)
 {
     public static NoticeResponse From(
-        Notice n, IEnumerable<NoticeAttachment> attachments, Sindico.Common.Conversation.AnnouncementLine? delivery = null) =>
+        Notice n, IEnumerable<NoticeAttachment> attachments, Sindico.Common.Conversation.AnnouncementLine? delivery = null,
+        string? publishedBy = null) =>
         new(n.Id, n.Title, n.Body, n.PublishedAt,
             [.. attachments.Where(a => a.NoticeId == n.Id).OrderBy(a => a.Position).Select(a => new NoticeAttachmentResponse(a.Id, a.FileName, a.ContentType, a.Size))],
-            delivery);
+            delivery, publishedBy, n.SentAt is not null, n.ScheduledFor);
 }
 
 /// <param name="Reading">How far the reading of the text went: <c>NotRead</c>, <c>Waiting</c>, <c>Ready</c> or <c>Failed</c>.</param>

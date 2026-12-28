@@ -9,6 +9,7 @@ import { useCurrentUser } from '../app/session/me'
 import { session } from '../app/session/session'
 import { noPrint } from '../theme/theme'
 import { CondoSwitch } from './CondoSwitch'
+import { usePublishedHeight } from './usePublishedHeight'
 
 /**
  * The top of the panel. On a phone it is the bar with the building, which opens the list of buildings and the account, and
@@ -20,6 +21,7 @@ export function LayoutHeader(): ReactElement {
   const me = useCurrentUser()
   const client = useQueryClient()
   const navigate = useNavigate()
+  const bar = usePublishedHeight('--panel-top')
   const initials = me.name.split(' ').filter(Boolean).slice(0, 2).map((part) => part[0]!.toUpperCase()).join('')
 
   function backToBuildings() {
@@ -36,7 +38,7 @@ export function LayoutHeader(): ReactElement {
           <Button variant="outlined" color="inherit" size="small" onClick={backToBuildings}>{t('Back to the condominiums')}</Button>
         </Box>
       )}
-      <Box component="header" sx={{
+      <Box component="header" ref={bar} sx={{
         display: { xs: 'flex', md: 'none' }, alignItems: 'center', justifyContent: 'space-between', gap: 1.5, position: 'sticky', top: 0, zIndex: 10,
         bgcolor: 'rail.main', color: 'rail.contrastText', borderBottom: 1, borderColor: 'rail.line', px: 1.75, py: 1, ...noPrint,
       }}>

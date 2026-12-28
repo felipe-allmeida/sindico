@@ -43,7 +43,12 @@ public static class RolePermissions
         Permissions.UnitsWrite, Permissions.MembersManage, Permissions.TicketsHandle, Permissions.FinanceWrite, Permissions.BuildingWrite, Permissions.ServiceWrite,
     };
 
-    private static readonly IReadOnlySet<string> Manager = new HashSet<string>(Staff)
+    private static readonly IReadOnlySet<string> DeputyManager = new HashSet<string>(Staff)
+    {
+        Permissions.ConversationsRead,
+    };
+
+    private static readonly IReadOnlySet<string> Manager = new HashSet<string>(DeputyManager)
     {
         Permissions.AuditRead, Permissions.ContractWrite,
     };
@@ -52,7 +57,8 @@ public static class RolePermissions
     {
         Role.Resident => Resident,
         Role.Counselor => Counselor,
-        Role.Staff or Role.DeputyManager => Staff,
+        Role.Staff => Staff,
+        Role.DeputyManager => DeputyManager,
         Role.Manager => Manager,
         _ => throw new ArgumentOutOfRangeException(nameof(role), role, "Unknown role."),
     };

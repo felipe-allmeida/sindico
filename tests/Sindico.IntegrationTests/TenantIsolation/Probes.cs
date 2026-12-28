@@ -110,8 +110,12 @@ public static class Probes
 
         // Building: notices
         Own("GET /building/notices", _ => Get("/building/notices")),
+        Own("GET /building/notices/reach", _ => Get("/building/notices/reach")),
         Own("POST /building/notices", _ => Fields("/building/notices", ("title", "Portão"), ("body", "Conserto na sexta."))),
         Foreign("PUT /building/notices/{id:guid}/withdraw", (a, _) => Send(HttpMethod.Put, $"/building/notices/{a.Notice}/withdraw")),
+        Foreign("PUT /building/notices/{id:guid}", (a, _) => Fields($"/building/notices/{a.Notice}", HttpMethod.Put, ("title", "Portão"), ("body", "Conserto na sexta."))),
+        Foreign("PUT /building/notices/{id:guid}/send-now", (a, _) => Send(HttpMethod.Put, $"/building/notices/{a.Notice}/send-now")),
+        Foreign("PUT /building/notices/{id:guid}/cancel", (a, _) => Send(HttpMethod.Put, $"/building/notices/{a.Notice}/cancel")),
         Foreign("GET /building/notices/{id:guid}/attachments/{attachmentId:guid}/file", (a, _) => Get($"/building/notices/{a.Notice}/attachments/{a.NoticeAttachment}/file")),
         Foreign("GET /building/notices/{id:guid}/attachments/{attachmentId:guid}/file", (a, b) => Get($"/building/notices/{b.Notice}/attachments/{a.NoticeAttachment}/file")),
 
@@ -261,6 +265,7 @@ public static class Probes
         // Tickets
         Own("GET /tickets", _ => Get("/tickets")),
         Own("POST /tickets", _ => Json(HttpMethod.Post, "/tickets", new { subject = "Lâmpada", category = "Maintenance", body = "Queimou no hall." })),
+        Own("GET /tickets/search", _ => Get("/tickets/search?q=Vazamento")),
         Own("GET /tickets/summary", _ => Get("/tickets/summary")),
         Own("GET /tickets/overview", _ => Get("/tickets/overview")),
         Foreign("GET /tickets/{id:guid}", (a, _) => Get($"/tickets/{a.Ticket}")),
@@ -308,10 +313,12 @@ public static class Probes
     private static HttpRequestMessage Form(string url, string field, string name, byte[] bytes, params (string Name, string Value)[] fields) =>
         new(HttpMethod.Post, url) { Content = Condo.Form(field, name, bytes, fields) };
 
-    private static HttpRequestMessage Fields(string url, params (string Name, string Value)[] fields)
+    private static HttpRequestMessage Fields(string url, params (string Name, string Value)[] fields) => Fields(url, HttpMethod.Post, fields);
+
+    private static HttpRequestMessage Fields(string url, HttpMethod method, params (string Name, string Value)[] fields)
     {
         var form = new MultipartFormDataContent();
         foreach (var (name, value) in fields) form.Add(new StringContent(value), name);
-        return new HttpRequestMessage(HttpMethod.Post, url) { Content = form };
+        return new HttpRequestMessage(method, url) { Content = form };
     }
 }

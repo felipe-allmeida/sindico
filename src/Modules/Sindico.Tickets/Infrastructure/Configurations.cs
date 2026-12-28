@@ -26,6 +26,9 @@ internal sealed class TicketMessageConfiguration : IEntityTypeConfiguration<Tick
     {
         b.ToTable("ticket_messages");
         b.Property(x => x.Body).HasMaxLength(TicketMessage.BodyMaxLength);
+        b.Property(x => x.Origin).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.AuthorName).HasMaxLength(TicketMessage.AuthorNameMaxLength);
+        b.Property(x => x.AuthorRole).HasMaxLength(TicketMessage.AuthorRoleMaxLength);
         b.HasIndex(x => new { x.TicketId, x.At });
         b.HasOne<Ticket>().WithMany().HasForeignKey(x => x.TicketId).OnDelete(DeleteBehavior.Cascade);
     }

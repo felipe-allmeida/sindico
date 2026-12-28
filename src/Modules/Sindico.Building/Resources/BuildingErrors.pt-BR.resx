@@ -87,6 +87,18 @@
   <data name="building.notice_withdrawn" xml:space="preserve">
     <value>Este aviso já foi retirado.</value>
   </data>
+  <data name="building.notice_already_sent" xml:space="preserve">
+    <value>Este aviso já foi enviado e não pode mais ser alterado.</value>
+  </data>
+  <data name="building.send_time_invalid" xml:space="preserve">
+    <value>Escolha um dia e um horário para o aviso sair.</value>
+  </data>
+  <data name="building.send_time_past" xml:space="preserve">
+    <value>Escolha um dia e um horário que ainda não passaram.</value>
+  </data>
+  <data name="building.send_time_too_far" xml:space="preserve">
+    <value>Um aviso é agendado para até um ano à frente.</value>
+  </data>
   <data name="building.document_not_found" xml:space="preserve">
     <value>Documento não encontrado.</value>
   </data>
