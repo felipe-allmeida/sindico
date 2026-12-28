@@ -11,9 +11,10 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { old, remove, root, write } from './lib.mjs'
 
-const SRC = join(root, 'web/src')
+const SRC = join(root, 'web/src').replaceAll('\\', '/')
 const objectOf = (text) => (0, eval)('(' + text.slice(text.indexOf('= {') + 2).trim() + ')')
-const walk = (dir) => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? walk(join(dir, n)) : [join(dir, n)]))
+// The paths are kept with forward slashes, which is how the rest of the script reads them, on Windows too.
+const walk = (dir) => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? walk(join(dir, n)) : [join(dir, n).replaceAll('\\', '/')]))
 const isCatalog = (p) => p.startsWith('i18n/pt-BR/') || p === 'i18n/pt-BR.ts' || /^components\/design-system\/.*\.pt-BR\.ts$/.test(p)
 const files = walk(SRC).map((p) => p.slice(SRC.length + 1)).filter((p) => /\.tsx?$/.test(p) && !/\.(test|stories)\.tsx?$/.test(p) && !p.startsWith('test/') && !isCatalog(p))
 
