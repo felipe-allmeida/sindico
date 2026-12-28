@@ -10,6 +10,8 @@ public static class BuildingErrors
     public static readonly Error InvalidDate = new("building.invalid_date", "Invalid date.");
     public static readonly Error DateInFuture = new("building.date_in_future", "The date cannot be in the future.");
     public static readonly Error NotesTooLong = new("building.notes_too_long", "The notes are too long.");
+    public static readonly Error CompanyRequired = new("building.company_required", "Tell who did the service.");
+    public static readonly Error CompanyTooLong = new("building.company_too_long", "The name of the company takes at most 120 characters.");
     public static readonly Error ReasonRequired = new("building.reason_required", "Enter the reason.");
     public static readonly Error ReasonTooLong = new("building.reason_too_long", "The reason is too long.");
 
@@ -18,6 +20,9 @@ public static class BuildingErrors
     public static readonly Error ObligationClosed = new("building.obligation_closed", "This obligation is already closed.", ErrorKind.Conflict);
     public static readonly Error InvalidLeadDays = new("building.invalid_lead_days", "The notice is a number of days from 0 to 180.");
     public static readonly Error ObligationNotPending = new("building.obligation_not_pending", "This obligation already has a due date.", ErrorKind.Conflict);
+    public static readonly Error ObligationNotDated = new("building.obligation_not_dated", "This obligation has no due date yet. Tell its date first.", ErrorKind.Conflict);
+    public static readonly Error CompletionNotFound = new("building.completion_not_found", "Record not found.", ErrorKind.NotFound);
+    public static readonly Error CompletionHasProof = new("building.completion_has_proof", "This record already has its proof.", ErrorKind.Conflict);
     public static readonly Error UnknownCatalogItem = new("building.unknown_catalog_item", "Choose items of the list offered.");
     public static readonly Error NothingChosen = new("building.nothing_chosen", "Choose at least one item.");
     public static readonly Error AgendaChanged = new("building.agenda_changed", "The agenda changed at the same time. Try again.", ErrorKind.Conflict);
@@ -52,6 +57,12 @@ public static class BuildingErrors
     public static readonly Error InfoTextTooLong = new("building.info_text_too_long", "The information takes at most 2000 characters.");
     public static readonly Error TooManyInfo = new("building.too_many_info", "A building takes at most 60 items of its own.");
     public static readonly Error AreaShiftsRequired = new("building.area_shifts_required", "Tell the shifts the area is booked for.");
+    public static readonly Error AreaHoursInvalid = new("building.area_hours_invalid", "Each day of the week comes once, with the time it opens and the time it closes.");
+    public static readonly Error ReservationDayClosed = new("building.reservation_day_closed", "The area is closed on that day.", ErrorKind.Conflict);
+    public static readonly Error ClosureDaysInvalid = new("building.closure_days_invalid", "The last day of the closure is the first day or a later one, and not before today.");
+    public static readonly Error ClosureReasonTooLong = new("building.closure_reason_too_long", "The reason takes at most 80 characters.");
+    public static readonly Error ClosureNotFound = new("building.closure_not_found", "The area is not closed.", ErrorKind.NotFound);
+    public static readonly Error ClosureBookingsChanged = new("building.closure_bookings_changed", "The bookings on those days changed. See the list again before closing.", ErrorKind.Conflict);
     public static readonly Error AreaShiftInvalid = new("building.area_shift_invalid", "Each shift takes a name of its own, a start and a later end.");
     public static readonly Error TooManyShifts = new("building.too_many_shifts", "An area takes at most 4 shifts.");
     public static readonly Error BookingLinkInvalid = new("building.booking_link_invalid", "The address of the booking is not valid.");

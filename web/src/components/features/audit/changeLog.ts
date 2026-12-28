@@ -18,6 +18,7 @@ export interface ChangeRow {
 }
 
 const kindText: Record<ChangedKind, () => string> = {
+  AreaClosure: () => t('Closure of an area'),
   BuildingInfo: () => t('Building information'),
   BuildingProfile: () => t('What the building has'),
   CommitmentMark: () => t('Mark of a commitment'),
@@ -108,6 +109,7 @@ const fieldText: Record<string, () => string> = {
   Kept: () => t('Kept'),
   Kind: () => t('Relation'),
   LastActivityAt: () => t('Last activity'),
+  FirstDay: () => t('First day'),
   LastDay: () => t('Last day'),
   LastDoneOn: () => t('Last time done'),
   LeadDays: () => t('Days of notice'),
@@ -125,6 +127,7 @@ const fieldText: Record<string, () => string> = {
   Question: () => t('Question'),
   QuotesEnabled: () => t('Quotes in the contract'),
   Reading: () => t('Reading of the text'),
+  Reason: () => t('Reason'),
   ReceiptFileId: () => t('Receipt'),
   ReceiptsEnabled: () => t('Receipts in the contract'),
   RecurrenceMonths: () => t('Repeats'),
@@ -164,7 +167,7 @@ const choiceText: Record<string, (value: string) => string | undefined> = {
   'Ticket.Status': (value) => ticketStatusLabel(value as TicketStatus),
   'Procurement.Status': (value) => ({ Collecting: t('Collecting quotes'), Decided: t('Decided') })[value],
   'Reservation.Status': (value) => ({ Pending: t('Waiting for an answer'), Confirmed: t('Confirmed'), Refused: t('Refused'), Cancelled: t('Cancelled') })[value],
-  'Reservation.Cause': (value) => ({ None: t('None'), OtherConfirmed: t('Another booking was confirmed'), NotDrawn: t('Not drawn') })[value],
+  'Reservation.Cause': (value) => ({ None: t('None'), OtherConfirmed: t('Another booking was confirmed'), NotDrawn: t('Not drawn'), AreaRemoved: t('Area removed'), AreaClosed: t('Area closed for a while') })[value],
   'CommonArea.Booking': (value) => ({ None: t('No booking'), Team: t('With the team'), Elsewhere: t('In another place') })[value],
   'CommonArea.BookingPeriod': (value) => ({ Day: t('Whole day'), Shift: t('By shift') })[value],
   'Document.Reading': (value) => ({ NotRead: t('Not read'), Waiting: t('Waiting to be read'), Ready: t('Read'), Failed: t('Failed to read'), NoText: t('With no text') })[value],

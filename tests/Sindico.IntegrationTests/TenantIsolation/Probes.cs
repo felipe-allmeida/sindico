@@ -88,6 +88,10 @@ public static class Probes
         Own("POST /building/areas", _ => Json(HttpMethod.Post, "/building/areas", Area)),
         Foreign("PUT /building/areas/{id:guid}", (a, _) => Json(HttpMethod.Put, $"/building/areas/{a.Area}", Area)),
         Foreign("PUT /building/areas/{id:guid}/remove", (a, _) => Send(HttpMethod.Put, $"/building/areas/{a.Area}/remove")),
+        Foreign("GET /building/areas/{id:guid}/closure/bookings", (a, _) => Get($"/building/areas/{a.Area}/closure/bookings?firstDay=2027-01-01&lastDay=2027-01-31")),
+        Foreign("PUT /building/areas/{id:guid}/closure", (a, _) => Json(HttpMethod.Put, $"/building/areas/{a.Area}/closure",
+            new { reason = "Obra", firstDay = "2027-06-01", lastDay = "2027-06-02", bookings = Array.Empty<Guid>() })),
+        Foreign("PUT /building/areas/{id:guid}/reopen", (a, _) => Send(HttpMethod.Put, $"/building/areas/{a.Area}/reopen")),
         Foreign("POST /building/areas/{id:guid}/photos", (a, _) => Form($"/building/areas/{a.Area}/photos", "files", "foto.png", Condo.Png)),
         Foreign("GET /building/areas/{id:guid}/photos/{photoId:guid}/file", (a, _) => Get($"/building/areas/{a.Area}/photos/{a.AreaPhoto}/file")),
         Foreign("GET /building/areas/{id:guid}/photos/{photoId:guid}/file", (a, b) => Get($"/building/areas/{b.Area}/photos/{a.AreaPhoto}/file")),
@@ -123,6 +127,12 @@ public static class Probes
         Own("GET /building/obligations", _ => Get("/building/obligations")),
         Own("POST /building/obligations", b => Json(HttpMethod.Post, "/building/obligations",
             new { title = "Caixa d'água", category = "Inspection", dueDate = b.Today.AddDays(60), recurrenceMonths = 6, notes = "" })),
+        Foreign("PUT /building/obligations/{id:guid}", (a, b) => Json(HttpMethod.Put, $"/building/obligations/{a.Obligation}",
+            new { title = "Outro nome", category = "Inspection", dueDate = b.Today.AddDays(60), recurrenceMonths = 6, notes = "" })),
+        Foreign("PUT /building/obligations/{id:guid}/completions/{completionId:guid}/proof", (a, b) =>
+            Json(HttpMethod.Put, $"/building/obligations/{a.Obligation}/completions/{a.Completion}/proof", new { documentId = b.Document })),
+        Foreign("PUT /building/obligations/{id:guid}/completions/{completionId:guid}/proof", (a, b) =>
+            Json(HttpMethod.Put, $"/building/obligations/{b.Obligation}/completions/{b.Completion}/proof", new { documentId = a.Document })),
         Foreign("PUT /building/obligations/{id:guid}/cancel", (a, _) => Json(HttpMethod.Put, $"/building/obligations/{a.Obligation}/cancel", new { reason = "Não se aplica." })),
         Own("GET /building/obligations/catalog", _ => Get("/building/obligations/catalog")),
         Own("POST /building/obligations/catalog", _ => Json(HttpMethod.Post, "/building/obligations/catalog", new { keys = new[] { "grease-trap" } })),

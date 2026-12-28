@@ -630,8 +630,31 @@ function useRefreshBuilding() {
 export function useCreateObligation() {
   const onSuccess = useRefreshBuilding()
   return useMutation({
-    mutationFn: (body: { title: string; category: ObligationCategory; dueDate: string; recurrenceMonths: number; notes: string; leadDays: number }) =>
-      api<Obligation>('/building/obligations', { method: 'POST', body }),
+    mutationFn: (body: ObligationTerms) => api<Obligation>('/building/obligations', { method: 'POST', body }),
+    onSuccess,
+  })
+}
+
+/** What the team writes about a deadline, when adding it and when correcting it. */
+export type ObligationTerms = { title: string; category: ObligationCategory; dueDate: string; recurrenceMonths: number; notes: string; leadDays: number }
+
+/** Corrects what was written about a deadline; what was recorded each time it was done stays as it is. */
+export function useCorrectObligation() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({
+    mutationFn: ({ id, ...body }: ObligationTerms & { id: string }) => api<Obligation>(`/building/obligations/${id}`, { method: 'PUT', body }),
+    onSuccess,
+  })
+}
+
+/** Gives a record left without proof its report, stored first as a document of the building under this title. */
+export function useAttachProof() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({
+    mutationFn: async ({ id, completionId, file, title }: { id: string; completionId: string; file: File; title: string }) => {
+      const documentId = (await upload<BuildingDocument>('/building/documents', file, { title, category: 'Reports' })).id
+      return api<Obligation>(`/building/obligations/${id}/completions/${completionId}/proof`, { method: 'PUT', body: { documentId } })
+    },
     onSuccess,
   })
 }
@@ -685,6 +708,8 @@ export function useOnboardBuilding() {
 export interface NewCompletion {
   id: string
   doneOn: string
+  /** Who did the service; asked once the deadline has a due date. */
+  company?: string
   note: string
   /** The proof, stored as a document of the building under this title before the completion is recorded. */
   proof: { file: File; title: string } | null
@@ -693,11 +718,11 @@ export interface NewCompletion {
 export function useCompleteObligation() {
   const onSuccess = useRefreshBuilding()
   return useMutation({
-    mutationFn: async ({ id, doneOn, note, proof }: NewCompletion) => {
+    mutationFn: async ({ id, doneOn, company, note, proof }: NewCompletion) => {
       const documentId = proof
         ? (await upload<BuildingDocument>('/building/documents', proof.file, { title: proof.title, category: 'Reports' })).id
         : null
-      return api<Obligation>(`/building/obligations/${id}/completion`, { method: 'PUT', body: { doneOn, note, documentId } })
+      return api<Obligation>(`/building/obligations/${id}/completion`, { method: 'PUT', body: { doneOn, company, note, documentId } })
     },
     onSuccess,
   })
@@ -822,8 +847,8 @@ export function useSaveArea() {
   })
 }
 
-export function useReservations() {
-  return useQuery({ queryKey: [...keys.building, 'reservations'], queryFn: () => api<Reservation[]>('/building/reservations'), refetchInterval: everyMinute })
+export function useReservations(enabled = true) {
+  return useQuery({ queryKey: [...keys.building, 'reservations'], queryFn: () => api<Reservation[]>('/building/reservations'), refetchInterval: everyMinute, enabled })
 }
 
 export function useTakenSlots(areaId: string) {
@@ -907,6 +932,33 @@ export function useAddAreaPhotos() {
 export function useRemoveAreaPhoto() {
   const onSuccess = useRefreshBuilding()
   return useMutation({ mutationFn: ({ id, photoId }: { id: string; photoId: string }) => api<void>(`/building/areas/${id}/photos/${photoId}`, { method: 'DELETE' }), onSuccess })
+}
+
+/** The bookings of an area that still stand between two days, which closing it on those days cancels. */
+export function useClosureBookings(areaId: string, firstDay: string, lastDay: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...keys.building, 'closure-bookings', areaId, firstDay, lastDay],
+    queryFn: () => api<Reservation[]>(`/building/areas/${areaId}/closure/bookings?firstDay=${firstDay}&lastDay=${lastDay}`),
+    enabled,
+  })
+}
+
+/** Closes an area for a while, or changes the closure it has; `bookings` are the ones seen, which are cancelled. */
+export function useCloseArea() {
+  const onSuccess = useRefreshBuilding()
+  const onError = useRefreshBuilding()
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: { reason: string; firstDay: string; lastDay: string; bookings: string[] } }) =>
+      api<CommonArea>(`/building/areas/${id}/closure`, { method: 'PUT', body }),
+    onSuccess,
+    // A refusal can be that the bookings changed, so the list is read again either way.
+    onError,
+  })
+}
+
+export function useReopenArea() {
+  const onSuccess = useRefreshBuilding()
+  return useMutation({ mutationFn: (id: string) => api<CommonArea>(`/building/areas/${id}/reopen`, { method: 'PUT' }), onSuccess })
 }
 
 export function useRemoveArea() {
