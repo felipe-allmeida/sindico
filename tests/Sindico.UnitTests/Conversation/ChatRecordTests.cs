@@ -108,6 +108,30 @@ public class ChatRecordTests
         Assert.NotEqual(Guid.Empty, announcement.Id);
     }
 
+    [Theory]
+    [InlineData(1, 4, 5)]
+    [InlineData(3, 0, 3)]
+    [InlineData(0, 2, 2)]
+    [InlineData(0, 0, 0)]
+    public void Before_the_e_mail_everyone_whatsapp_did_not_reach_missed_the_notice(int failed, int noPhone, int missed)
+    {
+        var announcement = new Announcement(Guid.NewGuid(), 3, 2, failed, noPhone, Now);
+
+        Assert.Equal(missed, announcement.Missed);
+        Assert.Equal((0, 0), (announcement.EmailSent, announcement.EmailFailed));
+    }
+
+    [Fact]
+    public void After_the_e_mail_only_who_got_it_by_no_way_missed_the_notice()
+    {
+        var announcement = new Announcement(Guid.NewGuid(), 3, 2, 1, 4, Now);
+
+        announcement.Emailed(sent: 4, failed: 1, missed: 1);
+
+        Assert.Equal((4, 1, 1), (announcement.EmailSent, announcement.EmailFailed, announcement.Missed));
+        Assert.Equal((3, 2, 1, 4), (announcement.Sent, announcement.Waiting, announcement.Failed, announcement.NoPhone));
+    }
+
     [Fact]
     public void An_inbound_message_keeps_only_its_identifier_and_when_it_arrived()
     {
