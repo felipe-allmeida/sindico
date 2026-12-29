@@ -1,7 +1,7 @@
 using Sindico.Audit.Infrastructure;
 using Sindico.Common.Audit;
-using Sindico.Api.Email;
-using Sindico.Common.Email;
+using Sindico.Common.Infrastructure.Email;
+using Sindico.Common.Infrastructure.Storage;
 using Sindico.Common.Results;
 using Sindico.Common.Services;
 using Sindico.Common.Site;
@@ -44,41 +44,9 @@ public static class Core
             .UseSnakeCaseNamingConvention()
             .AddInterceptors(sp.GetRequiredService<ChangeLogInterceptor>()));
 
-        // Uploaded receipts and quotes. With Files:BlobContainer (the address of a container of Azure Blob Storage)
-        // they go there, reached with the identity of the app and no key. Otherwise they go to a folder, which
-        // outside development must be set to a disk that is backed up.
-        var blobContainer = config["Files:BlobContainer"];
-        if (!string.IsNullOrWhiteSpace(blobContainer))
-        {
-            services.AddSingleton<Sindico.Common.Files.IFileStore>(new BlobFileStore(
-                new Azure.Storage.Blobs.BlobContainerClient(new Uri(blobContainer), new Azure.Identity.DefaultAzureCredential())));
-        }
-        else
-        {
-            var filesRoot = config["Files:Root"];
-            if (string.IsNullOrWhiteSpace(filesRoot))
-            {
-                if (!env.IsDevelopment()) throw new InvalidOperationException("The Files:Root setting is missing.");
-                filesRoot = Path.Combine(env.ContentRootPath, "var", "files");
-            }
-
-            services.AddSingleton<Sindico.Common.Files.IFileStore>(new Sindico.Common.Files.DiskFileStore(filesRoot));
-        }
-
         services.Configure<SiteOptions>(config.GetSection("Site"));
-
-        // E-mail goes through Resend when its key and sender are both set; otherwise it is only logged in
-        // Development and refused elsewhere.
-        var resend = config.GetSection("Resend").Get<ResendOptions>() ?? new ResendOptions();
-        if (resend.IsConfigured)
-        {
-            services.Configure<ResendOptions>(config.GetSection("Resend"));
-            services.AddHttpClient<IEmailSender, ResendEmailSender>(http => http.Timeout = TimeSpan.FromSeconds(10));
-        }
-        else if (env.IsDevelopment())
-            services.AddSingleton<IEmailSender, LogEmailSender>();
-        else
-            services.AddSingleton<IEmailSender, MissingEmailSender>();
+        services.AddFileStore(config, env);
+        services.AddEmail(config, env);
 
         return services;
     }

@@ -70,7 +70,7 @@ A cobertura da API é conferida a cada envio por `scripts/api-coverage.sh`, com 
 
 ## Mutação
 
-Roda só nas regras (`Domain`, `Sindico.Common`, guarda do condomínio, registro de alterações), porque é lento. Nota mínima para aceitar: 70. Meta: 85. O relatório fica em `StrykerOutput/`.
+Roda só nas regras (`Domain`, `Sindico.Common`, a guarda de arquivos em disco, guarda do condomínio, registro de alterações), porque é lento. Nota mínima para aceitar: 70. Meta: 85. O relatório fica em `StrykerOutput/`.
 
 No site a mutação roda na lógica (`src/lib`, `src/api`, sessão). As telas ficam de fora: as trocas nelas são quase todas classes de CSS e textos, e elas já são cobertas pelos testes de tela.
 

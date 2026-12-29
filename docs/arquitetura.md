@@ -55,14 +55,17 @@ flowchart TB
     conversation["Sindico.Conversation<br/>conversa pelo WhatsApp e histórico<br/>/webhooks/meta /conversations /admin/chat"]
     audit["Sindico.Audit<br/>registro de alterações e de leitura<br/>/audit/changes, /audit/access-log"]
     common["Sindico.Common<br/>endpoint, erro, permissões, condomínio"]
+    infrastructure["Sindico.Common.Infrastructure<br/>e-mail e guarda de arquivos"]
     persistence["Sindico.Persistence<br/>AppDbContext, filtro e guarda, migrações"]
 
     api --> identity & units & tickets & finance & building & service & conversation & audit
     identity & units & tickets & finance & building & service & conversation & audit --> common & persistence
+    api --> infrastructure
     persistence --> common
+    infrastructure --> common
 ```
 
-Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pessoa. Quando um módulo precisa perguntar algo a outro, usa uma interface declarada em `Sindico.Common` e implementada no módulo dono do dado: `IMemberDirectory` (a pessoa pertence a este condomínio? como se chama quem aparece nos registros? que papel tem hoje?) é implementada no Identity e usada no Units e no Audit; `IAccessLog` é implementada no Audit.
+Um módulo não referencia outro. Cada área de um módulo registra os próprios serviços em `Infrastructure/<Área>Services.cs` (uma classe `IServiceRegistration`), e `Sindico.Api/Startup/Core.cs` os descobre com `AddModuleServices`, sem listar nenhum. O vínculo guarda o id da pessoa, não a pessoa. Quando um módulo precisa perguntar algo a outro, usa uma interface declarada em `Sindico.Common` e implementada no módulo dono do dado: `IMemberDirectory` (a pessoa pertence a este condomínio? como se chama quem aparece nos registros? que papel tem hoje?) é implementada no Identity e usada no Units e no Audit; `IAccessLog` é implementada no Audit.
 
 ## Separação por condomínio
 
@@ -87,7 +90,7 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 - A sessão de administrador (sem prédio) só sai pelo código no e-mail e pelo Google. Senha, link por e-mail, Apple e Facebook nunca dão essa sessão: o administrador que entra por eles recebe só a sessão de um prédio do qual seja membro, como qualquer pessoa.
 - Quem está em mais de um condomínio escolhe em qual entrar logo depois de provar o e-mail (por qualquer caminho), e troca depois pelo nome do condomínio no topo do menu ou em Minha conta (`POST /auth/switch-condo`). A sessão nova traz o papel da pessoa naquele condomínio e termina na mesma hora da anterior.
 - O site pergunta à API quais entradas existem (`GET /auth/options`). Sem Client ID o botão do Google não aparece, e o mesmo vale para Apple e Facebook; sem serviço de e-mail configurado, a entrada por código fica desligada. "Criar ou trocar a senha" segue `passwordLink`, que pede o e-mail e também um `Site:BaseUrl` absoluto (http ou https); sem um dos dois, aparece desligado.
-- O e-mail sai pelo Resend (`ResendEmailSender`, em `Sindico.Api/Email`) quando a chave e o remetente estão configurados. Sem eles, em desenvolvimento o e-mail só vai para o registro do servidor; fora dele, nada é enviado e as entradas que dependem de e-mail ficam desligadas.
+- O e-mail sai pelo Resend (`ResendEmailSender`, em `Sindico.Common.Infrastructure/Email`) quando a chave e o remetente estão configurados. Quem escolhe é `EmailRegistration.AddEmail`, na mesma pasta: trocar de provedor é escrever outro `IEmailSender` ali e mudar esse método, sem tocar nos módulos. Sem eles, em desenvolvimento o e-mail só vai para o registro do servidor; fora dele, nada é enviado e as entradas que dependem de e-mail ficam desligadas.
 - Variáveis de ambiente do servidor para o login (nenhuma fica no repositório):
 
   | Variável | Para quê |
@@ -334,7 +337,7 @@ Quem recebe dados pessoais de outra pessoa deixa uma linha no registro de acesso
 
 - `IFileStore` (em `Sindico.Common`) guarda os bytes; as tabelas `finance_files`, `documents` e `visit_photos` guardam o que cada arquivo é. A chave é `<condomínio>/<arquivo>`. As regras comuns (tipos aceitos, tamanho, nome limpo, chave) ficam em `FileRules`, em `Sindico.Common`.
 - Uma vez por dia (`Jobs:SweepInterval`) e ao subir, o `FileSweep` percorre a guarda, condomínio por condomínio. Arquivo vencido (`IExpiringFiles`: hoje, o rascunho da conversa abandonado há mais de um dia) é apagado da guarda e depois da tabela. Arquivo com mais de um dia que nenhum módulo reconhece (`IFileOwner`, um por módulo que guarda arquivos) vai para o registro do servidor, com o condomínio e a chave, e não é apagado: um módulo esquecido na conferência perderia os arquivos.
-- Com `Files:BlobContainer` (o endereço de um contêiner do Azure Blob Storage) a guarda é o Blob (`BlobFileStore`), como em produção, onde as versões e os apagados ficam guardados. Sem ele, é uma pasta do disco (`DiskFileStore`), configurada em `Files:Root`; em desenvolvimento, sem configuração, usa `src/Sindico.Api/var/files`, fora do git. Fora de desenvolvimento a API não sobe sem um dos dois.
+- Com `Files:BlobContainer` (o endereço de um contêiner do Azure Blob Storage) a guarda é o Blob (`BlobFileStore`, em `Sindico.Common.Infrastructure/Storage`, onde `FileStoreRegistration.AddFileStore` escolhe entre os dois), como em produção, onde as versões e os apagados ficam guardados. Sem ele, é uma pasta do disco (`DiskFileStore`), configurada em `Files:Root`; em desenvolvimento, sem configuração, usa `src/Sindico.Api/var/files`, fora do git. Fora de desenvolvimento a API não sobe sem um dos dois.
 - Só PDF, JPEG, PNG e WebP, até 10 MB. O tipo é reconhecido pelos primeiros bytes do arquivo, não pelo que o navegador declara, e o download manda `X-Content-Type-Options: nosniff`.
 - O download exige login e a permissão de leitura do módulo (`finance:read`, `building:read` ou `service:read`), e a linha do arquivo passa pelo filtro do condomínio: um prédio não lê arquivo de outro, nem vincula arquivo de outro a um lançamento.
 

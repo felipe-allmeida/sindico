@@ -1,7 +1,7 @@
 using Azure.Storage.Blobs;
 using Sindico.Common.Files;
 
-namespace Sindico.Api.Startup;
+namespace Sindico.Common.Infrastructure.Storage;
 
 /// <summary>
 ///     An <see cref="IFileStore" /> that keeps the files in a container of Azure Blob Storage.

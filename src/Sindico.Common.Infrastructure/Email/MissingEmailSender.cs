@@ -1,6 +1,6 @@
 using Sindico.Common.Email;
 
-namespace Sindico.Api.Email;
+namespace Sindico.Common.Infrastructure.Email;
 
 /// <summary>
 ///     An <see cref="IEmailSender" /> that always throws because no e-mail provider is configured.

@@ -88,6 +88,7 @@ public class ArchitectureTests
 
         Assert.Empty(OwnRefs(typeof(ITenantOwned).Assembly));
         Assert.Equal(["Sindico.Common"], OwnRefs(typeof(AppDbContext).Assembly));
+        Assert.Equal(["Sindico.Common"], OwnRefs(typeof(Sindico.Common.Infrastructure.Email.ResendOptions).Assembly));
     }
 
     [Fact]

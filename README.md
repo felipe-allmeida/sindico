@@ -92,6 +92,7 @@ Depois entre no site com esse e-mail. Em desenvolvimento nenhum e-mail é enviad
 |---|---|
 | `src/Sindico.Api` | O programa: API, Worker (`--worker`) e migração (`--migrate`) |
 | `src/Sindico.Common` | O que todo módulo usa: endpoint, erro, permissão, condomínio, auditoria, calendário |
+| `src/Sindico.Common.Infrastructure` | Integrações com serviços de fora: envio de e-mail (`Email/`) e guarda de arquivos (`Storage/`) |
 | `src/Sindico.Persistence` | Banco: `AppDbContext`, filtro do condomínio, migrações |
 | `src/Modules` | `Sindico.Identity` (condomínios, pessoas, login), `Sindico.Units` (unidades e vínculos), `Sindico.Tickets` (chamados e prazo de resposta), `Sindico.Finance` (contas, comprovantes e contratações), `Sindico.Building` (obrigações, avisos, documentos, áreas comuns, informações do prédio e reservas), `Sindico.Service` (visitas e pesquisa de satisfação), `Sindico.Conversation` (conversa pelo WhatsApp), `Sindico.Audit` (registros) |
 | `web` | Site em React |
