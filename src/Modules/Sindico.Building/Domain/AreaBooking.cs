@@ -37,10 +37,10 @@ public sealed record AreaShift(string Name, TimeOnly Start, TimeOnly End)
     public static Result<AreaShift> Create(string? name, string? start, string? end)
     {
         var n = (name ?? "").Trim();
-        if (n.Length is 0 or > NameMaxLength || n.Contains('|') || n.Contains('\n')) return BuildingErrors.AreaShiftInvalid;
-        if (!TimeOnly.TryParseExact(start, Format, CultureInfo.InvariantCulture, DateTimeStyles.None, out var from)) return BuildingErrors.AreaShiftInvalid;
-        if (!TimeOnly.TryParseExact(end, Format, CultureInfo.InvariantCulture, DateTimeStyles.None, out var to)) return BuildingErrors.AreaShiftInvalid;
-        if (to <= from) return BuildingErrors.AreaShiftInvalid;
+        if (n.Length is 0 or > NameMaxLength || n.Contains('|') || n.Contains('\n')) return AreaErrors.AreaShiftInvalid;
+        if (!TimeOnly.TryParseExact(start, Format, CultureInfo.InvariantCulture, DateTimeStyles.None, out var from)) return AreaErrors.AreaShiftInvalid;
+        if (!TimeOnly.TryParseExact(end, Format, CultureInfo.InvariantCulture, DateTimeStyles.None, out var to)) return AreaErrors.AreaShiftInvalid;
+        if (to <= from) return AreaErrors.AreaShiftInvalid;
         return new AreaShift(n, from, to);
     }
 }
@@ -73,22 +73,22 @@ public sealed record BookingRules(BookingMode Mode, BookingPeriod Period, IReadO
     {
         if (Mode == BookingMode.None) return NotBooked;
         var notes = (Notes ?? "").Trim();
-        if (notes.Length > NotesMaxLength) return BuildingErrors.BookingNotesTooLong;
+        if (notes.Length > NotesMaxLength) return AreaErrors.BookingNotesTooLong;
 
         if (Mode == BookingMode.Elsewhere)
         {
             var link = (Link ?? "").Trim();
-            if (link.Length == 0 && notes.Length == 0) return BuildingErrors.BookingPlaceRequired;
+            if (link.Length == 0 && notes.Length == 0) return AreaErrors.BookingPlaceRequired;
             if (link.Length > 0 && (link.Length > LinkMaxLength || !Uri.TryCreate(link, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp)))
-                return BuildingErrors.BookingLinkInvalid;
+                return AreaErrors.BookingLinkInvalid;
             return new BookingRules(Mode, BookingPeriod.Day, [], link, notes);
         }
 
-        if (MaxPerMonth is < 1 or > MaxMonthLimit) return BuildingErrors.BookingLimitInvalid;
+        if (MaxPerMonth is < 1 or > MaxMonthLimit) return AreaErrors.BookingLimitInvalid;
         if (Period == BookingPeriod.Day) return new BookingRules(Mode, Period, [], "", notes, NeedsApproval, MaxPerMonth);
-        if (Shifts.Count == 0) return BuildingErrors.AreaShiftsRequired;
-        if (Shifts.Count > MaxShifts) return BuildingErrors.TooManyShifts;
-        if (Shifts.Select(s => s.Name.ToUpperInvariant()).Distinct().Count() != Shifts.Count) return BuildingErrors.AreaShiftInvalid;
+        if (Shifts.Count == 0) return AreaErrors.AreaShiftsRequired;
+        if (Shifts.Count > MaxShifts) return AreaErrors.TooManyShifts;
+        if (Shifts.Select(s => s.Name.ToUpperInvariant()).Distinct().Count() != Shifts.Count) return AreaErrors.AreaShiftInvalid;
         return new BookingRules(Mode, Period, [.. Shifts.OrderBy(s => s.Start)], "", notes, NeedsApproval, MaxPerMonth);
     }
 }

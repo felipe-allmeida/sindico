@@ -1,18 +1,12 @@
-using Sindico.Audit;
 using Sindico.Audit.Infrastructure;
-using Sindico.Building;
+using Sindico.Common.Audit;
 using Sindico.Common.Infrastructure.Email;
 using Sindico.Common.Infrastructure.Storage;
 using Sindico.Common.Results;
+using Sindico.Common.Services;
 using Sindico.Common.Site;
 using Sindico.Common.Tenancy;
-using Sindico.Conversation;
-using Sindico.Finance;
-using Sindico.Identity;
 using Sindico.Persistence;
-using Sindico.Service;
-using Sindico.Tickets;
-using Sindico.Units;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 
@@ -20,6 +14,13 @@ namespace Sindico.Api.Startup;
 
 public static class Core
 {
+    /// <summary>
+    ///     Adds what the whole application shares: the session of the condo, the database, the files and the e-mail.
+    /// </summary>
+    /// <remarks>
+    ///     The services of each module are not listed here. Each area of a module declares its own in a class that
+    ///     implements <see cref="IServiceRegistration" />, beside what it registers.
+    /// </remarks>
     public static IServiceCollection AddSindicoCore(this IServiceCollection services, IConfiguration config, IHostEnvironment env)
     {
         services.AddProblemDetails();
@@ -34,6 +35,9 @@ public static class Core
 
         services.AddScoped<TenantContext>();
         services.AddScoped<ITenantContext>(sp => sp.GetRequiredService<TenantContext>());
+        services.AddScoped<AuditContext>();
+        // What each module adds is declared in the module, by its IServiceRegistration classes, and found here.
+        services.AddModuleServices(config, Modules.Assemblies);
 
         services.AddDbContext<AppDbContext>((sp, options) => options
             .UseSqlServer(config.GetConnectionString("Database"), sql => sql.MigrationsAssembly("Sindico.Persistence"))
@@ -43,17 +47,6 @@ public static class Core
         services.Configure<SiteOptions>(config.GetSection("Site"));
         services.AddFileStore(config, env);
         services.AddEmail(config, env);
-
-        // Each module registers what it offers. Where several modules answer the same question (who is told when a
-        // person leaves, which module has history of a unit), they are asked in this order.
-        services.AddAuditModule();
-        services.AddUnitsModule();
-        services.AddIdentityModule(config);
-        services.AddTicketsModule();
-        services.AddFinanceModule();
-        services.AddBuildingModule();
-        services.AddServiceModule();
-        services.AddConversationModule(config);
 
         return services;
     }

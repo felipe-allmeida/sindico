@@ -54,15 +54,15 @@ public sealed class PollDesk(AppDbContext db, IUnitDirectory units, TimeProvider
         var all = await units.AllAsync(ct);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var poll = await HoldAsync(pollId, ct);
-        if (poll is null) return BuildingErrors.PollNotFound;
+        if (poll is null) return PollErrors.PollNotFound;
 
         var now = clock.GetUtcNow();
-        if (!poll.IsOpen(now)) return BuildingErrors.PollClosed;
+        if (!poll.IsOpen(now)) return PollErrors.PollClosed;
         var voters = PollRoll.Of(poll.Counting, poll.OwnersOnly, all).VotersOf(userId);
         if (voters.Count == 0)
             return poll.OwnersOnly && PollRoll.Of(poll.Counting, false, all).VotersOf(userId).Count > 0
-                ? BuildingErrors.PollOwnersOnly
-                : BuildingErrors.PollCannotVote;
+                ? PollErrors.PollOwnersOnly
+                : PollErrors.PollCannotVote;
 
         var votes = await db.Set<PollVote>().Where(v => v.PollId == pollId).ToListAsync(ct);
         foreach (var voter in voters)
@@ -92,7 +92,7 @@ public sealed class PollDesk(AppDbContext db, IUnitDirectory units, TimeProvider
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var poll = await HoldAsync(pollId, ct);
-        if (poll is null) return BuildingErrors.PollNotFound;
+        if (poll is null) return PollErrors.PollNotFound;
         if (change(poll, clock.GetUtcNow()) is { } error) return error;
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);

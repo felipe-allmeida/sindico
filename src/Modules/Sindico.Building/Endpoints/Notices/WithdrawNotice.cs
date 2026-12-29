@@ -21,7 +21,7 @@ public sealed class WithdrawNotice : IEndpoint
     private static async Task<IResult> Handle(Guid id, AppDbContext db, TimeProvider clock, HttpContext http, CancellationToken ct)
     {
         var notice = await db.Set<Notice>().FirstOrDefaultAsync(n => n.Id == id, ct);
-        if (notice is null) return BuildingErrors.NoticeNotFound.ToProblem(http);
+        if (notice is null) return NoticeErrors.NoticeNotFound.ToProblem(http);
         if (notice.Withdraw(clock.GetUtcNow()) is { } error) return error.ToProblem(http);
 
         await db.SaveChangesAsync(ct);

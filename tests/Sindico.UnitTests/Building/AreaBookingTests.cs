@@ -23,7 +23,7 @@ public class AreaBookingTests
             (null, "08:00", "12:00"), (" ", "08:00", "12:00"), (new string('a', 31), "08:00", "12:00"), ("Ma|nhã", "08:00", "12:00"), ("Ma\nnhã", "08:00", "12:00"),
             ("Manhã", "8h", "12:00"), ("Manhã", null, "12:00"), ("Manhã", "08:00", "meio-dia"), ("Manhã", "08:00", null), ("Manhã", "12:00", "12:00"), ("Manhã", "12:00", "08:00"),
         })
-            Assert.Equal(BuildingErrors.AreaShiftInvalid, AreaShift.Create(name, start, end).Error);
+            Assert.Equal(AreaErrors.AreaShiftInvalid, AreaShift.Create(name, start, end).Error);
     }
 
     [Fact]
@@ -51,10 +51,10 @@ public class AreaBookingTests
     {
         var four = Enumerable.Range(1, 4).Select(i => AreaShift.Create($"Turno {i}", $"0{i}:00", $"0{i}:30").Value!).ToArray();
 
-        Assert.Equal(BuildingErrors.AreaShiftsRequired, Team(BookingPeriod.Shift).Checked().Error);
+        Assert.Equal(AreaErrors.AreaShiftsRequired, Team(BookingPeriod.Shift).Checked().Error);
         Assert.True(Team(BookingPeriod.Shift, four).Checked().IsSuccess);
-        Assert.Equal(BuildingErrors.TooManyShifts, Team(BookingPeriod.Shift, [.. four, Night]).Checked().Error);
-        Assert.Equal(BuildingErrors.AreaShiftInvalid, Team(BookingPeriod.Shift, Morning, AreaShift.Create("MANHÃ", "13:00", "14:00").Value!).Checked().Error);
+        Assert.Equal(AreaErrors.TooManyShifts, Team(BookingPeriod.Shift, [.. four, Night]).Checked().Error);
+        Assert.Equal(AreaErrors.AreaShiftInvalid, Team(BookingPeriod.Shift, Morning, AreaShift.Create("MANHÃ", "13:00", "14:00").Value!).Checked().Error);
     }
 
     [Fact]
@@ -65,10 +65,10 @@ public class AreaBookingTests
         Assert.Equal((BookingMode.Elsewhere, BookingPeriod.Day, 0, "https://portal.exemplo.test/reservas", "Entre com o CPF."), (both.Mode, both.Period, both.Shifts.Count, both.Link, both.Notes));
         Assert.Equal("", new BookingRules(BookingMode.Elsewhere, BookingPeriod.Day, [], "http://portal.exemplo.test", null).Checked().Value!.Notes);
         Assert.Equal("", new BookingRules(BookingMode.Elsewhere, BookingPeriod.Day, [], null, "No aplicativo da administradora.").Checked().Value!.Link);
-        Assert.Equal(BuildingErrors.BookingPlaceRequired, new BookingRules(BookingMode.Elsewhere, BookingPeriod.Day, [], " ", " ").Checked().Error);
-        Assert.Equal(BuildingErrors.BookingPlaceRequired, new BookingRules(BookingMode.Elsewhere, BookingPeriod.Day, [], null, null).Checked().Error);
+        Assert.Equal(AreaErrors.BookingPlaceRequired, new BookingRules(BookingMode.Elsewhere, BookingPeriod.Day, [], " ", " ").Checked().Error);
+        Assert.Equal(AreaErrors.BookingPlaceRequired, new BookingRules(BookingMode.Elsewhere, BookingPeriod.Day, [], null, null).Checked().Error);
         foreach (var link in new[] { "portal.exemplo.test", "ftp://portal.exemplo.test", "javascript:alert(1)", "https://p.test/" + new string('a', 300) })
-            Assert.Equal(BuildingErrors.BookingLinkInvalid, new BookingRules(BookingMode.Elsewhere, BookingPeriod.Day, [], link, "Algo.").Checked().Error);
+            Assert.Equal(AreaErrors.BookingLinkInvalid, new BookingRules(BookingMode.Elsewhere, BookingPeriod.Day, [], link, "Algo.").Checked().Error);
         Assert.True(new BookingRules(BookingMode.Elsewhere, BookingPeriod.Day, [], "https://p.test/" + new string('a', 285), null).Checked().IsSuccess);
     }
 
@@ -78,7 +78,7 @@ public class AreaBookingTests
         foreach (var mode in new[] { BookingMode.Team, BookingMode.Elsewhere })
         {
             Assert.True(new BookingRules(mode, BookingPeriod.Day, [], null, new string('a', 500)).Checked().IsSuccess);
-            Assert.Equal(BuildingErrors.BookingNotesTooLong, new BookingRules(mode, BookingPeriod.Day, [], null, new string('a', 501)).Checked().Error);
+            Assert.Equal(AreaErrors.BookingNotesTooLong, new BookingRules(mode, BookingPeriod.Day, [], null, new string('a', 501)).Checked().Error);
         }
     }
 
@@ -91,7 +91,7 @@ public class AreaBookingTests
         Assert.Equal("Manhã|08:00|12:00\nNoite|19:00|23:00", area.ShiftList);
         Assert.Equal([Morning, Night], area.Shifts);
 
-        Assert.Equal(BuildingErrors.AreaShiftsRequired, area.Change("Outro nome", "", null, Team(BookingPeriod.Shift), ""));
+        Assert.Equal(AreaErrors.AreaShiftsRequired, area.Change("Outro nome", "", null, Team(BookingPeriod.Shift), ""));
         Assert.Equal(("Salão de festas", BookingPeriod.Shift), (area.Name, area.BookingPeriod));
 
         Assert.Null(area.Change("Salão", "", null, new BookingRules(BookingMode.Elsewhere, BookingPeriod.Day, [], "https://portal.exemplo.test", null), ""));

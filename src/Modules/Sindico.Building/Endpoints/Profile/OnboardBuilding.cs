@@ -66,7 +66,7 @@ public sealed class OnboardBuilding : IEndpoint
             {
                 // The refused rows and their change log stay in the context; the second try starts clean.
                 db.ChangeTracker.Clear();
-                if (attempt == 2) return BuildingErrors.AgendaChanged.ToProblem(http);
+                if (attempt == 2) return ObligationErrors.AgendaChanged.ToProblem(http);
             }
         }
     }

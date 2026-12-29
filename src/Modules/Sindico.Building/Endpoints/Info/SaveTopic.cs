@@ -25,7 +25,7 @@ public sealed class SaveTopic : IEndpoint
     /// </remarks>
     private static async Task<IResult> Handle(string topic, SaveInfoRequest request, AppDbContext db, TimeProvider clock, HttpContext http, CancellationToken ct)
     {
-        if (!BuildingInfo.Topics.Contains(topic)) return BuildingErrors.InfoTopicUnknown.ToProblem(http);
+        if (!BuildingInfo.Topics.Contains(topic)) return InfoErrors.InfoTopicUnknown.ToProblem(http);
         var now = clock.GetUtcNow();
         var info = await db.Set<BuildingInfo>().FirstOrDefaultAsync(i => i.Topic == topic && i.RemovedAt == null, ct);
         if (string.IsNullOrWhiteSpace(request.Text))

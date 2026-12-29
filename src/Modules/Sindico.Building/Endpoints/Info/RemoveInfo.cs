@@ -20,7 +20,7 @@ public sealed class RemoveInfo : IEndpoint
     private static async Task<IResult> Handle(Guid id, AppDbContext db, TimeProvider clock, HttpContext http, CancellationToken ct)
     {
         var info = await db.Set<BuildingInfo>().FirstOrDefaultAsync(i => i.Id == id, ct);
-        if (info is null) return BuildingErrors.InfoNotFound.ToProblem(http);
+        if (info is null) return InfoErrors.InfoNotFound.ToProblem(http);
         if (info.Remove(clock.GetUtcNow()) is { } error) return error.ToProblem(http);
 
         await db.SaveChangesAsync(ct);

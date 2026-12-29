@@ -52,19 +52,19 @@ public sealed class BuildingInfo : ITenantOwned, IChangeTracked
 
     public static Result<BuildingInfo> Create(string? topic, string? title, string? text, DateTimeOffset now)
     {
-        if (topic is not null && !Topics.Contains(topic)) return BuildingErrors.InfoTopicUnknown;
+        if (topic is not null && !Topics.Contains(topic)) return InfoErrors.InfoTopicUnknown;
         var info = new BuildingInfo { Id = Guid.CreateVersion7(), Topic = topic };
         return info.Change(title, text, now) is { } error ? error : info;
     }
 
     public Error? Change(string? title, string? text, DateTimeOffset now)
     {
-        if (IsRemoved) return BuildingErrors.InfoNotFound;
+        if (IsRemoved) return InfoErrors.InfoNotFound;
         var (heading, body) = ((title ?? "").Trim(), (text ?? "").Trim());
-        if (heading.Length == 0) return BuildingErrors.InfoTitleRequired;
-        if (heading.Length > TitleMaxLength) return BuildingErrors.InfoTitleTooLong;
-        if (body.Length == 0) return BuildingErrors.InfoTextRequired;
-        if (body.Length > TextMaxLength) return BuildingErrors.InfoTextTooLong;
+        if (heading.Length == 0) return InfoErrors.InfoTitleRequired;
+        if (heading.Length > TitleMaxLength) return InfoErrors.InfoTitleTooLong;
+        if (body.Length == 0) return InfoErrors.InfoTextRequired;
+        if (body.Length > TextMaxLength) return InfoErrors.InfoTextTooLong;
 
         (Title, Text, UpdatedAt) = (heading, body, now);
         return null;
@@ -72,7 +72,7 @@ public sealed class BuildingInfo : ITenantOwned, IChangeTracked
 
     public Error? Remove(DateTimeOffset now)
     {
-        if (IsRemoved) return BuildingErrors.InfoNotFound;
+        if (IsRemoved) return InfoErrors.InfoNotFound;
         RemovedAt = now;
         return null;
     }

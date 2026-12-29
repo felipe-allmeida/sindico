@@ -82,7 +82,7 @@ public sealed class CloseArea : IEndpoint
         }
 
         var open = await cancellation.OpenOfAreaAsync(id, From(closure.FirstDay, clock), closure.LastDay, ct);
-        if (!open.Select(r => r.Id).ToHashSet().SetEquals(request.Bookings ?? [])) return BuildingErrors.ClosureBookingsChanged.ToProblem(http);
+        if (!open.Select(r => r.Id).ToHashSet().SetEquals(request.Bookings ?? [])) return AreaErrors.ClosureBookingsChanged.ToProblem(http);
         cancellation.Cancel(open, area.Name, ReservationCause.AreaClosed, BookingOutcome.AreaClosed, closure.Reason, session.UserId());
 
         await db.SaveChangesAsync(ct);
@@ -101,7 +101,7 @@ public sealed class CloseArea : IEndpoint
         if (area is null) return BuildingErrors.AreaNotFound.ToProblem(http);
         var today = CondoCalendar.Today(clock);
         var closure = await db.CurrentAsync(id, today, ct, tracked: true);
-        if (closure is null) return BuildingErrors.ClosureNotFound.ToProblem(http);
+        if (closure is null) return AreaErrors.ClosureNotFound.ToProblem(http);
         if (!closure.Reopen(today)) db.Remove(closure);
 
         await db.SaveChangesAsync(ct);

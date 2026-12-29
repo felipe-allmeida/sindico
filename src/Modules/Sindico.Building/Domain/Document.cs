@@ -114,7 +114,7 @@ public sealed class Document : ITenantOwned, IChangeTracked
         if (!EnumName.TryParse<DocumentCategory>(category, out var c))
             return BuildingErrors.InvalidCategory;
         if (size <= 0) return BuildingErrors.FileRequired;
-        if (size > MaxSize) return BuildingErrors.DocumentTooLarge;
+        if (size > MaxSize) return DocumentErrors.DocumentTooLarge;
         if (FileRules.DetectType(header) is not { } type) return BuildingErrors.FileTypeNotAllowed;
 
         return new Document
@@ -148,7 +148,7 @@ public sealed class Document : ITenantOwned, IChangeTracked
 
     public Error? Remove(DateTimeOffset now)
     {
-        if (IsRemoved) return BuildingErrors.DocumentRemoved;
+        if (IsRemoved) return DocumentErrors.DocumentRemoved;
         RemovedAt = now;
         return null;
     }

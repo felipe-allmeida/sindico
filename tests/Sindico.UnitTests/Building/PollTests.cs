@@ -51,11 +51,11 @@ public class PollTests
     [Fact]
     public void The_texts_of_a_poll_are_checked()
     {
-        Assert.Equal(BuildingErrors.PollQuestionRequired, Poll.Open(Draft(question: " "), Staff, Now).Error);
-        Assert.Equal(BuildingErrors.PollQuestionRequired, Poll.Open(Draft(question: null), Staff, Now).Error);
-        Assert.Equal(BuildingErrors.PollQuestionTooLong, Poll.Open(Draft(question: new string('x', 121)), Staff, Now).Error);
+        Assert.Equal(PollErrors.PollQuestionRequired, Poll.Open(Draft(question: " "), Staff, Now).Error);
+        Assert.Equal(PollErrors.PollQuestionRequired, Poll.Open(Draft(question: null), Staff, Now).Error);
+        Assert.Equal(PollErrors.PollQuestionTooLong, Poll.Open(Draft(question: new string('x', 121)), Staff, Now).Error);
         Assert.Null(Poll.Open(Draft(question: new string('x', 120)), Staff, Now).Error);
-        Assert.Equal(BuildingErrors.PollExplanationTooLong, Poll.Open(Draft(explanation: new string('x', 301)), Staff, Now).Error);
+        Assert.Equal(PollErrors.PollExplanationTooLong, Poll.Open(Draft(explanation: new string('x', 301)), Staff, Now).Error);
         Assert.Null(Poll.Open(Draft(explanation: new string('x', 300)), Staff, Now).Error);
     }
 
@@ -64,23 +64,23 @@ public class PollTests
     {
         static IReadOnlyList<string?> Many(int count) => [.. Enumerable.Range(1, count).Select(i => $"Opção {i}")];
 
-        Assert.Equal(BuildingErrors.PollOptionCount, Poll.Open(Draft(options: ["Sim"]), Staff, Now).Error);
-        Assert.Equal(BuildingErrors.PollOptionCount, Poll.Open(Draft(options: Many(11)), Staff, Now).Error);
+        Assert.Equal(PollErrors.PollOptionCount, Poll.Open(Draft(options: ["Sim"]), Staff, Now).Error);
+        Assert.Equal(PollErrors.PollOptionCount, Poll.Open(Draft(options: Many(11)), Staff, Now).Error);
         Assert.Equal(10, Poll.Open(Draft(options: Many(10)), Staff, Now).Value!.Options.Count);
-        Assert.Equal(BuildingErrors.PollOptionRequired, Poll.Open(Draft(options: ["Sim", " "]), Staff, Now).Error);
-        Assert.Equal(BuildingErrors.PollOptionRequired, Poll.Open(Draft(options: ["Sim", null]), Staff, Now).Error);
-        Assert.Equal(BuildingErrors.PollOptionTooLong, Poll.Open(Draft(options: ["Sim", new string('x', 25)]), Staff, Now).Error);
+        Assert.Equal(PollErrors.PollOptionRequired, Poll.Open(Draft(options: ["Sim", " "]), Staff, Now).Error);
+        Assert.Equal(PollErrors.PollOptionRequired, Poll.Open(Draft(options: ["Sim", null]), Staff, Now).Error);
+        Assert.Equal(PollErrors.PollOptionTooLong, Poll.Open(Draft(options: ["Sim", new string('x', 25)]), Staff, Now).Error);
         Assert.Null(Poll.Open(Draft(options: ["Sim", new string('x', 24)]), Staff, Now).Error);
-        Assert.Equal(BuildingErrors.PollOptionRepeated, Poll.Open(Draft(options: ["Sim", "Não", " SIM "]), Staff, Now).Error);
+        Assert.Equal(PollErrors.PollOptionRepeated, Poll.Open(Draft(options: ["Sim", "Não", " SIM "]), Staff, Now).Error);
     }
 
     [Fact]
     public void The_last_day_is_from_tomorrow_to_a_year_from_now()
     {
-        Assert.Equal(BuildingErrors.PollLastDayInvalid, Poll.Open(Draft(lastDay: Today), Staff, Now).Error);
+        Assert.Equal(PollErrors.PollLastDayInvalid, Poll.Open(Draft(lastDay: Today), Staff, Now).Error);
         Assert.Null(Poll.Open(Draft(lastDay: Today.AddDays(1)), Staff, Now).Error);
         Assert.Null(Poll.Open(Draft(lastDay: Today.AddDays(365)), Staff, Now).Error);
-        Assert.Equal(BuildingErrors.PollLastDayInvalid, Poll.Open(Draft(lastDay: Today.AddDays(366)), Staff, Now).Error);
+        Assert.Equal(PollErrors.PollLastDayInvalid, Poll.Open(Draft(lastDay: Today.AddDays(366)), Staff, Now).Error);
     }
 
     [Fact]
@@ -90,8 +90,8 @@ public class PollTests
 
         Assert.Null(p.ChangeLastDay(Today.AddDays(3), Now));
         Assert.Equal(Today.AddDays(3), p.LastDay);
-        Assert.Equal(BuildingErrors.PollLastDayInvalid, p.ChangeLastDay(Today, Now));
-        Assert.Equal(BuildingErrors.PollClosed, p.ChangeLastDay(Today.AddDays(9), p.EndsAt));
+        Assert.Equal(PollErrors.PollLastDayInvalid, p.ChangeLastDay(Today, Now));
+        Assert.Equal(PollErrors.PollClosed, p.ChangeLastDay(Today.AddDays(9), p.EndsAt));
         Assert.Equal(Today.AddDays(3), p.LastDay);
     }
 
@@ -105,9 +105,9 @@ public class PollTests
 
         Assert.Equal(Now.AddHours(1), p.ClosedAt);
         Assert.False(p.IsOpen(Now.AddHours(1)));
-        Assert.Equal(BuildingErrors.PollClosed, p.Close(Now.AddHours(2)));
+        Assert.Equal(PollErrors.PollClosed, p.Close(Now.AddHours(2)));
         Assert.Equal(Now.AddHours(1), p.ClosedAt);
-        Assert.Equal(BuildingErrors.PollClosed, overdue.Close(overdue.EndsAt));
+        Assert.Equal(PollErrors.PollClosed, overdue.Close(overdue.EndsAt));
         Assert.Null(overdue.ClosedAt);
     }
 
@@ -134,8 +134,8 @@ public class PollTests
         var unit = new PollVoter(Guid.CreateVersion7(), []);
         var vote = p.Vote(null, p.Options[0].Id, unit, Staff, Now).Value!;
 
-        Assert.Equal(BuildingErrors.PollOptionNotFound, p.Vote(vote, New().Options[0].Id, unit, Staff, Now).Error);
-        Assert.Equal(BuildingErrors.PollClosed, p.Vote(vote, p.Options[1].Id, unit, Staff, p.EndsAt).Error);
+        Assert.Equal(PollErrors.PollOptionNotFound, p.Vote(vote, New().Options[0].Id, unit, Staff, Now).Error);
+        Assert.Equal(PollErrors.PollClosed, p.Vote(vote, p.Options[1].Id, unit, Staff, p.EndsAt).Error);
         Assert.Equal(p.Options[0].Id, vote.OptionId);
     }
 

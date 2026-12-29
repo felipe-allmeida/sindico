@@ -24,7 +24,7 @@ public sealed class SaveInfo : IEndpoint
     /// </summary>
     private static async Task<IResult> Create(SaveInfoRequest request, AppDbContext db, TimeProvider clock, HttpContext http, CancellationToken ct)
     {
-        if (await db.Set<BuildingInfo>().CountAsync(i => i.Topic == null && i.RemovedAt == null, ct) >= MaxOwn) return BuildingErrors.TooManyInfo.ToProblem(http);
+        if (await db.Set<BuildingInfo>().CountAsync(i => i.Topic == null && i.RemovedAt == null, ct) >= MaxOwn) return InfoErrors.TooManyInfo.ToProblem(http);
         var created = BuildingInfo.Create(null, request.Title, request.Text, clock.GetUtcNow());
         if (!created.IsSuccess) return created.Error!.ToProblem(http);
 
@@ -39,7 +39,7 @@ public sealed class SaveInfo : IEndpoint
     private static async Task<IResult> Change(Guid id, SaveInfoRequest request, AppDbContext db, TimeProvider clock, HttpContext http, CancellationToken ct)
     {
         var info = await db.Set<BuildingInfo>().FirstOrDefaultAsync(i => i.Id == id && i.Topic == null && i.RemovedAt == null, ct);
-        if (info is null) return BuildingErrors.InfoNotFound.ToProblem(http);
+        if (info is null) return InfoErrors.InfoNotFound.ToProblem(http);
         if (info.Change(request.Title, request.Text, clock.GetUtcNow()) is { } error) return error.ToProblem(http);
 
         await db.SaveChangesAsync(ct);

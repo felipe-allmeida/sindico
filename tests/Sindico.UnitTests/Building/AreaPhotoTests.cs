@@ -28,7 +28,7 @@ public class AreaPhotoTests
         Assert.Equal(BuildingErrors.FileRequired, AreaPhoto.Create(Guid.Empty, "a.jpg", Jpeg, 0, Now).Error);
         Assert.True(AreaPhoto.Create(Guid.Empty, "a.jpg", Jpeg, FileRules.MaxSize, Now).IsSuccess);
         Assert.Equal(BuildingErrors.FileTooLarge, AreaPhoto.Create(Guid.Empty, "a.jpg", Jpeg, FileRules.MaxSize + 1, Now).Error);
-        Assert.Equal(BuildingErrors.PhotoNotImage, AreaPhoto.Create(Guid.Empty, "a.pdf", Pdf, 10, Now).Error);
-        Assert.Equal(BuildingErrors.PhotoNotImage, AreaPhoto.Create(Guid.Empty, "a.txt", "hello world!"u8, 10, Now).Error);
+        Assert.Equal(AreaErrors.PhotoNotImage, AreaPhoto.Create(Guid.Empty, "a.pdf", Pdf, 10, Now).Error);
+        Assert.Equal(AreaErrors.PhotoNotImage, AreaPhoto.Create(Guid.Empty, "a.txt", "hello world!"u8, 10, Now).Error);
     }
 }

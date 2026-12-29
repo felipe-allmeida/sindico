@@ -38,7 +38,7 @@ public sealed class EditNotice : IEndpoint
         IJobQueue jobs, TimeProvider clock, HttpContext http, CancellationToken ct)
     {
         var notice = await db.Set<Notice>().FirstOrDefaultAsync(n => n.Id == id, ct);
-        if (notice is null) return BuildingErrors.NoticeNotFound.ToProblem(http);
+        if (notice is null) return NoticeErrors.NoticeNotFound.ToProblem(http);
         var sendAt = NoticeFiles.SendAt(day, time);
         if (!sendAt.IsSuccess) return sendAt.Error!.ToProblem(http);
         var before = notice.ScheduledFor;
@@ -65,7 +65,7 @@ public sealed class EditNotice : IEndpoint
         catch (DbUpdateConcurrencyException)
         {
             foreach (var attachment in added.Value!) await store.DeleteAsync(FileRules.StorageKey(condoId, attachment.Id), ct);
-            return BuildingErrors.NoticeAlreadySent.ToProblem(http);
+            return NoticeErrors.NoticeAlreadySent.ToProblem(http);
         }
 
         foreach (var attachment in removed) await store.DeleteAsync(FileRules.StorageKey(condoId, attachment.Id), ct);

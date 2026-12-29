@@ -20,7 +20,7 @@ internal static class NoticeFiles
     public static async Task<Result<List<NoticeAttachment>>> CheckAsync(
         Guid noticeId, IFormFileCollection files, int kept, CancellationToken ct)
     {
-        if (kept + files.Count > Notice.MaxAttachments) return BuildingErrors.TooManyFiles;
+        if (kept + files.Count > Notice.MaxAttachments) return NoticeErrors.TooManyFiles;
 
         List<NoticeAttachment> attachments = [];
         foreach (var file in files)
@@ -55,6 +55,6 @@ internal static class NoticeFiles
     public static Result<DateTimeOffset?> SendAt(string? day, string? time)
     {
         if (string.IsNullOrWhiteSpace(day) && string.IsNullOrWhiteSpace(time)) return (DateTimeOffset?)null;
-        return NoticeSchedule.Parse(day, time) is { } at ? (DateTimeOffset?)at : BuildingErrors.SendTimeInvalid;
+        return NoticeSchedule.Parse(day, time) is { } at ? (DateTimeOffset?)at : NoticeErrors.SendTimeInvalid;
     }
 }

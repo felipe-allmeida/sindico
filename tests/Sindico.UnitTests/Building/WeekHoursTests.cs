@@ -142,7 +142,7 @@ public class WeekHoursTests
         var area = CommonArea.Create("Salão", "", null, new BookingRules(BookingMode.Team, BookingPeriod.Day, [], "", "", true), "", now).Value!;
         area.ChangeHours(Pool);
 
-        Assert.Equal(BuildingErrors.ReservationDayClosed, Reservation.Ask(area, Guid.NewGuid(), today.AddDays(1), null, null, today, now).Error);
+        Assert.Equal(ReservationErrors.ReservationDayClosed, Reservation.Ask(area, Guid.NewGuid(), today.AddDays(1), null, null, today, now).Error);
         Assert.True(Reservation.Ask(area, Guid.NewGuid(), today.AddDays(2), null, null, today, now).IsSuccess);
     }
 }

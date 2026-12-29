@@ -28,7 +28,7 @@ public sealed class SetObligationDueDate : IEndpoint
         IStringLocalizer<CatalogItem> catalog, CancellationToken ct)
     {
         var obligation = await db.Set<Obligation>().FirstOrDefaultAsync(o => o.Id == id, ct);
-        if (obligation is null) return BuildingErrors.ObligationNotFound.ToProblem(http);
+        if (obligation is null) return ObligationErrors.ObligationNotFound.ToProblem(http);
         if (obligation.SetDueDate(request.DueDate) is { } error) return error.ToProblem(http);
         ObligationReminders.Schedule(jobs, obligation, clock.GetUtcNow());
 

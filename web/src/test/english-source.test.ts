@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 // Every source file of the site, as text, except tests, the pt-BR catalog and the articles of the public pages, which is
 // where Portuguese belongs.
 const sources = Object.entries(
-  import.meta.glob<string>(['../**/*.{ts,tsx}', '!../**/*.test.{ts,tsx}', '!../**/*.stories.tsx', '!./**', '!../i18n/pt-BR.ts', '!../i18n/articles.pt-BR.ts'], {
+  import.meta.glob<string>(['../**/*.{ts,tsx}', '!../**/*.test.{ts,tsx}', '!../**/*.stories.tsx', '!./**', '!../i18n/pt-BR/**', '!../components/design-system/**/*.pt-BR.ts', '!../i18n/articles.pt-BR.ts'], {
     query: '?raw',
     import: 'default',
     eager: true,

@@ -34,9 +34,9 @@ public sealed class AttachCompletionProof : IEndpoint
         HttpContext http, IStringLocalizer<CatalogItem> catalog, IMemberDirectory members, CancellationToken ct)
     {
         var obligation = await db.Set<Obligation>().AsNoTracking().FirstOrDefaultAsync(o => o.Id == id, ct);
-        if (obligation is null) return BuildingErrors.ObligationNotFound.ToProblem(http);
+        if (obligation is null) return ObligationErrors.ObligationNotFound.ToProblem(http);
         var completion = await db.Set<ObligationCompletion>().FirstOrDefaultAsync(c => c.Id == completionId && c.ObligationId == id, ct);
-        if (completion is null) return BuildingErrors.CompletionNotFound.ToProblem(http);
+        if (completion is null) return ObligationErrors.CompletionNotFound.ToProblem(http);
         if (request.DocumentId is not { } documentId
             || !await db.Set<Document>().AnyAsync(d => d.Id == documentId && d.RemovedAt == null, ct))
             return BuildingErrors.DocumentNotFound.ToProblem(http);

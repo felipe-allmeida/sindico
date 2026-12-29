@@ -9,8 +9,8 @@ public static class Modules
     ///     Gets the assemblies of the modules loaded by the application.
     /// </summary>
     /// <remarks>
-    ///     Endpoints and entity mappings are discovered from these assemblies. A new module is added to this list,
-    ///     and its services are registered by the call to its <c>Add&lt;Name&gt;Module</c> in <see cref="Core" />.
+    ///     Endpoints and entity mappings are discovered from these assemblies. A new module is added to this list and
+    ///     nowhere else.
     /// </remarks>
     public static readonly IReadOnlyList<Assembly> Assemblies =
     [

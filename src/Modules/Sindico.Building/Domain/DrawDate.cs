@@ -35,11 +35,11 @@ public sealed class DrawDate : ITenantOwned, IChangeTracked
 
     public static Result<DrawDate> Create(CommonArea area, DateOnly date, string? title, DateOnly today, DateTimeOffset now)
     {
-        if (area.IsRemoved || area.Booking != BookingMode.Team) return BuildingErrors.ReservationNotHere;
-        if (date < today) return BuildingErrors.ReservationDatePast;
+        if (area.IsRemoved || area.Booking != BookingMode.Team) return ReservationErrors.ReservationNotHere;
+        if (date < today) return ReservationErrors.ReservationDatePast;
         var text = (title ?? "").Trim();
-        if (text.Length == 0) return BuildingErrors.DrawTitleRequired;
-        if (text.Length > TitleMaxLength) return BuildingErrors.DrawTitleTooLong;
+        if (text.Length == 0) return ReservationErrors.DrawTitleRequired;
+        if (text.Length > TitleMaxLength) return ReservationErrors.DrawTitleTooLong;
         return new DrawDate { Id = Guid.CreateVersion7(), AreaId = area.Id, Date = date, Title = text, CreatedAt = now };
     }
 
@@ -51,7 +51,7 @@ public sealed class DrawDate : ITenantOwned, IChangeTracked
     /// <returns>For each shift asked for, the booking drawn and the ones left out.</returns>
     public Result<IReadOnlyList<DrawResult>> Run(IEnumerable<Reservation> waiting, Func<int, int> next, DateTimeOffset now)
     {
-        if (!IsOpen) return BuildingErrors.DrawAlreadyRun;
+        if (!IsOpen) return ReservationErrors.DrawAlreadyRun;
         var results = new List<DrawResult>();
         foreach (var slot in waiting.Where(r => r.Status == ReservationStatus.Pending).GroupBy(r => r.Shift).OrderBy(g => g.Key, StringComparer.Ordinal))
         {

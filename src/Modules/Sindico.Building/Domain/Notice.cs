@@ -102,13 +102,13 @@ public sealed class Notice : ITenantOwned, IChangeTracked
 
     public Error? Withdraw(DateTimeOffset now)
     {
-        if (WithdrawnAt is not null) return BuildingErrors.NoticeWithdrawn;
+        if (WithdrawnAt is not null) return NoticeErrors.NoticeWithdrawn;
         WithdrawnAt = now;
         return null;
     }
 
     private Error? Waiting() =>
-        WithdrawnAt is not null ? BuildingErrors.NoticeWithdrawn : SentAt is not null ? BuildingErrors.NoticeAlreadySent : null;
+        WithdrawnAt is not null ? NoticeErrors.NoticeWithdrawn : SentAt is not null ? NoticeErrors.NoticeAlreadySent : null;
 
     private Error? Write(string? title, string? body)
     {
@@ -116,8 +116,8 @@ public sealed class Notice : ITenantOwned, IChangeTracked
         if (t.Length == 0) return BuildingErrors.TitleRequired;
         if (t.Length > TitleMaxLength) return BuildingErrors.TitleTooLong;
         var b = (body ?? "").Trim();
-        if (b.Length == 0) return BuildingErrors.BodyRequired;
-        if (b.Length > BodyMaxLength) return BuildingErrors.BodyTooLong;
+        if (b.Length == 0) return NoticeErrors.BodyRequired;
+        if (b.Length > BodyMaxLength) return NoticeErrors.BodyTooLong;
         (Title, Body) = (t, b);
         return null;
     }
@@ -132,8 +132,8 @@ public sealed class Notice : ITenantOwned, IChangeTracked
             return null;
         }
 
-        if (at <= now) return BuildingErrors.SendTimePast;
-        if (at > now.AddYears(1)) return BuildingErrors.SendTimeTooFar;
+        if (at <= now) return NoticeErrors.SendTimePast;
+        if (at > now.AddYears(1)) return NoticeErrors.SendTimeTooFar;
         ScheduledFor = WholeSecond(at);
         return null;
     }

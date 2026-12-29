@@ -26,7 +26,7 @@ public sealed class SendNoticeNow : IEndpoint
         Guid id, AppDbContext db, IJobQueue jobs, TimeProvider clock, HttpContext http, CancellationToken ct)
     {
         var notice = await db.Set<Notice>().FirstOrDefaultAsync(n => n.Id == id, ct);
-        if (notice is null) return BuildingErrors.NoticeNotFound.ToProblem(http);
+        if (notice is null) return NoticeErrors.NoticeNotFound.ToProblem(http);
         if (notice.SendNow(clock.GetUtcNow()) is { } error) return error.ToProblem(http);
 
         jobs.Enqueue(new NoticeAnnouncement(notice.Id, notice.ScheduledFor));
@@ -36,7 +36,7 @@ public sealed class SendNoticeNow : IEndpoint
         }
         catch (DbUpdateConcurrencyException)
         {
-            return BuildingErrors.NoticeAlreadySent.ToProblem(http);
+            return NoticeErrors.NoticeAlreadySent.ToProblem(http);
         }
 
         return Results.NoContent();

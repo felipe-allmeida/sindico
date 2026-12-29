@@ -1,6 +1,6 @@
 # Arquitetura do frontend
 
-Esta é a estrutura de referência para criar e reorganizar páginas, componentes e rotas em `web/src/`. A árvore mostra as pastas de cada camada com alguns exemplos; a lista completa das telas fica em `src/app/routing/routes.tsx`. As regras de negócio e de acesso ficam na [arquitetura do sistema](arquitetura.md) e nas [instruções do projeto](../AGENTS.md).
+Esta é a estrutura de referência para criar e reorganizar páginas, componentes e rotas em `web/src/`. A árvore mostra as pastas de cada camada com alguns exemplos; a lista completa das telas é a dos arquivos `src/pages/<tela>/<Tela>.route.ts`, que `src/app/routing/routes.tsx` junta. As regras de negócio e de acesso ficam na [arquitetura do sistema](arquitetura.md) e nas [instruções do projeto](../AGENTS.md).
 
 ## Pacotes para componentes e ícones
 
@@ -24,6 +24,7 @@ web/src/
     features.test.tsx
     routing/
       AppRoutes.tsx
+      route.ts
       routes.tsx
       screen.ts
       screen.test.tsx
@@ -90,6 +91,8 @@ web/src/
       AccessPage.test.tsx
     design/
       DesignPage.tsx
+      foundations/
+        Colours.example.tsx
     login/
       LoginPage.tsx
       LoginPage.test.tsx
@@ -99,11 +102,13 @@ web/src/
       TicketPage.tsx
     tickets/
       TicketsPage.tsx
+      TicketsPage.route.ts
       TicketsPage.test.tsx
   components/
     design-system/
       button/
         Button.tsx
+        Button.example.tsx
         Button.stories.tsx
         Button.test.tsx
       column/
@@ -112,6 +117,8 @@ web/src/
         Column.test.tsx
       confirm/
         Confirm.tsx
+        Confirm.example.tsx
+        Confirm.pt-BR.ts
         Confirm.test.tsx
       error-fallback/
         ErrorFallback.tsx
@@ -136,12 +143,27 @@ web/src/
   api/
     client.ts
     queryClient.ts
-    queries.ts
-    types.ts
+    queries/
+      index.ts
+      shared.ts
+      tickets.ts
+      units.ts
+    types/
+      index.ts
+      shared.ts
+      tickets.ts
+      units.ts
   theme/
     SiteTheme.tsx
     theme.ts
   i18n/
+    index.ts
+    articles.pt-BR.ts
+    pt-BR/
+      index.ts
+      common.ts
+      tickets.ts
+      lib.ts
   lib/
   test/
 ```
@@ -155,16 +177,16 @@ web/src/
 | `pages/<page>/` | Uma pasta por página da aplicação, com a composição da tela, parâmetros de rota, filtros na URL, navegação e estados da tela. |
 | `components/design-system/<component>/` | Componentes que encapsulam o MUI e componentes compostos de uso geral, como `Confirm` e `DetailHeader`. |
 | `components/features/<domain>/` | Componentes específicos de uma funcionalidade, tela ou domínio, como a linha e o formulário de um chamado. |
-| `api/` | Cliente HTTP, tipos das requisições e respostas, configuração do TanStack Query e hooks de consulta e mutação. |
+| `api/` | Cliente HTTP, tipos das requisições e respostas, configuração do TanStack Query e hooks de consulta e mutação. Os hooks ficam em `api/queries/`, um arquivo por módulo da API (`tickets.ts`, `units.ts`, `finance.ts`…); `shared.ts` guarda as chaves do cache e o que mais de um módulo usa, e `index.ts` reexporta tudo, então as telas importam de `api/queries`. Hook novo entra no arquivo do seu módulo; módulo novo ganha um arquivo e uma linha no `index.ts`. Os tipos seguem a mesma divisão em `api/types/`, e o código importa de `api/types`. |
 | `theme/` | Tema MUI compartilhado pelo painel, pela página de apresentação e pelo Storybook. |
-| `i18n/` | Configuração da localização e catálogo em português. |
+| `i18n/` | Configuração da localização e catálogo em português, em `i18n/pt-BR/`: um arquivo por tela ou área, descritos em [Catálogo de traduções](#catálogo-de-traduções). |
 | `lib/` | Funções e esquemas compartilhados, como formatação de datas e validação de formulários. |
 | `test/` | Configuração, recursos compartilhados e verificações que cobrem o frontend inteiro. |
 
 ## Aplicação (`app/`)
 
 - `app/App.tsx` monta o provedor do TanStack Query e o `BrowserRouter` com base em `/app/`. `api/queryClient.ts` cria o cliente de consultas e define a política de novas tentativas e de atualização ao voltar à janela. `main.tsx` é a entrada do navegador e monta a aplicação com o tema e o limite de erros.
-- `app/routing/` reúne a árvore de rotas em `AppRoutes.tsx`, o registro do painel em `routes.tsx` e o carregamento sob demanda em `screen.ts`.
+- `app/routing/` reúne a árvore de rotas em `AppRoutes.tsx`, os tipos de uma rota do painel em `route.ts`, a descoberta das rotas das telas em `routes.tsx` e o carregamento sob demanda em `screen.ts`.
 - `app/session/session.ts` guarda a sessão por aba, verifica sua validade e restaura a sessão de administrador ao sair de um condomínio. `app/session/me.tsx` expõe pelo contexto o usuário do condomínio e suas permissões.
 - `app/features.ts` define quais funcionalidades do piloto aparecem nas rotas, no menu, nos cartões e nos compromissos exibidos.
 - `app/ErrorBoundary.tsx` trata falhas de renderização na raiz da aplicação e no conteúdo do painel. O comportamento de recuperação está descrito em [Limite de erros de renderização](#limite-de-erros-de-renderização).
@@ -177,15 +199,32 @@ web/src/
 - Cada página atendida pelo roteador fica em sua própria pasta em `pages/<page>/`, incluindo login, página não encontrada e a referência de desenvolvimento em `/design`. Cada página carrega os dados necessários à tela e coordena as ações que afetam a navegação. Componentes de negócio recebem dados e ações por propriedades e cuidam de sua interação local. Uma consulta com ciclo de vida próprio, como carregar as opções de um seletor ao abri-lo, pode ficar no componente e usa um hook de `api/`.
 - Extraia seções com uma responsabilidade própria, como um componente com seus dados e estados de exibição, para `components/features/<domain>/`. Use a pasta do domínio para as peças que pertencem a ele e a pasta da feature para seções específicas de uma página, como `components/features/home/`. A página organiza as seções no layout e coordena as verificações de `Permission`, as feature flags e as consultas que afetam mais de uma seção.
 - Páginas importam componentes e hooks da API. A dependência entre telas passa por peças compartilhadas em `components/features/<domain>/`.
-- Textos novos usam o inglês como chave de localização e recebem tradução no catálogo `i18n/pt-BR.ts`.
+- Textos novos usam o inglês como chave de localização e recebem tradução no arquivo da tela no catálogo, como descrito em [Catálogo de traduções](#catálogo-de-traduções).
 
 ## Sistema de design
 
 Páginas, layouts, feature components e a landing page usam os componentes do design system para compor a interface. `Box`, `Stack`, `Typography` e `Link` são as quatro exceções e podem ser importados diretamente do MUI. Importe os demais componentes de interface do MUI exclusivamente dentro de `components/design-system/<component>/`. Os providers e a configuração do tema ficam em `theme/`.
 
-Monte as telas com as peças compartilhadas e os tokens de texto, canto, espaço e largura previstos nas instruções do projeto. Ao reunir componentes em `components/design-system/`, preserve seus nomes e comportamentos, incluindo a confirmação no lugar da ação com `Confirm` e o aviso de sucesso junto ao botão com `Done` e `useDone`. Cada peça compartilhada do sistema de design ganha um exemplo em `/design`, que continua acessível só em desenvolvimento. Ao mover os arquivos, mantenha as verificações da página de referência e das regras de composição das telas. [Instruções do projeto](../AGENTS.md)
+Monte as telas com as peças compartilhadas e os tokens de texto, canto, espaço e largura previstos nas instruções do projeto. Ao reunir componentes em `components/design-system/`, preserve seus nomes e comportamentos, incluindo a confirmação no lugar da ação com `Confirm` e o aviso de sucesso junto ao botão com `Done` e `useDone`. Cada peça compartilhada do sistema de design ganha um exemplo em `/design`, que continua acessível só em desenvolvimento. O exemplo fica na pasta da peça, em `<Peça>.example.tsx`, e exporta duas coisas: `place`, com o grupo da página (`foundations`, `structure`, `actions`, `forms`, `feedback`, `data` ou `calendar`), a ordem dentro do grupo (o menor vem antes) e `wide` quando ocupa a largura toda; e o componente `Example`, que desenha a peça dentro de um `Piece` (de `components/features/design/`) com os nomes das peças e quando usar cada uma. `pages/design/DesignPage.tsx` encontra os exemplos com `import.meta.glob`, então acrescentar um exemplo não muda a página. Os exemplos do que vem do tema ficam em `pages/design/foundations/`. As regras de composição das telas (`test/design.test.ts`) valem também para os arquivos de exemplo. Ao mover os arquivos, mantenha as verificações da página de referência e das regras de composição das telas. [Instruções do projeto](../AGENTS.md)
 
 Para um componente do MUI que exige abstração, reutilize o wrapper existente ou crie um em `components/design-system/` antes de montar a tela. Se o wrapper já existe e precisa de uma opção adicional, exponha a propriedade na API do componente do design system.
+
+## Catálogo de traduções
+
+O catálogo em português fica em `i18n/pt-BR/` e é dividido para que cada tela mexa só no próprio arquivo. `i18n/pt-BR/index.ts` junta os arquivos com `import.meta.glob`; nenhum arquivo novo precisa ser registrado.
+
+| Arquivo | Textos de |
+| --- | --- |
+| `i18n/pt-BR/<nome>.ts` | `pages/<nome>/`, `components/features/<nome>/` e `src/<nome>/` (por exemplo `tickets.ts`, `lib.ts`, `layout.ts`, `landing.ts`). |
+| `components/design-system/<peça>/<Peça>.pt-BR.ts` | A peça e o exemplo dela na tela de referência. |
+| `i18n/pt-BR/common.ts` | O que duas ou mais telas ou áreas usam, e os arquivos soltos na raiz de `src/`. |
+
+Cada arquivo exporta `texts`, um objeto com o texto em inglês como chave. As regras, conferidas por `test/catalog.test.ts`:
+
+- Todo texto usado por uma tela está no arquivo dela ou em `common.ts`. Um texto que só o arquivo de outra tela traduz conta como faltando, porque aquela tela pode removê-lo a qualquer momento. Copie a tradução para o seu arquivo ou mova a chave para `common.ts`.
+- Nenhum arquivo guarda texto que a sua tela não usa mais; `common.ts` não guarda texto que ninguém usa.
+- A mesma chave pode estar em dois arquivos, sempre com a mesma tradução. Traduções diferentes para a mesma chave fazem o teste falhar e listar os arquivos.
+- Chave repetida dentro de um arquivo falha no typecheck. As regras de plural (`_one`, `_other`, `_zero`) estão no comentário de `i18n/pt-BR/index.ts`.
 
 ## Testes
 
@@ -195,7 +234,7 @@ Configure o Vitest para descobrir suítes por `src/**/*.test.{ts,tsx}`. A cobert
 
 ## Rotas e navegação
 
-`app/routing/routes.tsx` reúne o caminho, a página, a condição de funcionalidade do piloto quando houver e os dados de menu, incluindo a permissão usada para mostrar o item. `app/routing/AppRoutes.tsx` registra as rotas e aplica as regras de sessão. Cada tela entra no registro com `screen(() => import(...), 'NomeDaTela')`, de `app/routing/screen.ts`. O código da tela só é baixado quando ela é aberta pela primeira vez, e a moldura mostra "Carregando" enquanto isso. Se uma publicação nova apagou o arquivo de uma tela antiga, a página recarrega uma vez sozinha. `layout/LayoutNavigation.tsx` usa esse registro para montar o menu. Preserve caminhos, acesso por link direto, redirecionamentos, permissões e a ordem do menu ao mover as páginas. A autorização de acesso às operações e aos registros é responsabilidade da API.
+Cada tela do painel declara a própria rota ao lado da página, em `pages/<tela>/<Tela>.route.ts`, que exporta `route` (tipo `AppRoute`, de `app/routing/route.ts`): o caminho, a vez da tela (`order`, que é a ordem do menu; o menor vem antes e o empate se resolve pelo caminho), a página, a condição de funcionalidade do piloto quando houver e os dados de menu, incluindo a permissão usada para mostrar o item. `app/routing/routes.tsx` encontra esses arquivos com `import.meta.glob` e os ordena, então tela nova cria o seu arquivo e não mexe em lista nenhuma. `app/routing/AppRoutes.tsx` registra as rotas e aplica as regras de sessão; as telas de fora do painel (entrada, link de acesso, administrador e página não encontrada) continuam declaradas nele. A página entra na rota com `screen(() => import('./NomeDaTela'), 'NomeDaTela')`, de `app/routing/screen.ts`. O código da tela só é baixado quando ela é aberta pela primeira vez, e a moldura mostra "Carregando" enquanto isso. Se uma publicação nova apagou o arquivo de uma tela antiga, a página recarrega uma vez sozinha. `layout/LayoutNavigation.tsx` usa esse registro para montar o menu. Preserve caminhos, acesso por link direto, redirecionamentos, permissões e a ordem do menu ao mover as páginas. A autorização de acesso às operações e aos registros é responsabilidade da API.
 
 Use a URL para guardar o contexto que precisa sobreviver ao recarregamento, ao retorno de uma tela ou ao compartilhamento de um link. Exemplos incluem o filtro de situação dos chamados e o mês de um relatório.
 
@@ -252,7 +291,7 @@ O seletor do cabeçalho (`ThemePicker`) oferece Sistema, Claro e Escuro pelo `us
 
 ### Tickets
 
-1. Registre `/tickets` para `pages/tickets/TicketsPage.tsx` e `/tickets/:id` para `pages/ticket/TicketPage.tsx`. A listagem tem entrada no menu com `Permission.TicketsOpen` e o detalhe é acessado pelos links dos chamados.
+1. Declare `/tickets` em `pages/tickets/TicketsPage.route.ts` e `/tickets/:id` em `pages/ticket/TicketPage.route.ts`. A listagem tem entrada no menu com `Permission.TicketsOpen` e o detalhe é acessado pelos links dos chamados.
 2. `TicketsPage` lê o filtro de situação da URL, chama `useTickets` e apresenta os estados de carregamento, erro, lista vazia e lista com resultados.
 3. `TicketRow` e `ResponseBadge` recebem os dados do chamado por propriedades. A página inicial e a página de detalhe podem importar `ResponseBadge` de `components/features/tickets/`.
 4. `NewTicket` cuida dos campos e da validação. `TicketsPage` fornece a função de envio, chama `useOpenTicket` e abre o detalhe depois que a API confirma a criação.

@@ -105,14 +105,14 @@ public sealed class Poll : ITenantOwned, IChangeTracked
         var explanation = (draft.Explanation ?? "").Trim();
         var options = draft.Options.Select(OneLine).ToList();
 
-        if (question.Length == 0) return BuildingErrors.PollQuestionRequired;
-        if (question.Length > QuestionMaxLength) return BuildingErrors.PollQuestionTooLong;
-        if (explanation.Length > ExplanationMaxLength) return BuildingErrors.PollExplanationTooLong;
-        if (options.Count is < MinOptions or > MaxOptions) return BuildingErrors.PollOptionCount;
-        if (options.Any(o => o.Length == 0)) return BuildingErrors.PollOptionRequired;
-        if (options.Any(o => o.Length > OptionMaxLength)) return BuildingErrors.PollOptionTooLong;
-        if (options.Distinct(StringComparer.OrdinalIgnoreCase).Count() < options.Count) return BuildingErrors.PollOptionRepeated;
-        if (!CanEndOn(draft.LastDay, now)) return BuildingErrors.PollLastDayInvalid;
+        if (question.Length == 0) return PollErrors.PollQuestionRequired;
+        if (question.Length > QuestionMaxLength) return PollErrors.PollQuestionTooLong;
+        if (explanation.Length > ExplanationMaxLength) return PollErrors.PollExplanationTooLong;
+        if (options.Count is < MinOptions or > MaxOptions) return PollErrors.PollOptionCount;
+        if (options.Any(o => o.Length == 0)) return PollErrors.PollOptionRequired;
+        if (options.Any(o => o.Length > OptionMaxLength)) return PollErrors.PollOptionTooLong;
+        if (options.Distinct(StringComparer.OrdinalIgnoreCase).Count() < options.Count) return PollErrors.PollOptionRepeated;
+        if (!CanEndOn(draft.LastDay, now)) return PollErrors.PollLastDayInvalid;
 
         var poll = new Poll
         {
@@ -134,15 +134,15 @@ public sealed class Poll : ITenantOwned, IChangeTracked
     /// </summary>
     public Error? ChangeLastDay(DateOnly lastDay, DateTimeOffset now)
     {
-        if (!IsOpen(now)) return BuildingErrors.PollClosed;
-        if (!CanEndOn(lastDay, now)) return BuildingErrors.PollLastDayInvalid;
+        if (!IsOpen(now)) return PollErrors.PollClosed;
+        if (!CanEndOn(lastDay, now)) return PollErrors.PollLastDayInvalid;
         LastDay = lastDay;
         return null;
     }
 
     public Error? Close(DateTimeOffset now)
     {
-        if (!IsOpen(now)) return BuildingErrors.PollClosed;
+        if (!IsOpen(now)) return PollErrors.PollClosed;
         ClosedAt = now;
         return null;
     }
@@ -157,8 +157,8 @@ public sealed class Poll : ITenantOwned, IChangeTracked
     /// <param name="now">The current instant.</param>
     public Result<PollVote> Vote(PollVote? previous, Guid optionId, PollVoter voter, Guid userId, DateTimeOffset now)
     {
-        if (!IsOpen(now)) return BuildingErrors.PollClosed;
-        if (_options.All(o => o.Id != optionId)) return BuildingErrors.PollOptionNotFound;
+        if (!IsOpen(now)) return PollErrors.PollClosed;
+        if (_options.All(o => o.Id != optionId)) return PollErrors.PollOptionNotFound;
         if (previous is null) return new PollVote(Id, voter, optionId, userId, now);
         previous.Change(optionId, userId, now);
         return previous;

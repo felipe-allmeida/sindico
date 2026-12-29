@@ -44,7 +44,7 @@ public sealed class CorrectObligation : IEndpoint
         HttpContext http, IStringLocalizer<CatalogItem> catalog, IMemberDirectory members, CancellationToken ct)
     {
         var obligation = await db.Set<Obligation>().FirstOrDefaultAsync(o => o.Id == id, ct);
-        if (obligation is null) return BuildingErrors.ObligationNotFound.ToProblem(http);
+        if (obligation is null) return ObligationErrors.ObligationNotFound.ToProblem(http);
 
         var (dueDate, leadDays) = (obligation.DueDate, obligation.LeadDays);
         var error = obligation.Correct(

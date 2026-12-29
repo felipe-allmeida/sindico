@@ -35,9 +35,9 @@ public class NoticeTests
     [Fact]
     public void A_time_that_passed_or_is_more_than_a_year_ahead_is_refused()
     {
-        Assert.Equal(BuildingErrors.SendTimePast, Notice.Publish("Portão", "Texto.", Staff, Now, Now).Error);
-        Assert.Equal(BuildingErrors.SendTimePast, Notice.Publish("Portão", "Texto.", Staff, Now, Now.AddMinutes(-1)).Error);
-        Assert.Equal(BuildingErrors.SendTimeTooFar, Notice.Publish("Portão", "Texto.", Staff, Now, Now.AddYears(1).AddSeconds(1)).Error);
+        Assert.Equal(NoticeErrors.SendTimePast, Notice.Publish("Portão", "Texto.", Staff, Now, Now).Error);
+        Assert.Equal(NoticeErrors.SendTimePast, Notice.Publish("Portão", "Texto.", Staff, Now, Now.AddMinutes(-1)).Error);
+        Assert.Equal(NoticeErrors.SendTimeTooFar, Notice.Publish("Portão", "Texto.", Staff, Now, Now.AddYears(1).AddSeconds(1)).Error);
         Assert.True(Notice.Publish("Portão", "Texto.", Staff, Now, Now.AddYears(1)).IsSuccess);
         Assert.True(Notice.Publish("Portão", "Texto.", Staff, Now, Now.AddSeconds(1)).IsSuccess);
     }
@@ -78,9 +78,9 @@ public class NoticeTests
         var notice = Scheduled(Now.AddHours(2));
 
         Assert.Equal(BuildingErrors.TitleRequired, notice.Edit(" ", "Texto.", Now.AddHours(4), Now));
-        Assert.Equal(BuildingErrors.BodyRequired, notice.Edit("Portão", " ", Now.AddHours(4), Now));
-        Assert.Equal(BuildingErrors.SendTimePast, notice.Edit("Portão", "Texto.", Now.AddHours(-1), Now));
-        Assert.Equal(BuildingErrors.SendTimeTooFar, notice.Edit("Portão", "Texto.", Now.AddYears(2), Now));
+        Assert.Equal(NoticeErrors.BodyRequired, notice.Edit("Portão", " ", Now.AddHours(4), Now));
+        Assert.Equal(NoticeErrors.SendTimePast, notice.Edit("Portão", "Texto.", Now.AddHours(-1), Now));
+        Assert.Equal(NoticeErrors.SendTimeTooFar, notice.Edit("Portão", "Texto.", Now.AddYears(2), Now));
         Assert.Equal((NowSecond.AddHours(2), null), (notice.ScheduledFor, notice.SentAt));
     }
 
@@ -118,9 +118,9 @@ public class NoticeTests
         Assert.Equal(Now.AddMinutes(1), notice.WithdrawnAt);
         Assert.False(notice.StartSending(NowSecond.AddHours(2), Now.AddHours(2)));
         Assert.Null(notice.SentAt);
-        Assert.Equal(BuildingErrors.NoticeWithdrawn, notice.Cancel(Now));
-        Assert.Equal(BuildingErrors.NoticeWithdrawn, notice.SendNow(Now));
-        Assert.Equal(BuildingErrors.NoticeWithdrawn, notice.Edit("Portão", "Texto.", null, Now));
+        Assert.Equal(NoticeErrors.NoticeWithdrawn, notice.Cancel(Now));
+        Assert.Equal(NoticeErrors.NoticeWithdrawn, notice.SendNow(Now));
+        Assert.Equal(NoticeErrors.NoticeWithdrawn, notice.Edit("Portão", "Texto.", null, Now));
     }
 
     [Fact]
@@ -132,9 +132,9 @@ public class NoticeTests
 
         foreach (var notice in new[] { sent, taken })
         {
-            Assert.Equal(BuildingErrors.NoticeAlreadySent, notice.Edit("Outro", "Outro.", null, Now.AddHours(3)));
-            Assert.Equal(BuildingErrors.NoticeAlreadySent, notice.SendNow(Now.AddHours(3)));
-            Assert.Equal(BuildingErrors.NoticeAlreadySent, notice.Cancel(Now.AddHours(3)));
+            Assert.Equal(NoticeErrors.NoticeAlreadySent, notice.Edit("Outro", "Outro.", null, Now.AddHours(3)));
+            Assert.Equal(NoticeErrors.NoticeAlreadySent, notice.SendNow(Now.AddHours(3)));
+            Assert.Equal(NoticeErrors.NoticeAlreadySent, notice.Cancel(Now.AddHours(3)));
             Assert.Equal(("Portão", null), (notice.Title, notice.WithdrawnAt));
             Assert.Null(notice.Withdraw(Now.AddHours(3)));
         }

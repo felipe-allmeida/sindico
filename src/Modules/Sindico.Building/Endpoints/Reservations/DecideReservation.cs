@@ -33,9 +33,9 @@ public sealed class DecideReservation : IEndpoint
     private static async Task<IResult> Confirm(Guid id, AppDbContext db, TimeProvider clock, ClaimsPrincipal session, IJobQueue jobs, HttpContext http, CancellationToken ct)
     {
         var reservation = await db.Set<Reservation>().FirstOrDefaultAsync(r => r.Id == id, ct);
-        if (reservation is null) return BuildingErrors.ReservationNotFound.ToProblem(http);
+        if (reservation is null) return ReservationErrors.ReservationNotFound.ToProblem(http);
         if (await db.Set<DrawDate>().AnyAsync(d => d.AreaId == reservation.AreaId && d.Date == reservation.Date && d.DrawnAt == null, ct))
-            return BuildingErrors.ReservationInDraw.ToProblem(http);
+            return ReservationErrors.ReservationInDraw.ToProblem(http);
         var now = clock.GetUtcNow();
         if (reservation.Confirm(now) is { } error) return error.ToProblem(http);
 
@@ -52,7 +52,7 @@ public sealed class DecideReservation : IEndpoint
         catch (DbUpdateException)
         {
             // Someone else confirmed another booking of the same day at the same moment.
-            return BuildingErrors.ReservationSlotTaken.ToProblem(http);
+            return ReservationErrors.ReservationSlotTaken.ToProblem(http);
         }
 
         return Results.Ok(ReservationResponse.From(reservation, areaName, session.UserId()));
@@ -75,7 +75,7 @@ public sealed class DecideReservation : IEndpoint
         Func<Reservation, Sindico.Common.Results.Error?> decide, CancellationToken ct)
     {
         var reservation = await db.Set<Reservation>().FirstOrDefaultAsync(r => r.Id == id, ct);
-        if (reservation is null || (!session.IsTeam() && reservation.UserId != session.UserId())) return BuildingErrors.ReservationNotFound.ToProblem(http);
+        if (reservation is null || (!session.IsTeam() && reservation.UserId != session.UserId())) return ReservationErrors.ReservationNotFound.ToProblem(http);
         if (decide(reservation) is { } error) return error.ToProblem(http);
         var areaName = await db.AreaNameAsync(reservation.AreaId, ct);
         if (reservation.UserId != session.UserId()) jobs.Enqueue(reservation.Update(areaName, outcome));

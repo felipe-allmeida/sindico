@@ -131,8 +131,8 @@ public sealed class Obligation : ITenantOwned, IChangeTracked
     /// </remarks>
     public Error? Correct(string? title, string? category, DateOnly? dueDate, int recurrenceMonths, string? notes, int leadDays)
     {
-        if (IsClosed) return BuildingErrors.ObligationClosed;
-        if (DueDate is null) return BuildingErrors.ObligationNotDated;
+        if (IsClosed) return ObligationErrors.ObligationClosed;
+        if (DueDate is null) return ObligationErrors.ObligationNotDated;
         var terms = Terms.Of(title, category, dueDate, recurrenceMonths, notes, leadDays);
         if (!terms.IsSuccess) return terms.Error;
         Take(terms.Value!);
@@ -161,11 +161,11 @@ public sealed class Obligation : ITenantOwned, IChangeTracked
             if (t.Length > TitleMaxLength) return BuildingErrors.TitleTooLong;
             if (!EnumName.TryParse<ObligationCategory>(category, out var c))
                 return BuildingErrors.InvalidCategory;
-            if (dueDate is not { } due || due < EarliestDate || due > LatestDate) return BuildingErrors.InvalidDate;
-            if (!Recurrences.Contains(recurrenceMonths)) return BuildingErrors.InvalidRecurrence;
+            if (dueDate is not { } due || due < EarliestDate || due > LatestDate) return ObligationErrors.InvalidDate;
+            if (!Recurrences.Contains(recurrenceMonths)) return ObligationErrors.InvalidRecurrence;
             var n = (notes ?? "").Trim();
-            if (n.Length > NotesMaxLength) return BuildingErrors.NotesTooLong;
-            if (leadDays is < 0 or > MaxLeadDays) return BuildingErrors.InvalidLeadDays;
+            if (n.Length > NotesMaxLength) return ObligationErrors.NotesTooLong;
+            if (leadDays is < 0 or > MaxLeadDays) return ObligationErrors.InvalidLeadDays;
             return new Terms(t, c, due, recurrenceMonths, n, leadDays);
         }
     }
@@ -212,9 +212,9 @@ public sealed class Obligation : ITenantOwned, IChangeTracked
     /// </remarks>
     public Error? SetDueDate(DateOnly? dueDate)
     {
-        if (IsClosed) return BuildingErrors.ObligationClosed;
-        if (DueDate is not null) return BuildingErrors.ObligationNotPending;
-        if (dueDate is not { } due || due < EarliestDate || due > LatestDate) return BuildingErrors.InvalidDate;
+        if (IsClosed) return ObligationErrors.ObligationClosed;
+        if (DueDate is not null) return ObligationErrors.ObligationNotPending;
+        if (dueDate is not { } due || due < EarliestDate || due > LatestDate) return ObligationErrors.InvalidDate;
         DueDate = due;
         return null;
     }
@@ -244,14 +244,14 @@ public sealed class Obligation : ITenantOwned, IChangeTracked
     public Result<ObligationCompletion> Complete(
         DateOnly? doneOn, string? company, string? note, Guid? documentId, Guid by, DateOnly today, DateTimeOffset now)
     {
-        if (IsClosed) return BuildingErrors.ObligationClosed;
-        if (doneOn is not { } day || day < EarliestDate) return BuildingErrors.InvalidDate;
-        if (day > today) return BuildingErrors.DateInFuture;
+        if (IsClosed) return ObligationErrors.ObligationClosed;
+        if (doneOn is not { } day || day < EarliestDate) return ObligationErrors.InvalidDate;
+        if (day > today) return ObligationErrors.DateInFuture;
         var who = (company ?? "").Trim();
-        if (who.Length == 0 && DueDate is not null) return BuildingErrors.CompanyRequired;
-        if (who.Length > CompanyMaxLength) return BuildingErrors.CompanyTooLong;
+        if (who.Length == 0 && DueDate is not null) return ObligationErrors.CompanyRequired;
+        if (who.Length > CompanyMaxLength) return ObligationErrors.CompanyTooLong;
         var text = (note ?? "").Trim();
-        if (text.Length > ReasonMaxLength) return BuildingErrors.NotesTooLong;
+        if (text.Length > ReasonMaxLength) return ObligationErrors.NotesTooLong;
 
         var completion = new ObligationCompletion(Id, day, DueDate, who.Length == 0 ? null : who, text, documentId, by, now);
         LastDoneOn = day;
@@ -265,10 +265,10 @@ public sealed class Obligation : ITenantOwned, IChangeTracked
     /// </summary>
     public Error? Cancel(string? reason, DateTimeOffset now)
     {
-        if (IsClosed) return BuildingErrors.ObligationClosed;
+        if (IsClosed) return ObligationErrors.ObligationClosed;
         var text = (reason ?? "").Trim();
-        if (text.Length == 0) return BuildingErrors.ReasonRequired;
-        if (text.Length > ReasonMaxLength) return BuildingErrors.ReasonTooLong;
+        if (text.Length == 0) return ObligationErrors.ReasonRequired;
+        if (text.Length > ReasonMaxLength) return ObligationErrors.ReasonTooLong;
         ClosedAt = now;
         CancelReason = text;
         return null;
@@ -333,7 +333,7 @@ public sealed class ObligationCompletion : ITenantOwned, IChangeTracked
     /// </remarks>
     public Error? AttachProof(Guid documentId, bool proofRemoved)
     {
-        if (DocumentId is not null && !proofRemoved) return BuildingErrors.CompletionHasProof;
+        if (DocumentId is not null && !proofRemoved) return ObligationErrors.CompletionHasProof;
         DocumentId = documentId;
         return null;
     }
