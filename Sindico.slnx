@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Sindico.Api/Sindico.Api.csproj" />
     <Project Path="src/Sindico.Common/Sindico.Common.csproj" />
+    <Project Path="src/Sindico.Common.Infrastructure/Sindico.Common.Infrastructure.csproj" />
     <Project Path="src/Sindico.Persistence/Sindico.Persistence.csproj" />
   </Folder>
   <Folder Name="/src/Modules/">

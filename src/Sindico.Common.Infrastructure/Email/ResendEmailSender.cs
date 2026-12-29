@@ -1,9 +1,10 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using Microsoft.Extensions.Logging;
 using Sindico.Common.Email;
 using Microsoft.Extensions.Options;
 
-namespace Sindico.Api.Email;
+namespace Sindico.Common.Infrastructure.Email;
 
 /// <summary>
 ///     An <see cref="IEmailSender" /> that sends each message as plain text through the Resend API.

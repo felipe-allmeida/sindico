@@ -1,5 +1,6 @@
 using Sindico.Common.Service;
 using Sindico.Common.Files;
+using Sindico.Common.Infrastructure.Storage;
 using Sindico.Finance.Domain;
 using FsCheck.Xunit;
 

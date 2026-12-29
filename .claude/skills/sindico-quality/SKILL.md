@@ -69,6 +69,13 @@ numbers next to their minimum, the survivors that matter, and what you did not r
 - **Stryker.NET `--since:main` compares with the local `main`.** Work here is often committed straight to
   `main`, and then `--since:main` mutates nothing. In that case compare with the commit before the change
   (`--since:<commit>`) or run the full `dotnet stryker`, and say which one you ran.
+- **Inside a git worktree `--since` mutates nothing**, with any reference: Stryker.NET looks for the changed
+  files under `.git/worktrees/<name>` and its filter drops every mutant ("0 total mutants will be tested").
+  `git rev-parse --git-dir` ending in `worktrees/<name>` tells you are in one. There, pass each changed file
+  that is inside the `mutate` scope of `stryker-config.json` by path, one `--mutate "**/<path>/<File>.cs"` per
+  file, and say so in the report. CI runs in a normal checkout and is not affected.
+- **The site suite does not run beside Stryker.NET or the integration tests.** Under that load its `findBy*`
+  queries time out at random. Run the site gates before or after, not during.
 - **The architecture tests enforce AGENTS.md rules** (condo on every table, no module referencing another,
   clock only through `TimeProvider`, English texts, descriptive summaries). When one fails, fix the code; adding
   an exception to the test needs the user's agreement.

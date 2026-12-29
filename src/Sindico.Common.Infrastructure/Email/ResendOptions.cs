@@ -1,10 +1,15 @@
-namespace Sindico.Api.Email;
+namespace Sindico.Common.Infrastructure.Email;
 
 /// <summary>
 ///     Options of sending e-mail through Resend.
 /// </summary>
 public sealed class ResendOptions
 {
+    /// <summary>
+    ///     The configuration section these options are read from.
+    /// </summary>
+    public const string SectionName = "Resend";
+
     /// <summary>
     ///     Gets or sets the API key of the Resend account.
     /// </summary>

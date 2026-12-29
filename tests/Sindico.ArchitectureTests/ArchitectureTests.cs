@@ -81,6 +81,33 @@ public class ArchitectureTests
         }
     }
 
+    /// <summary>
+    ///     Verifies that each module registers its own services and that the application calls every one of them.
+    /// </summary>
+    /// <remarks>
+    ///     A module has one public static class named after it, with one method <c>Add&lt;Name&gt;Module</c>. The
+    ///     application names no class of the <c>Infrastructure</c> of a module where it registers services: what a
+    ///     module offers is read in the module.
+    /// </remarks>
+    [Fact]
+    public void Each_module_registers_its_own_services_and_the_application_calls_it()
+    {
+        var core = WithoutComments(File.ReadAllText(Path.Combine(RepoRoot(), "src", "Sindico.Api", "Startup", "Core.cs")));
+        var jobs = WithoutComments(File.ReadAllText(Path.Combine(RepoRoot(), "src", "Sindico.Api", "Startup", "Jobs.cs")));
+
+        foreach (var module in Modules.Assemblies)
+        {
+            var name = module.GetName().Name!["Sindico.".Length..];
+            var registration = module.GetType($"Sindico.{name}.{name}Module");
+
+            Assert.True(registration is { IsPublic: true, IsAbstract: true, IsSealed: true }, $"Sindico.{name} has no public static class {name}Module.");
+            Assert.NotNull(registration.GetMethod($"Add{name}Module", BindingFlags.Public | BindingFlags.Static));
+            Assert.Contains($"services.Add{name}Module(", core);
+            Assert.DoesNotContain($"Sindico.{name}.Infrastructure.", core);
+            Assert.DoesNotContain($"Sindico.{name}.Infrastructure.", jobs);
+        }
+    }
+
     [Fact]
     public void Common_and_persistence_do_not_depend_on_modules()
     {
@@ -88,6 +115,7 @@ public class ArchitectureTests
 
         Assert.Empty(OwnRefs(typeof(ITenantOwned).Assembly));
         Assert.Equal(["Sindico.Common"], OwnRefs(typeof(AppDbContext).Assembly));
+        Assert.Equal(["Sindico.Common"], OwnRefs(typeof(Sindico.Common.Infrastructure.Email.ResendOptions).Assembly));
     }
 
     [Fact]

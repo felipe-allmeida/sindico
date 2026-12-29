@@ -27,7 +27,7 @@ O banco é SQL Server desde 10/12/2026 (o programa deixou o PostgreSQL nesse dia
 
 Os outros segredos ficam nas variáveis de ambiente do app da API, que o Azure guarda cifradas. Não há cofre (Key Vault) por enquanto: quem pode abrir o app no portal consegue ler os valores.
 
-Os arquivos vão para Blob Storage, como [arquitetura.md](arquitetura.md) previa: com `Files:BlobContainer` preenchido a API guarda lá (`BlobFileStore`, em `src/Sindico.Api/Startup`); sem ele, grava em pasta. Três coisas diferem do previsto:
+Os arquivos vão para Blob Storage, como [arquitetura.md](arquitetura.md) previa: com `Files:BlobContainer` preenchido a API guarda lá (`BlobFileStore`, em `src/Sindico.Common.Infrastructure/Storage`); sem ele, grava em pasta. Três coisas diferem do previsto:
 
 | Previsto | Como ficou | Por quê |
 |---|---|---|

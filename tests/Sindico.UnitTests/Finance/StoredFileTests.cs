@@ -1,5 +1,6 @@
 using System.Text;
 using Sindico.Common.Files;
+using Sindico.Common.Infrastructure.Storage;
 using Sindico.Finance;
 using Sindico.Finance.Domain;
 

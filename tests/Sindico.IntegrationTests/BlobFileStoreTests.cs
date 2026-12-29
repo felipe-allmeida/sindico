@@ -1,7 +1,7 @@
 using System.Text;
 using Azure;
 using Azure.Storage.Blobs;
-using Sindico.Api.Startup;
+using Sindico.Common.Infrastructure.Storage;
 using Testcontainers.Azurite;
 
 namespace Sindico.IntegrationTests;

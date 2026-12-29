@@ -1,4 +1,3 @@
-using Sindico.Common.Files;
 using Sindico.Persistence.Jobs;
 
 namespace Sindico.Api.Startup;
@@ -18,14 +17,6 @@ public static class Jobs
     {
         services.Configure<JobOptions>(config.GetSection("Jobs"));
         services.AddJobQueue();
-
-        services.AddScoped<IFileOwner, Sindico.Building.Infrastructure.BuildingFiles>();
-        services.AddScoped<IFileOwner, Sindico.Finance.Infrastructure.FinanceFiles>();
-        services.AddScoped<IFileOwner, Sindico.Service.Infrastructure.ServiceFiles>();
-        services.AddScoped<IFileOwner, Sindico.Tickets.Infrastructure.TicketFiles>();
-        services.AddScoped<Sindico.Conversation.Infrastructure.DraftFiles>();
-        services.AddScoped<IFileOwner>(sp => sp.GetRequiredService<Sindico.Conversation.Infrastructure.DraftFiles>());
-        services.AddScoped<IExpiringFiles>(sp => sp.GetRequiredService<Sindico.Conversation.Infrastructure.DraftFiles>());
 
         if (RunsJobs(mode, config))
         {
