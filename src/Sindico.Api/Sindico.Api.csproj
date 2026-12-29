@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Sindico.Common\Sindico.Common.csproj" />
+    <ProjectReference Include="..\Sindico.Common.Infrastructure\Sindico.Common.Infrastructure.csproj" />
     <ProjectReference Include="..\Sindico.Persistence\Sindico.Persistence.csproj" />
     <ProjectReference Include="..\Modules\Sindico.Identity\Sindico.Identity.csproj" />
     <ProjectReference Include="..\Modules\Sindico.Audit\Sindico.Audit.csproj" />
@@ -24,9 +25,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Azure.Identity" />
     <PackageReference Include="Azure.Monitor.OpenTelemetry.AspNetCore" />
-    <PackageReference Include="Azure.Storage.Blobs" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
     <PackageReference Include="Microsoft.Bcl.Cryptography" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" />

@@ -31,7 +31,7 @@ API e Worker são o mesmo programa (`src/Sindico.Api`) em modos diferentes: `--w
 ## Tarefas em segundo plano
 
 - O que uma ação manda fazer depois (enviar um aviso pelo WhatsApp, avisar de uma enquete aberta, contar a quem pediu o que a equipe fez num chamado ou numa reserva, ler o texto de um documento) vira uma linha de `queued_jobs`, gravada na mesma transação da ação: `IJobQueue.Enqueue` (em `Sindico.Common.Jobs`) só junta a tarefa ao que a ação vai salvar. Se a ação falha, a tarefa some com ela; se o servidor para logo depois, a tarefa continua na tabela.
-- Cada tipo de tarefa tem quem a faça (`IJobHandler<T>`, registrado com `AddJob` em `Startup/Core.cs`). O `JobRunner` (em `Sindico.Persistence/Jobs`) tem uma fila por tipo: olha a tabela ao subir, o que retoma o que ficou pendente, quando uma tarefa é salva no mesmo processo e a cada 5 segundos (`Jobs:PollInterval`).
+- Cada tipo de tarefa tem quem a faça (`IJobHandler<T>`, registrado com `AddJob` no `<Módulo>Module.cs` do módulo que a faz). O `JobRunner` (em `Sindico.Persistence/Jobs`) tem uma fila por tipo: olha a tabela ao subir, o que retoma o que ficou pendente, quando uma tarefa é salva no mesmo processo e a cada 5 segundos (`Jobs:PollInterval`).
 - Antes de fazer uma tarefa, o executor a reserva por 15 minutos (`Jobs:Lease`); de dois executores que leiam a mesma tarefa, só o primeiro fica com ela. A tarefa que falha espera 30 segundos, depois o dobro a cada falha, até 1 hora, e é abandonada depois de 8 tentativas, com o tipo do último erro em `last_error`. O servidor que para no meio devolve a tarefa para ser feita logo que um executor subir, sem a espera de uma falha; a tentativa conta mesmo assim, para que uma tarefa que derruba o servidor seja abandonada no fim.
 - Nada sai duas vezes para a mesma pessoa. Quem envia grava a pessoa antes de enviar: o aviso em `chat_notice_deliveries` (apagadas quando o envio termina, ficando só as contagens), a enquete e o retorno de chamado e de reserva em `queued_job_deliveries` (por `ISendOnce`). Uma tarefa retomada pula quem já foi gravado; se o servidor parou entre a gravação e o envio, essa pessoa fica sem a mensagem na hora, mas o aviso continua no site e na conversa. A leitura de documento não lê de novo o documento já lido.
 - O Worker (`--worker`) sempre faz as tarefas. A API também faz, a menos que `Jobs:RunInApi` seja `false`, o que se usa onde um Worker roda ao lado dela; onde só a API roda, como hoje no Azure App Service, ela continua fazendo. Os dois podem rodar juntos.
@@ -55,14 +55,17 @@ flowchart TB
     conversation["Sindico.Conversation<br/>conversa pelo WhatsApp e histórico<br/>/webhooks/meta /conversations /admin/chat"]
     audit["Sindico.Audit<br/>registro de alterações e de leitura<br/>/audit/changes, /audit/access-log"]
     common["Sindico.Common<br/>endpoint, erro, permissões, condomínio"]
+    infrastructure["Sindico.Common.Infrastructure<br/>e-mail e guarda de arquivos"]
     persistence["Sindico.Persistence<br/>AppDbContext, filtro e guarda, migrações"]
 
     api --> identity & units & tickets & finance & building & service & conversation & audit
     identity & units & tickets & finance & building & service & conversation & audit --> common & persistence
+    api --> infrastructure
     persistence --> common
+    infrastructure --> common
 ```
 
-Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pessoa. Quando um módulo precisa perguntar algo a outro, usa uma interface declarada em `Sindico.Common` e implementada no módulo dono do dado: `IMemberDirectory` (a pessoa pertence a este condomínio? como se chama quem aparece nos registros? que papel tem hoje?) é implementada no Identity e usada no Units e no Audit; `IAccessLog` é implementada no Audit.
+Um módulo não referencia outro. Cada um registra os próprios serviços em `<Módulo>Module.cs`, na raiz do módulo (`AddIdentityModule`, `AddUnitsModule`...), e `Sindico.Api/Startup/Core.cs` só chama os oito. A ordem das chamadas é a ordem em que os módulos são avisados quando uma pessoa sai do prédio (`IMembershipObserver`). O vínculo guarda o id da pessoa, não a pessoa. Quando um módulo precisa perguntar algo a outro, usa uma interface declarada em `Sindico.Common` e implementada no módulo dono do dado: `IMemberDirectory` (a pessoa pertence a este condomínio? como se chama quem aparece nos registros? que papel tem hoje?) é implementada no Identity e usada no Units e no Audit; `IAccessLog` é implementada no Audit.
 
 ## Separação por condomínio
 
@@ -87,7 +90,7 @@ Um módulo não referencia outro. O vínculo guarda o id da pessoa, não a pesso
 - A sessão de administrador (sem prédio) só sai pelo código no e-mail e pelo Google. Senha, link por e-mail, Apple e Facebook nunca dão essa sessão: o administrador que entra por eles recebe só a sessão de um prédio do qual seja membro, como qualquer pessoa.
 - Quem está em mais de um condomínio escolhe em qual entrar logo depois de provar o e-mail (por qualquer caminho), e troca depois pelo nome do condomínio no topo do menu ou em Minha conta (`POST /auth/switch-condo`). A sessão nova traz o papel da pessoa naquele condomínio e termina na mesma hora da anterior.
 - O site pergunta à API quais entradas existem (`GET /auth/options`). Sem Client ID o botão do Google não aparece, e o mesmo vale para Apple e Facebook; sem serviço de e-mail configurado, a entrada por código fica desligada. "Criar ou trocar a senha" segue `passwordLink`, que pede o e-mail e também um `Site:BaseUrl` absoluto (http ou https); sem um dos dois, aparece desligado.
-- O e-mail sai pelo Resend (`ResendEmailSender`, em `Sindico.Api/Email`) quando a chave e o remetente estão configurados. Sem eles, em desenvolvimento o e-mail só vai para o registro do servidor; fora dele, nada é enviado e as entradas que dependem de e-mail ficam desligadas.
+- O e-mail sai pelo Resend (`ResendEmailSender`, em `Sindico.Common.Infrastructure/Email`) quando a chave e o remetente estão configurados. Quem escolhe é `EmailRegistration.AddEmail`, na mesma pasta: trocar de provedor é escrever outro `IEmailSender` ali e mudar esse método, sem tocar nos módulos. Sem eles, em desenvolvimento o e-mail só vai para o registro do servidor; fora dele, nada é enviado e as entradas que dependem de e-mail ficam desligadas.
 - Variáveis de ambiente do servidor para o login (nenhuma fica no repositório):
 
   | Variável | Para quê |
@@ -334,7 +337,7 @@ Quem recebe dados pessoais de outra pessoa deixa uma linha no registro de acesso
 
 - `IFileStore` (em `Sindico.Common`) guarda os bytes; as tabelas `finance_files`, `documents` e `visit_photos` guardam o que cada arquivo é. A chave é `<condomínio>/<arquivo>`. As regras comuns (tipos aceitos, tamanho, nome limpo, chave) ficam em `FileRules`, em `Sindico.Common`.
 - Uma vez por dia (`Jobs:SweepInterval`) e ao subir, o `FileSweep` percorre a guarda, condomínio por condomínio. Arquivo vencido (`IExpiringFiles`: hoje, o rascunho da conversa abandonado há mais de um dia) é apagado da guarda e depois da tabela. Arquivo com mais de um dia que nenhum módulo reconhece (`IFileOwner`, um por módulo que guarda arquivos) vai para o registro do servidor, com o condomínio e a chave, e não é apagado: um módulo esquecido na conferência perderia os arquivos.
-- Com `Files:BlobContainer` (o endereço de um contêiner do Azure Blob Storage) a guarda é o Blob (`BlobFileStore`), como em produção, onde as versões e os apagados ficam guardados. Sem ele, é uma pasta do disco (`DiskFileStore`), configurada em `Files:Root`; em desenvolvimento, sem configuração, usa `src/Sindico.Api/var/files`, fora do git. Fora de desenvolvimento a API não sobe sem um dos dois.
+- Com `Files:BlobContainer` (o endereço de um contêiner do Azure Blob Storage) a guarda é o Blob (`BlobFileStore`, em `Sindico.Common.Infrastructure/Storage`, onde `FileStoreRegistration.AddFileStore` escolhe entre os dois), como em produção, onde as versões e os apagados ficam guardados. Sem ele, é uma pasta do disco (`DiskFileStore`), configurada em `Files:Root`; em desenvolvimento, sem configuração, usa `src/Sindico.Api/var/files`, fora do git. Fora de desenvolvimento a API não sobe sem um dos dois.
 - Só PDF, JPEG, PNG e WebP, até 10 MB. O tipo é reconhecido pelos primeiros bytes do arquivo, não pelo que o navegador declara, e o download manda `X-Content-Type-Options: nosniff`.
 - O download exige login e a permissão de leitura do módulo (`finance:read`, `building:read` ou `service:read`), e a linha do arquivo passa pelo filtro do condomínio: um prédio não lê arquivo de outro, nem vincula arquivo de outro a um lançamento.
 

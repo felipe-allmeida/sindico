@@ -1,6 +1,7 @@
+using Microsoft.Extensions.Logging;
 using Sindico.Common.Email;
 
-namespace Sindico.Api.Email;
+namespace Sindico.Common.Infrastructure.Email;
 
 /// <summary>
 ///     An <see cref="IEmailSender" /> that writes the message to the log instead of sending it.

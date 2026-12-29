@@ -4,6 +4,7 @@
     "mutate": [
       "**/Domain/**/*.cs",
       "**/Sindico.Common/**/*.cs",
+      "**/Sindico.Common.Infrastructure/Storage/DiskFileStore.cs",
       "**/Sindico.Persistence/TenantGuard.cs",
       "**/Sindico.Audit/Infrastructure/ChangeLogInterceptor.cs",
       "!**/Migrations/**",
